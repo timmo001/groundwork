@@ -392,7 +392,7 @@ Each item in More mirrors its control as it changes: its label, icon, whether it
 
 The page's look, for an app bar's `actions` slot: the theme, the mode (auto, light, dark or Darker), an Import button for a theme file (a Groundwork theme's `.json` or an Omarchy `colors.toml`) and Reset. With fewer than two themes, such as a site with one theme of its own, the theme select hides until someone imports one.
 
-While there's room, the mode shows in place as icons and the theme as a select, with Import and Reset behind a more button. As the room runs out, the theme moves into that button's popover first, then the mode, until only a palette button is left. Narrow the window to watch it in the [page header](/components/layout/#page-header-and-section-title), which keeps room for the title before the actions. `layout="popover"` keeps everything behind the palette button from the start.
+While there's room, the mode shows in place as icons and the theme as a select, with Import and Reset behind a more button. As the room runs out, the theme moves into that button's popover first, then the mode, until only a palette button is left. Narrow the window to watch it in the [page header](/components/layout/#page-header-and-section-title), which moves its actions under the title when they don't fit beside it, and keeps room for the title before them with `nowrap`. `layout="popover"` keeps everything behind the palette button from the start.
 
 It only asks: it fires `mode`, `theme`, `import` (with the file's `text` and `name`) and `reset`, and the page applies them and sets `mode`, `theme` and `themes` back. Show an import's result, such as roles that miss their contrast target, in `status`. [`pageTheme`](/themes/#on-a-page) does the applying and keeping:
 
