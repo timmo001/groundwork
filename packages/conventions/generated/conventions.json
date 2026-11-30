@@ -730,6 +730,18 @@
       "labels": 28
     },
     {
+      "repo": "timmo001/ha-overlay-effects",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 29
+    },
+    {
       "repo": "timmo001/herdr-mascot",
       "kind": "personal",
       "discussions": false,

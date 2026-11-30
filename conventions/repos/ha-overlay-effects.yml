@@ -1,0 +1,10 @@
+---
+repo: timmo001/ha-overlay-effects
+kind: personal
+skip:
+  docs-site: The Marketplace shows its README
+  agent-surface: A Home Assistant integration and overlay, with no CLI
+renovate:
+  - GitHub Actions
+  - JavaScript
+  - Python
