@@ -31,10 +31,10 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@effect/platform-node": "4.1.7",
+    "@effect/platform-node": "4.2.0",
     "@opentui/core": "0.9.7",
     "@timmo001/groundwork-tokens": "0.53.0",
-    "effect": "4.1.7",
+    "effect": "4.2.0",
     "fuse.js": "7.5.0"
   },
   "devDependencies": {
