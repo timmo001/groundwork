@@ -884,6 +884,18 @@
       "labels": 28
     },
     {
+      "repo": "timmo001/particles",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 28
+    },
+    {
       "repo": "timmo001/renovate-config",
       "kind": "personal",
       "discussions": false,

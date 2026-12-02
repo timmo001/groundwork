@@ -1,0 +1,9 @@
+---
+repo: timmo001/particles
+kind: personal
+skip:
+  docs-site: A three.js package its npm README covers
+  agent-surface: A three.js package, with no CLI
+renovate:
+  - GitHub Actions
+  - JavaScript
