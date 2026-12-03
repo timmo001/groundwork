@@ -216,6 +216,23 @@ Optional. Mapped from its own palette, so it's reported rather than held to the 
 | Status: danger | 4.8 | 7.55 | 4.67 ✗ | 5.43 |
 | on-accent | 4.5 | 8.03 | 9.30 | 9.30 |
 
+## Home Assistant
+
+Optional. Mapped from its own palette, so it's reported rather than held to the targets.
+
+| Role | Target | Light | Dark | Darker |
+| --- | --- | --- | --- | --- |
+| text-strong | 11 | 14.76 | 12.17 | 13.71 |
+| text-primary | 9 | 14.76 | 12.17 | 13.71 |
+| text-secondary | 4.6 | 5.20 | 5.72 | 6.45 |
+| accent | 5 | 2.61 ✗ | 4.88 ✗ | 5.50 |
+| Status: info | 4.8 | 2.47 ✗ | 5.17 | 5.83 |
+| Status: success | 4.8 | 2.65 ✗ | 4.82 | 5.43 |
+| Status: important | 4.8 | 3.27 ✗ | 3.90 ✗ | 4.40 ✗ |
+| Status: warning | 4.8 | 1.57 ✗ | 8.11 | 9.14 |
+| Status: danger | 4.8 | 3.44 ✗ | 3.71 ✗ | 4.18 ✗ |
+| on-accent | 4.5 | 3.26 ✗ | 6.04 | 6.04 |
+
 ## Tokyo Night
 
 Optional. Mapped from its own palette, so it's reported rather than held to the targets.

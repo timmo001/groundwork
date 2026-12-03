@@ -23,6 +23,16 @@ import "@timmo001/groundwork-tokens/themes.css";
 <html data-gw-theme="base" data-gw-mode="dark"></html>
 ```
 
+A Home Assistant dashboard card follows the dashboard's theme instead. The
+`home-assistant` export is the CSS for its shadow root, with every role on
+the dashboard's own theme variables:
+
+```ts
+import { homeAssistantHost } from "@timmo001/groundwork-tokens/home-assistant";
+
+static styles = [unsafeCSS(homeAssistantHost), css`...`];
+```
+
 `themes.json` holds the same solved themes as data. The `runtime` export
 solves and applies a theme in the browser, for apps that let people bring
 their own:

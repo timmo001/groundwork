@@ -17,7 +17,7 @@ Every target reads the same theme document and the same roles. What changes is t
 | Terminal app | The OpenTUI TUIs, the OpenCode footer plugin | Resolved colors for OpenTUI |
 | CLI output | `dot up`, every SDK's CLI | Roles mapped onto the 16 ANSI colors |
 | Omarchy panel or widget | `timmo.updates`, System Bridge's plugin | The QML theme object and shared components |
-| Home Assistant card | The HACS cards | Home Assistant's own variables |
+| Home Assistant card | The HACS cards | Web components, with the roles on Home Assistant's own variables through [`homeAssistantHost`](/themes#home-assistant-cards) |
 | Agents | Code Mode, MCP, WebMCP, skills | Behavior conventions and the docs MCP |
 
 ## Generated outputs

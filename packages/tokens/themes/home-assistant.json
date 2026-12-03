@@ -1,0 +1,47 @@
+{
+  "kind": "mapped",
+  "id": "home-assistant",
+  "name": "Home Assistant",
+  "family": "Home Assistant",
+  "mode": "light",
+  "palette": {
+    "lower": "#e6e6e6",
+    "background": "#fafafa",
+    "raised": "#ffffff",
+    "border": "#e0e0e0",
+    "text": "#141414",
+    "muted": "#5e5e5e",
+    "accent": "#009ac7",
+    "info": "#039be5",
+    "success": "#43a047",
+    "important": "#926bc7",
+    "warning": "#ffa600",
+    "danger": "#db4437"
+  },
+  "otherPalette": {
+    "lower": "#000000",
+    "background": "#111111",
+    "raised": "#1c1c1c",
+    "border": "#343434",
+    "text": "#e1e1e1",
+    "muted": "#9b9b9b",
+    "accent": "#009ac7",
+    "info": "#039be5",
+    "success": "#43a047",
+    "important": "#926bc7",
+    "warning": "#ffa600",
+    "danger": "#db4437"
+  },
+  "style": {
+    "font": "Roboto",
+    "mono": "Roboto Mono",
+    "radius": { "panel": 12, "control": 999, "chip": 8 },
+    "border": { "width": 1, "strength": "hairline" },
+    "weights": { "regular": 400, "strong": 500 },
+    "density": "normal",
+    "capitals": false,
+    "link": { "color": "accent", "underline": "thin" },
+    "surfaceAccent": "none",
+    "rows": "cards"
+  }
+}

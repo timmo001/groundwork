@@ -168,6 +168,36 @@ if (mapped._tag === "Success") {
 
 In a page, `pageTheme`'s `setAndroidTheme(colors)` does all of this and offers the result as a theme choice, named `Android` unless `options.android.name` says otherwise, with `options.android.fallback` in place of the default fallback. Like the Omarchy theme, it's only used once it's picked, and while it is, a wallpaper change follows through.
 
+### Home Assistant cards
+
+A Home Assistant dashboard card follows the dashboard's theme rather than bringing its own, a user's own theme included. `homeAssistantHost` from `@timmo001/groundwork-tokens/home-assistant` is the CSS for it: Groundwork's foundations, the [Home Assistant](/themes/optional#home-assistant) theme's style with the dashboard's fonts, weights and corners, and every role taken from the dashboard's theme variables. Each role falls back to the Home Assistant theme's light color, for a card shown outside a dashboard.
+
+A card's shadow root can't see `themes.css`, so the card adds this to its own styles instead, and the components inside it follow:
+
+```ts
+import { homeAssistantHost } from "@timmo001/groundwork-tokens/home-assistant";
+import { css, LitElement, unsafeCSS } from "lit";
+
+class MyCard extends LitElement {
+  static styles = [unsafeCSS(homeAssistantHost), css`...`];
+}
+```
+
+It sets the tokens on `:host`, and on any element with `data-gw-host="home-assistant"`, such as a preview outside a shadow root. The same CSS is at `@timmo001/groundwork-tokens/home-assistant.css`.
+
+| Dashboard variable | Groundwork |
+| --- | --- |
+| `--primary-background-color` | Default surface |
+| `--secondary-background-color` | Lower surface |
+| `--ha-card-background`, `--card-background-color` | Raised surface, and the overlay |
+| `--divider-color`, `--outline-color`, `--outline-hover-color` | Quiet, normal and loud borders |
+| `--primary-text-color`, `--secondary-text-color`, `--disabled-text-color` | Text, and the neutral fills mixed from it |
+| `--primary-color` | Accent, focus and links |
+| `--info-color`, `--success-color`, `--purple-color`, `--warning-color`, `--error-color` | Info, success, important, warning and danger |
+| `--color-1` to `--color-6` | Chart colors |
+| `--ha-font-family-body`, `--ha-font-family-code` | Text and code fonts |
+| `--ha-card-border-radius`, `--ha-border-radius-pill`, `--ha-border-radius-md` | Panel, control and chip corners |
+
 ### Try it
 
 Design a theme with the controls, upload a theme document or an Omarchy `colors.toml`, or start from the sample, and the preview takes it as you go. Download saves the document, ready to upload elsewhere or hand to an agent. It's kept in this browser's local storage.
@@ -215,6 +245,6 @@ Pass the same colors to `pageTheme` as `tones`, and a theme a visitor imports ge
 
 ## More
 
-- [Optional themes](/themes/optional): Catppuccin, Tokyo Night and GitHub.
+- [Optional themes](/themes/optional): Catppuccin, Tokyo Night, GitHub and Home Assistant.
 - [Contrast report](/themes/contrast): every role against its target.
 - [Writing a theme](/themes/writing-a-theme): the document format.

@@ -643,6 +643,170 @@ export const css = (themes: readonly ResolvedTheme[], note = header) =>
     ),
   ].join("\n\n") + "\n";
 
+/**
+ * Where Home Assistant's tokens go: a card's shadow root, or any element
+ * that opts in, such as a docs preview.
+ */
+const homeAssistantSelector = ':host, [data-gw-host="home-assistant"]';
+
+/**
+ * Every role on a Home Assistant dashboard, from the theme variables the
+ * dashboard sets, so it follows whichever theme runs there, a user's own
+ * included. Each falls back to the Home Assistant theme's light role, for a
+ * card shown outside a dashboard.
+ */
+const homeAssistantRoles = (light: Roles) => {
+  const host = (variable: string, role: keyof Roles) => {
+    const fallback = light[role];
+
+    return fallback === undefined
+      ? `var(--${variable})`
+      : `var(--${variable}, ${toCss(fallback)})`;
+  };
+
+  const mix = (color: string, share: number, other = "transparent") =>
+    `color-mix(in oklab, ${color} ${share}%, ${other})`;
+
+  const text = host("primary-text-color", "text-primary");
+  const card = `var(--ha-card-background, ${host("card-background-color", "surface-raised")})`;
+  const primary = host("primary-color", "accent");
+
+  const status = (
+    role: "info" | "success" | "important" | "warning" | "danger",
+    variable: string,
+  ) => {
+    const color = host(variable, role);
+
+    return {
+      [role]: color,
+      [`fill-${role}-quiet`]: mix(color, 14),
+      [`border-${role}`]: mix(color, 45),
+    };
+  };
+
+  return {
+    "surface-lower": host("secondary-background-color", "surface-lower"),
+    "surface-low": mix(
+      host("primary-background-color", "surface-default"),
+      50,
+      host("secondary-background-color", "surface-lower"),
+    ),
+    "surface-default": host("primary-background-color", "surface-default"),
+    "surface-raised": card,
+    "surface-overlay": host("card-background-color", "surface-overlay"),
+    "border-quiet": host("divider-color", "border-quiet"),
+    "border-normal": host("outline-color", "border-normal"),
+    "border-loud": host("outline-hover-color", "border-loud"),
+    "text-strong": text,
+    "text-primary": text,
+    "text-secondary": host("secondary-text-color", "text-secondary"),
+    "text-disabled": host("disabled-text-color", "text-disabled"),
+    "fill-neutral-resting": mix(text, 4),
+    "fill-neutral-hovered": mix(text, 8),
+    "fill-neutral-pressed": mix(text, 12),
+    "fill-neutral-selected": mix(text, 10),
+    "fill-neutral-disabled": mix(text, 3),
+    "fill-primary-resting": text,
+    "fill-primary-hovered": mix(text, 88, card),
+    "fill-primary-pressed": mix(text, 80, card),
+    "on-primary": card,
+    accent: primary,
+    "fill-accent-resting": primary,
+    "fill-accent-hovered": mix(primary, 85, text),
+    "fill-accent-pressed": mix(primary, 75, text),
+    "fill-accent-quiet": mix(primary, 16),
+    "border-accent": mix(primary, 50),
+    "on-accent": host("text-primary-color", "on-accent"),
+    focus: primary,
+    link: primary,
+    ...status("info", "info-color"),
+    ...status("success", "success-color"),
+    ...status("important", "purple-color"),
+    ...status("warning", "warning-color"),
+    ...status("danger", "error-color"),
+    // The dashboard's own chart colors, as its history and energy graphs use
+    "chart-1": host("color-1", "chart-1"),
+    "chart-2": host("color-2", "chart-2"),
+    "chart-3": host("color-3", "chart-3"),
+    "chart-4": host("color-4", "chart-4"),
+    "chart-5": host("color-5", "chart-5"),
+    "chart-6": host("color-6", "chart-6"),
+  };
+};
+
+/**
+ * Groundwork's tokens for a Home Assistant dashboard card, on `:host` or an
+ * element with `data-gw-host="home-assistant"`: the foundations, the Home
+ * Assistant theme's style with the dashboard's fonts and corners, and every
+ * role from the dashboard's theme variables. A card adds it to its shadow
+ * root's styles in place of `themes.css`, which can't reach inside one.
+ */
+export const homeAssistantHostCss = (
+  themeStyle: Style,
+  light: Roles,
+  note = header,
+) => {
+  const sans = fontStack(themeStyle.font, false);
+
+  const style = {
+    ...styleProperties(themeStyle),
+    "font-sans": `var(--ha-font-family-body, ${sans})`,
+    "font-figures": `var(--ha-font-family-body, ${sans})`,
+    "font-mono": `var(--ha-font-family-code, ${fontStack(themeStyle.mono, true)})`,
+    "font-weight-regular": `var(--ha-font-weight-normal, ${themeStyle.weights.regular})`,
+    "font-weight-strong": `var(--ha-font-weight-medium, ${themeStyle.weights.strong})`,
+    "radius-panel": `var(--ha-card-border-radius, var(--ha-border-radius-lg, ${themeStyle.radius.panel}px))`,
+    "radius-control": `var(--ha-border-radius-pill, ${themeStyle.radius.control}px)`,
+    "radius-chip": `var(--ha-border-radius-md, ${themeStyle.radius.chip}px)`,
+    "border-width": `var(--ha-card-border-width, ${themeStyle.border.width}px)`,
+  };
+
+  const shadow = (offsets: string) =>
+    `${offsets} var(--shadow-color, rgb(0 0 0 / 0.16))`;
+
+  const colors = Object.fromEntries(
+    Object.entries(homeAssistantRoles(light)).map(([role, value]) => [
+      `color-${role}`,
+      value,
+    ]),
+  );
+
+  return (
+    [
+      `/* ${note} */`,
+      inLayer(
+        layers.tokens,
+        [
+          `${homeAssistantSelector} {\n${declarations({
+            ...foundations,
+            ...style,
+            ...colors,
+            "shadow-s": shadow("0 1px 2px"),
+            "shadow-m": shadow("0 4px 12px"),
+            "shadow-l": shadow("0 12px 32px"),
+          })}\n}`,
+          `@media (prefers-reduced-motion: reduce) {\n  ${homeAssistantSelector} {\n    --gw-motion-instant: 1ms;\n    --gw-motion-fast: 1ms;\n    --gw-motion-normal: 1ms;\n    --gw-motion-slow: 1ms;\n  }\n}`,
+          `@media (any-pointer: coarse) {\n  ${homeAssistantSelector} {\n    --gw-target-min: 2.75rem;\n  }\n}`,
+        ].join("\n\n"),
+      ),
+    ].join("\n\n") + "\n"
+  );
+};
+
+/** The Home Assistant host CSS as a module, for a card's `static styles`. */
+export const homeAssistantHostModule = (cssText: string, note = header) =>
+  [
+    `/* ${note} */`,
+    "",
+    "/**",
+    " * Groundwork's tokens for a Home Assistant dashboard card, following the",
+    " * dashboard's theme. Add it to the card's shadow root, such as with Lit's",
+    " * `unsafeCSS`, in place of `themes.css`.",
+    " */",
+    `export const homeAssistantHost: string = ${JSON.stringify(cssText)};`,
+    "",
+  ].join("\n");
+
 /** Each Blume color token and the role it takes. */
 const blumeRoles = {
   background: "surface-default",
@@ -968,12 +1132,14 @@ export const optionalPage = (themes: readonly ResolvedTheme[]) => {
   return [
     "---",
     "title: Optional themes",
-    "description: Catppuccin, Tokyo Night and GitHub, mapped onto the roles so they stay faithful to their palettes. Apps opt in.",
+    "description: Catppuccin, Tokyo Night, GitHub and Home Assistant, mapped onto the roles so they stay faithful to their palettes. Apps opt in.",
     "---",
     "",
     `{/* ${header} */}`,
     "",
-    "Catppuccin's flavors are one mode each, so an app in one stays in its scheme. GitHub's cover both light and dark, and so do Tokyo Night's, each taking Day as its light side. Each is mapped straight onto the roles rather than solved, so it looks the way the palette's authors intended. They take Base's style. The [contrast report](/themes/contrast) shows where a palette sits below the core targets.",
+    "Catppuccin's flavors are one mode each, so an app in one stays in its scheme. GitHub's and Home Assistant's cover both light and dark, and so do Tokyo Night's, each taking Day as its light side. Each is mapped straight onto the roles rather than solved, so it looks the way the palette's authors intended. They take Base's style, apart from Home Assistant, which brings its own: Roboto, rounded cards and pill controls. The [contrast report](/themes/contrast) shows where a palette sits below the core targets.",
+    "",
+    "Home Assistant is also a host: a dashboard card follows the theme the dashboard runs, through `homeAssistantHost`, and falls back to this theme where there's none, as [Home Assistant cards](/themes#home-assistant-cards) shows.",
     "",
     ...families.flatMap((family) => [
       `## ${family}`,

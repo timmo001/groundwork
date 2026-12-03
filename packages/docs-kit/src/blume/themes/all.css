@@ -945,6 +945,88 @@
   --gw-docs-link: oklch(76.25% 0.1261 250.42);
 }
 
+:root[data-gw-docs-theme="home-assistant"] {
+  --blume-radius: 12px;
+  --blume-font-body: "Roboto Variable", "Roboto", system-ui, sans-serif;
+  --blume-font-display: "Roboto Variable", "Roboto", system-ui, sans-serif;
+  --blume-font-mono: "Roboto Mono Variable", "Roboto Mono", ui-monospace, monospace;
+  --blume-background: oklch(98.51% 0 0);
+  --blume-foreground: oklch(19.13% 0 0);
+  --blume-muted: oklch(95.5% 0 0);
+  --blume-muted-foreground: oklch(48.19% 0 0);
+  --blume-border: oklch(90.67% 0 0);
+  --blume-accent: oklch(64.05% 0.1244 227.64);
+  --blume-accent-foreground: oklch(100% 0 0);
+  --blume-action: oklch(19.13% 0 0);
+  --blume-action-foreground: oklch(98.51% 0 0);
+  --blume-code-background: oklch(100% 0 0);
+  --blume-code-highlight: oklch(65.86% 0.1523 240.75 / 0.14);
+  --blume-code-highlight-border: oklch(65.86% 0.1523 240.75 / 0.45);
+  --blume-code-add: oklch(62.91% 0.1543 144.2 / 0.14);
+  --blume-code-add-border: oklch(62.91% 0.1543 144.2 / 0.45);
+  --blume-code-remove: oklch(60.19% 0.1898 28.87 / 0.14);
+  --blume-code-remove-border: oklch(60.19% 0.1898 28.87 / 0.45);
+  --blume-code-error: oklch(60.19% 0.1898 28.87 / 0.14);
+  --blume-code-error-border: oklch(60.19% 0.1898 28.87 / 0.45);
+  --blume-code-warning: oklch(79.45% 0.1709 71.19 / 0.14);
+  --blume-code-warning-border: oklch(79.45% 0.1709 71.19 / 0.45);
+  --blume-code-word: oklch(65.86% 0.1523 240.75 / 0.14);
+  --blume-code-word-border: oklch(65.86% 0.1523 240.75 / 0.45);
+  --gw-docs-link: oklch(48.27% 0.0966 227.64);
+}
+
+:root[data-gw-docs-theme="home-assistant"][data-theme="dark"] {
+  --blume-background: oklch(17.76% 0 0);
+  --blume-foreground: oklch(90.97% 0 0);
+  --blume-muted: oklch(8.88% 0 0);
+  --blume-muted-foreground: oklch(68.95% 0 0);
+  --blume-border: oklch(32.5% 0 0);
+  --blume-accent: oklch(64.05% 0.1244 227.64);
+  --blume-accent-foreground: oklch(15% 0 0);
+  --blume-action: oklch(90.97% 0 0);
+  --blume-action-foreground: oklch(17.76% 0 0);
+  --blume-code-background: oklch(22.64% 0 0);
+  --blume-code-highlight: oklch(65.86% 0.1523 240.75 / 0.14);
+  --blume-code-highlight-border: oklch(65.86% 0.1523 240.75 / 0.45);
+  --blume-code-add: oklch(62.91% 0.1543 144.2 / 0.14);
+  --blume-code-add-border: oklch(62.91% 0.1543 144.2 / 0.45);
+  --blume-code-remove: oklch(60.19% 0.1898 28.87 / 0.14);
+  --blume-code-remove-border: oklch(60.19% 0.1898 28.87 / 0.45);
+  --blume-code-error: oklch(60.19% 0.1898 28.87 / 0.14);
+  --blume-code-error-border: oklch(60.19% 0.1898 28.87 / 0.45);
+  --blume-code-warning: oklch(79.45% 0.1709 71.19 / 0.14);
+  --blume-code-warning-border: oklch(79.45% 0.1709 71.19 / 0.45);
+  --blume-code-word: oklch(65.86% 0.1523 240.75 / 0.14);
+  --blume-code-word-border: oklch(65.86% 0.1523 240.75 / 0.45);
+  --gw-docs-link: oklch(64.05% 0.1244 227.64);
+}
+
+:root[data-gw-docs-theme="home-assistant"][data-theme="dark"][data-gw-darker] {
+  --blume-background: oklch(13.26% 0 0);
+  --blume-foreground: oklch(90.97% 0 0);
+  --blume-muted: oklch(4.38% 0 0);
+  --blume-muted-foreground: oklch(68.95% 0 0);
+  --blume-border: oklch(40.5% 0 0);
+  --blume-accent: oklch(64.05% 0.1244 227.64);
+  --blume-accent-foreground: oklch(15% 0 0);
+  --blume-action: oklch(90.97% 0 0);
+  --blume-action-foreground: oklch(13.26% 0 0);
+  --blume-code-background: oklch(18.14% 0 0);
+  --blume-code-highlight: oklch(65.86% 0.1523 240.75 / 0.14);
+  --blume-code-highlight-border: oklch(65.86% 0.1523 240.75 / 0.45);
+  --blume-code-add: oklch(62.91% 0.1543 144.2 / 0.14);
+  --blume-code-add-border: oklch(62.91% 0.1543 144.2 / 0.45);
+  --blume-code-remove: oklch(60.19% 0.1898 28.87 / 0.14);
+  --blume-code-remove-border: oklch(60.19% 0.1898 28.87 / 0.45);
+  --blume-code-error: oklch(60.19% 0.1898 28.87 / 0.14);
+  --blume-code-error-border: oklch(60.19% 0.1898 28.87 / 0.45);
+  --blume-code-warning: oklch(79.45% 0.1709 71.19 / 0.14);
+  --blume-code-warning-border: oklch(79.45% 0.1709 71.19 / 0.45);
+  --blume-code-word: oklch(65.86% 0.1523 240.75 / 0.14);
+  --blume-code-word-border: oklch(65.86% 0.1523 240.75 / 0.45);
+  --gw-docs-link: oklch(64.05% 0.1244 227.64);
+}
+
 :root[data-gw-docs-theme="tokyo-night"] {
   --blume-radius: 10px;
   --blume-font-body: "Mona Sans Variable", "Mona Sans", system-ui, sans-serif;

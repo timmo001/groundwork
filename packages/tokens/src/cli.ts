@@ -15,6 +15,8 @@ import {
   blumeThemes,
   contrastPage,
   header,
+  homeAssistantHostCss,
+  homeAssistantHostModule,
   optionalPage,
   themePage,
 } from "./generate.ts";
@@ -95,6 +97,21 @@ const outputs = Effect.fn("outputs")(function* ({ themes, files }: Build) {
 
   const output = (file: string, contents: string): Output => [file, contents];
 
+  // A dashboard card's tokens, following Home Assistant's theme with this
+  // theme's light roles where the dashboard sets none
+  const homeAssistant = themes.find((theme) => theme.id === "home-assistant");
+
+  if (homeAssistant?.modes.light === undefined) {
+    return yield* new TokensError({
+      message: "themes/home-assistant.json is missing, or has no light mode",
+    });
+  }
+
+  const hostCss = homeAssistantHostCss(
+    homeAssistant.style,
+    homeAssistant.modes.light,
+  );
+
   return [
     ...themes.flatMap((theme) =>
       theme.optional
@@ -109,6 +126,8 @@ const outputs = Effect.fn("outputs")(function* ({ themes, files }: Build) {
     ...Object.entries(files).map(([file, contents]) =>
       output(generated(file), contents),
     ),
+    output(generated("home-assistant.css"), hostCss),
+    output(generated("home-assistant.ts"), homeAssistantHostModule(hostCss)),
     output(docs("contrast.md"), contrastPage(themes)),
   ];
 });
