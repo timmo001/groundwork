@@ -215,7 +215,35 @@ export interface OverlayControlsOptions {
   readonly ignore?: string;
   /** The handle's name. Defaults to `Show the controls`. */
   readonly handleLabel?: string;
+  /**
+   * Keeps the controls over the picture at every size, not only on a phone
+   * on its side or in full screen, for a picture with nothing around it,
+   * such as a dashboard card's. Defaults to `false`.
+   */
+  readonly always?: boolean;
 }
+
+/**
+ * Whether `node` is in full screen, through the shadow roots it's in: a
+ * page's `document.fullscreenElement` is the outermost host, which doesn't
+ * contain what's inside its shadow roots.
+ */
+const inFullscreen = (node: Node) => {
+  for (let at: Node | undefined = node; at !== undefined;) {
+    const root = at.getRootNode();
+
+    if (
+      (root instanceof Document || root instanceof ShadowRoot) &&
+      root.fullscreenElement?.contains(at) === true
+    ) {
+      return true;
+    }
+
+    at = root instanceof ShadowRoot ? root.host : undefined;
+  }
+
+  return false;
+};
 
 /** Whether an overlay's scrim is open anywhere in `root`, through shadow roots. */
 const overlayOpen = (root: Element | ShadowRoot): boolean =>
@@ -228,7 +256,8 @@ const overlayOpen = (root: Element | ShadowRoot): boolean =>
     overlayOpen(root.shadowRoot));
 
 /**
- * On a phone on its side (`sidewaysQuery`), or in full screen, puts `bar`
+ * On a phone on its side (`sidewaysQuery`), in full screen, or at every size
+ * with `always`, puts `bar`
  * over the bottom of its picture and slides it down off the edge once it's
  * been left alone for `hideAfter` while nothing keeps it. Only what does
  * nothing else brings it back: a tap where there's nothing to press, a 1
@@ -263,6 +292,7 @@ export const overlayControls = (
     pressable,
     ignore,
     handleLabel = "Show the controls",
+    always = false,
   }: OverlayControlsOptions = {},
 ): (() => void) => {
   if (stage === undefined) return () => {};
@@ -312,8 +342,7 @@ export const overlayControls = (
       }
     | undefined;
 
-  const isOver = () =>
-    sideways.matches || (document.fullscreenElement?.contains(bar) ?? false);
+  const isOver = () => always || sideways.matches || inFullscreen(bar);
 
   const isBar = bar.localName === "gw-control-bar";
 

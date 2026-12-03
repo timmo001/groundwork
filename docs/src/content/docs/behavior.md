@@ -405,6 +405,9 @@ overlayControls(controls, {
 | `pressable` | A selector for more that a press does something on, such as a tile, added to `overlayPressables` |
 | `ignore` | A selector for what a drag already moves, where a swipe never starts |
 | `handleLabel` | The handle's name (`Show the controls`) |
+| `always` | Keeps the controls over the picture at every size, for a picture with nothing around it, such as a dashboard card's (`false`) |
+
+Full screen counts wherever the player is, inside shadow roots included, such as a card on a dashboard that goes full screen itself.
 
 The handle is a `gw-button` with the `gw-overlay-handle` class, and `--gw-overlay-controls-background` sets the bar's and the handle's see-through fill. The controls' own fills, such as a segmented control's track, a select or a control group, are see-through too while the bar is over the picture, so they don't sit on it as dark slabs: the bar sets `--gw-color-surface-lower` to `--gw-overlay-controls-fill`, 45% of `--gw-color-surface-low` by default. A menu, popover, sheet or dialog opened from the bar keeps its solid surface, and the fields in it their solid fill. One that opens while the bar is hidden, such as a help popover from a swipe, still takes presses and scrolls, though the hidden bar lets them through to the picture. In full screen, keep the overlays the player opens inside the element that goes full screen, as [Full screen](/components/overlays#full-screen) explains. The bar and the handle keep the safe margins themselves; the picture under them needs them too, where it has anything to press:
 
