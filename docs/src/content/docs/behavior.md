@@ -41,17 +41,20 @@ Long commands run as jobs only, so an agent starts them and comes back for the r
 
 ### Publishing the skill
 
-Two files at the repository's root publish `skills/`, and the [`cli-tool` template](https://github.com/timmo001/groundwork/tree/main/templates/cli-tool) has both:
+Skills for using the tool go in `skills/<name>/SKILL.md`. Skills for working on the repository itself stay in `.agents/skills/`. Every repository with a `skills/` folder has two files at its root, and the [`cli-tool` template](https://github.com/timmo001/groundwork/tree/main/templates/cli-tool) has both:
 
 | File | For |
 | --- | --- |
 | `skills.sh.json` | The [Skills CLI](https://skills.sh), grouping the skills into those for using the tool and those for working on it |
 | `.claude-plugin/marketplace.json` | Claude Code, with one plugin whose source is `./skills` |
 
+The docs site publishes the same `skills/` folder at `/.well-known/agent-skills/` through docs-kit, so it can be installed from the site's address too. Give the tool's skill the site's name (the slug of its `title`), so it replaces the docs skill Blume generates, and have it point at the site's `llms.txt` and `/mcp` so agents still find the docs.
+
 The docs site gets an Agents page listing each surface, every operation with its access, and how to install the skill:
 
 ```bash
 npx skills add timmo001/<repo> --skill <tool>
+npx skills add https://<site> --skill <tool>
 ```
 
 ```text
