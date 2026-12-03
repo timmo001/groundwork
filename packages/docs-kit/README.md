@@ -21,7 +21,7 @@ The `blume` export needs the `blume` version in `peerDependencies`.
 
 `docsConfig` returns a full Blume config from the site details. Pass anything
 else Blume accepts alongside them; it overrides the default it replaces, and
-`markdown`, `navigation` and `seo` merge one level deep.
+`agents`, `markdown`, `navigation` and `seo` merge one level deep.
 
 ```ts
 import { docsConfig } from "@timmo001/docs-kit/blume";
@@ -51,6 +51,13 @@ The defaults:
 - A Cloudflare Worker build for `https://<site>` (see [Deploy](#deploy)).
 - `llms.txt`, the MCP endpoint at `/mcp`, WebMCP and agent readability on. Ask
   AI and page feedback off.
+- The repository's `skills/` folder published at
+  `/.well-known/agent-skills/`, so `npx skills add https://<site>` installs the
+  same skills as `npx skills add owner/repo`. The path is worked out from
+  `github.dir` (`../skills` for a site in `docs/`). A skill there with the same
+  name as the site replaces the docs skill Blume generates. Without the folder
+  the build only warns. Set `agents.skills` to point somewhere else, or to
+  `undefined` to publish only the generated skill.
 - GitHub `branch` set to `main` and `dir` to `docs`, plus the header repository
   link.
 - Generated share cards using `src/assets/logo.svg`, and an organization logo at

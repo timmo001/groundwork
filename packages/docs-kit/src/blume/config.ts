@@ -21,15 +21,26 @@ export interface DocsConfigOptions extends Omit<
 }
 
 /**
+ * The repository's `skills/` folder, relative to the docs site in `dir`, so
+ * the site publishes the skills `npx skills add owner/repo` installs.
+ */
+const repositorySkills = (dir: string): string => {
+  const depth = dir.split("/").filter((part) => part && part !== ".").length;
+
+  return depth === 0 ? "./skills" : `${"../".repeat(depth)}skills`;
+};
+
+/**
  * Build a Blume config with the shared defaults: light and dark logos from
- * `public/`, Cloudflare deployment, agent surfaces on, Ask AI and feedback off,
- * high-contrast code themes and generated share cards. Any option given here
- * wins over the default it replaces; `markdown`, `navigation` and `seo` merge
- * one level deep.
+ * `public/`, Cloudflare deployment, agent surfaces on (publishing the
+ * repository's `skills/`), Ask AI and feedback off, high-contrast code themes
+ * and generated share cards. Any option given here wins over the default it
+ * replaces; `agents`, `markdown`, `navigation` and `seo` merge one level deep.
  */
 export const docsConfig = ({
   site,
   github,
+  agents,
   markdown,
   navigation,
   seo,
@@ -63,7 +74,11 @@ export const docsConfig = ({
       enabled: true,
       route: "/mcp",
     },
+    // Blume replaces its generated docs skill with a skill of the same name
+    // here, and only warns when the folder is missing
+    skills: repositorySkills(github.dir ?? "docs"),
     webmcp: true,
+    ...agents,
   },
   deployment: cloudflare({
     site: `https://${site}`,
