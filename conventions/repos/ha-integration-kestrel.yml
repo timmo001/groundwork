@@ -1,0 +1,9 @@
+---
+repo: timmo001/ha-integration-kestrel
+kind: personal
+skip:
+  prettier: Published from timmo001/kestrel, which formats it
+  docs-site: The Marketplace shows its README, and Kestrel's docs cover it
+  agent-surface: A Home Assistant integration, with no CLI
+renovate:
+  - GitHub Actions
