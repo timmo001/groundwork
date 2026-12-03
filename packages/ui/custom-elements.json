@@ -39437,6 +39437,22 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/picture-zoom.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/steer.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/scroll-buttons.js"
           }
         },
@@ -42434,6 +42450,289 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/picture-zoom.ts",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "wholePicture",
+          "type": {
+            "text": "PictureView"
+          },
+          "default": "{ level: 1, pan: { x: 0, y: 0 } }",
+          "description": "A picture shown whole, in the middle."
+        },
+        {
+          "kind": "variable",
+          "name": "pictureZooms",
+          "type": {
+            "text": "readonly number[]"
+          },
+          "description": "How far a picture zooms in: 25% at a time, up to 800%."
+        },
+        {
+          "kind": "function",
+          "name": "picturePlace",
+          "return": {
+            "type": {
+              "text": "PicturePlace"
+            }
+          },
+          "parameters": [
+            {
+              "name": "view",
+              "type": {
+                "text": "PictureView"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "PictureSize"
+              }
+            },
+            {
+              "name": "picture",
+              "default": "surface",
+              "type": {
+                "text": "PictureSize"
+              }
+            }
+          ],
+          "description": "Where a picture sits at `view` on a surface of `surface`'s size. Without\nthe picture's own size, it's taken as the surface's shape, so filling is\nthe same as whole."
+        },
+        {
+          "kind": "function",
+          "name": "clampPicture",
+          "return": {
+            "type": {
+              "text": "PictureView"
+            }
+          },
+          "parameters": [
+            {
+              "name": "view",
+              "type": {
+                "text": "PictureView"
+              }
+            },
+            {
+              "name": "{ reachX, reachY }",
+              "type": {
+                "text": "PicturePlace"
+              }
+            }
+          ],
+          "description": "Keeps a view's picture over its surface: it can't move past its edges."
+        },
+        {
+          "kind": "function",
+          "name": "zoomPictureTo",
+          "return": {
+            "type": {
+              "text": "PictureView"
+            }
+          },
+          "parameters": [
+            {
+              "name": "view",
+              "type": {
+                "text": "PictureView"
+              }
+            },
+            {
+              "name": "next",
+              "type": {
+                "text": "number | \"fill\""
+              }
+            },
+            {
+              "name": "place",
+              "type": {
+                "text": "PicturePlace"
+              }
+            },
+            {
+              "name": "at",
+              "default": "{ x: 0, y: 0 }",
+              "type": {
+                "text": "PicturePoint"
+              }
+            }
+          ],
+          "description": "Zooms to `next`, a scale or `\"fill\"`, keeping the point `at` where it is.\n`place` is where the picture sits now, and `fillScale` is read from it."
+        },
+        {
+          "kind": "function",
+          "name": "zoomPictureStep",
+          "parameters": [
+            {
+              "name": "view",
+              "type": {
+                "text": "PictureView"
+              }
+            },
+            {
+              "name": "by",
+              "type": {
+                "text": "-1 | 1"
+              }
+            },
+            {
+              "name": "place",
+              "type": {
+                "text": "PicturePlace"
+              }
+            },
+            {
+              "name": "at",
+              "optional": true,
+              "type": {
+                "text": "PicturePoint"
+              }
+            }
+          ],
+          "description": "The view a step in or out from `view` goes to, around `at`, or `undefined`\nat either end. Filling the surface is a step of its own where it isn't\nthe whole picture."
+        },
+        {
+          "kind": "function",
+          "name": "pictureZoomed",
+          "parameters": [
+            {
+              "name": "place",
+              "type": {
+                "text": "PicturePlace"
+              }
+            }
+          ],
+          "description": "Whether a view's picture is zoomed in past whole."
+        },
+        {
+          "kind": "function",
+          "name": "pictureTransform",
+          "parameters": [
+            {
+              "name": "view",
+              "type": {
+                "text": "PictureView"
+              }
+            },
+            {
+              "name": "place",
+              "type": {
+                "text": "PicturePlace"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "PictureSize"
+              }
+            }
+          ],
+          "description": "The transform that shows a picture at a view on a surface of `surface`'s size."
+        },
+        {
+          "kind": "function",
+          "name": "zoomPicture",
+          "return": {
+            "type": {
+              "text": "PictureZoom"
+            }
+          },
+          "parameters": [
+            {
+              "name": "surface",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "name": "options",
+              "type": {
+                "text": "ZoomPictureOptions"
+              }
+            }
+          ],
+          "description": "Zooms the picture on `surface`: Ctrl and the wheel, or a trackpad pinch,\nstep it around the pointer, two fingers pinch it, and a drag moves a\npicture bigger than its surface. The surface gets `data-zoomed` while it's\nzoomed in and `data-movable` while there's room to move it, for the app's\nstyles, such as `touch-action: none` and a grab cursor. The surface should\nclip what reaches past it."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "wholePicture",
+          "declaration": {
+            "name": "wholePicture",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "pictureZooms",
+          "declaration": {
+            "name": "pictureZooms",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "picturePlace",
+          "declaration": {
+            "name": "picturePlace",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "clampPicture",
+          "declaration": {
+            "name": "clampPicture",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "zoomPictureTo",
+          "declaration": {
+            "name": "zoomPictureTo",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "zoomPictureStep",
+          "declaration": {
+            "name": "zoomPictureStep",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "pictureZoomed",
+          "declaration": {
+            "name": "pictureZoomed",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "pictureTransform",
+          "declaration": {
+            "name": "pictureTransform",
+            "module": "src/picture-zoom.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "zoomPicture",
+          "declaration": {
+            "name": "zoomPicture",
+            "module": "src/picture-zoom.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/placement.ts",
       "declarations": [
         {
@@ -42784,6 +43083,106 @@
           "declaration": {
             "name": "state",
             "module": "src/state.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/steer.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "steerSpeed",
+          "parameters": [
+            {
+              "name": "offset",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "{ deadZone = 0.06, fullReach = 0.4 }",
+              "default": "{}",
+              "type": {
+                "text": "SteerReach"
+              }
+            }
+          ],
+          "description": "A drag's offset along one axis, as a share of the surface, as a speed from\n-1 to 1: still near the start, then slow at first, for small moves on a\nlong lens."
+        },
+        {
+          "kind": "function",
+          "name": "steerDirection",
+          "return": {
+            "type": {
+              "text": "SteerWay | undefined"
+            }
+          },
+          "parameters": [
+            {
+              "name": "pan",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "tilt",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "description": "The one way a pan and tilt go, for something that turns one way at a time:\nwhichever is faster, or `undefined` when both are still."
+        },
+        {
+          "kind": "function",
+          "name": "steerDrag",
+          "return": {
+            "type": {
+              "text": "Steering"
+            }
+          },
+          "parameters": [
+            {
+              "name": "surface",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "name": "options",
+              "type": {
+                "text": "SteerOptions"
+              }
+            }
+          ],
+          "description": "Steers by dragging on `surface`, and with the arrow keys passed to `key`:\na drag from where it's pressed turns that way, faster the further it goes,\nuntil it's let go. Leaving the window or hiding the page mid-drag stops it\ntoo, so nothing is left turning. Give the surface `touch-action: none`\nwhile it steers."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "steerSpeed",
+          "declaration": {
+            "name": "steerSpeed",
+            "module": "src/steer.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "steerDirection",
+          "declaration": {
+            "name": "steerDirection",
+            "module": "src/steer.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "steerDrag",
+          "declaration": {
+            "name": "steerDrag",
+            "module": "src/steer.ts"
           }
         }
       ]

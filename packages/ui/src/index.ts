@@ -39,6 +39,10 @@ export * from "./swipe.js";
 
 export * from "./overlay-controls.js";
 
+export * from "./picture-zoom.js";
+
+export * from "./steer.js";
+
 export * from "./scroll-buttons.js";
 
 export * from "./scrim.js";
