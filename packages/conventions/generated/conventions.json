@@ -835,9 +835,14 @@
           "name": "Video",
           "description": "Related to live and recorded video through go2rtc",
           "color": "ea580c"
+        },
+        {
+          "name": "Home Assistant",
+          "description": "Related to the Home Assistant app, integration and connector",
+          "color": "03a9f4"
         }
       ],
-      "labels": 42
+      "labels": 43
     },
     {
       "repo": "timmo001/notes",
