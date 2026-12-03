@@ -640,6 +640,18 @@
       "labels": 39
     },
     {
+      "repo": "timmo001/ha-card-camera-views",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 28
+    },
+    {
       "repo": "timmo001/ha-card-energy-breakdown",
       "kind": "community",
       "discussions": false,
