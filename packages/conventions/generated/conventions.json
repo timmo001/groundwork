@@ -543,8 +543,14 @@
         "status",
         "resolution"
       ],
-      "areas": [],
-      "labels": 28
+      "areas": [
+        {
+          "name": "Omarchy Shell",
+          "description": "Related to the Omarchy shell plugins, bar widgets and panels",
+          "color": "fb923c"
+        }
+      ],
+      "labels": 29
     },
     {
       "repo": "timmo001/effect-gh",
