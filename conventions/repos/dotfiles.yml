@@ -10,3 +10,7 @@ keep:
   - skill-update
   - skill-updates-dashboard
   - agent:ready
+areas:
+  - name: Omarchy Shell
+    description: Related to the Omarchy shell plugins, bar widgets and panels
+    color: "fb923c"
