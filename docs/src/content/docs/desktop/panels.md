@@ -44,6 +44,8 @@ The [interface rules](/behavior#interfaces) hold in a panel too. In QML:
 
 Use the Omarchy shell's piece where one does the job before writing a new one: `ToggleSwitch` (with `rounded: true`) for on and off, `PanelSlider` for a value along a range, `ConfirmDialog` for a question before something that can't be undone, `PanelToolTip` for a name on hover, and `KeyboardPanel`, `Panel` and `BarIconButton` for the popup and its bar button.
 
+Omarchy's pieces take their corners from the Omarchy theme, square when it has no rounding, so in a panel give each the look's shape: `radius: look.rowRadius` on a `CursorSurface` row or a field, `radius: height / 2` on a `PanelActionButton` or a chip, and `rounded: true` on a `ToggleSwitch`. Every selectable thing in a panel is then rounded alike.
+
 ## FilterablePanel
 
 A filtered list with a keyboard cursor over its rows. A panel hands it a `model` of entries (`key`, `primaryText`, `secondaryText`, `tertiaryText`, `section`) and reacts to its signals; it owns filtering and moving the cursor.
