@@ -34,8 +34,10 @@ Rectangle {
   // A rounded outline and a faint fill, so the heading reads as one; off for
   // a plain title.
   property bool outlined: true
-  property color fill: outlined ? Util.alpha(foreground, 0.04) : "transparent"
-  property color outline: look.line
+  property color fill: outlined ? Util.alpha(foreground, 0.06) : "transparent"
+  // Stronger than the lines between rows, so the heading stands out on a
+  // card or straight on the panel
+  property color outline: Util.alpha(foreground, 0.25)
   // Room between the outline and what's inside it.
   readonly property real inset: outlined ? Style.space(12) : Style.space(4)
   // The refresh button's tooltip, for a panel in another language.
