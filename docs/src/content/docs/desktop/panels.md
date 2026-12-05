@@ -68,11 +68,11 @@ The panel's header: its icon on a tile (`iconComponent`), the `title`, a short d
 
 ## PanelCard
 
-A group of content on a raised, rounded surface: a `SectionHeading` first, then its rows, settings or anything else, stacked with no gaps, as the rows draw the lines between them.
+A group of content on a raised, rounded surface: a `SectionHeading` first, then its rows, settings or anything else, stacked close (`spacing`), as the rows draw the lines between them.
 
 ## SectionHeading
 
-A group's heading, first in its card, in sentence case and bold. It takes an optional `icon`, `detail` text at the end such as a count or what's chosen, a refresh button with `refreshable`, a collapse chevron with `collapsible` and `expanded`, and a `trailingControl`. `hasCursor` puts the keyboard cursor on its refresh button and `toggleHasCursor` on the heading itself. The refresh button is an icon, named by its tooltip: `refreshLabel` and `refreshingLabel`, which default to "Refresh" and "Refreshing" and the title, and it pulses while `refreshing`. `refreshIcon`, `expandedIcon` and `collapsedIcon` set the glyphs for a panel on another icon font, `titleColor` and `detailColor` the text, and `uppercase` the older look in capitals.
+A group's heading, first in its card, in sentence case and bold, inside a rounded outline with a faint fill; `outlined: false` leaves a plain title, and `fill` and `outline` set the colors. It takes an optional `icon`, `detail` text at the end such as a count or what's chosen, a refresh button with `refreshable`, a collapse chevron with `collapsible` and `expanded`, and a `trailingControl`. `hasCursor` puts the keyboard cursor on its refresh button and `toggleHasCursor` on the heading itself. The refresh button is an icon, named by its tooltip: `refreshLabel` and `refreshingLabel`, which default to "Refresh" and "Refreshing" and the title, and it pulses while `refreshing`. `refreshIcon`, `expandedIcon` and `collapsedIcon` set the glyphs for a panel on another icon font, `titleColor` and `detailColor` the text, and `uppercase` the older look in capitals.
 
 ```qml
 SectionHeading {

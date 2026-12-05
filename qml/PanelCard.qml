@@ -3,8 +3,8 @@ import qs.Commons
 import qs.Commons as Commons
 
 // A group of a panel's content on a raised, rounded surface: a SectionHeading
-// first, then its rows, settings or anything else, stacked with no gaps, as
-// the rows draw their own dividers. Docs: /desktop/panels#panelcard
+// first, then its rows, settings or anything else, stacked close, as the rows
+// draw their own dividers. Docs: /desktop/panels#panelcard
 Rectangle {
   id: root
 
@@ -27,6 +27,7 @@ Rectangle {
     x: root.horizontalPadding
     y: root.verticalPadding
     width: root.width - root.horizontalPadding * 2
-    spacing: 0
+    // Just enough that an outlined heading and a row under the cursor don't touch
+    spacing: Style.space(3)
   }
 }
