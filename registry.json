@@ -10,7 +10,8 @@
       "name": "output-view",
       "kind": "qml",
       "description": "Read-only monospace output, such as a log, that scrolls and stays selectable",
-      "files": ["qml/OutputView.qml"]
+      "files": ["qml/OutputView.qml"],
+      "needs": ["panel-look"]
     },
     {
       "name": "panel-flickable",
@@ -19,16 +20,94 @@
       "files": ["qml/PanelFlickable.qml"]
     },
     {
+      "name": "panel-look",
+      "kind": "qml",
+      "description": "Groundwork's look for a panel in the Omarchy theme's colors: surfaces, lines, text tones and shapes every panel piece draws with",
+      "files": ["qml/PanelLook.qml"]
+    },
+    {
       "name": "panel-header",
       "kind": "qml",
-      "description": "A panel's title row, with an optional back button",
-      "files": ["qml/PanelHeader.qml"]
+      "description": "A panel's header: its icon on a tile, title, description and status chip, with an optional back button",
+      "files": ["qml/PanelHeader.qml"],
+      "needs": ["panel-look", "panel-button", "panel-chip"]
+    },
+    {
+      "name": "panel-card",
+      "kind": "qml",
+      "description": "A group of a panel's content on a raised, rounded surface",
+      "files": ["qml/PanelCard.qml"],
+      "needs": ["panel-look"]
     },
     {
       "name": "section-heading",
       "kind": "qml",
-      "description": "A heading between groups of rows, optionally collapsible or refreshable",
-      "files": ["qml/SectionHeading.qml"]
+      "description": "A group's heading, with an optional detail, refresh button, collapse toggle and control of its own",
+      "files": ["qml/SectionHeading.qml"],
+      "needs": ["panel-look", "panel-button"]
+    },
+    {
+      "name": "panel-row",
+      "kind": "qml",
+      "description": "A row in a panel's list: icon, title, muted line and a control at the end, following FilterablePanel's cursor",
+      "files": ["qml/PanelRow.qml"],
+      "needs": ["panel-look"]
+    },
+    {
+      "name": "setting-row",
+      "kind": "qml",
+      "description": "A setting's name and description beside its control, following FilterablePanel's cursor",
+      "files": ["qml/SettingRow.qml"],
+      "needs": ["panel-look"]
+    },
+    {
+      "name": "panel-button",
+      "kind": "qml",
+      "description": "A pill-shaped button in a panel, outlined or plain, with a pending pulse",
+      "files": ["qml/PanelButton.qml"],
+      "needs": ["panel-look"]
+    },
+    {
+      "name": "panel-chip",
+      "kind": "qml",
+      "description": "A short status or count in a pill",
+      "files": ["qml/PanelChip.qml"],
+      "needs": ["panel-look"]
+    },
+    {
+      "name": "panel-segmented",
+      "kind": "qml",
+      "description": "One of a few options side by side in a pill, with the chosen one filled",
+      "files": ["qml/PanelSegmented.qml"],
+      "needs": ["panel-look"]
+    },
+    {
+      "name": "stepper",
+      "kind": "qml",
+      "description": "A value a step lower or higher at a time, as − 30% +",
+      "files": ["qml/Stepper.qml"],
+      "needs": ["panel-look", "panel-button"]
+    },
+    {
+      "name": "place-picker",
+      "kind": "qml",
+      "description": "Where on the screen something sits, from the eight places on a 3 by 3 grid",
+      "files": ["qml/PlacePicker.qml"],
+      "needs": ["panel-look"]
+    },
+    {
+      "name": "key-list",
+      "kind": "qml",
+      "description": "The keys a panel answers to, in groups",
+      "files": ["qml/KeyList.qml"],
+      "needs": ["panel-look"]
+    },
+    {
+      "name": "empty-state",
+      "kind": "qml",
+      "description": "What a list or card shows when there's nothing in it",
+      "files": ["qml/EmptyState.qml"],
+      "needs": ["panel-look"]
     },
     {
       "name": "status-colors",
