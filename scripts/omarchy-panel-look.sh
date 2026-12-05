@@ -147,7 +147,7 @@ ShellRoot {
 EOF
 
 # Always offscreen: nothing opens on the screen
-QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QPA_PLATFORMTHEME= QT_STYLE_OVERRIDE= \
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QPA_PLATFORMTHEME='' QT_STYLE_OVERRIDE='' \
   timeout 30 quickshell -p "$work/config" --no-color >"$work/log" 2>&1 </dev/null || true
 
 problems=$( { grep -E "WARN|ERROR" "$work/log" | grep -F "$work/panel" | sed "s#file://$work/panel/##; s#$work/panel/##" || true
