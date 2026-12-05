@@ -70,7 +70,7 @@ The panel's header: its icon on a tile (`iconComponent`), the `title`, a short d
 
 ## PanelCard
 
-A group of content on a raised, rounded surface: a `SectionHeading` first, then its rows, settings or anything else, stacked close (`spacing`), as the rows draw the lines between them.
+A group of content: a `SectionHeading` first, then its rows, settings or anything else, stacked close (`spacing`), as the rows draw the lines between them. It's flat, with the heading at full width and what's under it indented by `rowIndent`: each `PanelRow`, `SettingRow`, `EmptyState` and `KeyList` in it takes the indent through its `indent`, and a row of the panel's own can set the same. `raised: true` puts the group on a raised, rounded card instead, with nothing indented.
 
 ## SectionHeading
 
