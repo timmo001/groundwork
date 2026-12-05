@@ -122,6 +122,8 @@ A short status or count in a pill, such as "Up to date" or "3 to apply", with an
 
 One of a few `options`, strings or `{ value, label, tooltip }`, side by side in a pill with the chosen `value` filled. It sends `picked(value)`, and `next(direction)` gives the option one along for a panel's Left and Right.
 
+When each option runs something, such as a blind position or a temperature preset, stepping through them shouldn't run each one. The panel then keeps its own cursor over the options instead: it sets `cursorValue` to the option it's on, moves it with Left and Right, follows `optionHovered(value)`, and picks the option on Enter. `fillWidth: true` shares the width evenly between the options, so a long set fits a row.
+
 ## Stepper
 
 A value a step lower or higher at a time, as `−  30%  +`. The panel owns the value and its steps, which needn't be even: it shows `valueText`, answers `decreaseRequested` and `increaseRequested`, and sets `canDecrease` and `canIncrease` at the ends. `decreaseLabel` and `increaseLabel` name the buttons, `valueWidth` keeps them still as the value changes, and `pending` dims the value until a step lands.
