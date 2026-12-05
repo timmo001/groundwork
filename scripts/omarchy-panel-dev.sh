@@ -29,7 +29,7 @@ if [[ -d "$plugin_dir" ]]; then
 fi
 
 mkdir -p "$plugin_dir"
-cp "$source_dir/manifest.json" "$source_dir/Panel.qml" "$repo_dir"/qml/*.qml "$plugin_dir/"
+cp "$source_dir/manifest.json" "$source_dir"/*.qml "$repo_dir"/qml/*.qml "$plugin_dir/"
 omarchy plugin validate "$plugin_dir"
 printf 'Published %s to %s\n' "$source_dir" "$plugin_dir"
 
