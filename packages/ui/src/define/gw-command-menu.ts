@@ -5,6 +5,7 @@
  */
 import "./gw-button.js";
 import "./gw-option-list.js";
+import "./layout.js";
 import { GwCommandMenu } from "../gw-command-menu.js";
 
 GwCommandMenu.define("gw-command-menu");

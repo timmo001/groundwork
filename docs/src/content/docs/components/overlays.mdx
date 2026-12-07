@@ -241,7 +241,7 @@ In an app it opens on Cmd+K or Ctrl+K. This site's search already takes that sho
 | `move-hint`, `pick-hint`, `close-hint` | The footer's words after ↑ ↓, Enter and Esc, for an app in another language. Default to "to move", "to pick" and "to close" |
 | `pick-key`, `close-key` | The names the footer gives the keys that pick and close, for a keyboard in another language. Default to `Enter` and `Esc` |
 | `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](#bottom-sheets-on-phones), which apps shouldn't need |
-| `group-chips`, `chips`, `filter`, `chips-label` | Chips under the search field, as [Chips](#chips) sets out |
+| `group-chips`, `chips`, `filter`, `chips-label`, `scroll-left-label`, `scroll-right-label` | Chips under the search field, as [Chips](#chips) sets out |
 
 `--gw-command-menu-height` caps its height (`70vh`) and `--gw-command-menu-sheet-list-height` the list's as a bottom sheet (`60vh`). The list is a [`gw-option-list`](/components/inputs#option-list), the `list` part, so its row heights and parts work here too. Each key hint is the `hint` part, with its keys the `key` part.
 
@@ -252,7 +252,7 @@ In an app it opens on Cmd+K or Ctrl+K. This site's search already takes that sho
   <gw-command-menu id="chipped" shortcut="none" group-chips label="Go to" placeholder="Search pages, repositories and actions" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance"]},{"value":"repo-web","label":"web","description":"acme/web","group":"Repositories"},{"value":"repo-api","label":"api","description":"acme/api","group":"Repositories"},{"value":"repo-docs","label":"docs","description":"acme/docs","group":"Repositories"},{"value":"deploy","label":"Deploy web now","group":"Actions","keywords":["release","ship"]},{"value":"theme","label":"Change theme","group":"Actions","keywords":["color","dark","light"]}]'></gw-command-menu>
 </Demo>
 
-Once a menu holds many kinds of thing, chips under its search field narrow it to one kind: press Repositories and only repositories show, ranked by the search as before. Pressing the chip that's on, or another, shows every group again or that one instead. A press leaves the focus in the search field, so typing carries on; Tab reaches the chips from the keyboard, where Enter or Space presses one. Each is a toggle [button](/components/actions#button), announced as pressed or not, and the row scrolls sideways when they don't fit.
+Once a menu holds many kinds of thing, chips under its search field narrow it to one kind: press Repositories and only repositories show, ranked by the search as before. Pressing the chip that's on, or another, shows every group again or that one instead. A press leaves the focus in the search field, so typing carries on; Tab reaches the chips from the keyboard, where Enter or Space presses one. Each is a toggle [button](/components/actions#button), announced as pressed or not. They sit in a [scrolling row](/components/layout#scroll-buttons), so when they don't fit it scrolls sideways with no scrollbar: a mouse drags it, touch swipes it, and a ‹ or › button fades in over each end while there's more that way, the chips fading out beside it. `scroll-left-label` and `scroll-right-label` name those buttons for an app in another language.
 
 `group-chips` gives a chip for each group, named after it, in the order the groups first come. For chips of the app's own, with icons, other words or several groups to a chip, set `chips`, which wins over `group-chips`:
 
@@ -268,7 +268,7 @@ A chip's `groups` default to the one named its `label`. A chip whose groups have
 
 Each time the menu opens it's on the chip `filter` names, or every group when it's empty, so an app can open it already narrowed, such as on its actions from a shortcut of its own. Pressing a chip fires `filter`, with the `value` of the chip that's now on in `detail`, or empty. `chips-label` names the row for assistive technology ("Show only").
 
-The row is the `chips` part, in the list's `filters` slot, and each chip the `chip` part. `--gw-command-menu-chip-scale` sizes the chips, as `--gw-button-scale` does (`0.8`), and `--gw-command-menu-chips-gap` spaces them (`--gw-space-2`).
+The row is the `chips` part, in the list's `filters` slot, the `gw-row` inside it the `chips-row` part, and each chip the `chip` part. `--gw-command-menu-chip-scale` sizes the chips and their scroll buttons, as `--gw-button-scale` does (`0.8`), and `--gw-command-menu-chips-gap` spaces them (`--gw-space-2`).
 
 ### Ranking
 

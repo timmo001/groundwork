@@ -13,6 +13,7 @@ import {
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-option-list.js";
+import type {} from "./layout.js";
 import type { OptionItem } from "./gw-option-list.js";
 import { frecency, readPickHistory, recordPick } from "./rank.js";
 import { getStorage } from "./storage.js";
@@ -67,7 +68,10 @@ export const groupChips = (
  * each showing one or more groups. Pressing the chip that's on shows every
  * group again. Pinned commands show whatever the chip, and a chip whose
  * groups have no commands is left out, as is the row when fewer than two
- * chips are left. `filter` names the chip it opens on.
+ * chips are left. `filter` names the chip it opens on. The chips sit in a
+ * scrolling `gw-row`, so when they don't fit it scrolls sideways: a mouse
+ * drags it, touch swipes it, and a ‹ or › button over each end scrolls it
+ * while there's more that way.
  *
  * @element gw-command-menu
  * @summary A searchable list of commands on Cmd+K or Ctrl+K.
@@ -92,10 +96,13 @@ export const groupChips = (
  * @attr {CommandChip[]} chips - The app's own chips, as JSON, each with a `value`, `label`, optional `icon` and the `groups` it shows, which default to the one named `label`.
  * @attr {string} filter - The `value` of the chip it opens on. Empty, the default, opens on every group.
  * @attr {string} chips-label - The chips' accessible name, for an app in another language. Defaults to `Show only`.
+ * @attr {string} scroll-left-label - The name of the button that scrolls the chips left. Defaults to `Scroll left`.
+ * @attr {string} scroll-right-label - The name of the button that scrolls the chips right. Defaults to `Scroll right`.
  *
  * @csspart dialog - The menu's surface.
  * @csspart list - The `gw-option-list` of commands.
  * @csspart chips - The row of chips under the search field.
+ * @csspart chips-row - The scrolling `gw-row` the chips sit in, with its scroll buttons.
  * @csspart chip - Each chip, a toggle `gw-button`.
  * @csspart footer - The row of key hints.
  * @csspart hint - Each key hint.
@@ -113,7 +120,7 @@ export const groupChips = (
  * @cssprop --gw-command-menu-radius - The corners. Defaults to `--gw-radius-panel`.
  * @cssprop --gw-command-menu-shadow - The shadow. Defaults to `--gw-shadow-l`.
  * @cssprop --gw-command-menu-backdrop - The backdrop over the page. Defaults to `rgb(0 0 0 / 60%)`.
- * @cssprop --gw-command-menu-chip-scale - Scales each chip, as `--gw-button-scale` does. Defaults to `0.8`, small.
+ * @cssprop --gw-command-menu-chip-scale - Scales each chip and the scroll buttons beside them, as `--gw-button-scale` does. Defaults to `0.8`, small.
  * @cssprop --gw-command-menu-chips-gap - The space between the chips. Defaults to `--gw-space-2`.
  *
  * @fires {CustomEvent<{ value: string }>} pick - When a command is picked, with its `value` in `detail`.
@@ -142,6 +149,8 @@ export class GwCommandMenu extends GwElement {
     chips: { type: "json" },
     filter: {},
     chipsLabel: { attribute: "chips-label" },
+    scrollLeftLabel: { attribute: "scroll-left-label" },
+    scrollRightLabel: { attribute: "scroll-right-label" },
   } as const;
 
   static override styles = [
@@ -258,14 +267,9 @@ export class GwCommandMenu extends GwElement {
         display: none;
       }
 
-      /* One row that scrolls sideways when the chips don't fit */
       .chips {
-        display: flex;
         flex: none;
-        gap: var(--gw-command-menu-chips-gap, var(--gw-space-2));
         padding: var(--gw-space-2) var(--gw-space-3);
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
         border-block-end: var(--gw-border-width) solid
           var(--gw-color-border-quiet);
       }
@@ -274,7 +278,14 @@ export class GwCommandMenu extends GwElement {
         display: none;
       }
 
-      .chips gw-button {
+      /* One row that scrolls sideways, by dragging or its buttons, when the
+         chips don't fit; the buttons match the chips' size */
+      gw-row {
+        --gw-gap: var(--gw-command-menu-chips-gap, var(--gw-space-2));
+        --gw-row-scroll-button-scale: var(--gw-command-menu-chip-scale, 0.8);
+      }
+
+      gw-row gw-button {
         flex: none;
         --gw-button-scale: var(--gw-command-menu-chip-scale, 0.8);
       }
@@ -310,15 +321,28 @@ export class GwCommandMenu extends GwElement {
   /** The `value` of the chip it opens on, or empty for every group. */
   declare filter: string;
   declare chipsLabel: string;
+  declare scrollLeftLabel: string | undefined;
+  declare scrollRightLabel: string | undefined;
+
+  /** The scrolling row the chips sit in, which drags and has scroll buttons. */
+  readonly #chipsRow = h("gw-row", {
+    scroll: "",
+    nowrap: true,
+    part: "chips-row",
+  });
 
   /** The chips' row, in the list's `filters` slot under its search field. */
-  readonly #chips = h("div", {
-    class: "chips",
-    part: "chips",
-    role: "group",
-    slot: "filters",
-    hidden: true,
-  });
+  readonly #chips = h(
+    "div",
+    {
+      class: "chips",
+      part: "chips",
+      role: "group",
+      slot: "filters",
+      hidden: true,
+    },
+    this.#chipsRow,
+  );
 
   readonly #list = h(
     "gw-option-list",
@@ -385,6 +409,8 @@ export class GwCommandMenu extends GwElement {
     this.chips = [];
     this.filter = "";
     this.chipsLabel = "Show only";
+    this.scrollLeftLabel = undefined;
+    this.scrollRightLabel = undefined;
   }
 
   /** The chips to show: the app's or one for each group, less those with no commands. */
@@ -405,7 +431,7 @@ export class GwCommandMenu extends GwElement {
 
     if (key !== this.#chipsKey) {
       this.#chipsKey = key;
-      this.#chips.replaceChildren(
+      this.#chipsRow.replaceChildren(
         ...chips.map((chip) =>
           h(
             "gw-button",
@@ -425,8 +451,10 @@ export class GwCommandMenu extends GwElement {
 
     this.#chips.hidden = chips.length === 0;
     setAttribute(this.#chips, "aria-label", this.chipsLabel);
+    setAttribute(this.#chipsRow, "scroll-left-label", this.scrollLeftLabel);
+    setAttribute(this.#chipsRow, "scroll-right-label", this.scrollRightLabel);
 
-    for (const button of this.#chips.children) {
+    for (const button of this.#chipsRow.children) {
       setAttribute(
         button,
         "pressed",
