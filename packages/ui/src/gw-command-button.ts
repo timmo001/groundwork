@@ -173,7 +173,6 @@ export class GwCommandButton extends GwElement {
     setAttribute(this.#button, "icon", this.icon || null);
     setAttribute(this.#button, "appearance", this.appearance);
     setAttribute(this.#button, "size", this.size);
-    setAttribute(this.#button, "label", this.label);
   }
 }
 
