@@ -43,6 +43,8 @@ const clickTrack = async (page: Page, selector: string, at: number) => {
 };
 
 const draggables: readonly Draggable[] = [
+  // A contained gw-table's own scrollbar thumb isn't listed: it stands in for
+  // the browser's scrollbar, which 2.5.7 doesn't cover
   {
     name: "gw-range",
     route: "/components/inputs",
