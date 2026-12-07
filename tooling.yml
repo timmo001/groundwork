@@ -10,9 +10,12 @@ sources:
       - https://www.w3.org/WAI/WCAG22/Understanding/
     look:
       - Success criteria the components, tokens or docs' axe pass don't meet
-        yet, such as target size, focus appearance and motion
+        yet, such as target size, focus appearance, focus not obscured by a
+        sticky bar, dragging alternatives and motion
       - Clarifications that change how an existing criterion applies to a
         component
+      - Which criteria axe-core covers and in which tag, such as wcag22aa,
+        since the docs' axe pass runs only the tags it lists
   - name: WCAG 3.0
     links:
       - https://www.w3.org/TR/wcag-3.0/
@@ -30,6 +33,8 @@ sources:
       - The Color module's color spaces and the Resolver module's modifiers,
         which are how the format carries light, dark and darker modes
         Groundwork writes as separate CSS blocks
+      - Whether the drafts have left preview, or changed a value's shape from
+        the 2025.10 version, before anything is exported in it
   - name: Baseline
     links:
       - https://github.com/web-platform-dx/web-features
