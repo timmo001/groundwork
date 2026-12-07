@@ -93,7 +93,7 @@ export class GwChip extends GwElement {
         width: calc(var(--gw-icon-size) * 0.6);
         height: calc(var(--gw-icon-size) * 0.6);
         border: 1px solid
-          color-mix(in oklab, var(--gw-color-text-primary) 20%, transparent);
+          alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2));
         border-radius: 50%;
       }
     `,

@@ -172,7 +172,7 @@ const styleProperties = (style: Style) => ({
   "link-underline": style.link.underline === "thick" ? "2px" : "1px",
   "panel-sheen":
     style.surfaceAccent === "sheen"
-      ? "linear-gradient(160deg, color-mix(in oklch, var(--gw-color-accent) 14%, transparent), transparent 55%)"
+      ? "linear-gradient(160deg, alpha(from var(--gw-color-accent) / calc(alpha * 0.14)), transparent 55%)"
       : "none",
   "panel-marker": style.surfaceAccent === "marker" ? "4px" : "0px",
   "panel-flange": style.surfaceAccent === "flange" ? "3px" : "0px",
@@ -648,7 +648,7 @@ ${each("::-webkit-scrollbar-corner")} {
 };
 
 const scrollbarThumb = (strength: number) =>
-  `var(--gw-scrollbar-thumb, color-mix(in oklab, var(--gw-color-text-secondary, currentColor) ${strength}%, transparent))`;
+  `var(--gw-scrollbar-thumb, alpha(from var(--gw-color-text-secondary, currentColor) / calc(alpha * ${strength / 100})))`;
 
 /**
  * The thumb's corners, from top left: round, or square where it meets the end
@@ -728,8 +728,11 @@ const homeAssistantRoles = (light: Roles) => {
       : `var(--${variable}, ${toCss(fallback)})`;
   };
 
-  const mix = (color: string, share: number, other = "transparent") =>
+  const mix = (color: string, share: number, other: string) =>
     `color-mix(in oklab, ${color} ${share}%, ${other})`;
+
+  const fade = (color: string, share: number) =>
+    `alpha(from ${color} / calc(alpha * ${share}))`;
 
   const text = host("primary-text-color", "text-primary");
   const card = `var(--ha-card-background, ${host("card-background-color", "surface-raised")})`;
@@ -743,8 +746,8 @@ const homeAssistantRoles = (light: Roles) => {
 
     return {
       [role]: color,
-      [`fill-${role}-quiet`]: mix(color, 14),
-      [`border-${role}`]: mix(color, 45),
+      [`fill-${role}-quiet`]: fade(color, 0.14),
+      [`border-${role}`]: fade(color, 0.45),
     };
   };
 
@@ -765,11 +768,11 @@ const homeAssistantRoles = (light: Roles) => {
     "text-primary": text,
     "text-secondary": host("secondary-text-color", "text-secondary"),
     "text-disabled": host("disabled-text-color", "text-disabled"),
-    "fill-neutral-resting": mix(text, 4),
-    "fill-neutral-hovered": mix(text, 8),
-    "fill-neutral-pressed": mix(text, 12),
-    "fill-neutral-selected": mix(text, 10),
-    "fill-neutral-disabled": mix(text, 3),
+    "fill-neutral-resting": fade(text, 0.04),
+    "fill-neutral-hovered": fade(text, 0.08),
+    "fill-neutral-pressed": fade(text, 0.12),
+    "fill-neutral-selected": fade(text, 0.1),
+    "fill-neutral-disabled": fade(text, 0.03),
     "fill-primary-resting": text,
     "fill-primary-hovered": mix(text, 88, card),
     "fill-primary-pressed": mix(text, 80, card),
@@ -778,8 +781,8 @@ const homeAssistantRoles = (light: Roles) => {
     "fill-accent-resting": primary,
     "fill-accent-hovered": mix(primary, 85, text),
     "fill-accent-pressed": mix(primary, 75, text),
-    "fill-accent-quiet": mix(primary, 16),
-    "border-accent": mix(primary, 50),
+    "fill-accent-quiet": fade(primary, 0.16),
+    "border-accent": fade(primary, 0.5),
     "on-accent": host("text-primary-color", "on-accent"),
     focus: primary,
     link: primary,

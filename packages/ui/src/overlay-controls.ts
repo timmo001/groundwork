@@ -59,7 +59,7 @@ const overlayStyles = css`
     padding-block-end: var(--gw-safe-bottom);
     background: var(
       --gw-overlay-controls-background,
-      color-mix(in oklab, var(--gw-color-surface-raised) 30%, transparent)
+      alpha(from var(--gw-color-surface-raised) / calc(alpha * 0.3))
     );
     backdrop-filter: blur(4px);
     /* The controls' own fills, such as a segmented track, a select or a
@@ -67,7 +67,7 @@ const overlayStyles = css`
        sit on it as dark slabs */
     --gw-color-surface-lower: var(
       --gw-overlay-controls-fill,
-      color-mix(in oklab, var(--gw-color-surface-low) 45%, transparent)
+      alpha(from var(--gw-color-surface-low) / calc(alpha * 0.45))
     );
     /* Back up from the bottom edge, slowing into place */
     transition:
@@ -144,7 +144,7 @@ const overlayStyles = css`
     translate: -50% 0;
     background: var(
       --gw-overlay-controls-background,
-      color-mix(in oklab, var(--gw-color-surface-raised) 30%, transparent)
+      alpha(from var(--gw-color-surface-raised) / calc(alpha * 0.3))
     );
     border-start-start-radius: var(--gw-radius-control);
     border-start-end-radius: var(--gw-radius-control);

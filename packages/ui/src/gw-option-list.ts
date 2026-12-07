@@ -289,13 +289,11 @@ export class GwOptionList extends GwElement {
           var(--gw-motion-easing);
       }
 
-      /* Mixed from the text color, so the active row stands out on any
-         surface the list sits on, overlays included */
+      /* The text color, faded, so the active row stands out on any surface
+         the list sits on, overlays included */
       [role="option"][data-active] {
-        background: color-mix(
-          in oklab,
-          transparent,
-          var(--gw-color-text-primary) 12%
+        background: alpha(
+          from var(--gw-color-text-primary) / calc(alpha * 0.12)
         );
       }
 
@@ -361,7 +359,7 @@ export class GwOptionList extends GwElement {
         height: 0.875rem;
         margin-inline-start: -0.25rem;
         border: 1px solid
-          color-mix(in oklab, var(--gw-color-text-primary) 20%, transparent);
+          alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2));
         border-radius: 50%;
       }
 

@@ -124,7 +124,7 @@ export const controlGroupStyles = css`
 
   /* A toggle that's on keeps its tint, as it has out of a group */
   gw-control-group > gw-button[toggle][pressed]::part(button) {
-    background: color-mix(in oklch, var(--gw-button-tone) 16%, transparent);
+    background: alpha(from var(--gw-button-tone) / calc(alpha * 0.16));
   }
 
   gw-control-group > gw-button[disabled]::part(button) {

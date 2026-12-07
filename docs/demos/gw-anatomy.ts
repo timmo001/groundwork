@@ -91,11 +91,11 @@ export class GwAnatomy extends GwElement {
       }
 
       .pad {
-        fill: color-mix(in srgb, var(--gw-color-danger) 18%, transparent);
+        fill: alpha(from var(--gw-color-danger) / calc(alpha * 0.18));
       }
 
       .gap {
-        fill: color-mix(in srgb, var(--gw-color-info) 22%, transparent);
+        fill: alpha(from var(--gw-color-info) / calc(alpha * 0.22));
       }
 
       .line {

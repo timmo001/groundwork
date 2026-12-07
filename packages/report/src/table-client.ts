@@ -106,7 +106,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(
 };
 
 const linkStyle =
-  "color: var(--gw-color-link); text-decoration-color: color-mix(in oklch, currentColor 40%, transparent); text-underline-offset: 0.15em";
+  "color: var(--gw-color-link); text-decoration-color: alpha(from currentColor / calc(alpha * 0.4)); text-underline-offset: 0.15em";
 
 const monoStyle = "font-family: var(--gw-font-mono); font-size: 0.92em";
 

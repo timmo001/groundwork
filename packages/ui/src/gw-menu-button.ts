@@ -232,7 +232,7 @@ export class GwMenuButton extends GwElement {
         width: calc(var(--gw-icon-size) * 0.8);
         height: calc(var(--gw-icon-size) * 0.8);
         border: calc(2px * var(--gw-scale)) solid
-          color-mix(in oklch, currentColor 25%, transparent);
+          alpha(from currentColor / calc(alpha * 0.25));
         border-top-color: currentColor;
         border-radius: 50%;
         opacity: 0;
@@ -290,10 +290,8 @@ export class GwMenuButton extends GwElement {
 
       :host([appearance="outlined"]) .trigger:hover,
       :host([appearance="plain"]) .trigger:hover {
-        background: color-mix(
-          in oklch,
-          var(--gw-color-text-secondary) 16%,
-          transparent
+        background: alpha(
+          from var(--gw-color-text-secondary) / calc(alpha * 0.16)
         );
       }
 

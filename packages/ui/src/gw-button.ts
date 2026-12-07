@@ -173,11 +173,11 @@ export class GwButton extends GwElement {
       }
 
       .button:hover {
-        background: color-mix(in oklch, var(--gw-button-tone) 16%, transparent);
+        background: alpha(from var(--gw-button-tone) / calc(alpha * 0.16));
       }
 
       .button:active {
-        background: color-mix(in oklch, var(--gw-button-tone) 24%, transparent);
+        background: alpha(from var(--gw-button-tone) / calc(alpha * 0.24));
       }
 
       /* A solid fill, with text that flips between black and white by the
@@ -212,15 +212,15 @@ export class GwButton extends GwElement {
             var(--gw-color-text-strong)
           )
         );
-        background: color-mix(in oklch, var(--gw-button-tone) 16%, transparent);
+        background: alpha(from var(--gw-button-tone) / calc(alpha * 0.16));
       }
 
       :host([appearance="filled"]) .button:hover {
-        background: color-mix(in oklch, var(--gw-button-tone) 24%, transparent);
+        background: alpha(from var(--gw-button-tone) / calc(alpha * 0.24));
       }
 
       :host([appearance="filled"]) .button:active {
-        background: color-mix(in oklch, var(--gw-button-tone) 32%, transparent);
+        background: alpha(from var(--gw-button-tone) / calc(alpha * 0.32));
       }
 
       :host([appearance="outlined"]) .button {
@@ -243,12 +243,12 @@ export class GwButton extends GwElement {
       :host([appearance="outlined"]) .button.current,
       :host([toggle][pressed]:is([appearance="plain"], [appearance="outlined"]))
         .button {
-        background: color-mix(in oklch, var(--gw-button-tone) 16%, transparent);
+        background: alpha(from var(--gw-button-tone) / calc(alpha * 0.16));
       }
 
       :host([toggle][pressed][appearance="filled"]) .button,
       :host([appearance="filled"]) .button.current {
-        background: color-mix(in oklch, var(--gw-button-tone) 32%, transparent);
+        background: alpha(from var(--gw-button-tone) / calc(alpha * 0.32));
       }
 
       /* On the host, so it outranks every appearance's own border and fill */
@@ -310,7 +310,7 @@ export class GwButton extends GwElement {
         width: calc(var(--gw-icon-size) * 0.6);
         height: calc(var(--gw-icon-size) * 0.6);
         border: 1px solid
-          color-mix(in oklab, var(--gw-color-text-primary) 20%, transparent);
+          alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2));
         border-radius: 50%;
       }
 
@@ -325,7 +325,7 @@ export class GwButton extends GwElement {
         width: calc(var(--gw-icon-size) * 0.8);
         height: calc(var(--gw-icon-size) * 0.8);
         border: calc(2px * var(--gw-scale)) solid
-          color-mix(in oklch, currentColor 25%, transparent);
+          alpha(from currentColor / calc(alpha * 0.25));
         border-top-color: currentColor;
         border-radius: 50%;
         opacity: 0;

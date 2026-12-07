@@ -148,13 +148,11 @@ const editorTheme = EditorView.theme({
         "var(--gw-code-selection, var(--gw-color-fill-accent-quiet))",
     },
   ".cm-searchMatch": {
-    backgroundColor:
-      "color-mix(in oklab, var(--gw-color-warning) 30%, transparent)",
+    backgroundColor: "alpha(from var(--gw-color-warning) / calc(alpha * 0.3))",
     borderRadius: "var(--gw-radius-s)",
   },
   ".cm-searchMatch-selected": {
-    backgroundColor:
-      "color-mix(in oklab, var(--gw-color-accent) 45%, transparent)",
+    backgroundColor: "alpha(from var(--gw-color-accent) / calc(alpha * 0.45))",
   },
   ".gw-diff-add": {
     color: "var(--gw-color-success)",

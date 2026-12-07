@@ -131,7 +131,7 @@ export class GwAppBar extends GwElement {
       :host([menu-open]) .bar {
         background: var(
           --gw-app-bar-background,
-          color-mix(in oklab, var(--gw-color-surface-default) 82%, transparent)
+          alpha(from var(--gw-color-surface-default) / calc(alpha * 0.82))
         );
         border-color: var(
           --gw-app-bar-border-color,

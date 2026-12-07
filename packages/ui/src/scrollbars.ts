@@ -37,7 +37,7 @@ const track = hook("track", "var(--gw-scrollbar-track, transparent)");
 const thumb = (name: string, strength: number) =>
   hook(
     name,
-    `var(--gw-scrollbar-thumb, color-mix(in oklab, var(--gw-color-text-secondary, currentColor) ${strength}%, transparent))`,
+    `var(--gw-scrollbar-thumb, alpha(from var(--gw-color-text-secondary, currentColor) / calc(alpha * ${strength / 100})))`,
   );
 
 /**

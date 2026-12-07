@@ -25,7 +25,7 @@ gw-page {
 
 a {
   color: var(--gw-color-link);
-  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+  text-decoration-color: alpha(from currentColor / calc(alpha * 0.4));
   text-underline-offset: 0.15em;
 }
 

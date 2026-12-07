@@ -309,7 +309,7 @@ export const themes = [
       "label-tracking": "normal",
       "link-color": "var(--gw-color-link)",
       "link-underline": "1px",
-      "panel-sheen": "linear-gradient(160deg, color-mix(in oklch, var(--gw-color-accent) 14%, transparent), transparent 55%)",
+      "panel-sheen": "linear-gradient(160deg, alpha(from var(--gw-color-accent) / calc(alpha * 0.14)), transparent 55%)",
       "panel-marker": "0px",
       "panel-flange": "0px",
       "panel-flange-color": "var(--gw-border-color)",
