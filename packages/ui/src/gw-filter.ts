@@ -8,6 +8,7 @@ import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
 import type {} from "./gw-input.js";
 import { measureLayout } from "./motion.js";
+import { rankOptions } from "./rank.js";
 import { base, createIcon, setIconPath, targetArea } from "./styles.js";
 
 /** One option of a filter. */
@@ -57,6 +58,7 @@ const searchFrom = 8;
  * @attr {string} clear-label - The clear button's name, for an app in another language. Defaults to `Clear`.
  * @attr {string} search-label - The search field's name. Defaults to `Search`.
  * @attr {string} no-match-label - What it says when the search matches nothing. Defaults to `No matches`.
+ * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the options' order. Defaults to `ranked`.
  *
  * @csspart header - The row with the name and the clear button.
  * @csspart toggle - The button that opens and closes the options.
@@ -105,6 +107,7 @@ export class GwFilter extends GwElement {
     clearLabel: { attribute: "clear-label" },
     searchLabel: { attribute: "search-label" },
     noMatchLabel: { attribute: "no-match-label" },
+    match: {},
   } as const;
 
   static override styles = [
@@ -316,6 +319,8 @@ export class GwFilter extends GwElement {
   declare clearLabel: string;
   declare searchLabel: string;
   declare noMatchLabel: string;
+  /** `ranked` orders the search's matches by score; `contains` keeps the options' order. */
+  declare match: "ranked" | "contains";
 
   #query = "";
 
@@ -382,6 +387,7 @@ export class GwFilter extends GwElement {
     this.clearLabel = "Clear";
     this.searchLabel = "Search";
     this.noMatchLabel = "No matches";
+    this.match = "ranked";
   }
 
   /** No values means no filter, so every option counts as ticked. */
@@ -438,12 +444,15 @@ export class GwFilter extends GwElement {
   #renderOptions() {
     const query = this.#query.trim().toLowerCase();
 
-    const options = this.options.filter(
-      (option) =>
-        query === "" ||
-        option.label.toLowerCase().includes(query) ||
-        option.value.toLowerCase().includes(query),
-    );
+    const options =
+      this.match === "contains"
+        ? this.options.filter(
+            (option) =>
+              query === "" ||
+              option.label.toLowerCase().includes(query) ||
+              option.value.toLowerCase().includes(query),
+          )
+        : rankOptions(this.options, query).map(({ option }) => option);
 
     const ticked = this.value.length || this.options.length;
 

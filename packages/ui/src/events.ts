@@ -18,6 +18,7 @@ export interface GwEventMap {
   };
   "gw-command-menu": {
     pick: CustomEvent<{ value: string }>;
+    search: CustomEvent<{ query: string }>;
   };
   "gw-control-bar": {
     toggle: Event;
@@ -55,6 +56,7 @@ export interface GwEventMap {
   };
   "gw-option-list": {
     pick: CustomEvent<{ value: string }>;
+    search: CustomEvent<{ query: string }>;
   };
   "gw-pairing": {
     paired: CustomEvent<{ name: string }>;
@@ -75,6 +77,7 @@ export interface GwEventMap {
   };
   "gw-select": {
     change: Event;
+    search: CustomEvent<{ query: string }>;
   };
   "gw-sheet": {
     close: Event;

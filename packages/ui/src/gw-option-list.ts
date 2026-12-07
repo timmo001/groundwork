@@ -7,6 +7,7 @@
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { listIndex } from "./keys.js";
+import { type Marks, rankOptions } from "./rank.js";
 import { base, createIcon } from "./styles.js";
 
 /** One choice in a select or command menu. */
@@ -19,8 +20,24 @@ export interface OptionItem {
   readonly icon?: string;
   /** Options with the same group are listed together under its name. */
   readonly group?: string;
-  /** Words that also match a search, but aren't shown. */
+  /**
+   * Words that also match a search, but aren't shown: what the option is
+   * for, in the words someone would search with. A ranked search counts
+   * them below the label and description.
+   */
   readonly keywords?: readonly string[];
+  /**
+   * Multiplies the option's score in a ranked search, such as 1.6 for what
+   * the current page is about or 0.7 for a kind that matters less. Defaults
+   * to 1.
+   */
+  readonly weight?: number;
+  /**
+   * Shows the option whatever the search, before the rest, for results an
+   * app works out from the search itself, such as the places a pasted link
+   * opens.
+   */
+  readonly pinned?: boolean;
   /** Colors shown as small swatches, such as a theme's palette. */
   readonly swatches?: readonly string[];
   /** One color shown as a dot before the label, such as a tag's color. */
@@ -56,7 +73,9 @@ type Row =
       readonly index: number;
     };
 
-const matches = (option: OptionItem, query: string) =>
+/** Whether an option contains the query anywhere, as `match="contains"` filters. */
+const contains = (option: OptionItem, query: string) =>
+  option.pinned === true ||
   [
     option.label,
     option.description,
@@ -65,14 +84,43 @@ const matches = (option: OptionItem, query: string) =>
     ...(option.keywords ?? []),
   ].some((text) => text?.toLowerCase().includes(query) ?? false);
 
+/** Text with each run of matched characters in a `mark`, for a ranked search. */
+const marked = (text: string, positions: readonly number[] | undefined) => {
+  if (positions === undefined || positions.length === 0) return [text];
+
+  const at = new Set(positions);
+  const pieces: (string | HTMLElement)[] = [];
+  let start = 0;
+
+  while (start < text.length) {
+    const inMark = at.has(start);
+    let end = start + 1;
+
+    while (end < text.length && at.has(end) === inMark) end += 1;
+
+    const piece = text.slice(start, end);
+
+    pieces.push(inMark ? h("mark", { part: "match" }, piece) : piece);
+    start = end;
+  }
+
+  return pieces;
+};
+
 let lastList = 0;
 
 /**
  * The searchable, keyboard-driven list behind `gw-select` and
  * `gw-command-menu`. Only the rows in view are rendered, so it stays quick
- * with thousands of options. Type to filter, move with the arrow keys, Home,
+ * with thousands of options. Type to search, move with the arrow keys, Home,
  * End and Page Up or Down, and pick with Enter or a click; it fires `pick`
  * with the option's value. Call `reset()` each time it's shown.
+ *
+ * The search ranks by default: each word has to match somewhere, best
+ * matches first, with abbreviations such as `shp` for "Shepherd", and the
+ * matched letters highlighted. An option's `weight` and the list's `boost`
+ * raise or lower its score. `match="contains"` keeps the options in their
+ * order and only hides those that don't contain the search.
  *
  * With `multiple`, every value in `values` is marked as chosen and the list
  * is announced as multi-select; the owner toggles `values` on each `pick`.
@@ -88,6 +136,8 @@ let lastList = 0;
  * @attr {boolean} search - Shows a search field above the list.
  * @attr {string} placeholder - The search placeholder. Defaults to `Search`.
  * @attr {string} no-match-label - What it says when the search matches nothing, for an app in another language. Defaults to `No matches`.
+ * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.
+ * @prop {(option: OptionItem) => number} boost - Multiplies each option's score in a ranked search, such as by how recently it was picked.
  *
  * @csspart search - The search field's row.
  * @csspart search-icon - The magnifier before the search field.
@@ -99,6 +149,7 @@ let lastList = 0;
  * @csspart label - An option's label.
  * @csspart group - Each group heading.
  * @csspart description - An option's second line.
+ * @csspart match - Each run of letters a ranked search matched, in a label or description.
  * @csspart swatches - An option's row of swatches.
  * @csspart check - The tick on a chosen option.
  * @csspart none - The no matches line.
@@ -115,6 +166,7 @@ let lastList = 0;
  * @cssprop --gw-option-list-scrollbar-track - Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.
  *
  * @fires {CustomEvent<{ value: string }>} pick - When an option is picked, with its `value` in `detail`.
+ * @fires {CustomEvent<{ query: string }>} search - When the search changes, with its text in `detail`, so an app can add options it works out from it.
  */
 export class GwOptionList extends GwElement {
   static override properties = {
@@ -126,6 +178,8 @@ export class GwOptionList extends GwElement {
     search: { type: "boolean", reflect: true },
     placeholder: {},
     noMatchLabel: { attribute: "no-match-label" },
+    match: {},
+    boost: { attribute: false },
   } as const;
 
   static override styles = [
@@ -135,6 +189,20 @@ export class GwOptionList extends GwElement {
         display: flex;
         flex-direction: column;
         min-height: 0;
+      }
+
+      /* The letters a search matched: stronger text, no fill, so the row's
+         own active background still reads */
+      mark {
+        font-weight: var(--gw-font-weight-strong);
+        color: var(--gw-color-text-strong);
+        background: none;
+      }
+
+      @media (forced-colors: active) {
+        mark {
+          color: Highlight;
+        }
       }
 
       .search {
@@ -317,6 +385,10 @@ export class GwOptionList extends GwElement {
   declare search: boolean;
   declare placeholder: string;
   declare noMatchLabel: string;
+  /** `ranked` orders the search's matches by score; `contains` keeps the list's order. */
+  declare match: "ranked" | "contains";
+  /** Multiplies each option's score in a ranked search. */
+  declare boost: ((option: OptionItem) => number) | undefined;
 
   readonly #id = `gw-options-${(lastList += 1)}`;
 
@@ -350,6 +422,9 @@ export class GwOptionList extends GwElement {
 
   #filtered: readonly OptionItem[] = [];
 
+  /** What to highlight in each of `#filtered`, by its index. */
+  #marks: readonly Marks[] = [];
+
   #frame = 0;
 
   /** The row heights, read from the `--gw-option-list-*-height` properties on each build. */
@@ -368,6 +443,8 @@ export class GwOptionList extends GwElement {
     this.search = false;
     this.placeholder = "Search";
     this.noMatchLabel = "No matches";
+    this.match = "ranked";
+    this.boost = undefined;
   }
 
   #isChosen(option: OptionItem) {
@@ -376,9 +453,14 @@ export class GwOptionList extends GwElement {
       : option.value === this.value;
   }
 
-  /** The options left after the search, in order. */
+  /** The options left after the search, in the order they show. */
   get filtered() {
     return this.#filtered;
+  }
+
+  /** What's typed in the search field. */
+  get query() {
+    return this.#query;
   }
 
   /**
@@ -475,6 +557,13 @@ export class GwOptionList extends GwElement {
       this.#build();
       this.#active = 0;
       this.#reveal(true);
+      this.dispatchEvent(
+        new CustomEvent("search", {
+          detail: { query: this.#query },
+          bubbles: true,
+          composed: true,
+        }),
+      );
     });
     this.#input.addEventListener("keydown", this.#onKeydown);
     this.#listbox.addEventListener("keydown", this.#onKeydown);
@@ -535,7 +624,9 @@ export class GwOptionList extends GwElement {
       changed.has("options") ||
       changed.has("value") ||
       changed.has("values") ||
-      changed.has("multiple")
+      changed.has("multiple") ||
+      changed.has("match") ||
+      changed.has("boost")
     ) {
       this.#build();
       this.#render();
@@ -561,10 +652,20 @@ export class GwOptionList extends GwElement {
       group: height("group", groupHeight),
     };
 
-    this.#filtered =
-      query === ""
-        ? options
-        : options.filter((option) => matches(option, query));
+    if (this.match === "contains") {
+      this.#filtered =
+        query === ""
+          ? options
+          : options.filter((option) => contains(option, query));
+      this.#marks = [];
+    } else {
+      const ranked = rankOptions(options, query, {
+        ...(this.boost !== undefined && { boost: this.boost }),
+      });
+
+      this.#filtered = ranked.map(({ option }) => option);
+      this.#marks = ranked.map(({ marks }) => marks);
+    }
 
     const rows: Row[] = [];
     const tops: number[] = [];
@@ -717,13 +818,17 @@ export class GwOptionList extends GwElement {
       h(
         "span",
         { class: "text" },
-        h("span", { part: "label" }, option.label),
+        h(
+          "span",
+          { part: "label" },
+          ...marked(option.label, this.#marks[index]?.label),
+        ),
         option.description === undefined
           ? null
           : h(
               "span",
               { class: "description", part: "description" },
-              option.description,
+              ...marked(option.description, this.#marks[index]?.description),
             ),
       ),
       option.swatches === undefined

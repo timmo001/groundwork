@@ -64,6 +64,7 @@ const chevronIcon =
  * @attr {number} search-from - How many options `search="auto"` adds a search field from. Defaults to `7`.
  * @attr {string} search-label - The search field's placeholder, for an app in another language. Defaults to `Search`.
  * @attr {string} no-match-label - What the list says when the search matches nothing. Defaults to `No matches`.
+ * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the list is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the list is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  * @attr {boolean} disabled - Disables the field.
@@ -85,6 +86,7 @@ const chevronIcon =
  * @cssprop --gw-target-min - The least hit area of the trigger and the (i) button, reaching past their edges where they're smaller. The theme sets it, larger on a touch screen; `0px` turns it off.
  *
  * @fires {Event} change - When the value, or `values` with `multiple`, changes.
+ * @fires {CustomEvent<{ query: string }>} search - When the list's search changes, with its text in `detail`.
  */
 export class GwSelect extends LightElement {
   static override properties = {
@@ -101,6 +103,7 @@ export class GwSelect extends LightElement {
     searchFrom: { type: "number", attribute: "search-from" },
     searchLabel: { attribute: "search-label" },
     noMatchLabel: { attribute: "no-match-label" },
+    match: {},
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
     disabled: { type: "boolean" },
@@ -127,6 +130,8 @@ export class GwSelect extends LightElement {
   declare searchFrom: number;
   declare searchLabel: string;
   declare noMatchLabel: string;
+  /** `ranked` orders the search's matches by score; `contains` keeps the list's order. */
+  declare match: "ranked" | "contains";
   /** The viewport width in pixels below which the list is a bottom sheet. */
   declare sheetBelow: number;
   /** The viewport height in pixels below which the list is a bottom sheet. */
@@ -215,6 +220,7 @@ export class GwSelect extends LightElement {
     this.searchFrom = 7;
     this.searchLabel = "Search";
     this.noMatchLabel = "No matches";
+    this.match = "ranked";
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
     this.disabled = false;
@@ -498,6 +504,7 @@ export class GwSelect extends LightElement {
     list.label = this.label;
     list.placeholder = this.searchLabel;
     list.noMatchLabel = this.noMatchLabel;
+    list.match = this.match;
     list.search =
       this.search === "always" ||
       (this.search !== "never" && options.length >= this.searchFrom);

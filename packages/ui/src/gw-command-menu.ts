@@ -13,6 +13,8 @@ import {
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
+import { frecency, readPickHistory, recordPick } from "./rank.js";
+import { getStorage } from "./storage.js";
 import { base } from "./styles.js";
 
 /**
@@ -22,6 +24,11 @@ import { base } from "./styles.js";
  * fires `pick` with its value. Esc or a click outside closes it. It won't
  * open over another dialog, so only one overlay shows at a time. Set
  * `shortcut="none"` to open it only with `show()`.
+ *
+ * The search ranks: best matches first, each option's `weight` raising or
+ * lowering it, and with `history-key` set, the commands picked often and
+ * lately rank higher too. The picks are kept in `localStorage` under
+ * `gw-command-history:` and the key.
  *
  * @element gw-command-menu
  * @summary A searchable list of commands on Cmd+K or Ctrl+K.
@@ -40,6 +47,8 @@ import { base } from "./styles.js";
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which it's a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which it's a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  * @attr {boolean} open - Whether it shows.
+ * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each command matches, `contains` keeps the list's order. Defaults to `ranked`.
+ * @attr {string} history-key - Remembers what's picked under this key, and ranks commands picked often and lately higher. Empty, the default, remembers nothing.
  *
  * @csspart dialog - The menu's surface.
  * @csspart list - The `gw-option-list` of commands.
@@ -61,6 +70,7 @@ import { base } from "./styles.js";
  * @cssprop --gw-command-menu-backdrop - The backdrop over the page. Defaults to `rgb(0 0 0 / 60%)`.
  *
  * @fires {CustomEvent<{ value: string }>} pick - When a command is picked, with its `value` in `detail`.
+ * @fires {CustomEvent<{ query: string }>} search - When the search changes, with its text in `detail`, so an app can add `pinned` commands it works out from it, such as for a pasted link.
  */
 export class GwCommandMenu extends GwElement {
   static override properties = {
@@ -78,6 +88,8 @@ export class GwCommandMenu extends GwElement {
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
     open: { type: "boolean", reflect: true },
+    match: {},
+    historyKey: { attribute: "history-key" },
   } as const;
 
   static override styles = [
@@ -214,6 +226,10 @@ export class GwCommandMenu extends GwElement {
   /** The viewport height in pixels below which it's a bottom sheet. */
   declare sheetBelowHeight: number;
   declare open: boolean;
+  /** `ranked` orders the search's matches by score; `contains` keeps the list's order. */
+  declare match: "ranked" | "contains";
+  /** The key picks are remembered under, or empty to remember none. */
+  declare historyKey: string;
 
   readonly #list = h("gw-option-list", { search: true, part: "list" });
 
@@ -264,6 +280,43 @@ export class GwCommandMenu extends GwElement {
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
     this.open = false;
+    this.match = "ranked";
+    this.historyKey = "";
+  }
+
+  /** Where the picks are kept, or undefined with no `history-key`. */
+  get #historyStorageKey() {
+    return this.historyKey === ""
+      ? undefined
+      : `gw-command-history:${this.historyKey}`;
+  }
+
+  /** How much each command's past picks raise it, read as the menu opens. */
+  #boost: ((option: OptionItem) => number) | undefined;
+
+  #readHistory() {
+    const key = this.#historyStorageKey;
+
+    if (key === undefined) {
+      this.#boost = undefined;
+
+      return;
+    }
+
+    const history = readPickHistory(getStorage().get(key));
+    const now = Date.now();
+
+    this.#boost = (option) => frecency(history[option.value] ?? [], now);
+  }
+
+  #remember(value: string) {
+    const key = this.#historyStorageKey;
+
+    if (key === undefined || value === "") return;
+
+    const storage = getStorage();
+
+    storage.set(key, recordPick(readPickHistory(storage.get(key)), value));
   }
 
   show() {
@@ -335,6 +388,7 @@ export class GwCommandMenu extends GwElement {
           ? String(event.detail.value)
           : "";
 
+      this.#remember(value);
       this.close();
       this.dispatchEvent(
         new CustomEvent("pick", {
@@ -356,6 +410,7 @@ export class GwCommandMenu extends GwElement {
     list.label = this.label;
     list.placeholder = this.placeholder;
     list.noMatchLabel = this.noMatchLabel;
+    list.match = this.match;
     this.#moveHint.textContent = this.moveHint;
     this.#pickHint.textContent = this.pickHint;
     this.#closeHint.textContent = this.closeHint;
@@ -370,6 +425,8 @@ export class GwCommandMenu extends GwElement {
       })
         ? "sheet"
         : "center";
+      this.#readHistory();
+      list.boost = this.#boost;
       dialog.showModal();
       list.reset();
       document.dispatchEvent(new Event("gw-dialog-open"));
