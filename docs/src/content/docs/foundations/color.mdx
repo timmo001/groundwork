@@ -57,6 +57,21 @@ All measured on the raised surface, the lowest-contrast surface text sits on:
 
 The focus ring, `--gw-color-focus`, is the accent, so it meets the accent's 5:1 too, well past the 3:1 a focus indicator needs. In forced colors, such as Windows' contrast themes, the browser swaps these roles for the system's own colors, and the components draw state that shows only as a fill in system colors (see [Accessibility](/components#accessibility)). A theme needs nothing extra for either.
 
+## More contrast
+
+When the system asks for more contrast (`prefers-contrast: more`), `themes.css` raises text and borders further in every theme and mode, measured on every surface rather than only the raised one:
+
+| Role | Target |
+| --- | --- |
+| Strong, body and muted text | 7:1, WCAG's enhanced level |
+| Quiet border | 3:1, the least a control's edge needs |
+| Normal border | 3.75:1 |
+| Loud border | 4.5:1 |
+
+Each moves away from the surfaces in lightness until it meets its target, keeping its hue, and a role already past its target stays as it is. Disabled text stays dim, as it's meant to be, and the accent and status colors keep their usual targets. It's generated with the theme, so a theme needs nothing extra, and an app's own `--gw-color-*` values still win, as they're outside the tokens layer.
+
+Translucent surfaces, such as the app bar once it floats and controls over a picture, turn solid when the system asks for less transparency (`prefers-reduced-transparency: reduce`). Their properties, such as `--gw-app-bar-background`, still set them.
+
 ## Status colors
 
 GitHub's Markdown alert set, so each has its own color, mapped onto the feedback roles and onto ANSI colors in terminals:

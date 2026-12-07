@@ -189,6 +189,30 @@ const overlayStyles = css`
       transition: none;
     }
   }
+
+  /* Where the system asks for less transparency, the bar, the handle and the
+     controls' own fills are solid over the picture */
+  @media (prefers-reduced-transparency: reduce) {
+    [data-overlay-controls][data-over],
+    .gw-overlay-handle {
+      background: var(
+        --gw-overlay-controls-background,
+        var(--gw-color-surface-raised)
+      );
+      backdrop-filter: none;
+    }
+
+    [data-overlay-controls][data-over] {
+      --gw-color-surface-lower: var(
+        --gw-overlay-controls-fill,
+        var(--gw-overlay-controls-solid)
+      );
+    }
+
+    gw-control-bar[data-over]::part(expand) {
+      backdrop-filter: none;
+    }
+  }
 `;
 
 /** How `overlayControls` behaves. */
@@ -272,6 +296,8 @@ const overlayOpen = (root: Element | ShadowRoot): boolean =>
  * the picture through as the bar does; `--gw-overlay-controls-fill` sets
  * them, and `--gw-overlay-controls-background` the bar's. A menu, popover,
  * sheet or dialog opened from the bar keeps its solid surface and fills.
+ * Under `prefers-reduced-transparency: reduce` the bar, the handle and the
+ * fills are solid, unless those properties say otherwise.
  *
  * It marks the stage `data-overlay` while the bar is over it, and the bar
  * `data-over` and `data-hidden`, for the styles it adopts and an app's own.

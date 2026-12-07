@@ -38,6 +38,8 @@ On the web, load `themes.css` and set the theme and mode on any element:
 
 Leave `data-gw-mode` off to follow the system's light or dark setting. Darker is opt-in with `data-gw-mode="darker"`.
 
+Every theme and mode also follows the system's contrast setting: under `prefers-contrast: more`, its text and borders rise to the [more contrast](/foundations/color#more-contrast) targets, with nothing to set.
+
 `themes.css` holds every Groundwork theme. An app that offers only some builds its own from their files, which the package ships in `themes/`, so its page carries only those. One theme's CSS is about a tenth of the whole:
 
 ```sh

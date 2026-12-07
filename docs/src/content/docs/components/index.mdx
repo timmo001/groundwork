@@ -286,6 +286,7 @@ Each element is built on the native control that does its job, so keyboard use, 
 - **Other languages.** Every word an element shows or announces on its own has an attribute, such as `close-label`, `no-match-label`, `pick-hint` or `pick-key`, defaulting to English. Each is listed in the element's API reference below its page.
 - **Reduced motion.** Under `prefers-reduced-motion: reduce` everything stops but a loading ring's turn, which shows something is still happening.
 - **Forced colors.** In Windows' contrast themes and other forced colors, where the browser drops fills and tints, anything whose state shows only as a fill draws it in system colors instead: a pressed or current button, the chosen segment, a switch that's on, meter and gauge fills, the focused menu item and the active option. Theme previews keep their colors, since they're pictures of a theme.
+- **More contrast and less transparency.** Under `prefers-contrast: more` the theme raises text and borders (see [More contrast](/foundations/color#more-contrast)). Under `prefers-reduced-transparency: reduce` the app bar and controls over a picture turn solid and drop their blur.
 
 ```html
 <!-- Only the icon shows, and "Refresh" stays the name and tooltip -->

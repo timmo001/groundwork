@@ -64,9 +64,9 @@ const closeIcon =
  * @cssprop --gw-app-bar-height - The bar's least height. Defaults to `3.5rem`.
  * @cssprop --gw-app-bar-menu-size - The nav menu button's size on narrow screens. Defaults to `2.5rem`.
  * @cssprop --gw-target-min - The menu button's least hit area, reaching past its edges where it's smaller. The theme sets it, larger on a touch screen; `0px` turns it off.
- * @cssprop --gw-app-bar-background - The surface once it floats. Defaults to `--gw-color-surface-default` at 82%.
+ * @cssprop --gw-app-bar-background - The surface once it floats. Defaults to `--gw-color-surface-default` at 82%, solid under reduced transparency.
  * @cssprop --gw-app-bar-border-color - The bottom border once it floats. Defaults to `--gw-color-border-quiet`.
- * @cssprop --gw-app-bar-backdrop - The backdrop filter once it floats. Defaults to `blur(12px) saturate(1.4)`.
+ * @cssprop --gw-app-bar-backdrop - The backdrop filter once it floats. Defaults to `blur(12px) saturate(1.4)`, `none` under reduced transparency.
  * @cssprop --gw-content-width - The content's widest. Defaults to the theme's, 90rem; `size` sets it from `--gw-content-width-narrow` or `--gw-content-width-wide`.
  *
  * @fires {Event} toggle - When the nav menu opens or closes.
@@ -138,6 +138,18 @@ export class GwAppBar extends GwElement {
           var(--gw-color-border-quiet)
         );
         backdrop-filter: var(--gw-app-bar-backdrop, blur(12px) saturate(1.4));
+      }
+
+      /* Solid where the system asks for less transparency */
+      @media (prefers-reduced-transparency: reduce) {
+        :host([floating]) .bar,
+        :host([menu-open]) .bar {
+          background: var(
+            --gw-app-bar-background,
+            var(--gw-color-surface-default)
+          );
+          backdrop-filter: var(--gw-app-bar-backdrop, none);
+        }
       }
 
       /* A one-column grid, so a hidden brand can fold its width to nothing

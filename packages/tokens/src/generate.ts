@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { toCss, toHex } from "./color.ts";
+import { contrast, solveLightness, toCss, toHex } from "./color.ts";
 import {
   MonoFont,
   type BorderStrength,
@@ -39,12 +39,16 @@ export const layers = {
   components: "groundwork.components",
 } as const;
 
-/** Wraps `rules` in the cascade layer `layer`. */
-export const inLayer = (layer: string, rules: string) =>
-  `@layer ${layer} {\n${rules
+/** Wraps `rules`, indented, in the block rule `prelude` opens. */
+const within = (prelude: string, rules: string) =>
+  `${prelude} {\n${rules
     .split("\n")
     .map((line) => (line === "" ? line : `  ${line}`))
     .join("\n")}\n}`;
+
+/** Wraps `rules` in the cascade layer `layer`. */
+export const inLayer = (layer: string, rules: string) =>
+  within(`@layer ${layer}`, rules);
 
 /** A family's stack, falling back to the system's sans or monospace font. */
 const fontStack = (font: string, mono: boolean) => {
@@ -356,10 +360,70 @@ export const modeRules = (
   return rules;
 };
 
+/**
+ * Under `prefers-contrast: more`, the least contrast text and borders reach
+ * on every surface: WCAG's enhanced 7:1 for text, which a core theme's body
+ * and strong text pass already, and 3:1 for quiet borders, the least a
+ * control's edge needs, with normal and loud borders each kept a step above.
+ * A role already past its target stays as it is, and disabled text is left
+ * dim, as WCAG exempts it.
+ */
+const moreContrastTargets = {
+  "text-strong": 7,
+  "text-primary": 7,
+  "text-secondary": 7,
+  "border-quiet": 3,
+  "border-normal": 3.75,
+  "border-loud": 4.5,
+} as const;
+
+const contrastSurfaces = [
+  "surface-lower",
+  "surface-low",
+  "surface-default",
+  "surface-raised",
+  "surface-overlay",
+] as const;
+
+/**
+ * A mode's roles raised to `moreContrastTargets` on each of its surfaces,
+ * moving each away from them in lightness, lighter in a dark mode.
+ */
+const moreContrastRoles = (roles: Roles, dark: boolean) =>
+  Object.fromEntries(
+    Object.entries(moreContrastTargets).flatMap(([role, target]) => {
+      const color = roles[role];
+
+      if (color === undefined) return [];
+
+      const raised = contrastSurfaces.reduce((each, surface) => {
+        const against = roles[surface];
+
+        return against === undefined || contrast(each, against) >= target
+          ? each
+          : solveLightness(each, against, target, dark ? "lighter" : "darker");
+      }, color);
+
+      return raised === color ? [] : [[`color-${role}`, toCss(raised)]];
+    }),
+  );
+
+/** Each mode's raised roles, under `prefers-contrast: more`. */
+const moreContrastRules = (theme: ResolvedTheme) => {
+  const rules = modeRules(theme, (roles, dark, indent) =>
+    declarations(moreContrastRoles(roles, dark), indent),
+  ).filter((rule) => !/\{\s*\}/u.test(rule));
+
+  return rules.length === 0
+    ? []
+    : [within("@media (prefers-contrast: more)", rules.join("\n\n"))];
+};
+
 const themeRules = (theme: ResolvedTheme) =>
   [
     `[data-gw-theme="${theme.id}"] {\n${declarations(styleProperties(theme.style))}\n}`,
     ...modeRules(theme, modeBlock(theme)),
+    ...moreContrastRules(theme),
   ].join("\n\n");
 
 /**
