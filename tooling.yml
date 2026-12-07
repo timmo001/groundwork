@@ -1,0 +1,66 @@
+---
+# The outside sources Groundwork keeps up with, for Upkeep's sources job: when
+# one changes, an agent reads it against Groundwork with what each says to
+# look for, files what it learned in the wiki and proposes changes, which
+# wait for an answer. Most come from the References sections of the docs.
+sources:
+  - name: WCAG 2.2
+    links:
+      - https://www.w3.org/TR/WCAG22/
+    look:
+      - Success criteria the components, tokens or docs' axe pass don't meet
+        yet, such as target size, focus appearance and motion
+      - Clarifications that change how an existing criterion applies to a
+        component
+  - name: WCAG 3.0
+    links:
+      - https://www.w3.org/TR/wcag-3.0/
+    look:
+      - Outcomes and methods worth preparing the components and themes for
+        while it's a draft, such as contrast beyond the 2.2 ratios
+  - name: Design Tokens Format
+    links:
+      - https://www.designtokens.org/tr/drafts/format/
+    look:
+      - Token types, groups, aliases or theming the tokens package could
+        export in the format, or already does differently
+  - name: Baseline
+    links:
+      - https://github.com/web-platform-dx/web-features
+    look:
+      - Features newly available or widely available that a component could
+        use in place of a fallback, polyfill or script, such as popover,
+        anchor positioning, view transitions and interpolate-size
+  - name: Material 3
+    links:
+      - https://github.com/material-components/material-web
+    look:
+      - Changes to motion, shape, typography or state tokens the foundations
+        pages compare against
+      - Component behaviour or accessibility fixes a matching component
+        should take up
+  - name: Web Awesome
+    links:
+      - https://github.com/shoelace-style/webawesome
+    look:
+      - Component patterns, parts, slots or accessibility fixes a matching
+        component lacks
+  - name: Home Assistant frontend
+    links:
+      - https://github.com/home-assistant/frontend
+    tags: ^\d{8}\.\d+$
+    look:
+      - Design system changes, such as tokens, motion or new components, the
+        docs' Home Assistant references point at
+  - name: MDN blog
+    links:
+      - https://developer.mozilla.org/en-US/blog/rss.xml
+    look:
+      - New web platform features or accessibility guidance the components or
+        the docs should take up
+  - name: web.dev
+    links:
+      - https://web.dev/feed.xml
+    look:
+      - New web platform features, Baseline news or guidance on performance
+        and accessibility the components should follow
