@@ -7,6 +7,7 @@ sources:
   - name: WCAG 2.2
     links:
       - https://www.w3.org/TR/WCAG22/
+      - https://www.w3.org/WAI/WCAG22/Understanding/
     look:
       - Success criteria the components, tokens or docs' axe pass don't meet
         yet, such as target size, focus appearance and motion
@@ -21,9 +22,14 @@ sources:
   - name: Design Tokens Format
     links:
       - https://www.designtokens.org/tr/drafts/format/
+      - https://www.designtokens.org/tr/drafts/color/
+      - https://www.designtokens.org/tr/drafts/resolver/
     look:
       - Token types, groups, aliases or theming the tokens package could
         export in the format, or already does differently
+      - The Color module's color spaces and the Resolver module's modifiers,
+        which are how the format carries light, dark and darker modes
+        Groundwork writes as separate CSS blocks
   - name: Baseline
     links:
       - https://github.com/web-platform-dx/web-features
@@ -31,12 +37,18 @@ sources:
       - Features newly available or widely available that a component could
         use in place of a fallback, polyfill or script, such as popover,
         anchor positioning, view transitions and interpolate-size
+      - Features the components already write by hand, such as relative
+        alpha colors in place of color-mix with transparent, or anchor
+        positioning in place of the JavaScript placeBeside popup placement
   - name: Material 3
     links:
       - https://github.com/material-components/material-web
     look:
       - Changes to motion, shape, typography or state tokens the foundations
         pages compare against
+      - The labs utility-class components for the expressive shape and
+        container styles, which the shape and elevation docs could compare
+        against
       - Component behaviour or accessibility fixes a matching component
         should take up
   - name: Web Awesome
@@ -52,6 +64,8 @@ sources:
     look:
       - Design system changes, such as tokens, motion or new components, the
         docs' Home Assistant references point at
+      - Release notes mostly list fixes, so read the ones that add or rework
+        a dialog, a selector or a control a Groundwork component matches
   - name: MDN blog
     links:
       - https://developer.mozilla.org/en-US/blog/rss.xml
