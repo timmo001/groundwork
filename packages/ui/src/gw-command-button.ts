@@ -45,11 +45,13 @@ const apple = () =>
  * @slot - Chips after the label, such as how many things need you.
  *
  * @csspart button - The inner `gw-button`.
+ * @csspart content - The row inside it, holding the label, chips, shortcut and chevron, centered.
  * @csspart label - The label.
  * @csspart key - The shortcut.
  * @csspart chevron - The chevron at the end.
  *
  * @cssprop --gw-command-button-scale - Scales the inner button, as `--gw-button-scale` does. Defaults to `1`.
+ * @cssprop --gw-command-button-gap - The space between the label, chips, shortcut and chevron. Defaults to `--gw-space-2`.
  */
 export class GwCommandButton extends GwElement {
   static override properties = {
@@ -76,6 +78,16 @@ export class GwCommandButton extends GwElement {
         --gw-button-scale: var(--gw-command-button-scale, 1);
       }
 
+      /* The gap keeps chips, the shortcut and the chevron apart from the
+         label, whatever margins a chip brings */
+      .content {
+        display: inline-flex;
+        gap: var(--gw-command-button-gap, var(--gw-space-2));
+        align-items: center;
+        min-width: 0;
+        vertical-align: middle;
+      }
+
       .label {
         overflow: hidden;
         text-overflow: ellipsis;
@@ -83,7 +95,6 @@ export class GwCommandButton extends GwElement {
       }
 
       kbd {
-        margin-inline-start: var(--gw-space-2);
         padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5);
         font: inherit;
         font-size: var(--gw-font-size-xs);
@@ -93,16 +104,14 @@ export class GwCommandButton extends GwElement {
         border-radius: var(--gw-radius-control);
       }
 
-      /* Chips sit apart from the label they count beside */
       ::slotted(*) {
-        margin-inline-start: var(--gw-space-2);
+        flex: none;
       }
 
       .chevron {
         flex: none;
         width: 1.1em;
         height: 1.1em;
-        margin-inline-start: var(--gw-space-1);
         color: var(--gw-color-text-secondary);
       }
 
@@ -137,13 +146,19 @@ export class GwCommandButton extends GwElement {
 
   readonly #chevron = createIcon(chevronIcon, { part: "chevron" });
 
+  // One row, centered, as the button's text is inline and would sit the
+  // chevron and the key on the label's baseline
   readonly #button = h(
     "gw-button",
     { part: "button", variant: "neutral" },
-    this.#label,
-    h("slot"),
-    this.#key,
-    this.#chevron,
+    h(
+      "span",
+      { class: "content", part: "content" },
+      this.#label,
+      h("slot"),
+      this.#key,
+      this.#chevron,
+    ),
   );
 
   constructor() {

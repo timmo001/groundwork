@@ -9574,12 +9574,20 @@
             {
               "description": "Scales the inner button, as `--gw-button-scale` does. Defaults to `1`.",
               "name": "--gw-command-button-scale"
+            },
+            {
+              "description": "The space between the label, chips, shortcut and chevron. Defaults to `--gw-space-2`.",
+              "name": "--gw-command-button-gap"
             }
           ],
           "cssParts": [
             {
               "description": "The inner `gw-button`.",
               "name": "button"
+            },
+            {
+              "description": "The row inside it, holding the label, chips, shortcut and chevron, centered.",
+              "name": "content"
             },
             {
               "description": "The label.",
@@ -9621,7 +9629,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } gw-button { min-width: 0; --gw-button-scale: var(--gw-command-button-scale, 1); } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } kbd { margin-inline-start: var(--gw-space-2); padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-secondary); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } /* Chips sit apart from the label they count beside */ ::slotted(*) { margin-inline-start: var(--gw-space-2); } .chevron { flex: none; width: 1.1em; height: 1.1em; margin-inline-start: var(--gw-space-1); color: var(--gw-color-text-secondary); } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
+              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } gw-button { min-width: 0; --gw-button-scale: var(--gw-command-button-scale, 1); } /* The gap keeps chips, the shortcut and the chevron apart from the label, whatever margins a chip brings */ .content { display: inline-flex; gap: var(--gw-command-button-gap, var(--gw-space-2)); align-items: center; min-width: 0; vertical-align: middle; } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-secondary); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } ::slotted(*) { flex: none; } .chevron { flex: none; width: 1.1em; height: 1.1em; color: var(--gw-color-text-secondary); } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
