@@ -276,6 +276,9 @@ The searchable, windowed list inside the select and the [command menu](/componen
 | `label` | The list's accessible name |
 | `search` | Shows a search field above the list |
 | `placeholder`, `no-match-label` | The search placeholder and what it says when the search matches nothing, for an app in another language. Default to Search and No matches |
+| `groups` | Shows only the options in these groups, as JSON, keeping `pinned` options and the search, and starts again from the top when it changes. Empty, the default, shows every group |
+
+Controls of the app's own, such as chips that set `groups`, go in the `filters` slot, between the search field and the list. The [command menu's chips](/components/overlays#chips) are built this way.
 
 Rows have fixed heights, so the list knows where each sits without measuring. `--gw-option-list-option-height`, `--gw-option-list-described-height` and `--gw-option-list-group-height` set them in pixels, as plain numbers (`40`, `52` and `32`). `--gw-option-list-height` caps the list (`20rem`) and `--gw-option-list-search-height` sets the search row (`2.5rem`). Each option is the `option` part, with `option-icon`, `swatch`, `label`, `description`, `swatches` and `check` inside it. In forced colors the active row takes an outline in the system's highlight color.
 

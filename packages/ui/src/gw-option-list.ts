@@ -125,6 +125,10 @@ let lastList = 0;
  * With `multiple`, every value in `values` is marked as chosen and the list
  * is announced as multi-select; the owner toggles `values` on each `pick`.
  *
+ * `groups` narrows it to the options in those groups, as the command menu's
+ * chips do, keeping `pinned` options and the search. Put controls of your
+ * own between the search field and the list in the `filters` slot.
+ *
  * @element gw-option-list
  * @summary A searchable, windowed list of options.
  *
@@ -137,7 +141,10 @@ let lastList = 0;
  * @attr {string} placeholder - The search placeholder. Defaults to `Search`.
  * @attr {string} no-match-label - What it says when the search matches nothing, for an app in another language. Defaults to `No matches`.
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.
+ * @attr {string[]} groups - Shows only the options in these groups, and `pinned` ones, as JSON. Empty, the default, shows every group.
  * @prop {(option: OptionItem) => number} boost - Multiplies each option's score in a ranked search, such as by how recently it was picked.
+ *
+ * @slot filters - Controls between the search field and the list, such as chips that set `groups`.
  *
  * @csspart search - The search field's row.
  * @csspart search-icon - The magnifier before the search field.
@@ -179,6 +186,7 @@ export class GwOptionList extends GwElement {
     placeholder: {},
     noMatchLabel: { attribute: "no-match-label" },
     match: {},
+    groups: { type: "json" },
     boost: { attribute: false },
   } as const;
 
@@ -387,6 +395,8 @@ export class GwOptionList extends GwElement {
   declare noMatchLabel: string;
   /** `ranked` orders the search's matches by score; `contains` keeps the list's order. */
   declare match: "ranked" | "contains";
+  /** Shows only the options in these groups, and pinned ones; empty shows every group. */
+  declare groups: readonly string[];
   /** Multiplies each option's score in a ranked search. */
   declare boost: ((option: OptionItem) => number) | undefined;
 
@@ -425,6 +435,9 @@ export class GwOptionList extends GwElement {
   /** What to highlight in each of `#filtered`, by its index. */
   #marks: readonly Marks[] = [];
 
+  /** The groups it was last reset or narrowed to, as `#groupsKey` gives them. */
+  #shownGroups = "";
+
   #frame = 0;
 
   /** The row heights, read from the `--gw-option-list-*-height` properties on each build. */
@@ -444,6 +457,7 @@ export class GwOptionList extends GwElement {
     this.placeholder = "Search";
     this.noMatchLabel = "No matches";
     this.match = "ranked";
+    this.groups = [];
     this.boost = undefined;
   }
 
@@ -470,6 +484,7 @@ export class GwOptionList extends GwElement {
   reset() {
     this.#query = "";
     this.#input.value = "";
+    this.#shownGroups = this.#groupsKey();
     this.#build();
     this.#active = Math.max(
       0,
@@ -602,7 +617,12 @@ export class GwOptionList extends GwElement {
       event.preventDefault();
       this.#input.focus();
     });
-    root.append(search, this.#listbox, this.#none);
+    root.append(
+      search,
+      h("slot", { name: "filters" }),
+      this.#listbox,
+      this.#none,
+    );
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -631,11 +651,35 @@ export class GwOptionList extends GwElement {
       this.#build();
       this.#render();
     }
+
+    // Narrowing to other groups starts again from the top, unless a reset
+    // has already shown them
+    if (changed.has("groups") && this.#groupsKey() !== this.#shownGroups) {
+      this.#shownGroups = this.#groupsKey();
+      this.#build();
+      this.#active = 0;
+      this.#reveal(true);
+    }
+  }
+
+  #groupsKey() {
+    return Array.isArray(this.groups) ? this.groups.join("\n") : "";
   }
 
   #build() {
     const query = this.#query.trim().toLowerCase();
-    const options = Array.isArray(this.options) ? this.options : [];
+    const all = Array.isArray(this.options) ? this.options : [];
+    const groups = Array.isArray(this.groups) ? this.groups : [];
+
+    const options =
+      groups.length === 0
+        ? all
+        : all.filter(
+            (option) =>
+              option.pinned === true ||
+              (option.group !== undefined && groups.includes(option.group)),
+          );
+
     const style = getComputedStyle(this);
 
     const height = (name: string, fallback: number) => {
@@ -690,6 +734,12 @@ export class GwOptionList extends GwElement {
 
     this.#rows = rows;
     this.#tops = tops;
+    // Fewer options than before, such as new ones from the app, keep the
+    // active one on the list so Enter still picks
+    this.#active = Math.min(
+      this.#active,
+      Math.max(0, this.#filtered.length - 1),
+    );
     this.#spacer.style.height = `${rows.length === 0 ? 0 : top + listPadding}px`;
     this.#none.hidden = rows.length > 0;
   }
