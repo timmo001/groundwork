@@ -1,0 +1,93 @@
+/**
+ * WCAG 2.2's Dragging Movements, 2.5.7, which the axe pass doesn't run:
+ * everything in the docs examples that moves by dragging must also work with
+ * a single pointer, without a drag. Each draggable component is listed here
+ * with that other way, and its check presses it once and expects the same
+ * result a drag gives. A component with no other way yet is a known miss,
+ * linked to the issue that fixes it.
+ *
+ * @module
+ */
+import { expect, test, type Page } from "@playwright/test";
+
+/** A draggable component, with how it works without a drag. */
+interface Draggable {
+  /** The component. */
+  readonly name: string;
+  /** The page with its example. */
+  readonly route: string;
+  /** What a single pointer does instead of a drag. */
+  readonly alternative: string;
+  /** Presses that other way once and checks it did what the drag does. */
+  readonly check?: (page: Page) => Promise<void>;
+  /** The issue that gives it one, for a component with no other way yet. */
+  readonly issue?: string;
+}
+
+/** Clicks a slider's track near `at` (0 to 1) and checks its value moved toward it. */
+const clickTrack = async (page: Page, selector: string, at: number) => {
+  const slider = page.locator(selector).first();
+  const before = Number(await slider.inputValue());
+  const box = await slider.boundingBox();
+
+  expect(box, `${selector} isn't shown`).not.toBeNull();
+
+  if (box === null) return;
+
+  await slider.click({ position: { x: box.width * at, y: box.height / 2 } });
+
+  const after = Number(await slider.inputValue());
+
+  expect(after, `${selector} stayed at ${before}`).not.toBe(before);
+  expect(Math.sign(after - before)).toBe(at > 0.5 ? 1 : -1);
+};
+
+const draggables: readonly Draggable[] = [
+  {
+    name: "gw-range",
+    route: "/components/inputs",
+    alternative: "a click on the track moves the thumb there",
+    check: (page) => clickTrack(page, '#demo-range gw-range input[type="range"]', 0.9),
+  },
+  {
+    name: "gw-volume",
+    route: "/components/inputs",
+    alternative: "a click on its slider's track sets the volume there",
+    check: (page) =>
+      clickTrack(page, '#demo-volume gw-volume[mode="inline"] input[type="range"]', 0.1),
+  },
+  {
+    name: "gw-row scroll",
+    route: "/components/layout",
+    alternative: "the › and ‹ buttons scroll it a view at a time",
+    check: async (page) => {
+      const row = page.locator("#demo-row-scroll gw-row[scroll]").first();
+      const first = row.locator("gw-button").first();
+      const before = await first.boundingBox();
+
+      await row.getByRole("button", { name: "Scroll right" }).click();
+
+      await expect
+        .poll(async () => (await first.boundingBox())?.x)
+        .toBeLessThan(before?.x ?? 0);
+    },
+  },
+  {
+    name: "gw-sortable",
+    route: "/components/inputs",
+    alternative: "none yet: the arrow keys move an item, which 2.5.7 doesn't count",
+    issue: "https://github.com/timmo001/groundwork/issues/152",
+  },
+];
+
+for (const { name, route, alternative, check, issue } of draggables) {
+  test(`${name} works without dragging: ${alternative}`, async ({ page }) => {
+    test.fixme(check === undefined, `Known miss, fixed by ${issue}`);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(route);
+    await page.waitForLoadState("load");
+    await page.evaluate(() => document.fonts.ready);
+    await check?.(page);
+  });
+}
