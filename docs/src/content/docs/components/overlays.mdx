@@ -241,8 +241,34 @@ In an app it opens on Cmd+K or Ctrl+K. This site's search already takes that sho
 | `move-hint`, `pick-hint`, `close-hint` | The footer's words after ↑ ↓, Enter and Esc, for an app in another language. Default to "to move", "to pick" and "to close" |
 | `pick-key`, `close-key` | The names the footer gives the keys that pick and close, for a keyboard in another language. Default to `Enter` and `Esc` |
 | `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](#bottom-sheets-on-phones), which apps shouldn't need |
+| `group-chips`, `chips`, `filter`, `chips-label` | Chips under the search field, as [Chips](#chips) sets out |
 
 `--gw-command-menu-height` caps its height (`70vh`) and `--gw-command-menu-sheet-list-height` the list's as a bottom sheet (`60vh`). The list is a [`gw-option-list`](/components/inputs#option-list), the `list` part, so its row heights and parts work here too. Each key hint is the `hint` part, with its keys the `key` part.
+
+### Chips
+
+<Demo id="command-chips">
+  <gw-command-button menu="chipped" label="Overview" key-label="⌘ K" icon="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"></gw-command-button>
+  <gw-command-menu id="chipped" shortcut="none" group-chips label="Go to" placeholder="Search pages, repositories and actions" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance"]},{"value":"repo-web","label":"web","description":"acme/web","group":"Repositories"},{"value":"repo-api","label":"api","description":"acme/api","group":"Repositories"},{"value":"repo-docs","label":"docs","description":"acme/docs","group":"Repositories"},{"value":"deploy","label":"Deploy web now","group":"Actions","keywords":["release","ship"]},{"value":"theme","label":"Change theme","group":"Actions","keywords":["color","dark","light"]}]'></gw-command-menu>
+</Demo>
+
+Once a menu holds many kinds of thing, chips under its search field narrow it to one kind: press Repositories and only repositories show, ranked by the search as before. Pressing the chip that's on, or another, shows every group again or that one instead. A press leaves the focus in the search field, so typing carries on; Tab reaches the chips from the keyboard, where Enter or Space presses one. Each is a toggle [button](/components/actions#button), announced as pressed or not, and the row scrolls sideways when they don't fit.
+
+`group-chips` gives a chip for each group, named after it, in the order the groups first come. For chips of the app's own, with icons, other words or several groups to a chip, set `chips`, which wins over `group-chips`:
+
+```ts
+menu.chips = [
+  { value: "pages", label: "Pages", icon: pagesIcon },
+  { value: "work", label: "Work", groups: ["Pull requests", "Issues"] },
+  { value: "actions", label: "Actions", icon: actionsIcon },
+];
+```
+
+A chip's `groups` default to the one named its `label`. A chip whose groups have no commands is left out, and the whole row when fewer than two are left. [Pinned](#ranking) commands show whatever the chip.
+
+Each time the menu opens it's on the chip `filter` names, or every group when it's empty, so an app can open it already narrowed, such as on its actions from a shortcut of its own. Pressing a chip fires `filter`, with the `value` of the chip that's now on in `detail`, or empty. `chips-label` names the row for assistive technology ("Show only").
+
+The row is the `chips` part, in the list's `filters` slot, and each chip the `chip` part. `--gw-command-menu-chip-scale` sizes the chips, as `--gw-button-scale` does (`0.8`), and `--gw-command-menu-chips-gap` spaces them (`--gw-space-2`).
 
 ### Ranking
 
@@ -347,7 +373,7 @@ Every attribute, slot, part, CSS property and event, from each element's docs.
 
 ## References
 
-- Home Assistant: [Adaptive dialog](https://contributors.home-assistant.io/design/components/adaptive-dialog/), [Dialog](https://contributors.home-assistant.io/design/components/dialog/) · Code: [adaptive dialog](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-adaptive-dialog.ts), [dialog](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-dialog.ts)
+- Home Assistant: [Adaptive dialog](https://contributors.home-assistant.io/design/components/adaptive-dialog/), [Dialog](https://contributors.home-assistant.io/design/components/dialog/) · Code: [adaptive dialog](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-adaptive-dialog.ts), [dialog](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-dialog.ts), [quick bar](https://github.com/home-assistant/frontend/blob/dev/src/dialogs/quick-bar/ha-quick-bar.ts)
 - Web Awesome: [Popover](https://webawesome.com/docs/components/popover), [Dialog](https://webawesome.com/docs/components/dialog), [Drawer](https://webawesome.com/docs/components/drawer) · Code: [popover](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/popover), [dialog](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/dialog), [drawer](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/drawer)
 - Primer: [Dialog](https://primer.style/product/components/dialog/) · [Code](https://github.com/primer/react/tree/main/packages/react/src/Dialog)
 - Apple Human Interface Guidelines: [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)

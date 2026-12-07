@@ -10,12 +10,44 @@ import {
   opensAsSheet,
   sheetLayout,
 } from "./adaptive.js";
-import { GwElement, css, h } from "./element.js";
+import { GwElement, css, h, setAttribute } from "./element.js";
+import type {} from "./gw-button.js";
 import type {} from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
 import { frecency, readPickHistory, recordPick } from "./rank.js";
 import { getStorage } from "./storage.js";
 import { base } from "./styles.js";
+
+/** A chip above the command menu's list that narrows it to some groups. */
+export interface CommandChip {
+  /** What `filter` and the `filter` event name it by. */
+  readonly value: string;
+  readonly label: string;
+  /** SVG path data for an icon before the label. */
+  readonly icon?: string;
+  /** The groups it shows. Defaults to the one named `label`. */
+  readonly groups?: readonly string[];
+}
+
+/** The groups a chip shows. */
+const chipGroups = (chip: CommandChip) => chip.groups ?? [chip.label];
+
+/**
+ * A chip for each group the options have, in the order they first come,
+ * leaving out `pinned` options, which show whatever the chip.
+ */
+export const groupChips = (
+  options: readonly OptionItem[],
+): readonly CommandChip[] =>
+  [
+    ...new Set(
+      options.flatMap((option) =>
+        option.pinned === true || option.group === undefined
+          ? []
+          : [option.group],
+      ),
+    ),
+  ].map((group) => ({ value: group, label: group }));
 
 /**
  * A command menu on Cmd+K or Ctrl+K: a searchable list of commands in a
@@ -29,6 +61,13 @@ import { base } from "./styles.js";
  * lowering it, and with `history-key` set, the commands picked often and
  * lately rank higher too. The picks are kept in `localStorage` under
  * `gw-command-history:` and the key.
+ *
+ * Chips under the search field narrow the list to a kind of command, one at
+ * a time: `group-chips` gives one for each group, and `chips` the app's own,
+ * each showing one or more groups. Pressing the chip that's on shows every
+ * group again. Pinned commands show whatever the chip, and a chip whose
+ * groups have no commands is left out, as is the row when fewer than two
+ * chips are left. `filter` names the chip it opens on.
  *
  * @element gw-command-menu
  * @summary A searchable list of commands on Cmd+K or Ctrl+K.
@@ -49,9 +88,15 @@ import { base } from "./styles.js";
  * @attr {boolean} open - Whether it shows.
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each command matches, `contains` keeps the list's order. Defaults to `ranked`.
  * @attr {string} history-key - Remembers what's picked under this key, and ranks commands picked often and lately higher. Empty, the default, remembers nothing.
+ * @attr {boolean} group-chips - Shows a chip for each group of commands, when `chips` is empty.
+ * @attr {CommandChip[]} chips - The app's own chips, as JSON, each with a `value`, `label`, optional `icon` and the `groups` it shows, which default to the one named `label`.
+ * @attr {string} filter - The `value` of the chip it opens on. Empty, the default, opens on every group.
+ * @attr {string} chips-label - The chips' accessible name, for an app in another language. Defaults to `Show only`.
  *
  * @csspart dialog - The menu's surface.
  * @csspart list - The `gw-option-list` of commands.
+ * @csspart chips - The row of chips under the search field.
+ * @csspart chip - Each chip, a toggle `gw-button`.
  * @csspart footer - The row of key hints.
  * @csspart hint - Each key hint.
  * @csspart key - Each key in a hint.
@@ -68,9 +113,12 @@ import { base } from "./styles.js";
  * @cssprop --gw-command-menu-radius - The corners. Defaults to `--gw-radius-panel`.
  * @cssprop --gw-command-menu-shadow - The shadow. Defaults to `--gw-shadow-l`.
  * @cssprop --gw-command-menu-backdrop - The backdrop over the page. Defaults to `rgb(0 0 0 / 60%)`.
+ * @cssprop --gw-command-menu-chip-scale - Scales each chip, as `--gw-button-scale` does. Defaults to `0.8`, small.
+ * @cssprop --gw-command-menu-chips-gap - The space between the chips. Defaults to `--gw-space-2`.
  *
  * @fires {CustomEvent<{ value: string }>} pick - When a command is picked, with its `value` in `detail`.
  * @fires {CustomEvent<{ query: string }>} search - When the search changes, with its text in `detail`, so an app can add `pinned` commands it works out from it, such as for a pasted link.
+ * @fires {CustomEvent<{ value: string }>} filter - When a chip is pressed, with the `value` of the chip that's now on in `detail`, or empty for every group.
  */
 export class GwCommandMenu extends GwElement {
   static override properties = {
@@ -90,6 +138,10 @@ export class GwCommandMenu extends GwElement {
     open: { type: "boolean", reflect: true },
     match: {},
     historyKey: { attribute: "history-key" },
+    groupChips: { type: "boolean", attribute: "group-chips" },
+    chips: { type: "json" },
+    filter: {},
+    chipsLabel: { attribute: "chips-label" },
   } as const;
 
   static override styles = [
@@ -205,6 +257,27 @@ export class GwCommandMenu extends GwElement {
       dialog[data-placement="sheet"] footer {
         display: none;
       }
+
+      /* One row that scrolls sideways when the chips don't fit */
+      .chips {
+        display: flex;
+        flex: none;
+        gap: var(--gw-command-menu-chips-gap, var(--gw-space-2));
+        padding: var(--gw-space-2) var(--gw-space-3);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        border-block-end: var(--gw-border-width) solid
+          var(--gw-color-border-quiet);
+      }
+
+      .chips[hidden] {
+        display: none;
+      }
+
+      .chips gw-button {
+        flex: none;
+        --gw-button-scale: var(--gw-command-menu-chip-scale, 0.8);
+      }
     `,
   ];
 
@@ -230,8 +303,34 @@ export class GwCommandMenu extends GwElement {
   declare match: "ranked" | "contains";
   /** The key picks are remembered under, or empty to remember none. */
   declare historyKey: string;
+  /** Shows a chip for each group of commands, when `chips` is empty. */
+  declare groupChips: boolean;
+  /** The app's own chips, each narrowing the list to its groups. */
+  declare chips: readonly CommandChip[];
+  /** The `value` of the chip it opens on, or empty for every group. */
+  declare filter: string;
+  declare chipsLabel: string;
 
-  readonly #list = h("gw-option-list", { search: true, part: "list" });
+  /** The chips' row, in the list's `filters` slot under its search field. */
+  readonly #chips = h("div", {
+    class: "chips",
+    part: "chips",
+    role: "group",
+    slot: "filters",
+    hidden: true,
+  });
+
+  readonly #list = h(
+    "gw-option-list",
+    { search: true, part: "list" },
+    this.#chips,
+  );
+
+  /** The `value` of the chip that's on while it's open, or empty. */
+  #filter = "";
+
+  /** What the chips' row was last built from, so it's only rebuilt when that changes. */
+  #chipsKey = "";
 
   readonly #moveHint = h("span");
 
@@ -282,7 +381,82 @@ export class GwCommandMenu extends GwElement {
     this.open = false;
     this.match = "ranked";
     this.historyKey = "";
+    this.groupChips = false;
+    this.chips = [];
+    this.filter = "";
+    this.chipsLabel = "Show only";
   }
+
+  /** The chips to show: the app's or one for each group, less those with no commands. */
+  #shownChips(options: readonly OptionItem[]) {
+    const chips = Array.isArray(this.chips) ? this.chips : [];
+    const groups = new Set(groupChips(options).map(({ value }) => value));
+
+    const shown = (
+      chips.length > 0 ? chips : this.groupChips ? groupChips(options) : []
+    ).filter((chip) => chipGroups(chip).some((group) => groups.has(group)));
+
+    return shown.length < 2 ? [] : shown;
+  }
+
+  /** Builds the chips' row when the chips change, then marks the one that's on. */
+  #renderChips(chips: readonly CommandChip[]) {
+    const key = JSON.stringify(chips);
+
+    if (key !== this.#chipsKey) {
+      this.#chipsKey = key;
+      this.#chips.replaceChildren(
+        ...chips.map((chip) =>
+          h(
+            "gw-button",
+            {
+              part: "chip",
+              variant: "neutral",
+              appearance: "outlined",
+              toggle: true,
+              icon: chip.icon,
+              "data-value": chip.value,
+            },
+            chip.label,
+          ),
+        ),
+      );
+    }
+
+    this.#chips.hidden = chips.length === 0;
+    setAttribute(this.#chips, "aria-label", this.chipsLabel);
+
+    for (const button of this.#chips.children) {
+      setAttribute(
+        button,
+        "pressed",
+        button.getAttribute("data-value") === this.#filter,
+      );
+    }
+  }
+
+  readonly #onChip = (event: Event) => {
+    const button = event
+      .composedPath()
+      .find(
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && node.dataset.value !== undefined,
+      );
+
+    if (button === undefined) return;
+
+    const value = button.dataset.value ?? "";
+
+    this.#filter = this.#filter === value ? "" : value;
+    this.requestUpdate("filter");
+    this.dispatchEvent(
+      new CustomEvent("filter", {
+        detail: { value: this.#filter },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  };
 
   /** Where the picks are kept, or undefined with no `history-key`. */
   get #historyStorageKey() {
@@ -398,14 +572,37 @@ export class GwCommandMenu extends GwElement {
         }),
       );
     });
+    this.#chips.addEventListener("click", this.#onChip);
+    // A press on a chip leaves the focus in the search field, so typing and
+    // the arrow keys carry on; Tab still reaches the chips
+    this.#chips.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+    });
     root.append(this.#dialog);
   }
 
   protected override update() {
     const list = this.#list;
     const dialog = this.#dialog;
+    const options = Array.isArray(this.options) ? this.options : [];
+    const opening = this.open && !dialog.open;
 
-    list.options = Array.isArray(this.options) ? this.options : [];
+    // Each time it opens, it starts on the chip `filter` names
+    if (opening) this.#filter = this.filter;
+
+    const chips = this.#shownChips(options);
+    const chip = chips.find(({ value }) => value === this.#filter);
+
+    if (chip === undefined) this.#filter = "";
+
+    this.#renderChips(chips);
+    list.options = options;
+
+    const groups = chip === undefined ? [] : chipGroups(chip);
+
+    // Only a change of chip narrows the list, which starts it from the top
+    if (groups.join("\n") !== list.groups.join("\n")) list.groups = groups;
+
     list.value = this.value;
     list.label = this.label;
     list.placeholder = this.placeholder;
@@ -418,7 +615,7 @@ export class GwCommandMenu extends GwElement {
     this.#closeKey.textContent = this.closeKey;
     dialog.setAttribute("aria-label", this.label);
 
-    if (this.open && !dialog.open) {
+    if (opening) {
       dialog.dataset.placement = opensAsSheet({
         below: this.sheetBelow,
         belowHeight: this.sheetBelowHeight,

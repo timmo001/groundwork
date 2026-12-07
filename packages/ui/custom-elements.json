@@ -10137,8 +10137,26 @@
       "path": "src/gw-command-menu.ts",
       "declarations": [
         {
+          "kind": "function",
+          "name": "groupChips",
+          "return": {
+            "type": {
+              "text": "readonly CommandChip[]"
+            }
+          },
+          "parameters": [
+            {
+              "name": "options",
+              "type": {
+                "text": "readonly OptionItem[]"
+              }
+            }
+          ],
+          "description": "A chip for each group the options have, in the order they first come,\nleaving out `pinned` options, which show whatever the chip."
+        },
+        {
           "kind": "class",
-          "description": "A command menu on Cmd+K or Ctrl+K: a searchable list of commands in a\nmodal near the top of the page, or a bottom sheet on a narrow or short\nscreen, under 600px wide or 500px tall. Picking one closes the menu and\nfires `pick` with its value. Esc or a click outside closes it. It won't\nopen over another dialog, so only one overlay shows at a time. Set\n`shortcut=\"none\"` to open it only with `show()`.\n\nThe search ranks: best matches first, each option's `weight` raising or\nlowering it, and with `history-key` set, the commands picked often and\nlately rank higher too. The picks are kept in `localStorage` under\n`gw-command-history:` and the key.",
+          "description": "A command menu on Cmd+K or Ctrl+K: a searchable list of commands in a\nmodal near the top of the page, or a bottom sheet on a narrow or short\nscreen, under 600px wide or 500px tall. Picking one closes the menu and\nfires `pick` with its value. Esc or a click outside closes it. It won't\nopen over another dialog, so only one overlay shows at a time. Set\n`shortcut=\"none\"` to open it only with `show()`.\n\nThe search ranks: best matches first, each option's `weight` raising or\nlowering it, and with `history-key` set, the commands picked often and\nlately rank higher too. The picks are kept in `localStorage` under\n`gw-command-history:` and the key.\n\nChips under the search field narrow the list to a kind of command, one at\na time: `group-chips` gives one for each group, and `chips` the app's own,\neach showing one or more groups. Pressing the chip that's on shows every\ngroup again. Pinned commands show whatever the chip, and a chip whose\ngroups have no commands is left out, as is the row when fewer than two\nchips are left. `filter` names the chip it opens on.",
           "name": "GwCommandMenu",
           "cssProperties": [
             {
@@ -10188,6 +10206,14 @@
             {
               "description": "The backdrop over the page. Defaults to `rgb(0 0 0 / 60%)`.",
               "name": "--gw-command-menu-backdrop"
+            },
+            {
+              "description": "Scales each chip, as `--gw-button-scale` does. Defaults to `0.8`, small.",
+              "name": "--gw-command-menu-chip-scale"
+            },
+            {
+              "description": "The space between the chips. Defaults to `--gw-space-2`.",
+              "name": "--gw-command-menu-chips-gap"
             }
           ],
           "cssParts": [
@@ -10198,6 +10224,14 @@
             {
               "description": "The `gw-option-list` of commands.",
               "name": "list"
+            },
+            {
+              "description": "The row of chips under the search field.",
+              "name": "chips"
+            },
+            {
+              "description": "Each chip, a toggle `gw-button`.",
+              "name": "chip"
             },
             {
               "description": "The row of key hints.",
@@ -10220,7 +10254,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ options: { type: \"json\" }, value: {}, label: {}, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, shortcut: {}, moveHint: { attribute: \"move-hint\" }, pickHint: { attribute: \"pick-hint\" }, closeHint: { attribute: \"close-hint\" }, pickKey: { attribute: \"pick-key\" }, closeKey: { attribute: \"close-key\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, open: { type: \"boolean\", reflect: true }, match: {}, historyKey: { attribute: \"history-key\" }, }",
+              "default": "{ options: { type: \"json\" }, value: {}, label: {}, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, shortcut: {}, moveHint: { attribute: \"move-hint\" }, pickHint: { attribute: \"pick-hint\" }, closeHint: { attribute: \"close-hint\" }, pickKey: { attribute: \"pick-key\" }, closeKey: { attribute: \"close-key\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, open: { type: \"boolean\", reflect: true }, match: {}, historyKey: { attribute: \"history-key\" }, groupChips: { type: \"boolean\", attribute: \"group-chips\" }, chips: { type: \"json\" }, filter: {}, chipsLabel: { attribute: \"chips-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -10233,7 +10267,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` dialog { top: var(--gw-command-menu-top, 12vh); width: min( var(--gw-command-menu-width, 36rem), calc(100vw - 2 * var(--gw-space-3)) ); max-height: var(--gw-command-menu-height, 70vh); padding: 0; margin-block: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var( --gw-command-menu-background, var(--gw-color-surface-overlay) ); border: max(var(--gw-border-width), 1px) solid var(--gw-command-menu-border-color, var(--gw-color-border-loud)); border-radius: var(--gw-command-menu-radius, var(--gw-radius-panel)); box-shadow: var(--gw-command-menu-shadow, var(--gw-shadow-l)); --gw-option-list-height: var( --gw-command-menu-list-height, min(24rem, 56vh) ); } dialog::backdrop { background: var(--gw-command-menu-backdrop, rgb(0 0 0 / 60%)); } dialog, dialog::backdrop { opacity: 0; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } dialog { scale: 0.96; } dialog[open], dialog[open]::backdrop { opacity: 1; } dialog[open] { scale: 1; } @starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } dialog[open] { scale: 0.96; } } dialog[data-placement=\"sheet\"] { ${sheetLayout} padding-block-end: env(safe-area-inset-bottom); --gw-option-list-height: var(--gw-command-menu-sheet-list-height, 60vh); } /* The list shrinks to the sheet's height and scrolls */ dialog[data-placement=\"sheet\"][open] { display: flex; flex-direction: column; opacity: 1; translate: 0 0; } @starting-style { dialog[data-placement=\"sheet\"][open] { translate: 0 100%; } } footer { display: flex; gap: var(--gw-space-3); padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; line-height: 1; background: color-mix( in oklab, var(--gw-color-surface-overlay), var(--gw-color-text-primary) 8% ); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } dialog[data-placement=\"sheet\"] footer { display: none; } `, ]",
+              "default": "[ base, css` dialog { top: var(--gw-command-menu-top, 12vh); width: min( var(--gw-command-menu-width, 36rem), calc(100vw - 2 * var(--gw-space-3)) ); max-height: var(--gw-command-menu-height, 70vh); padding: 0; margin-block: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var( --gw-command-menu-background, var(--gw-color-surface-overlay) ); border: max(var(--gw-border-width), 1px) solid var(--gw-command-menu-border-color, var(--gw-color-border-loud)); border-radius: var(--gw-command-menu-radius, var(--gw-radius-panel)); box-shadow: var(--gw-command-menu-shadow, var(--gw-shadow-l)); --gw-option-list-height: var( --gw-command-menu-list-height, min(24rem, 56vh) ); } dialog::backdrop { background: var(--gw-command-menu-backdrop, rgb(0 0 0 / 60%)); } dialog, dialog::backdrop { opacity: 0; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } dialog { scale: 0.96; } dialog[open], dialog[open]::backdrop { opacity: 1; } dialog[open] { scale: 1; } @starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } dialog[open] { scale: 0.96; } } dialog[data-placement=\"sheet\"] { ${sheetLayout} padding-block-end: env(safe-area-inset-bottom); --gw-option-list-height: var(--gw-command-menu-sheet-list-height, 60vh); } /* The list shrinks to the sheet's height and scrolls */ dialog[data-placement=\"sheet\"][open] { display: flex; flex-direction: column; opacity: 1; translate: 0 0; } @starting-style { dialog[data-placement=\"sheet\"][open] { translate: 0 100%; } } footer { display: flex; gap: var(--gw-space-3); padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; line-height: 1; background: color-mix( in oklab, var(--gw-color-surface-overlay), var(--gw-color-text-primary) 8% ); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } dialog[data-placement=\"sheet\"] footer { display: none; } /* One row that scrolls sideways when the chips don't fit */ .chips { display: flex; flex: none; gap: var(--gw-command-menu-chips-gap, var(--gw-space-2)); padding: var(--gw-space-2) var(--gw-space-3); overflow-x: auto; overscroll-behavior-x: contain; border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } .chips[hidden] { display: none; } .chips gw-button { flex: none; --gw-button-scale: var(--gw-command-menu-chip-scale, 0.8); } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -10375,9 +10409,71 @@
             },
             {
               "kind": "field",
+              "name": "groupChips",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shows a chip for each group of commands, when `chips` is empty.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "chips",
+              "type": {
+                "text": "readonly CommandChip[]"
+              },
+              "description": "The app's own chips, each narrowing the list to its groups.",
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "filter",
+              "type": {
+                "text": "string"
+              },
+              "description": "The `value` of the chip it opens on, or empty for every group.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "chipsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Show only\""
+            },
+            {
+              "kind": "field",
+              "name": "#chips",
+              "privacy": "private",
+              "readonly": true,
+              "description": "The chips' row, in the list's `filters` slot under its search field."
+            },
+            {
+              "kind": "field",
               "name": "#list",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#filter",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "The `value` of the chip that's on while it's open, or empty."
+            },
+            {
+              "kind": "field",
+              "name": "#chipsKey",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "What the chips' row was last built from, so it's only rebuilt when that changes."
             },
             {
               "kind": "field",
@@ -10416,6 +10512,40 @@
               "type": {
                 "text": "HTMLDialogElement"
               },
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#shownChips",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "readonly OptionItem[]"
+                  }
+                }
+              ],
+              "description": "The chips to show: the app's or one for each group, less those with no commands."
+            },
+            {
+              "kind": "method",
+              "name": "#renderChips",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "chips",
+                  "type": {
+                    "text": "readonly CommandChip[]"
+                  }
+                }
+              ],
+              "description": "Builds the chips' row when the chips change, then marks the one that's on."
+            },
+            {
+              "kind": "field",
+              "name": "#onChip",
+              "privacy": "private",
               "readonly": true
             },
             {
@@ -10804,6 +10934,13 @@
               },
               "description": "When the search changes, with its text in `detail`, so an app can add `pinned` commands it works out from it, such as for a pasted link.",
               "name": "search"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
+              },
+              "description": "When a chip is pressed, with the `value` of the chip that's now on in `detail`, or empty for every group.",
+              "name": "filter"
             }
           ],
           "attributes": [
@@ -10918,6 +11055,34 @@
               },
               "description": "Remembers what's picked under this key, and ranks commands picked often and lately higher. Empty, the default, remembers nothing.",
               "name": "history-key"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shows a chip for each group of commands, when `chips` is empty.",
+              "name": "group-chips"
+            },
+            {
+              "type": {
+                "text": "CommandChip[]"
+              },
+              "description": "The app's own chips, as JSON, each with a `value`, `label`, optional `icon` and the `groups` it shows, which default to the one named `label`.",
+              "name": "chips"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The `value` of the chip it opens on. Empty, the default, opens on every group.",
+              "name": "filter"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The chips' accessible name, for an app in another language. Defaults to `Show only`.",
+              "name": "chips-label"
             }
           ],
           "superclass": {
@@ -10930,6 +11095,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "groupChips",
+          "declaration": {
+            "name": "groupChips",
+            "module": "src/gw-command-menu.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "GwCommandMenu",
@@ -24801,7 +24974,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.",
+          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.\n\n`groups` narrows it to the options in those groups, as the command menu's\nchips do, keeping `pinned` options and the search. Put controls of your\nown between the search field and the list in the `filters` slot.",
           "name": "GwOptionList",
           "cssProperties": [
             {
@@ -24903,6 +25076,12 @@
               "name": "none"
             }
           ],
+          "slots": [
+            {
+              "description": "Controls between the search field and the list, such as chips that set `groups`.",
+              "name": "filters"
+            }
+          ],
           "members": [
             {
               "kind": "field",
@@ -24911,7 +25090,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, boost: { attribute: false }, }",
+              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, groups: { type: \"json\" }, boost: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -25002,6 +25181,15 @@
               },
               "description": "`ranked` orders the search's matches by score; `contains` keeps the list's order.",
               "default": "\"ranked\""
+            },
+            {
+              "kind": "field",
+              "name": "groups",
+              "type": {
+                "text": "readonly string[]"
+              },
+              "description": "Shows only the options in these groups, and pinned ones; empty shows every group.",
+              "default": "[]"
             },
             {
               "kind": "field",
@@ -25097,6 +25285,16 @@
               },
               "default": "[]",
               "description": "What to highlight in each of `#filtered`, by its index."
+            },
+            {
+              "kind": "field",
+              "name": "#shownGroups",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "The groups it was last reset or narrowed to, as `#groupsKey` gives them."
             },
             {
               "kind": "field",
@@ -25227,6 +25425,11 @@
                 "name": "GwElement",
                 "module": "src/element.ts"
               }
+            },
+            {
+              "kind": "method",
+              "name": "#groupsKey",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -25667,6 +25870,13 @@
               },
               "description": "How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.",
               "name": "match"
+            },
+            {
+              "type": {
+                "text": "string[]"
+              },
+              "description": "Shows only the options in these groups, and `pinned` ones, as JSON. Empty, the default, shows every group.",
+              "name": "groups"
             }
           ],
           "superclass": {

@@ -3,6 +3,7 @@
  *
  * @module
  */
+import "./gw-button.js";
 import "./gw-option-list.js";
 import { GwCommandMenu } from "../gw-command-menu.js";
 

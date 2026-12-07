@@ -19,6 +19,7 @@ export interface GwEventMap {
   "gw-command-menu": {
     pick: CustomEvent<{ value: string }>;
     search: CustomEvent<{ query: string }>;
+    filter: CustomEvent<{ value: string }>;
   };
   "gw-control-bar": {
     toggle: Event;
