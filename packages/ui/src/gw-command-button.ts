@@ -1,0 +1,184 @@
+/**
+ * `gw-command-button`: the button that opens a command menu, showing where
+ * you are and its shortcut, for an app whose navigation is the menu.
+ * Docs: https://groundwork.timmo.dev/components/overlays/#jump-button
+ *
+ * @module
+ */
+import { noKeyboardQuery } from "./adaptive.js";
+import { GwElement, css, h, setAttribute } from "./element.js";
+import type {} from "./gw-button.js";
+import { GwCommandMenu } from "./gw-command-menu.js";
+import { base } from "./styles.js";
+
+/** Whether this is an Apple device, whose shortcut key is Cmd rather than Ctrl. */
+const apple = () =>
+  /Mac|iPhone|iPad|iPod/u.test(
+    typeof navigator === "undefined" ? "" : navigator.userAgent,
+  );
+
+/**
+ * The button that opens a command menu: the current page's icon and name,
+ * any chips slotted after it, such as a count that needs you, and the
+ * menu's shortcut, such as ⌘ K, on screens with a keyboard. Once an app has
+ * more pages than its app bar holds, this button and the menu can take the
+ * place of the nav links. Point `menu` at the menu's id in the same
+ * document or shadow root, or set the `target` property.
+ *
+ * @element gw-command-button
+ * @summary The button that opens a command menu, showing where you are.
+ *
+ * @attr {string} menu - The id of the `gw-command-menu` it opens, in the same document or shadow root.
+ * @attr {string} label - What it shows, such as the current page's name. Defaults to `Go to…`.
+ * @attr {string} icon - SVG path data for an icon before the label, such as the current page's.
+ * @attr {string} key-label - The shortcut it shows, for a keyboard in another language. Defaults to the menu's shortcut, as `⌘ K` on Apple devices and `Ctrl K` elsewhere.
+ * @attr {"accent"|"filled"|"outlined"|"plain"} appearance - The inner button's appearance. Defaults to `outlined`.
+ * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The inner button's size. Defaults to `medium`.
+ * @prop {GwCommandMenu} target - The menu it opens, in place of `menu`.
+ *
+ * @slot - Chips after the label, such as how many things need you.
+ *
+ * @csspart button - The inner `gw-button`.
+ * @csspart label - The label.
+ * @csspart key - The shortcut.
+ *
+ * @cssprop --gw-command-button-scale - Scales the inner button, as `--gw-button-scale` does. Defaults to `1`.
+ */
+export class GwCommandButton extends GwElement {
+  static override properties = {
+    menu: {},
+    label: {},
+    icon: {},
+    keyLabel: { attribute: "key-label" },
+    appearance: {},
+    size: {},
+    target: { attribute: false },
+  } as const;
+
+  static override styles = [
+    base,
+    css`
+      :host {
+        display: inline-flex;
+        min-width: 0;
+      }
+
+      gw-button {
+        min-width: 0;
+        --gw-button-scale: var(--gw-command-button-scale, 1);
+      }
+
+      .label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      kbd {
+        margin-inline-start: var(--gw-space-2);
+        padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5);
+        font: inherit;
+        font-size: var(--gw-font-size-xs);
+        line-height: 1;
+        color: var(--gw-color-text-secondary);
+        border: 1px solid var(--gw-color-border-normal);
+        border-radius: var(--gw-radius-control);
+      }
+
+      kbd[hidden] {
+        display: none;
+      }
+
+      /* A phone has no shortcut to show */
+      @media ${noKeyboardQuery} {
+        kbd {
+          display: none;
+        }
+      }
+    `,
+  ];
+
+  declare menu: string;
+  declare label: string;
+  declare icon: string;
+  declare keyLabel: string;
+  declare appearance: "accent" | "filled" | "outlined" | "plain";
+  declare size: "xs" | "small" | "medium" | "large" | "xl";
+  /** The menu it opens, in place of `menu`. */
+  declare target: GwCommandMenu | undefined;
+
+  readonly #label = h("span", { class: "label", part: "label" });
+
+  readonly #key = h("kbd", { part: "key", "aria-hidden": "true" });
+
+  readonly #button = h(
+    "gw-button",
+    { part: "button", variant: "neutral" },
+    this.#label,
+    h("slot"),
+    this.#key,
+  );
+
+  constructor() {
+    super();
+    this.menu = "";
+    this.label = "Go to…";
+    this.icon = "";
+    this.keyLabel = "";
+    this.appearance = "outlined";
+    this.size = "medium";
+    this.target = undefined;
+  }
+
+  /** The menu it opens: `target`, or the element `menu` names. */
+  #menu() {
+    if (this.target !== undefined) return this.target;
+
+    const root = this.getRootNode();
+
+    const named =
+      this.menu !== "" &&
+      (root instanceof Document || root instanceof ShadowRoot)
+        ? root.getElementById(this.menu)
+        : null;
+
+    return named instanceof GwCommandMenu ? named : undefined;
+  }
+
+  /** The shortcut to show, from `key-label` or the menu's own. */
+  #shortcut() {
+    if (this.keyLabel !== "") return this.keyLabel;
+
+    const key = /^mod\+(.+)$/iu
+      .exec(this.#menu()?.shortcut.trim() ?? "mod+k")?.[1]
+      ?.toUpperCase();
+
+    if (key === undefined) return "";
+
+    return `${apple() ? "⌘" : "Ctrl"} ${key}`;
+  }
+
+  protected override create(root: ShadowRoot) {
+    this.#button.addEventListener("click", () => this.#menu()?.show());
+    root.append(this.#button);
+  }
+
+  protected override update() {
+    this.#label.textContent = this.label;
+
+    const shortcut = this.#shortcut();
+
+    this.#key.textContent = shortcut;
+    this.#key.hidden = shortcut === "";
+    setAttribute(this.#button, "icon", this.icon || null);
+    setAttribute(this.#button, "appearance", this.appearance);
+    setAttribute(this.#button, "size", this.size);
+    setAttribute(this.#button, "label", this.label);
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "gw-command-button": GwCommandButton;
+  }
+}

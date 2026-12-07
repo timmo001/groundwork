@@ -282,9 +282,16 @@
     {
       "name": "gw-command-menu",
       "kind": "element",
-      "description": "A searchable command menu on Cmd or Ctrl+K, a bottom sheet on phones",
-      "files": ["packages/ui/src/gw-command-menu.ts", "packages/ui/src/gw-option-list.ts"],
-      "needs": ["ui-base"]
+      "description": "A ranked command menu on Cmd or Ctrl+K that remembers what's picked, a bottom sheet on phones",
+      "files": ["packages/ui/src/gw-command-menu.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts"],
+      "needs": ["ui-base", "ui-storage"]
+    },
+    {
+      "name": "gw-command-button",
+      "kind": "element",
+      "description": "The button that opens a command menu, showing the current page and the menu's shortcut",
+      "files": ["packages/ui/src/gw-command-button.ts"],
+      "needs": ["ui-base", "gw-button", "gw-command-menu"]
     },
     {
       "name": "gw-dialog",
@@ -416,7 +423,7 @@
       "name": "gw-select",
       "kind": "element",
       "description": "A labeled select with a searchable, virtualized list that's a bottom sheet on phones",
-      "files": ["packages/ui/src/gw-select.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/field-info.ts"],
+      "files": ["packages/ui/src/gw-select.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/field-info.ts", "packages/ui/src/rank.ts"],
       "needs": ["ui-base", "gw-popover"]
     },
     {

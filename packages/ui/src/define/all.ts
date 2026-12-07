@@ -14,6 +14,7 @@ import "./gw-card.js";
 import "./gw-checkbox.js";
 import "./gw-chip.js";
 import "./gw-code.js";
+import "./gw-command-button.js";
 import "./gw-command-menu.js";
 import "./gw-control-bar.js";
 import "./gw-control-group.js";

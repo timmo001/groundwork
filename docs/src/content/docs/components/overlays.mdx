@@ -196,6 +196,7 @@ One filter of a list, such as its state or where it came from, to stack in a `gw
 | `default-value` | What clearing it goes back to, as JSON. Defaults to everything |
 | `expanded` | Whether the options show |
 | `search`, `search-from` | `auto` (the default), `always` or `never`, and how many options `auto` adds a search field from (`8`) |
+| `match` | `ranked` (the default) orders the search's matches by score, as [Ranking](#ranking) sets out; `contains` keeps the options in order |
 | `clear-label`, `search-label`, `no-match-label` | The clear button's and search field's names, and what it says when the search matches nothing, for an app in another language |
 
 It fires `change` when the ticked options change and `toggle` when it opens or closes; read `value` and `expanded`. In a sheet, set `--gw-filter-inset` to the sheet's padding, so each filter's dividers run edge to edge. `--gw-filter-options-height` sets how tall the options grow before they scroll (`18rem`), and each option is the `option` part, with `checkbox`, `option-label`, `option-count` and `option-description` inside it.
@@ -223,11 +224,11 @@ The [menu button](/components/actions#menu-button) shows its menu on the Popover
 ## Command menu
 
 <Demo id="command-menu">
-  <gw-button variant="neutral" appearance="outlined" data-opens="commands" data-centered icon="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.730,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z">Open commands</gw-button>
-  <gw-command-menu id="commands" shortcut="none" options='[{"value":"restart","label":"Restart","description":"Restart the service","group":"Service","icon":"M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"},{"value":"logs","label":"Show logs","group":"Service","keywords":["journal","output"],"icon":"M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M8,12H16V14H8V12M8,16H13V18H8V16Z"},{"value":"theme","label":"Change theme","group":"Appearance","keywords":["color","dark","light"],"icon":"M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"},{"value":"settings","label":"Open settings","group":"Appearance","icon":"M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"}]'></gw-command-menu>
+  <gw-command-button menu="commands" label="Open commands" key-label="⌘ K" icon="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.730,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"></gw-command-button>
+  <gw-command-menu id="commands" shortcut="none" history-key="docs-demo" options='[{"value":"restart","label":"Restart","description":"Restart the service","group":"Service","icon":"M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"},{"value":"logs","label":"Show logs","group":"Service","keywords":["journal","output"],"icon":"M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M8,12H16V14H8V12M8,16H13V18H8V16Z"},{"value":"theme","label":"Change theme","group":"Appearance","keywords":["color","dark","light"],"icon":"M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"},{"value":"settings","label":"Open settings","group":"Appearance","icon":"M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"}]'></gw-command-menu>
 </Demo>
 
-In an app it opens on Cmd+K or Ctrl+K. This site's search already takes that shortcut, so the demo sets `shortcut="none"` and opens from the button. The menu won't open on a shortcut another handler has taken, or over any open dialog. It shares the [select's](/components/inputs#select) list: type to filter by label, description, group or `keywords`, move with the arrow keys and pick with Enter. Picking closes it and fires `pick` with the option's value. Esc or a click outside closes it. It's a [bottom sheet](#bottom-sheets-on-phones) on a narrow or short screen.
+In an app it opens on Cmd+K or Ctrl+K. This site's search already takes that shortcut, so the demo sets `shortcut="none"` and opens from its [jump button](#jump-button). The menu won't open on a shortcut another handler has taken, or over any open dialog. It shares the [select's](/components/inputs#select) list: type to search, best matches first, move with the arrow keys and pick with Enter. Try `rst` or `logs output`. Picking closes it and fires `pick` with the option's value. Esc or a click outside closes it. It's a [bottom sheet](#bottom-sheets-on-phones) on a narrow or short screen.
 
 | Attribute | What it does |
 | --- | --- |
@@ -235,11 +236,63 @@ In an app it opens on Cmd+K or Ctrl+K. This site's search already takes that sho
 | `value` | The current command, such as the page you're on: marked, and selected a third of the way down the list each time the menu opens |
 | `label`, `placeholder`, `no-match-label` | The menu's name, the search field's placeholder, and what it says when the search matches nothing |
 | `shortcut` | `mod+` and the key that opens it with Cmd or Ctrl: `mod+k` (the default), another such as `mod+p`, or `none` to open it only with `show()` |
+| `history-key` | Remembers what's picked under this key, so commands picked often and lately rank higher. Empty, the default, remembers nothing |
+| `match` | `ranked` (the default) orders the search's matches by score, as [Ranking](#ranking) sets out; `contains` keeps the commands in their order |
 | `move-hint`, `pick-hint`, `close-hint` | The footer's words after ↑ ↓, Enter and Esc, for an app in another language. Default to "to move", "to pick" and "to close" |
 | `pick-key`, `close-key` | The names the footer gives the keys that pick and close, for a keyboard in another language. Default to `Enter` and `Esc` |
 | `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](#bottom-sheets-on-phones), which apps shouldn't need |
 
 `--gw-command-menu-height` caps its height (`70vh`) and `--gw-command-menu-sheet-list-height` the list's as a bottom sheet (`60vh`). The list is a [`gw-option-list`](/components/inputs#option-list), the `list` part, so its row heights and parts work here too. Each key hint is the `hint` part, with its keys the `key` part.
+
+### Ranking
+
+Every option list ranks what's typed: the command menu, the [select](/components/inputs#select), the [option list](/components/inputs#option-list) and the [filter](#filter). Each option gets one score, and the list shows the best first:
+
+```text
+score = match × field weight × option weight × recent picks
+```
+
+- **Match**, from 0 to 1, for each word of the search on its own, in any order, and every word has to match somewhere. It scores 1 for the whole text, 0.95 from its start, 0.9 from the start of a word (after a space or symbol, or at a camelCase hump), then 0.75 anywhere else, and up to 0.6 for the letters in order with others between, so `rst` finds Restart and `shp` finds Shepherd. Letters in order and matches mid-word only count in the label and value, so a long description doesn't match on scattered letters. A search of several words averages them.
+- **Field weight**: a match in the label counts 1, the description 0.7, `keywords` 0.5, the group 0.4 and the value 0.3. `rankOptions` takes others.
+- **Option weight**: each option's `weight`, 1 by default. An app weights what matters more where the person is, such as 1.6 for what the current page is about, 1.3 for a kind of thing that's looked for often, and 0.7 for one that's rarely the goal.
+- **Recent picks**: with `history-key`, each command's picks raise it by up to half again. Each pick counts for half as much after 14 days, so a command used daily stays ahead of one used once a while ago. The picks are kept in `localStorage`, under `gw-command-history:` and the key.
+
+Nothing is forced: every part multiplies, so a strongly weighted option can rank above a slightly better match, but a loose match needs a lot of weight to pass a clean one. Keep weights between about 0.5 and 2 for that balance.
+
+With an empty search the options keep the order they came in, so an app puts what it wants first: what the current page is about, then each group. Matches keep their groups, ordered by each group's best match, so a heading never shows twice. Every option in a grouped list needs a group.
+
+Write `keywords` as what an option is for, in the words someone would search with, such as "pull requests and issues waiting on me, review queue, watched repositories" for an inbox page. A search like `watched repositories` then finds every page and item about them, each in its own group. The matched letters show in the `match` part.
+
+A result an app works out from the search itself, such as the places a pasted link opens, goes in as a `pinned` option: it shows first whatever the search. The menu fires `search` with the text as it changes, so the app can add or drop its pinned options.
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+on(menu, "search", (event) => {
+  const link = linkOptions(event.detail.query); // the app's own, each with pinned: true
+  menu.options = [...link, ...everything];
+});
+```
+
+`match="contains"` turns ranking off for a list whose order means something, such as months: it keeps the options in order and only hides those that don't contain the search.
+
+### Jump button
+
+<Demo id="command-button">
+  <gw-command-button menu="jump" label="Overview" key-label="⌘ K" icon="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"><gw-chip size="xs" tone="danger">3</gw-chip></gw-command-button>
+  <gw-command-menu id="jump" shortcut="none" label="Go to" placeholder="Search pages" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance","theme"]}]'></gw-command-menu>
+</Demo>
+
+Once an app has more pages than its [app bar](/components/layout#app-bar) holds, its nav links can give way to a `gw-command-button` and the command menu: the button shows where you are, and the menu takes you anywhere, pages and the things in them alike. Put the button in the app bar's `actions` slot with `menu` set to the menu's id, and set its `label` and `icon` to the current page's. A chip in its slot carries what the links' counts did, such as how many things need you. It shows the menu's shortcut, `⌘ K` on Apple devices and `Ctrl K` elsewhere, except on a phone, which has no keyboard. `key-label` names it for a keyboard in another language.
+
+| Attribute | What it does |
+| --- | --- |
+| `menu` | The id of the `gw-command-menu` it opens, in the same document or shadow root. The `target` property takes the menu itself |
+| `label`, `icon` | What it shows, such as the current page's name and icon. `label` defaults to "Go to…" |
+| `key-label` | The shortcut it shows. Defaults to the menu's own |
+| `appearance`, `size` | The inner [button's](/components/actions#button), `outlined` and `medium` by default |
+
+It's a `gw-button`, the `button` part, sized with `--gw-command-button-scale`, with the label and shortcut as the `label` and `key` parts.
 
 ## Key list
 
@@ -289,7 +342,7 @@ Like the fields, it's light DOM: its styles are adopted into the document or sha
 
 Every attribute, slot, part, CSS property and event, from each element's docs.
 
-<ElementApi tags={["gw-popover", "gw-sheet", "gw-filter", "gw-dialog", "gw-command-menu", "gw-key-list"]} />
+<ElementApi tags={["gw-popover", "gw-sheet", "gw-filter", "gw-dialog", "gw-command-menu", "gw-command-button", "gw-key-list"]} />
 
 ## References
 
@@ -299,3 +352,6 @@ Every attribute, slot, part, CSS property and event, from each element's docs.
 - Apple Human Interface Guidelines: [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)
 - Material Design 3: [Side sheets](https://m3.material.io/components/side-sheets/overview), [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview), [Dialogs](https://m3.material.io/components/dialogs/overview) · [Code](https://github.com/material-components/material-web/tree/main/dialog)
 - MDN: [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)
+- VS Code: [Quick Open](https://code.visualstudio.com/docs/getstarted/userinterface#_quick-open), [Command Palette](https://code.visualstudio.com/docs/getstarted/userinterface#_command-palette) · Code: [fuzzy scorer](https://github.com/microsoft/vscode/blob/main/src/vs/base/common/fuzzyScorer.ts), [commands quick access](https://github.com/microsoft/vscode/blob/main/src/vs/platform/quickinput/browser/commandsQuickAccess.ts)
+- cmdk: [Docs](https://cmdk.paco.me) · Code: [command score](https://github.com/pacocoursey/cmdk/blob/main/cmdk/src/command-score.ts)
+- Firefox: [Address bar ranking](https://firefox-source-docs.mozilla.org/browser/urlbar/ranking.html)

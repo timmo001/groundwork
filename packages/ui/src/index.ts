@@ -27,6 +27,8 @@ export * from "./on.js";
 
 export * from "./keys.js";
 
+export * from "./rank.js";
+
 export * from "./follow.js";
 
 export * from "./fill.js";
@@ -76,6 +78,8 @@ export * from "./gw-checkbox.js";
 export * from "./gw-chip.js";
 
 export * from "./gw-code.js";
+
+export * from "./gw-command-button.js";
 
 export * from "./gw-command-menu.js";
 
