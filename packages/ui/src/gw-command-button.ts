@@ -9,7 +9,11 @@ import { noKeyboardQuery } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import { GwCommandMenu } from "./gw-command-menu.js";
-import { base } from "./styles.js";
+import { base, createIcon } from "./styles.js";
+
+// MDI's chevron-down
+const chevronIcon =
+  "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z";
 
 /** Whether this is an Apple device, whose shortcut key is Cmd rather than Ctrl. */
 const apple = () =>
@@ -20,7 +24,8 @@ const apple = () =>
 /**
  * The button that opens a command menu: the current page's icon and name,
  * any chips slotted after it, such as a count that needs you, and the
- * menu's shortcut, such as ⌘ K, on screens with a keyboard. Once an app has
+ * menu's shortcut, such as ⌘ K, on screens with a keyboard, then a chevron
+ * that says it opens something. Once an app has
  * more pages than its app bar holds, this button and the menu can take the
  * place of the nav links. Point `menu` at the menu's id in the same
  * document or shadow root, or set the `target` property.
@@ -34,6 +39,7 @@ const apple = () =>
  * @attr {string} key-label - The shortcut it shows, for a keyboard in another language. Defaults to the menu's shortcut, as `⌘ K` on Apple devices and `Ctrl K` elsewhere.
  * @attr {"accent"|"filled"|"outlined"|"plain"} appearance - The inner button's appearance. Defaults to `outlined`.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The inner button's size. Defaults to `medium`.
+ * @attr {boolean} no-chevron - Leaves out the chevron at the end.
  * @prop {GwCommandMenu} target - The menu it opens, in place of `menu`.
  *
  * @slot - Chips after the label, such as how many things need you.
@@ -41,6 +47,7 @@ const apple = () =>
  * @csspart button - The inner `gw-button`.
  * @csspart label - The label.
  * @csspart key - The shortcut.
+ * @csspart chevron - The chevron at the end.
  *
  * @cssprop --gw-command-button-scale - Scales the inner button, as `--gw-button-scale` does. Defaults to `1`.
  */
@@ -52,6 +59,7 @@ export class GwCommandButton extends GwElement {
     keyLabel: { attribute: "key-label" },
     appearance: {},
     size: {},
+    noChevron: { type: "boolean", attribute: "no-chevron" },
     target: { attribute: false },
   } as const;
 
@@ -85,7 +93,21 @@ export class GwCommandButton extends GwElement {
         border-radius: var(--gw-radius-control);
       }
 
-      kbd[hidden] {
+      /* Chips sit apart from the label they count beside */
+      ::slotted(*) {
+        margin-inline-start: var(--gw-space-2);
+      }
+
+      .chevron {
+        flex: none;
+        width: 1.1em;
+        height: 1.1em;
+        margin-inline-start: var(--gw-space-1);
+        color: var(--gw-color-text-secondary);
+      }
+
+      kbd[hidden],
+      .chevron[hidden] {
         display: none;
       }
 
@@ -104,6 +126,8 @@ export class GwCommandButton extends GwElement {
   declare keyLabel: string;
   declare appearance: "accent" | "filled" | "outlined" | "plain";
   declare size: "xs" | "small" | "medium" | "large" | "xl";
+  /** Leaves out the chevron at the end. */
+  declare noChevron: boolean;
   /** The menu it opens, in place of `menu`. */
   declare target: GwCommandMenu | undefined;
 
@@ -111,12 +135,15 @@ export class GwCommandButton extends GwElement {
 
   readonly #key = h("kbd", { part: "key", "aria-hidden": "true" });
 
+  readonly #chevron = createIcon(chevronIcon, { part: "chevron" });
+
   readonly #button = h(
     "gw-button",
     { part: "button", variant: "neutral" },
     this.#label,
     h("slot"),
     this.#key,
+    this.#chevron,
   );
 
   constructor() {
@@ -127,6 +154,7 @@ export class GwCommandButton extends GwElement {
     this.keyLabel = "";
     this.appearance = "outlined";
     this.size = "medium";
+    this.noChevron = false;
     this.target = undefined;
   }
 
@@ -159,6 +187,7 @@ export class GwCommandButton extends GwElement {
   }
 
   protected override create(root: ShadowRoot) {
+    this.#chevron.classList.add("chevron");
     this.#button.addEventListener("click", () => this.#menu()?.show());
     root.append(this.#button);
   }
@@ -170,6 +199,7 @@ export class GwCommandButton extends GwElement {
 
     this.#key.textContent = shortcut;
     this.#key.hidden = shortcut === "";
+    this.#chevron.toggleAttribute("hidden", this.noChevron);
     setAttribute(this.#button, "icon", this.icon || null);
     setAttribute(this.#button, "appearance", this.appearance);
     setAttribute(this.#button, "size", this.size);
