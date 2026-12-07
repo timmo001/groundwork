@@ -17,7 +17,6 @@ import { trapTab } from "./focus-trap.js";
 import type {} from "./gw-calendar.js";
 import { parseDay, toDayString } from "./gw-calendar.js";
 import type {} from "./gw-button.js";
-import { placeBeside } from "./placement.js";
 import { Scrim } from "./scrim.js";
 import { createIcon } from "./styles.js";
 
@@ -66,8 +65,6 @@ export const presetDay = (preset: DatePreset, today = new Date()) => {
     ),
   );
 };
-
-const gap = 6;
 
 // MDI's calendar-blank-outline and chevron-down
 const calendarIcon =
@@ -139,6 +136,8 @@ const defaultFormat: Intl.DateTimeFormatOptions = {
  * @cssprop --gw-calendar-day-size - Each day's width and height in the calendar. Defaults to `2.5rem`, or `--gw-target-min` where that's larger, such as on a touch screen.
  * @cssprop --gw-target-min - The least hit area of the trigger and the (i) button, reaching past their edges where they're smaller. The theme sets it, larger on a touch screen; `0px` turns it off.
  * @cssprop --gw-date-picker-backdrop - The backdrop behind the calendar as a bottom sheet. Defaults to `rgb(0 0 0 / 40%)`.
+ * @cssprop --gw-date-picker-gap - The space between the trigger and the calendar, kept from the window's edges too. Defaults to `6px`.
+ * @cssprop --gw-date-picker-position-area - Where the calendar opens beside the trigger, as a `position-area`, flipping when there's no room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - The tallest the sheet grows, the calendar scrolling within it. Defaults to `85dvh`.
  *
@@ -315,7 +314,7 @@ export class GwDatePicker extends LightElement {
 
     this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
     this.#scrim.show();
-    this.#popup.showPopover();
+    this.#popup.showPopover({ source: this.#trigger });
   }
 
   close() {
@@ -329,20 +328,11 @@ export class GwDatePicker extends LightElement {
     });
   }
 
+  // Follows the window as it turns or resizes, switching between a sheet
+  // and a calendar under the field, which CSS anchor positioning keeps
+  // beside it as the page scrolls
   readonly #position = () => {
-    const popup = this.#popup;
-
-    popup.style.maxHeight = "";
-
-    if (this.#asSheet()) {
-      popup.dataset.placement = "sheet";
-      popup.style.top = "";
-      popup.style.left = "";
-
-      return;
-    }
-
-    placeBeside(popup, this.#trigger, { gap });
+    this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
@@ -351,7 +341,6 @@ export class GwDatePicker extends LightElement {
     if (this.open) {
       this.#position();
       window.addEventListener("resize", this.#position);
-      window.addEventListener("scroll", this.#position, true);
       void this.#calendar.updateComplete.then(() => {
         this.#calendar.focus();
       });
@@ -365,7 +354,6 @@ export class GwDatePicker extends LightElement {
 
   #stopListening() {
     window.removeEventListener("resize", this.#position);
-    window.removeEventListener("scroll", this.#position, true);
   }
 
   override disconnectedCallback() {

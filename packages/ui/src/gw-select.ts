@@ -14,7 +14,6 @@ import { FieldInfo } from "./field-info.js";
 import { LightElement, fieldId } from "./fields.js";
 import type {} from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
-import { placeBeside } from "./placement.js";
 import { Scrim } from "./scrim.js";
 import { createIcon, setIconPath } from "./styles.js";
 
@@ -23,8 +22,6 @@ export type SelectOption = OptionItem;
 
 /** An option being read from markup, filled in field by field. */
 type DraftOption = { -readonly [Key in keyof OptionItem]: OptionItem[Key] };
-
-const gap = 6;
 
 // MDI's chevron-down
 const chevronIcon =
@@ -78,6 +75,8 @@ const chevronIcon =
  * @cssprop --gw-field-scale - Scales the field, around 1 for medium.
  * @cssprop --gw-control-scale - Scales its height with the theme's density. The theme sets it.
  * @cssprop --gw-select-sheet-height - The tallest the list grows as a bottom sheet. Defaults to `60vh`.
+ * @cssprop --gw-select-gap - The space between the trigger and the list, kept from the window's edges too. Defaults to `6px`.
+ * @cssprop --gw-select-position-area - Where the list opens beside the trigger, as a `position-area`, flipping when there's no room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-select-backdrop - The backdrop behind the sheet. Defaults to `rgb(0 0 0 / 40%)`.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - The tallest the whole sheet grows, the list scrolling within it. Defaults to `85dvh`.
@@ -238,7 +237,7 @@ export class GwSelect extends LightElement {
 
     this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
     this.#scrim.show();
-    this.#popup.showPopover();
+    this.#popup.showPopover({ source: this.#trigger });
   }
 
   #asSheet() {
@@ -297,45 +296,11 @@ export class GwSelect extends LightElement {
     }
   }
 
+  // Follows the window as it turns or resizes, switching between a sheet
+  // and a list under the field, which CSS anchor positioning keeps beside
+  // it as the page scrolls
   readonly #position = () => {
-    const popup = this.#popup;
-
-    // Follows the window as it turns or resizes, switching between a sheet
-    // and a list under the field
-    if (this.#asSheet()) {
-      popup.dataset.placement = "sheet";
-      popup.style.top = "";
-      popup.style.left = "";
-      popup.style.width = "";
-      this.#list.style.removeProperty("--gw-option-list-height");
-
-      return;
-    }
-
-    const rect = this.#trigger.getBoundingClientRect();
-    const width = Math.max(rect.width, 224);
-
-    popup.style.width = `${Math.min(width, window.innerWidth - 2 * gap)}px`;
-    this.#list.style.removeProperty("--gw-option-list-height");
-
-    // A window that can't grow past the page, such as an extension's popup,
-    // would crop the list, so it scrolls within the room there is
-    placeBeside(popup, this.#trigger, {
-      gap,
-      fit: (room) => {
-        const listbox =
-          this.#list.shadowRoot?.querySelector('[role="listbox"]');
-
-        const rest =
-          popup.offsetHeight -
-          (listbox instanceof HTMLElement ? listbox.offsetHeight : 0);
-
-        this.#list.style.setProperty(
-          "--gw-option-list-height",
-          `${Math.max(room - rest, 96)}px`,
-        );
-      },
-    });
+    this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
@@ -345,7 +310,6 @@ export class GwSelect extends LightElement {
       this.#position();
       this.#list.reset();
       window.addEventListener("resize", this.#position);
-      window.addEventListener("scroll", this.#position, true);
 
       return;
     }
@@ -356,7 +320,6 @@ export class GwSelect extends LightElement {
 
   #stopListening() {
     window.removeEventListener("resize", this.#position);
-    window.removeEventListener("scroll", this.#position, true);
   }
 
   override disconnectedCallback() {

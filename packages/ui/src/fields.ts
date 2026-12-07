@@ -7,6 +7,7 @@
  */
 import { sheetLayout } from "./adaptive.js";
 import { GwElement, css } from "./element.js";
+import { besideLayout, besidePositionTry } from "./placement.js";
 
 /**
  * Field components render their native control in light DOM, never in a
@@ -15,6 +16,8 @@ import { GwElement, css } from "./element.js";
  * whichever document or shadow root they sit in.
  */
 export const fieldStyles = css`
+  ${besidePositionTry}
+
   :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) {
     display: flex;
     flex-direction: column;
@@ -390,15 +393,19 @@ export const fieldStyles = css`
     display: none;
   }
 
-  /* The list opens under the trigger, growing from it, or as a bottom sheet
-     sliding up on phones */
+  /* The list opens under the trigger, or over it when there's no room
+     below, at least as wide as it and growing from its top edge, or as a
+     bottom sheet sliding up on phones */
   :where(gw-select) .gw-select-popup {
+    ${besideLayout("select", 6)}
     position: fixed;
-    inset: unset;
     box-sizing: border-box;
-    max-width: calc(100vw - 12px);
+    width: min(
+      max(anchor-size(width), 14rem),
+      calc(100vw - 2 * var(--gw-beside-gap))
+    );
+    max-width: calc(100vw - 2 * var(--gw-beside-gap));
     padding: 0;
-    margin: 0;
     overflow: hidden;
     color: var(--gw-color-text-primary);
     background: var(--gw-color-surface-overlay);
@@ -416,11 +423,11 @@ export const fieldStyles = css`
       overlay var(--gw-motion-normal) allow-discrete;
   }
 
-  :where(gw-select) .gw-select-popup[data-placement="above"] {
-    transform-origin: bottom;
-  }
-
+  /* A column, so the list shrinks to the room there is and scrolls, keeping
+     the search field and Clear in view */
   :where(gw-select) .gw-select-popup:popover-open {
+    display: flex;
+    flex-direction: column;
     opacity: 1;
     scale: 1;
   }
@@ -433,16 +440,14 @@ export const fieldStyles = css`
   }
 
   :where(gw-select) .gw-select-popup[data-placement="sheet"] {
+    position-area: none;
+    position-try-fallbacks: none;
     ${sheetLayout}
     padding-block-end: env(safe-area-inset-bottom);
     --gw-option-list-height: var(--gw-select-sheet-height, 60vh);
   }
 
-  /* The list shrinks to the sheet's height and scrolls, so the search field
-     and Clear stay in view */
   :where(gw-select) .gw-select-popup[data-placement="sheet"]:popover-open {
-    display: flex;
-    flex-direction: column;
     translate: 0 0;
   }
 
@@ -559,14 +564,14 @@ export const fieldStyles = css`
     display: none;
   }
 
-  /* The calendar opens under the trigger, growing from it */
+  /* The calendar opens under the trigger, or over it when there's no room
+     below, growing from its top edge */
   :where(gw-date-picker) .gw-date-picker-popup {
+    ${besideLayout("date-picker", 6)}
     position: fixed;
-    inset: unset;
     box-sizing: border-box;
-    max-width: calc(100vw - 12px);
+    max-width: calc(100vw - 2 * var(--gw-beside-gap));
     padding: var(--gw-space-3);
-    margin: 0;
     overflow: auto;
     color: var(--gw-color-text-primary);
     background: var(--gw-color-surface-overlay);
@@ -584,10 +589,6 @@ export const fieldStyles = css`
       overlay var(--gw-motion-normal) allow-discrete;
   }
 
-  :where(gw-date-picker) .gw-date-picker-popup[data-placement="above"] {
-    transform-origin: bottom;
-  }
-
   :where(gw-date-picker) .gw-date-picker-popup:popover-open {
     opacity: 1;
     scale: 1;
@@ -602,6 +603,8 @@ export const fieldStyles = css`
 
   /* A bottom sheet on narrow or short screens, the calendar centered in it */
   :where(gw-date-picker) .gw-date-picker-popup[data-placement="sheet"] {
+    position-area: none;
+    position-try-fallbacks: none;
     ${sheetLayout}
     padding-block-end: calc(var(--gw-space-3) + env(safe-area-inset-bottom));
   }

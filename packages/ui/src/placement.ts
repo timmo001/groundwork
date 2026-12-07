@@ -1,10 +1,50 @@
 /**
- * `placeBeside`, which puts a fixed popup under or over the control that
- * opened it, as `gw-popover` and `gw-select` do, so an app's own popups
- * open the same way without either element.
+ * Placing a top-layer popup beside the control that opened it, as
+ * `gw-popover`, `gw-select` and `gw-date-picker` do: `besideLayout` and
+ * `besidePositionTry` with CSS anchor positioning, and the older script,
+ * `placeBeside`, so an app's own popups open the same way without either
+ * element.
  *
  * @module
  */
+
+/**
+ * The declarations that place a popup in the top layer, such as a
+ * `popover`, beside its anchor with CSS anchor positioning: under it,
+ * starting at its start edge, or flipped above it or to its end edge when
+ * there's no room. When it fits on neither side, it stays under the anchor
+ * and shrinks to the room there, scrolling within it, as
+ * `besidePositionTry` says. Set the anchor with `showPopover({ source })`,
+ * or `anchor-name` on it and `position-anchor` on the popup.
+ *
+ * An app tunes it through `--gw-<element>-gap`, the space between the
+ * anchor and the popup and kept from the window's edges, and
+ * `--gw-<element>-position-area`, which side it opens on, such as
+ * `block-end span-inline-start` to line it up with the anchor's end edge.
+ */
+export const besideLayout = (element: string, gap = 8) => `
+  --gw-beside-gap: var(--gw-${element}-gap, ${gap}px);
+  inset: auto;
+  margin: var(--gw-beside-gap) 0;
+  position-area: var(--gw-${element}-position-area, block-end span-inline-end);
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline,
+    --gw-beside-fit,
+    --gw-beside-fit flip-inline;
+`;
+
+/**
+ * The `@position-try` rule `besideLayout` falls back to, which caps the
+ * popup's height to the room on its side, less the gap at each end. Put it
+ * in the same stylesheet, at its top level.
+ */
+export const besidePositionTry = `
+  @position-try --gw-beside-fit {
+    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+  }
+`;
 
 /** How `placeBeside` lines a popup up and fits it in. */
 export interface PlaceOptions {
@@ -30,6 +70,9 @@ export interface PlaceOptions {
  * `data-placement` (`below` or `above`) and `data-side` (`start` or `end`)
  * for styles that follow the side, such as a transform origin. Call it when
  * the popup opens and again on resize and scroll.
+ *
+ * @deprecated Use CSS anchor positioning, as `besideLayout` does, which
+ * follows the anchor as the page scrolls with no script.
  */
 export const placeBeside = (
   popup: HTMLElement,

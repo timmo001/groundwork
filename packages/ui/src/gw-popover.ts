@@ -14,7 +14,7 @@ import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { trapTab } from "./focus-trap.js";
 import type {} from "./gw-button.js";
-import { placeBeside } from "./placement.js";
+import { besideLayout, besidePositionTry } from "./placement.js";
 import { Scrim } from "./scrim.js";
 import { base } from "./styles.js";
 
@@ -75,6 +75,8 @@ const closeIcon =
  * @cssprop --gw-popover-close-scale - Scales the close button, around 1 for medium. Defaults to `0.8`, small.
  * @cssprop --gw-discard-scale - Scales the Keep editing and Discard buttons, around 1 for medium. Defaults to `0.8`, small.
  * @cssprop --gw-popover-width - Its width beside a button, or its least width with `fit`. Defaults to `20rem`.
+ * @cssprop --gw-popover-gap - The space between the button and it, kept from the window's edges too. Defaults to `8px`.
+ * @cssprop --gw-popover-position-area - Where it opens beside the button, as a `position-area`, flipping to the side with more room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-popover-padding - The space inside it. Defaults to `--gw-space-4`.
  * @cssprop --gw-popover-background - The surface. Defaults to `--gw-color-surface-overlay`.
  * @cssprop --gw-popover-border-color - The border. Defaults to `--gw-color-border-normal`.
@@ -109,6 +111,8 @@ export class GwPopover extends GwElement {
     base,
     dismissalStyles,
     css`
+      ${besidePositionTry}
+
       [part="surface"] {
         position: fixed;
         inset: unset;
@@ -163,21 +167,12 @@ export class GwPopover extends GwElement {
         }
       }
 
-      /* Grows from the corner nearest the button */
+      /* Beside the button, from whichever edge has more room, growing from
+         its top edge */
       [data-placement="below"] {
-        transform-origin: top right;
-      }
-
-      [data-placement="above"] {
-        transform-origin: bottom right;
-      }
-
-      [data-placement="below"][data-side="start"] {
-        transform-origin: top left;
-      }
-
-      [data-placement="above"][data-side="start"] {
-        transform-origin: bottom left;
+        ${besideLayout("popover", gap)}
+        position-try-order: most-inline-size;
+        transform-origin: top;
       }
 
       [data-placement="center"] {
@@ -370,7 +365,9 @@ export class GwPopover extends GwElement {
     this.#dismissal.reset();
     this.#popover.dataset.placement = this.#placementFor(anchor);
     this.#scrim.show();
-    this.#popover.showPopover();
+    this.#popover.showPopover(
+      anchor instanceof HTMLElement ? { source: anchor } : {},
+    );
   }
 
   close(value = "") {
@@ -414,33 +411,22 @@ export class GwPopover extends GwElement {
       return "sheet";
     }
 
-    return anchor === undefined ? "center" : "below";
+    return anchor instanceof HTMLElement ? "below" : "center";
   }
 
-  /** Under the button, lined up with its right edge, or above it when there's more room there. */
+  /**
+   * Switches between a sheet and a popover beside the button or in the
+   * middle as the window resizes. CSS anchor positioning keeps it beside
+   * the button, under it or above it when there's more room there.
+   */
   readonly #position = () => {
-    const popover = this.#popover;
-    const anchor = this.#anchor;
-    const placement = this.#placementFor(anchor);
-
-    if (anchor === undefined || placement === "sheet") {
-      popover.style.top = "";
-      popover.style.left = "";
-      popover.style.maxHeight = "";
-      popover.dataset.placement = placement;
-
-      return;
-    }
-
-    popover.style.maxHeight = "";
-    placeBeside(popover, anchor, { align: "space", gap });
+    this.#popover.dataset.placement = this.#placementFor(this.#anchor);
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
     if (event.newState === "open") {
       this.#position();
       window.addEventListener("resize", this.#position);
-      window.addEventListener("scroll", this.#position, true);
 
       // An element marked `autofocus` in the content takes focus, such as
       // the field it's open to fill in; otherwise the close button does, so
@@ -456,7 +442,6 @@ export class GwPopover extends GwElement {
     }
 
     window.removeEventListener("resize", this.#position);
-    window.removeEventListener("scroll", this.#position, true);
     this.#scrim.hide();
 
     if (this.#anchor instanceof HTMLElement) this.#anchor.focus();
@@ -474,7 +459,6 @@ export class GwPopover extends GwElement {
 
   override disconnectedCallback() {
     window.removeEventListener("resize", this.#position);
-    window.removeEventListener("scroll", this.#position, true);
     super.disconnectedCallback();
   }
 
