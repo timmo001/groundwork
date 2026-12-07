@@ -183,6 +183,7 @@ export class GwDialog extends GwElement {
         font-size: var(--gw-font-size-l);
         font-weight: var(--gw-font-weight-strong);
         color: var(--gw-color-text-strong);
+        text-wrap: balance;
       }
 
       .close {

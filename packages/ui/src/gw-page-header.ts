@@ -139,12 +139,14 @@ export class GwPageHeader extends GwElement {
         font-weight: var(--gw-font-weight-strong);
         line-height: 1.2;
         color: var(--gw-color-text-strong);
+        text-wrap: balance;
       }
 
       p {
         margin: 0;
         font-size: var(--gw-font-size-s);
         color: var(--gw-color-text-secondary);
+        text-wrap: balance;
       }
 
       /* Beside the title it's as wide as its items; on its own line it

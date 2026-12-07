@@ -53,6 +53,7 @@ export class GwEmptyState extends GwElement {
         );
         color: var(--gw-color-text-secondary);
         text-align: center;
+        text-wrap: balance;
         --gw-icon-size: var(--gw-empty-state-icon-size, 2.5rem);
       }
 

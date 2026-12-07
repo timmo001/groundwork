@@ -43,6 +43,12 @@
   color: var(--gw-docs-link, var(--blume-foreground));
 }
 
+/* Even out the lines of a heading that wraps. :where keeps it at no
+   specificity, so a site's own rule wins */
+:where(main) :where(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+}
+
 /* Blume's own thin scrollbars bring back the arrow buttons; let the
    Groundwork ones from themes.css show instead, squaring off at the ends.
    :root lifts it over Blume's dark-mode prose rule without !important, so a

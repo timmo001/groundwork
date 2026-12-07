@@ -42,6 +42,7 @@ export class GwSectionTitle extends GwElement {
         color: var(--gw-color-text-secondary);
         text-transform: uppercase;
         letter-spacing: 0.04em;
+        text-wrap: balance;
       }
     `,
   ];

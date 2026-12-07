@@ -93,6 +93,7 @@ export class GwAlert extends GwElement {
       .body {
         flex: 1;
         min-width: 0;
+        text-wrap: balance;
       }
 
       strong {

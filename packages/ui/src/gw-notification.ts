@@ -105,6 +105,7 @@ export class GwNotification extends GwElement {
       strong {
         font-weight: var(--gw-font-weight-strong);
         color: var(--gw-color-text-strong);
+        text-wrap: balance;
       }
 
       time {

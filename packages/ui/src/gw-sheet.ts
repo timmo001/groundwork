@@ -210,6 +210,7 @@ export class GwSheet extends GwElement {
         font-size: var(--gw-font-size-m);
         font-weight: var(--gw-font-weight-strong);
         color: var(--gw-color-text-strong);
+        text-wrap: balance;
       }
 
       .close {
