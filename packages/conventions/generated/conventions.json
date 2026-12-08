@@ -577,18 +577,6 @@
       "labels": 28
     },
     {
-      "repo": "timmo001/float-app",
-      "kind": "personal",
-      "discussions": false,
-      "sets": [
-        "type",
-        "status",
-        "resolution"
-      ],
-      "areas": [],
-      "labels": 28
-    },
-    {
       "repo": "timmo001/groundwork",
       "kind": "personal",
       "discussions": false,
