@@ -31,13 +31,17 @@ sources:
       - https://www.designtokens.org/tr/drafts/format/
       - https://www.designtokens.org/tr/drafts/color/
       - https://www.designtokens.org/tr/drafts/resolver/
+      - https://www.designtokens.org/schemas/2025.10/resolver.json
     look:
       - A stable report newer than 2025.10 (the current one, which
         `themes.resolver.json` is written against), and what the tokens
         package's design-tokens target would change to follow it
       - Value shapes the drafts change from the 2025.10 report, such as
         color, dimension, fontFamily or shadow, which the target writes
-        (diff the drafts against the stable pages)
+        (diff the drafts against the stable pages, with the HTML tags
+        stripped, since the markup differs between pages)
+      - Whether `themes.resolver.json` still validates against the JSON
+        Schema for the report version it names (Ajv, draft-07)
       - Token types, groups, aliases or theming the tokens package could
         export in the format, or already does differently
   - name: Baseline
