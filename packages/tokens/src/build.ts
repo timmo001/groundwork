@@ -1,13 +1,14 @@
 /**
  * Builds every target from theme documents, an app's own as well as
- * Groundwork's: CSS, JSON, TypeScript, QML, OpenTUI, ANSI and Blume's
- * tokens. It reads no files, so it runs anywhere; the `groundwork-tokens`
- * command writes what it returns.
+ * Groundwork's: CSS, JSON, TypeScript, QML, OpenTUI, ANSI, Blume's tokens
+ * and a Design Tokens resolver document. It reads no files, so it runs
+ * anywhere; the `groundwork-tokens` command writes what it returns.
  *
  * @module
  */
 import { Schema } from "effect";
 import baseDocument from "../themes/base.json" with { type: "json" };
+import { designTokens } from "./design-tokens.ts";
 import {
   ansi,
   blumeTheme,
@@ -36,6 +37,7 @@ export const targets = [
   "opentui",
   "ansi",
   "blume",
+  "design-tokens",
 ] as const;
 
 export type Target = (typeof targets)[number];
@@ -54,8 +56,8 @@ export interface Build {
   readonly themes: readonly ResolvedTheme[];
   /**
    * Each file's name and text: `themes.css`, `themes.json`, `themes.ts`,
-   * `Themes.qml`, `opentui.ts`, `ansi.json`, and `blume/<id>.css` for each
-   * theme with `blume/all.css` for them all.
+   * `Themes.qml`, `opentui.ts`, `ansi.json`, `blume/<id>.css` for each
+   * theme with `blume/all.css` for them all, and `themes.resolver.json`.
    */
   readonly files: Readonly<Record<string, string>>;
   /** Every role's contrast check, passing or not. */
@@ -96,6 +98,10 @@ export const build = (
     }
 
     files["blume/all.css"] = blumeThemes(themes, note);
+  }
+
+  if (wanted.has("design-tokens")) {
+    files["themes.resolver.json"] = designTokens(themes, note);
   }
 
   return { themes, files, checks: themes.flatMap(check) };

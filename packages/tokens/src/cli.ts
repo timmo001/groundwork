@@ -79,7 +79,15 @@ const loadThemes = Effect.fn("loadThemes")(function* () {
     {
       baseStyle: base.style,
       note: header,
-      targets: ["css", "json", "typescript", "qml", "opentui", "ansi"],
+      targets: [
+        "css",
+        "json",
+        "typescript",
+        "qml",
+        "opentui",
+        "ansi",
+        "design-tokens",
+      ],
     },
   );
 });

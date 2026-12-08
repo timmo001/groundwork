@@ -33,7 +33,9 @@ import { homeAssistantHost } from "@timmo001/groundwork-tokens/home-assistant";
 static styles = [unsafeCSS(homeAssistantHost), css`...`];
 ```
 
-`themes.json` holds the same solved themes as data. The `runtime` export
+`themes.json` holds the same solved themes as data, and
+`themes.resolver.json` holds them as a Design Tokens resolver document in the
+2025.10 format, for design and translation tools. The `runtime` export
 solves and applies a theme in the browser, for apps that let people bring
 their own:
 
@@ -43,7 +45,7 @@ import { parseTheme, runtimeTheme } from "@timmo001/groundwork-tokens/runtime";
 
 The `groundwork-tokens` command builds an app's own theme files into every
 target Groundwork ships for its own (CSS, JSON, TypeScript, QML, OpenTUI,
-ANSI and Blume's tokens), beside Groundwork's themes with
+ANSI, Blume's tokens and Design Tokens), beside Groundwork's themes with
 `--with-groundwork`. It runs on Bun. The `build` export does the same in
 code, with no file system:
 

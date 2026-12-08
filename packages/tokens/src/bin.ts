@@ -137,7 +137,7 @@ const buildCommand = Command.make(
   }),
 ).pipe(
   Command.withDescription(
-    "Build theme documents into CSS, JSON, TypeScript, QML, OpenTUI, ANSI and Blume tokens",
+    "Build theme documents into CSS, JSON, TypeScript, QML, OpenTUI, ANSI, Blume tokens and Design Tokens",
   ),
 );
 

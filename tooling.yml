@@ -24,17 +24,18 @@ sources:
         while it's a draft, such as contrast beyond the 2.2 ratios
   - name: Design Tokens Format
     links:
+      - https://www.designtokens.org/technical-reports/
       - https://www.designtokens.org/tr/drafts/format/
       - https://www.designtokens.org/tr/drafts/color/
       - https://www.designtokens.org/tr/drafts/resolver/
     look:
+      - A stable report after 2025.10, which `themes.resolver.json` is
+        written against, and what the tokens package's design-tokens target
+        would change to follow it
+      - Value shapes the drafts change from 2025.10, such as color,
+        dimension, fontFamily or shadow, which the target writes
       - Token types, groups, aliases or theming the tokens package could
         export in the format, or already does differently
-      - The Color module's color spaces and the Resolver module's modifiers,
-        which are how the format carries light, dark and darker modes
-        Groundwork writes as separate CSS blocks
-      - Whether the drafts have left preview, or changed a value's shape from
-        the 2025.10 version, before anything is exported in it
   - name: Baseline
     links:
       - https://github.com/web-platform-dx/web-features

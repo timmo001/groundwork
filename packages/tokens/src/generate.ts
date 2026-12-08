@@ -1,6 +1,6 @@
 /**
  * Writes the solved themes out to every target in `generated/`: CSS, TS,
- * JSON, QML, OpenTUI and ANSI.
+ * JSON, QML, OpenTUI and ANSI, and the scales `design-tokens.ts` reads.
  *
  * @module
  */
@@ -61,12 +61,31 @@ const fontStack = (font: string, mono: boolean) => {
   return `"${font} Variable", "${font}", ${generic}`;
 };
 
+/** The same stack as `fontStack`, one family each, for data targets. */
+export const fontFamilies = (font: string, mono: boolean): string[] =>
+  font === "System UI"
+    ? ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"]
+    : [
+        `${font} Variable`,
+        font,
+        ...(mono ? ["ui-monospace", "monospace"] : ["system-ui", "sans-serif"]),
+      ];
+
 const monoSuggestions: readonly string[] = MonoFont.literals;
+
+/** The font figures use and whether it's monospace: `figures`, or the body font. */
+export const figuresFont = (style: Style) =>
+  style.figures === undefined
+    ? { font: style.font, mono: false }
+    : {
+        font: style.figures,
+        mono: style.figuresMono ?? monoSuggestions.includes(style.figures),
+      };
 
 const round = (value: number) => Number(value.toFixed(4));
 
 /** The scale a density preset stands for, or the number given. */
-const densityScale = (density: Density) => {
+export const densityScale = (density: Density) => {
   switch (density) {
     case "compact": {
       return 0.85;
@@ -97,7 +116,7 @@ const controlScale = (density: Density) => {
 };
 
 /** The level a border preset stands for, from 0 to 3, or the number given. */
-const borderLevel = (strength: BorderStrength) => {
+export const borderLevel = (strength: BorderStrength) => {
   switch (strength) {
     case "none": {
       return 0;
@@ -145,13 +164,7 @@ const borderColor = (strength: BorderStrength) => {
 /** The style as `--gw-*` properties, so components never branch on a theme. */
 const styleProperties = (style: Style) => ({
   "font-sans": fontStack(style.font, false),
-  "font-figures":
-    style.figures === undefined
-      ? fontStack(style.font, false)
-      : fontStack(
-          style.figures,
-          style.figuresMono ?? monoSuggestions.includes(style.figures),
-        ),
+  "font-figures": fontStack(figuresFont(style).font, figuresFont(style).mono),
   "font-mono": fontStack(style.mono, true),
   "font-weight-regular": String(style.weights.regular),
   "font-weight-strong": String(style.weights.strong),
@@ -186,20 +199,28 @@ const styleProperties = (style: Style) => ({
       : "var(--gw-space-3)",
 });
 
-/** Shadows' default ink, as `r g b`, and strength in each scheme. */
+/** Shadows' default ink, as sRGB channels, and strength in each scheme. */
 const shadowDefaults = {
-  light: { ink: "16 20 28", strength: 1 },
-  dark: { ink: "0 0 0", strength: 3 },
+  light: { ink: [16, 20, 28], strength: 1 },
+  dark: { ink: [0, 0, 0], strength: 3 },
 };
 
 const rgbChannels = (hex: string) =>
-  [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(" ");
+  [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+
+/** Each shadow's offset and blur in px, and its opacity at a strength of 1. */
+export const shadowLevels = {
+  s: { y: 1, blur: 2, alpha: 0.06 },
+  m: { y: 4, blur: 12, alpha: 0.08 },
+  l: { y: 12, blur: 32, alpha: 0.12 },
+} as const;
 
 /**
- * A mode's shadows: the theme's own ink and strength for that mode, then for
- * every mode, then the default. Darker starts from dark's, as roles do.
+ * A mode's shadow ink, as sRGB channels, and strength: the theme's own for
+ * that mode, then for every mode, then the default. Darker starts from
+ * dark's, as roles do.
  */
-const shadows = (style: Style, mode: Mode) => {
+export const shadowInk = (style: Style, mode: Mode) => {
   const shadow = style.shadow;
   const scheme = mode === "light" ? "light" : "dark";
 
@@ -214,67 +235,114 @@ const shadows = (style: Style, mode: Mode) => {
     shadow?.strength ??
     shadowDefaults[scheme].strength;
 
-  const rgb = ink === undefined ? shadowDefaults[scheme].ink : rgbChannels(ink);
-
   return {
-    "shadow-s": `0 1px 2px rgb(${rgb} / ${0.06 * strength})`,
-    "shadow-m": `0 4px 12px rgb(${rgb} / ${0.08 * strength})`,
-    "shadow-l": `0 12px 32px rgb(${rgb} / ${0.12 * strength})`,
+    rgb: ink === undefined ? shadowDefaults[scheme].ink : rgbChannels(ink),
+    strength,
   };
 };
+
+/** A mode's shadows as CSS. */
+const shadows = (style: Style, mode: Mode) => {
+  const { rgb, strength } = shadowInk(style, mode);
+
+  return Object.fromEntries(
+    Object.entries(shadowLevels).map(([size, level]) => [
+      `shadow-${size}`,
+      `0 ${level.y}px ${level.blur}px rgb(${rgb.join(" ")} / ${level.alpha * strength})`,
+    ]),
+  );
+};
+
+/**
+ * The spacing steps in rem at a density of 1: a half step, then 4px steps
+ * from space-1 to space-20.
+ */
+export const spaceSteps: readonly (readonly [step: string, rem: number])[] = [
+  ["0-5", 0.125],
+  ...Array.from(
+    { length: 20 },
+    (_, index) => [String(index + 1), (index + 1) * 0.25] as const,
+  ),
+];
 
 /**
  * Spacing scales with the theme's density. A custom property's `var()`
  * resolves where it's declared, so the scale is declared again in every
  * theme beside its density, not only on `:root`.
  */
-const spacing = {
-  // 4px steps, space-1 to space-20, plus a half step
-  "space-0-5": "calc(0.125rem * var(--gw-density))",
-  ...Object.fromEntries(
-    Array.from({ length: 20 }, (_, index) => [
-      `space-${index + 1}`,
-      `calc(${(index + 1) * 0.25}rem * var(--gw-density))`,
-    ]),
-  ),
-};
+const spacing = Object.fromEntries(
+  spaceSteps.map(([step, rem]) => [
+    `space-${step}`,
+    `calc(${rem}rem * var(--gw-density))`,
+  ]),
+);
+
+/** The type scale in rem, which `--gw-font-size-multiplier` scales. */
+export const fontSizes = {
+  "2xs": 0.6875,
+  xs: 0.75,
+  s: 0.875,
+  m: 1,
+  l: 1.125,
+  xl: 1.375,
+  "2xl": 1.75,
+  "3xl": 2.125,
+  "4xl": 2.5,
+} as const;
+
+/** The radius scale in px, beside each theme's panel, control and chip radii. */
+export const radii = { xs: 2, s: 4, m: 8, l: 12, xl: 16, pill: 999 } as const;
+
+/** Motion's durations in ms and its easings as cubic Bézier points. */
+export const motion = {
+  durations: { instant: 75, fast: 150, normal: 250, slow: 350 },
+  easings: {
+    easing: [0.2, 0, 0, 1],
+    // Arriving slows into place, and leaving speeds away
+    "easing-enter": [0.05, 0.7, 0.1, 1],
+    "easing-exit": [0.3, 0, 0.8, 0.15],
+  },
+  // How long a loading placeholder waits before it fades in, so a quick load
+  // never flashes one
+  delay: 500,
+  // A crossfade, the one change that stays under reduced motion: opacity
+  // isn't motion, so a view that changes is still seen
+  fade: 150,
+} as const;
+
+/** The focus ring's width and offset in px. */
+export const focusRing = { width: 2, offset: 2 } as const;
 
 const foundations = {
   density: "1",
   "control-scale": "1",
   ...spacing,
   "font-size-multiplier": "1",
-  "font-size-2xs": "calc(0.6875rem * var(--gw-font-size-multiplier))",
-  "font-size-xs": "calc(0.75rem * var(--gw-font-size-multiplier))",
-  "font-size-s": "calc(0.875rem * var(--gw-font-size-multiplier))",
-  "font-size-m": "calc(1rem * var(--gw-font-size-multiplier))",
-  "font-size-l": "calc(1.125rem * var(--gw-font-size-multiplier))",
-  "font-size-xl": "calc(1.375rem * var(--gw-font-size-multiplier))",
-  "font-size-2xl": "calc(1.75rem * var(--gw-font-size-multiplier))",
-  "font-size-3xl": "calc(2.125rem * var(--gw-font-size-multiplier))",
-  "font-size-4xl": "calc(2.5rem * var(--gw-font-size-multiplier))",
-  "radius-xs": "2px",
-  "radius-s": "4px",
-  "radius-m": "8px",
-  "radius-l": "12px",
-  "radius-xl": "16px",
-  "radius-pill": "999px",
-  "motion-instant": "75ms",
-  "motion-fast": "150ms",
-  "motion-normal": "250ms",
-  "motion-slow": "350ms",
-  "motion-easing": "cubic-bezier(0.2, 0, 0, 1)",
-  // Arriving slows into place, and leaving speeds away
-  "motion-easing-enter": "cubic-bezier(0.05, 0.7, 0.1, 1)",
-  "motion-easing-exit": "cubic-bezier(0.3, 0, 0.8, 0.15)",
-  // How long a loading placeholder waits before it fades in, so a quick load
-  // never flashes one
-  "motion-delay": "500ms",
-  // A crossfade, the one change that stays under reduced motion: opacity
-  // isn't motion, so a view that changes is still seen
-  "motion-fade": "150ms",
-  "focus-width": "2px",
-  "focus-offset": "2px",
+  ...Object.fromEntries(
+    Object.entries(fontSizes).map(([size, rem]) => [
+      `font-size-${size}`,
+      `calc(${rem}rem * var(--gw-font-size-multiplier))`,
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(radii).map(([size, px]) => [`radius-${size}`, `${px}px`]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(motion.durations).map(([speed, ms]) => [
+      `motion-${speed}`,
+      `${ms}ms`,
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(motion.easings).map(([name, points]) => [
+      `motion-${name}`,
+      `cubic-bezier(${points.join(", ")})`,
+    ]),
+  ),
+  "motion-delay": `${motion.delay}ms`,
+  "motion-fade": `${motion.fade}ms`,
+  "focus-width": `${focusRing.width}px`,
+  "focus-offset": `${focusRing.offset}px`,
   // The least hit area of a control: 24px for a mouse, and 44px wherever a
   // finger can point, set below
   "target-min": "1.5rem",

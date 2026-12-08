@@ -14,7 +14,7 @@ Groundwork's own themes live in `packages/tokens/themes/`. Run `mise run gen` af
 
 ## Building every target
 
-`groundwork-tokens build` turns an app's theme files into the same targets Groundwork ships for its own: `themes.css`, `themes.json`, `themes.ts`, `Themes.qml` for a panel, `opentui.ts` for a TUI, `ansi.json`, and Blume's tokens in `blume/<id>.css` with `blume/all.css`. It runs on Bun:
+`groundwork-tokens build` turns an app's theme files into the same targets Groundwork ships for its own: `themes.css`, `themes.json`, `themes.ts`, `Themes.qml` for a panel, `opentui.ts` for a TUI, `ansi.json`, Blume's tokens in `blume/<id>.css` with `blume/all.css`, and `themes.resolver.json` in the [Design Tokens](/targets#generated-outputs) format. It runs on Bun:
 
 ```sh
 bun x groundwork-tokens build themes/kiln.json --out src/generated --with-groundwork

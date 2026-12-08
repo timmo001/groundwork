@@ -32,6 +32,9 @@ Every target reads the same theme document and the same roles. What changes is t
 | `Themes.qml` | Omarchy panels: a singleton with every theme's colors |
 | `opentui.ts` | OpenTUI apps: resolved hex colors per theme and mode |
 | `ansi.json` | Plain CLI output: which ANSI color each role uses |
+| `themes.resolver.json` | Design and translation tools that read the [Design Tokens](https://www.designtokens.org/tr/2025.10/) format |
+
+`themes.resolver.json` is a Design Tokens resolver document in the 2025.10 format, all in one file. The foundations every theme shares (the type scale, radii, motion and the focus ring) are a set. A `theme` modifier has a context for each theme in each of its modes, named `<theme>-<mode>`, such as `glazing-darker`, holding its colors, fonts, weights, density, spacing, radii, border width and shadows. Colors are OKLCH with a hex fallback. A token's path joined with `-` is its `--gw-*` variable, such as `color.text-strong` for `--gw-color-text-strong`, with the density and font size multiplier already applied. `$extensions` under `dev.timmo.groundwork` lists each theme's name, whether it's optional and its context for each mode.
 
 ## Two rules across targets
 
