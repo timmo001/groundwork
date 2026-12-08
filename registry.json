@@ -364,6 +364,13 @@
       "needs": ["ui-base", "gw-skeleton"]
     },
     {
+      "name": "gw-nav-list",
+      "kind": "element",
+      "description": "Links down the side of a page in groups under headings, each with an icon and a count, folding open to their children, with the current page marked",
+      "files": ["packages/ui/src/gw-nav-list.ts"],
+      "needs": ["ui-base", "ui-storage", "gw-chip"]
+    },
+    {
       "name": "gw-page-header",
       "kind": "element",
       "description": "A page's title, description and actions",
@@ -404,6 +411,13 @@
       "description": "A section of a page under a heading that folds it away, with a count chip",
       "files": ["packages/ui/src/gw-section.ts"],
       "needs": ["ui-base", "ui-storage", "gw-chip"]
+    },
+    {
+      "name": "gw-side-layout",
+      "kind": "element",
+      "description": "A column down the side of a page's content that keeps its place as the page scrolls, and opens as a sheet from a Browse button on phones",
+      "files": ["packages/ui/src/gw-side-layout.ts"],
+      "needs": ["ui-base", "gw-button", "gw-sheet"]
     },
     {
       "name": "gw-section-title",

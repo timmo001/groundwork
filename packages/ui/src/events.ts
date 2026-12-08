@@ -49,6 +49,10 @@ export interface GwEventMap {
     select: CustomEvent<{ value: string }>;
     check: CustomEvent<{ value: string, checked: boolean }>;
   };
+  "gw-nav-list": {
+    toggle: CustomEvent<{ value: string, open: boolean }>;
+    pick: CustomEvent<{ value: string, href: string | undefined }>;
+  };
   "gw-notification": {
     dismiss: Event;
   };
@@ -82,6 +86,9 @@ export interface GwEventMap {
   };
   "gw-sheet": {
     close: Event;
+  };
+  "gw-side-layout": {
+    "side-toggle": Event;
   };
   "gw-sortable": {
     change: Event;

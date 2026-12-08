@@ -123,6 +123,8 @@ export * from "./gw-menu-button.js";
 
 export * from "./gw-meter.js";
 
+export * from "./gw-nav-list.js";
+
 export * from "./gw-notification.js";
 
 export * from "./gw-notification-center.js";
@@ -150,6 +152,8 @@ export * from "./gw-select.js";
 export * from "./gw-setting-row.js";
 
 export * from "./gw-sheet.js";
+
+export * from "./gw-side-layout.js";
 
 export * from "./gw-skeleton.js";
 

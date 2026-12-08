@@ -276,7 +276,9 @@
     align-items: center;
   }
 
-  gw-section:not(:defined) {
+  gw-section:not(:defined),
+  gw-nav-list:not(:defined),
+  gw-side-layout:not(:defined) {
     display: block;
   }
 

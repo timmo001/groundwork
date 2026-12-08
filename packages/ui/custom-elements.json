@@ -23884,6 +23884,755 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-nav-list.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "navItemKey",
+          "parameters": [
+            {
+              "name": "item",
+              "type": {
+                "text": "NavItem"
+              }
+            }
+          ],
+          "description": "What names an item: its `value`, else its `href`, else its `label`."
+        },
+        {
+          "kind": "class",
+          "description": "A list of links down the side of a page, such as a knowledge base's\ngroups and pages: headings over groups, and rows with an icon, a label, an\noptional chip and a count at the end. A row with `children` has a chevron\nthat folds them open, and Left and Right fold and open it from the\nkeyboard. `current`, an item's `href` or `value`, marks the page you're on\nwith `aria-current=\"page\"` and opens it and every row above it, so the\npage's own children, such as its headings, show under it.\n\nRows with an `href` are real links, so they open in a new tab, crawl and\nroute like any other; rows without one are buttons. Both fire `pick`. The\narrow keys, Home and End move between the rows that show. With\n`storage-key` it keeps which rows someone folded or opened in this\nbrowser, so the list comes back as they left it.\n\nSet `items` as a property, or as JSON in the attribute.",
+          "name": "GwNavList",
+          "cssProperties": [
+            {
+              "description": "A row's height. Defaults to `2.25rem`.",
+              "name": "--gw-nav-list-row-height"
+            },
+            {
+              "description": "How far each level of children steps in. Defaults to `1.25rem`.",
+              "name": "--gw-nav-list-indent"
+            },
+            {
+              "description": "The current row's fill. Defaults to `--gw-color-fill-accent-quiet`.",
+              "name": "--gw-nav-list-current-background"
+            },
+            {
+              "description": "The current row's text. Defaults to `--gw-color-text-strong`.",
+              "name": "--gw-nav-list-current-color"
+            },
+            {
+              "description": "Scales the chips, around 1 for medium. Defaults to `0.6`, xs.",
+              "name": "--gw-nav-list-chip-scale"
+            },
+            {
+              "description": "A row's least hit area on a touch screen. The theme sets it; `0px` turns it off.",
+              "name": "--gw-target-min"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The `<nav>` around the list.",
+              "name": "nav"
+            },
+            {
+              "description": "Each list, the top one and each row's children.",
+              "name": "list"
+            },
+            {
+              "description": "A heading over a group.",
+              "name": "heading"
+            },
+            {
+              "description": "Each row, holding its chevron and link.",
+              "name": "row"
+            },
+            {
+              "description": "The current row, with `row`.",
+              "name": "current"
+            },
+            {
+              "description": "A row's chevron button that folds its children.",
+              "name": "toggle"
+            },
+            {
+              "description": "A row's link or button.",
+              "name": "link"
+            },
+            {
+              "description": "A row's icon.",
+              "name": "icon"
+            },
+            {
+              "description": "A row's label.",
+              "name": "label"
+            },
+            {
+              "description": "A row's chip, a `gw-chip`.",
+              "name": "chip"
+            },
+            {
+              "description": "A row's count.",
+              "name": "count"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ items: { type: \"json\" }, current: { reflect: true }, label: {}, storageKey: { attribute: \"storage-key\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, targetArea(\".link, .toggle\"), css` :host { display: block; font-size: var(--gw-font-size-m); } ul { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; list-style: none; } ul[hidden] { display: none; } .heading { margin: var(--gw-space-4) 0 var(--gw-space-1); padding-inline: var(--gw-space-2); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); letter-spacing: 0.06em; text-transform: uppercase; } li:first-child > .heading { margin-block-start: 0; } .row { display: flex; align-items: center; min-height: var(--gw-nav-list-row-height, 2.25rem); padding-inline-start: calc( var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem) ); border-radius: var(--gw-radius-control); } .row:hover { background: var(--gw-color-fill-neutral-hovered); } .row.current { background: var( --gw-nav-list-current-background, var(--gw-color-fill-accent-quiet) ); } .toggle, .spacer { flex: none; width: 1.5rem; align-self: stretch; } .toggle { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .toggle:hover { color: var(--gw-color-text-primary); } .toggle:focus-visible, .link:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .toggle .icon { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .toggle[aria-expanded=\"false\"] .icon { rotate: 180deg; } .link { position: relative; display: flex; flex: 1; gap: var(--gw-space-2); align-items: center; min-width: 0; min-height: var(--gw-nav-list-row-height, 2.25rem); padding: 0 var(--gw-space-2); font: inherit; color: var(--gw-color-text-primary); text-align: start; text-decoration: none; cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1.15rem; } .row.indented .link { padding-inline-start: 0; } .row.current .link { font-weight: var(--gw-font-weight-strong); color: var(--gw-nav-list-current-color, var(--gw-color-text-strong)); } .link .icon { color: var(--gw-color-text-secondary); } .row.current .link .icon { color: var(--gw-color-accent); } .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } gw-chip { flex: none; --gw-chip-scale: var(--gw-nav-list-chip-scale, 0.6); } .count { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); } @media (forced-colors: active) { .row.current { outline: var(--gw-border-width) solid Highlight; forced-color-adjust: none; background: Highlight; } .row.current .link, .row.current .link .icon, .row.current .count { color: HighlightText; } .row:hover { outline: var(--gw-border-width) solid CanvasText; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "readonly NavItem[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "current",
+              "type": {
+                "text": "string"
+              },
+              "description": "The `href` or `value` of the page you're on.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "The list's accessible name.",
+              "default": "\"Navigation\""
+            },
+            {
+              "kind": "field",
+              "name": "storageKey",
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps the rows someone folded or opened under this key.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "#nav",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#chosen",
+              "privacy": "private",
+              "default": "new Map<string, boolean>()",
+              "description": "Rows someone folded or opened, by key, over how each starts."
+            },
+            {
+              "kind": "method",
+              "name": "#isOpen",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "NavItem"
+                  }
+                }
+              ],
+              "description": "Whether a row with children shows them."
+            },
+            {
+              "kind": "method",
+              "name": "#setOpen",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "NavItem"
+                  }
+                },
+                {
+                  "name": "open",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Folds or opens a row, keeping the choice under `storage-key`."
+            },
+            {
+              "kind": "method",
+              "name": "#row",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "NavItem"
+                  }
+                },
+                {
+                  "name": "depth",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "indented",
+                  "type": {
+                    "text": "boolean"
+                  }
+                },
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#list",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "HTMLUListElement"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "items",
+                  "type": {
+                    "text": "readonly NavItem[]"
+                  }
+                },
+                {
+                  "name": "depth",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "hidden",
+                  "default": "false"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#render",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "focusKey",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "focusClass",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Draws the list again, keeping the focus on the same row's control."
+            },
+            {
+              "kind": "method",
+              "name": "#controls",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "kind",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The rows' links, or their chevrons, as `kind` says."
+            },
+            {
+              "kind": "method",
+              "name": "#controlFor",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "kind",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#find",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "NavItem | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "items",
+                  "default": "this.items"
+                }
+              ],
+              "description": "The item a key names, anywhere in the tree."
+            },
+            {
+              "kind": "field",
+              "name": "#onKeydown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "toggle",
+              "type": {
+                "text": "CustomEvent<{ value: string, open: boolean }>"
+              },
+              "description": "When a row folds or opens, with its `value` and whether it's open."
+            },
+            {
+              "name": "pick",
+              "type": {
+                "text": "CustomEvent<{ value: string, href: string | undefined }>"
+              },
+              "description": "When a row is pressed, with its `value` and `href`. A link still follows its `href` unless the listener prevents it."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "NavItem[]"
+              },
+              "description": "The items, as JSON.",
+              "name": "items"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The `href` or `value` of the page you're on.",
+              "name": "current"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The list's accessible name. Defaults to `Navigation`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps the rows someone folded or opened in `localStorage` under this key.",
+              "name": "storage-key"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-nav-list",
+          "customElement": true,
+          "summary": "A list of links down the side of a page, in groups that fold open."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "navItemKey",
+          "declaration": {
+            "name": "navItemKey",
+            "module": "src/gw-nav-list.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "GwNavList",
+          "declaration": {
+            "name": "GwNavList",
+            "module": "src/gw-nav-list.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-notification-center.ts",
       "declarations": [
         {
@@ -33384,6 +34133,654 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-side-layout.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A column down the side of a page's content, such as the groups and pages\nof a knowledge base or the sections of a settings page. The column sits\nbeside the content and keeps its place under the app bar as the page\nscrolls, scrolling on its own when it's taller than the window.\n\nBelow `side-below`, 60rem wide by default, the column leaves the page and\nopens as a sheet from its edge, from a Browse button at the top of the\ncontent, so the content gets the whole width. Picking a link in the sheet\ncloses it. `no-browse` leaves the button out, for an app that opens the\nsheet from its own control with `toggleSide()`.",
+          "name": "GwSideLayout",
+          "cssProperties": [
+            {
+              "description": "The column's width. Defaults to `16rem`.",
+              "name": "--gw-side-layout-width"
+            },
+            {
+              "description": "The space between the column and the content. Defaults to `--gw-space-6`.",
+              "name": "--gw-side-layout-gap"
+            },
+            {
+              "description": "How far below the top of the window the column stays as the page scrolls. Defaults to the app bar's height, `--gw-app-bar-height`, and `--gw-space-3`.",
+              "name": "--gw-side-layout-top"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The grid holding the column and the content.",
+              "name": "layout"
+            },
+            {
+              "description": "The column, an `<aside>`.",
+              "name": "side"
+            },
+            {
+              "description": "The content's wrapper.",
+              "name": "content"
+            },
+            {
+              "description": "The row above the content holding the Browse button, on a phone.",
+              "name": "bar"
+            },
+            {
+              "description": "The Browse button, a `gw-button`.",
+              "name": "browse"
+            },
+            {
+              "description": "The sheet the column opens in on a phone, a `gw-sheet`, which takes its `--gw-sheet-*` properties.",
+              "name": "sheet"
+            },
+            {
+              "description": "The sheet's surface.",
+              "name": "sheet-surface"
+            },
+            {
+              "description": "The sheet's header.",
+              "name": "sheet-header"
+            },
+            {
+              "description": "The sheet's close button, a `gw-button`.",
+              "name": "sheet-close"
+            },
+            {
+              "description": "The sheet's heading.",
+              "name": "sheet-heading"
+            },
+            {
+              "description": "The sheet's content.",
+              "name": "sheet-body"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The content.",
+              "name": ""
+            },
+            {
+              "description": "What goes down the side, such as a `gw-nav-list`.",
+              "name": "side"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ side: { reflect: true }, sideBelow: { attribute: \"side-below\" }, label: {}, browseLabel: { attribute: \"browse-label\" }, browseIcon: { attribute: \"browse-icon\" }, noBrowse: { type: \"boolean\", attribute: \"no-browse\", reflect: true }, closeLabel: { attribute: \"close-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: block; --top: var( --gw-side-layout-top, calc( var(--gw-app-bar-height, 3.5rem) + env(safe-area-inset-top, 0px) + var(--gw-space-3) ) ); } .layout { display: grid; grid-template-columns: var(--gw-side-layout-width, 16rem) minmax(0, 1fr); gap: var(--gw-side-layout-gap, var(--gw-space-6)); align-items: start; } :host([side=\"end\"]) .layout { grid-template-columns: minmax(0, 1fr) var(--gw-side-layout-width, 16rem); } :host([side=\"end\"]) .side { order: 1; } .side { position: sticky; top: var(--top); max-height: calc(100dvh - var(--top) - var(--gw-space-3)); overflow: hidden auto; overscroll-behavior: contain; /* Room for focus rings at the column's edges */ padding: var(--gw-focus-width); margin: calc(-1 * var(--gw-focus-width)); } .content { min-width: 0; } .bar { display: flex; gap: var(--gw-space-2); align-items: center; margin-block-end: var(--gw-space-4); } :host([narrow]) .layout { grid-template-columns: minmax(0, 1fr); } :host([narrow]) .side, :host(:not([narrow])) .bar, :host([no-browse]) .bar { display: none; } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "side",
+              "type": {
+                "text": "\"start\" | \"end\""
+              },
+              "default": "\"start\""
+            },
+            {
+              "kind": "field",
+              "name": "sideBelow",
+              "type": {
+                "text": "string"
+              },
+              "description": "The viewport width below which the column becomes a sheet.",
+              "default": "\"60rem\""
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "The column's accessible name and the sheet's heading.",
+              "default": "\"Browse\""
+            },
+            {
+              "kind": "field",
+              "name": "browseLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The Browse button's text.",
+              "default": "\"Browse\""
+            },
+            {
+              "kind": "field",
+              "name": "browseIcon",
+              "type": {
+                "text": "string"
+              },
+              "description": "SVG path data for the Browse button's icon.",
+              "default": "\"M3,4H21A1,1 0 0,1 22,5V19A1,1 0 0,1 21,20H3A1,1 0 0,1 2,19V5A1,1 0 0,1 3,4M4,6V18H8V6H4M10,6V18H20V6H10Z\""
+            },
+            {
+              "kind": "field",
+              "name": "noBrowse",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Leaves the Browse button out.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "closeLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The sheet's close button's name, for an app in another language.",
+              "default": "\"Close\""
+            },
+            {
+              "kind": "field",
+              "name": "#slot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#side",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#browse",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#sheet",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#below",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Below(() => this.#place())"
+            },
+            {
+              "kind": "field",
+              "name": "narrow",
+              "description": "Whether the column is a sheet, below `side-below`.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "sideOpen",
+              "description": "Whether the sheet is open, on a phone.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "showSide",
+              "description": "Opens the column as a sheet, on a phone."
+            },
+            {
+              "kind": "method",
+              "name": "closeSide",
+              "description": "Closes the sheet."
+            },
+            {
+              "kind": "method",
+              "name": "toggleSide",
+              "description": "Opens the sheet, or closes it if it's open, as the button that opens it would."
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "description": "Puts the side slot in the column or the sheet, for the window's width."
+            },
+            {
+              "kind": "field",
+              "name": "#onClick",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "side-toggle",
+              "type": {
+                "text": "Event"
+              },
+              "description": "When the sheet opens or closes on a phone. Read `sideOpen`."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "\"start\"|\"end\""
+              },
+              "description": "The edge the column sits on. Defaults to `start`.",
+              "name": "side"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The viewport width, as a CSS length, below which the column becomes a sheet. Defaults to `60rem`; `0` keeps it a column.",
+              "name": "side-below"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The column's accessible name and the sheet's heading. Defaults to `Browse`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The Browse button's text. Defaults to `Browse`.",
+              "name": "browse-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "SVG path data for the Browse button's icon. Defaults to a window with a side panel.",
+              "name": "browse-icon"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Leaves the Browse button out.",
+              "name": "no-browse"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The sheet's close button's name, for an app in another language. Defaults to `Close`.",
+              "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while the column is a sheet. Read-only.",
+              "name": "narrow"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-side-layout",
+          "customElement": true,
+          "summary": "A column down the side of a page's content, a sheet on a phone."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwSideLayout",
+          "declaration": {
+            "name": "GwSideLayout",
+            "module": "src/gw-side-layout.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-skeleton.ts",
       "declarations": [
         {
@@ -40782,6 +42179,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-nav-list.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-notification.js"
           }
         },
@@ -40887,6 +42292,14 @@
           "declaration": {
             "name": "*",
             "module": "src/gw-sheet.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-side-layout.js"
           }
         },
         {
@@ -44947,6 +46360,12 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/define/gw-nav-list.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/define/gw-notification-center.ts",
       "declarations": [],
       "exports": []
@@ -45026,6 +46445,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-sheet.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-side-layout.ts",
       "declarations": [],
       "exports": []
     },

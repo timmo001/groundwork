@@ -1,6 +1,6 @@
 ---
 title: Layout
-description: App bars, pages, page headers, section titles, sections, stacks, rows, grids and dividers.
+description: App bars, pages, page headers, section titles, sections, side layouts, nav lists, stacks, rows, grids and dividers.
 ---
 
 ## App bar
@@ -133,6 +133,35 @@ Controls in the `actions` slot sit at the end of the heading's row and don't fol
 
 Use a [section title](#page-header-and-section-title) for a heading that doesn't fold, and an [expansion panel](/components/display/#expansion-panel) for a raised panel of its own.
 
+## Side layout
+
+<Demo id="side-layout" layout="stack">
+  <gw-side-layout label="Wiki" style="--gw-side-layout-width: 14rem">
+    <gw-nav-list slot="side" label="Wiki" current="#wcag" items='[{"label":"All pages","href":"#all","count":35},{"label":"Log","href":"#log"},{"label":"Sources","heading":true,"children":[{"label":"Specs","href":"#specs","count":3,"children":[{"label":"CSS text-wrap","href":"#text-wrap"},{"label":"WCAG 2.2","href":"#wcag"}]},{"label":"Tools","href":"#tools","count":15}]}]'></gw-nav-list>
+    <gw-card heading="WCAG 2.2" description="Spec · checked 7 Dec">The Web Content Accessibility Guidelines 2.2, the W3C accessibility spec.</gw-card>
+  </gw-side-layout>
+</Demo>
+
+A column down the side of a page's content, such as the groups and pages of a knowledge base or the sections of a settings page. What goes down the side goes in the `side` slot, usually a [nav list](#nav-list), and the content in the default slot. The column sits on the start edge, or the end with `side="end"`, and keeps its place under the app bar as the page scrolls, scrolling on its own when it's taller than the window.
+
+Below `side-below`, `60rem` wide by default, the column leaves the page so the content gets the whole width, and a Browse button at the top of the content opens it as a [sheet](/components/overlays#sheet) from the same edge. Picking a link in the sheet closes it. The layout sets `narrow` while it does. `side-below="0"` keeps the column at every width.
+
+`no-browse` leaves the button out, for an app that puts its own beside the page's title and calls `toggleSide()`, with `showSide()`, `closeSide()` and `sideOpen` beside it. It fires `side-toggle` when the sheet opens or closes. `label` names the column for assistive technology and heads the sheet (`Browse`), `browse-label` and `browse-icon` set the button's text and icon, and `close-label` names the sheet's close button (`Close`). The `side`, `content`, `bar`, `browse` and `sheet` parts style each piece, the sheet's own pieces are `sheet-surface`, `sheet-header`, `sheet-close`, `sheet-heading` and `sheet-body`, and the sheet takes its `--gw-sheet-*` properties through `::part(sheet)`.
+
+`--gw-side-layout-width` sets the column's width (`16rem`), `--gw-side-layout-gap` the space beside it (`--gw-space-6`), and `--gw-side-layout-top` how far under the top of the window it stays, the app bar's height and `--gw-space-3` by default.
+
+### Nav list
+
+<Demo id="nav-list" layout="stack">
+  <gw-nav-list label="Wiki" current="#wcag" style="max-width: 16rem" items='[{"label":"All pages","href":"#all","count":35},{"label":"Sent","href":"#sent","chip":"2 to file","chipTone":"accent"},{"label":"Sources","heading":true,"children":[{"label":"Specs","href":"#specs","count":3,"children":[{"label":"CSS alpha() relative color","href":"#alpha"},{"label":"WCAG 2.2","href":"#wcag","children":[{"label":"Summary","href":"#summary"},{"label":"Changes","href":"#changes"}]}]},{"label":"Tools","href":"#tools","count":15,"children":[{"label":"Alchemy","href":"#alchemy"}]}]},{"label":"Repositories","heading":true,"children":[{"label":"timmo001","href":"#owner","count":11}]}]'></gw-nav-list>
+</Demo>
+
+Links down the side of a page, set as `items`: each has a `label`, and an `href`, an `icon`, a `count` at the end of its row and a `chip` with its `chipTone` when it needs them. An item with `heading` is a heading over the items in its `children`, which never fold. Any other item with `children` gets a chevron that folds them open, and starts folded unless it has `open`. `current` takes the `href`, or `value`, of the page you're on: its row is marked with `aria-current="page"`, and it and every row above it open, so the page's own headings can sit under it as an outline.
+
+Rows with an `href` are real links, so they open in a new tab, crawl, and go through an app's own router like any other link. An item without one is a button. Both fire `pick` with the item's `value` (its `href`, or else its `label`) and `href`; a listener that prevents it stops the link. The arrow keys, Home and End move between the rows that show, and Right and Left open and fold a row with children. Folding fires `toggle`, and with `storage-key` the list keeps which rows someone folded or opened in this browser through the shared store.
+
+`label` names the `<nav>` (`Navigation`). `--gw-nav-list-row-height` sets a row's height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, and `--gw-nav-list-chip-scale` the chips (`0.6`). Every row, heading, chevron, link, icon, label, chip and count is a part. A row grows to `--gw-target-min` on a touch screen, and in forced colors the current row is drawn in `Highlight`.
+
 ## Stack, row and grid
 
 <Demo id="grid" layout="stack">
@@ -248,8 +277,12 @@ It's a `separator` for assistive technology. `--gw-divider-color` sets its color
 
 Every attribute, slot, part, CSS property and event, from each element's docs.
 
-<ElementApi tags={["gw-app-bar", "gw-page-header", "gw-section-title", "gw-section", "gw-page", "gw-stack", "gw-row", "gw-grid", "gw-divider"]} />
+<ElementApi tags={["gw-app-bar", "gw-page-header", "gw-section-title", "gw-section", "gw-side-layout", "gw-nav-list", "gw-page", "gw-stack", "gw-row", "gw-grid", "gw-divider"]} />
 
 ## References
+
+- Primer: [NavList](https://primer.style/product/components/nav-list/) · Code: [NavList](https://github.com/primer/react/tree/main/packages/react/src/NavList)
+- Carbon: [UI shell left panel](https://carbondesignsystem.com/components/UI-shell-left-panel/usage/) · Code: [UIShell](https://github.com/carbon-design-system/carbon/tree/main/packages/react/src/components/UIShell)
+- Material 3: [Navigation drawer](https://m3.material.io/components/navigation-drawer/overview)
 
 - Home Assistant: Code: [drag scroll controller](https://github.com/home-assistant/frontend/blob/dev/src/common/controllers/drag-scroll-controller.ts), [buttons row](https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/components/hui-buttons-base.ts), [weather forecast](https://github.com/home-assistant/frontend/blob/dev/src/dialogs/more-info/controls/more-info-weather.ts)
