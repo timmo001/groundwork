@@ -1,7 +1,8 @@
 /**
  * Tests the WebMCP theme tools against a fake model context: what they
- * register, that set-theme applies and keeps a theme by id, by document
- * and from an Omarchy colors.toml, and that an app's own theme works by id.
+ * register, that a refused registration is reported rather than thrown, that
+ * set-theme applies and keeps a theme by id, by document and from an Omarchy
+ * colors.toml, and that an app's own theme works by id.
  *
  * @module
  */
@@ -70,6 +71,44 @@ test("does nothing without a model context", () => {
       apply: () => {},
     }),
   ).toBe(false);
+});
+
+test("a refused tool goes to onRefused, not an unhandled rejection", async () => {
+  const refused: string[] = [];
+
+  const store: ThemeStore = {
+    load: async () => null,
+    save: async () => {},
+    clear: async () => {},
+  };
+
+  const done = new Promise<void>((resolve) => {
+    registerThemeTools({
+      store,
+      apply: () => {},
+      onRefused: ({ tool, reason }) => {
+        refused.push(`${tool} ${reason}`);
+
+        if (refused.length === 3) resolve();
+      },
+      context: {
+        registerTool: (tool) =>
+          tool.name === "list-themes"
+            ? Promise.reject(new DOMException("Refused", "NotAllowedError"))
+            : (() => {
+                throw new DOMException("Refused", "NotAllowedError");
+              })(),
+      },
+    });
+  });
+
+  await done;
+
+  expect(refused.toSorted()).toEqual([
+    "get-theme NotAllowedError",
+    "list-themes NotAllowedError",
+    "set-theme NotAllowedError",
+  ]);
 });
 
 test("set-theme applies and keeps a built-in theme by id", async () => {

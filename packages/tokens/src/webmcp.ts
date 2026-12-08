@@ -90,6 +90,25 @@ export interface ThemeToolsOptions {
   readonly signal?: AbortSignal;
   /** The model context to register on. Defaults to `document.modelContext`. */
   readonly context?: ModelContext;
+  /**
+   * Called when the browser refuses a tool, such as when a `tools`
+   * permissions policy turns WebMCP off for the page. The page goes without
+   * that tool either way.
+   */
+  readonly onRefused?: (refusal: ToolRefusal) => void;
+}
+
+/** A tool the browser wouldn't register, and why. */
+export interface ToolRefusal {
+  /** The tool's name, such as `set-theme`. */
+  readonly tool: string;
+  /**
+   * The error's name, such as `NotAllowedError` when a permissions policy
+   * turns WebMCP off.
+   */
+  readonly reason: string;
+  /** The browser's message. */
+  readonly message: string;
 }
 
 const text = (message: string): ToolResult => ({
@@ -116,7 +135,8 @@ const readTheme = (input: string) => {
 
 /**
  * Registers `get-theme`, `list-themes` and `set-theme`. Returns whether the
- * browser offered a model context to register them on.
+ * browser offered a model context to register them on; a tool it refuses
+ * goes to `onRefused` rather than an unhandled rejection.
  */
 export const registerThemeTools = (options: ThemeToolsOptions): boolean => {
   const context =
@@ -129,6 +149,20 @@ export const registerThemeTools = (options: ThemeToolsOptions): boolean => {
 
   const registration =
     options.signal === undefined ? {} : { signal: options.signal };
+
+  // The browser rejects a tool with NotAllowedError when a permissions
+  // policy turns WebMCP off, and may throw rather than reject
+  const register = async (tool: ModelContextTool) => {
+    try {
+      await context.registerTool(tool, registration);
+    } catch (error) {
+      options.onRefused?.({
+        tool: tool.name,
+        reason: error instanceof Error ? error.name : "Error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
 
   const apply = async (document: Theme) => {
     const source = JSON.stringify(document, null, 2);
@@ -146,104 +180,95 @@ export const registerThemeTools = (options: ThemeToolsOptions): boolean => {
     );
   };
 
-  void context.registerTool(
-    {
-      name: "get-theme",
-      description:
-        "Returns the user's own theme document on this page, if they have one, and any roles that miss their contrast target.",
-      execute: async () => {
-        const stored = await options.store.load();
+  void register({
+    name: "get-theme",
+    description:
+      "Returns the user's own theme document on this page, if they have one, and any roles that miss their contrast target.",
+    execute: async () => {
+      const stored = await options.store.load();
 
-        if (stored === null)
-          return text(
-            "No custom theme is set; the page uses its built-in theme.",
-          );
+      if (stored === null)
+        return text(
+          "No custom theme is set; the page uses its built-in theme.",
+        );
 
-        const parsed = readTheme(stored);
+      const parsed = readTheme(stored);
 
-        if (Result.isFailure(parsed))
-          return text(
-            "The stored theme no longer decodes, so the page ignores it.",
-          );
+      if (Result.isFailure(parsed))
+        return text(
+          "The stored theme no longer decodes, so the page ignores it.",
+        );
 
-        const report = {
-          document: parsed.success,
-          misses: misses(runtimeTheme(parsed.success)),
-        };
+      const report = {
+        document: parsed.success,
+        misses: misses(runtimeTheme(parsed.success)),
+      };
 
-        return text(JSON.stringify(report, null, 2));
-      },
+      return text(JSON.stringify(report, null, 2));
     },
-    registration,
-  );
+  });
 
-  void context.registerTool(
-    {
-      name: "list-themes",
-      description:
-        "Lists the themes this page offers by id and name, including any of the app's own, to pick one with set-theme.",
-      execute: async () =>
-        text(
-          JSON.stringify(
-            themes.map((theme) => ({ id: theme.id, name: theme.name })),
-            null,
-            2,
-          ),
+  void register({
+    name: "list-themes",
+    description:
+      "Lists the themes this page offers by id and name, including any of the app's own, to pick one with set-theme.",
+    execute: async () =>
+      text(
+        JSON.stringify(
+          themes.map((theme) => ({ id: theme.id, name: theme.name })),
+          null,
+          2,
         ),
-    },
-    registration,
-  );
+      ),
+  });
 
-  void context.registerTool(
-    {
-      name: "set-theme",
-      description:
-        "Applies a theme to this page and keeps it. Give the id of a theme from list-themes, or a Groundwork theme document as JSON, or the text of an Omarchy colors.toml.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          id: {
-            type: "string",
-            description: "A theme's id, from list-themes.",
-          },
-          theme: {
-            type: "string",
-            description:
-              "A Groundwork theme document as JSON, or an Omarchy colors.toml's text.",
-          },
+  void register({
+    name: "set-theme",
+    description:
+      "Applies a theme to this page and keeps it. Give the id of a theme from list-themes, or a Groundwork theme document as JSON, or the text of an Omarchy colors.toml.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string",
+          description: "A theme's id, from list-themes.",
+        },
+        theme: {
+          type: "string",
+          description:
+            "A Groundwork theme document as JSON, or an Omarchy colors.toml's text.",
         },
       },
-      execute: async (input) => {
-        const decoded = Schema.decodeUnknownResult(SetThemeInput)(input);
-
-        if (Result.isFailure(decoded))
-          return text("Give id or theme as a string.");
-
-        const { id, theme } = decoded.success;
-
-        if (id !== undefined) {
-          const found = themes.find((item) => item.id === id);
-
-          return found === undefined
-            ? text(
-                `No theme on this page has the id "${id}". Call list-themes for the ids.`,
-              )
-            : apply(found);
-        }
-
-        if (theme === undefined) return text("Give either id or theme.");
-
-        const parsed = readTheme(theme);
-
-        return Result.isSuccess(parsed)
-          ? apply(parsed.success)
-          : text(
-              `That isn't a theme document or an Omarchy colors.toml: ${String(parsed.failure).slice(0, 400)}`,
-            );
-      },
     },
-    registration,
-  );
+    execute: async (input) => {
+      const decoded = Schema.decodeUnknownResult(SetThemeInput)(input);
+
+      if (Result.isFailure(decoded))
+        return text("Give id or theme as a string.");
+
+      const { id, theme } = decoded.success;
+
+      if (id !== undefined) {
+        const found = themes.find((item) => item.id === id);
+
+        return found === undefined
+          ? text(
+              `No theme on this page has the id "${id}". Call list-themes for the ids.`,
+            )
+          : apply(found);
+      }
+
+      if (theme === undefined) return text("Give either id or theme.");
+
+      const parsed = readTheme(theme);
+
+      return Result.isSuccess(parsed)
+        ? apply(parsed.success)
+        : text(
+            `That isn't a theme document or an Omarchy colors.toml: ${String(parsed.failure).slice(0, 400)}`,
+          );
+    },
+  });
 
   return true;
 };
