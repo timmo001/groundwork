@@ -59,9 +59,19 @@ export const PushOngoing = Schema.Struct({
 
 export interface PushOngoing extends Schema.Schema.Type<typeof PushOngoing> {}
 
+/** A button on the notification, opening its own page beside the tap's. */
+export const PushAction = Schema.Struct({
+  title: Schema.String,
+  /** The page it opens, relative to the app's scope like the payload's `link`. */
+  link: Schema.String,
+});
+
+export interface PushAction extends Schema.Schema.Type<typeof PushAction> {}
+
 /**
  * What a push carries. The notification points at a page: `link` opens it,
- * relative to the app's scope. `data` is the app's own, passed through.
+ * relative to the app's scope, and each of `actions` is a button with a page
+ * of its own. `data` is the app's own, passed through.
  */
 export const PushPayload = Schema.Struct({
   title: Schema.String,
@@ -78,6 +88,12 @@ export const PushPayload = Schema.Struct({
     ]),
   ),
   link: Schema.optionalKey(Schema.String),
+  /**
+   * Buttons beside the tap, in order. A browser shows as many as its
+   * `Notification.maxActions` allows, and some show none, so the tap's `link`
+   * stays the main page.
+   */
+  actions: Schema.optionalKey(Schema.Array(PushAction)),
   /** Like notifications share a tag, so a new one replaces the last. */
   tag: Schema.optionalKey(Schema.String),
   /** An alert shows on screen; a passive one only goes to the shade. */

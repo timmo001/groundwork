@@ -20,7 +20,11 @@
 import { Option, Schema } from "effect";
 
 import { resolveConfig, type PwaConfig } from "./config.ts";
-import { decodePushPayload, type PushPayload } from "./push.ts";
+import {
+  decodePushPayload,
+  type PushAction,
+  type PushPayload,
+} from "./push.ts";
 
 /** An install or activate event, which the worker can keep alive. */
 export interface ShellExtendableEvent extends Event {
@@ -252,9 +256,25 @@ export interface ShellPushEvent extends ShellExtendableEvent {
   readonly data: { readonly text: () => string } | null;
 }
 
-/** A tap on one of the app's notifications. */
+/** A tap on one of the app's notifications, or on one of its buttons. */
 export interface ShellNotificationEvent extends ShellExtendableEvent {
-  readonly notification: Notification;
+  readonly notification: {
+    readonly close: () => void;
+    readonly data: unknown;
+  };
+  /** The button's `action`, or empty for the notification itself. */
+  readonly action?: string;
+}
+
+/**
+ * A notification's options with its buttons, which only some browsers show
+ * and TypeScript's DOM types leave out.
+ */
+export interface PushNotificationOptions extends NotificationOptions {
+  actions?: ReadonlyArray<{
+    readonly action: string;
+    readonly title: string;
+  }>;
 }
 
 /** An open window of the app, which a notification tap can bring forward. */
@@ -270,7 +290,7 @@ export interface PushWorkerScope {
   readonly registration: {
     readonly showNotification: (
       title: string,
-      options?: NotificationOptions,
+      options?: PushNotificationOptions,
     ) => Promise<void>;
   };
   readonly clients: {
@@ -294,19 +314,26 @@ export interface PushOptions {
   /** The notification for a payload. Defaults to {@link pushNotification}. */
   readonly show?: (payload: PushPayload) => {
     readonly title: string;
-    readonly options: NotificationOptions;
+    readonly options: PushNotificationOptions;
   };
-  /** The page a tap opens. Defaults to the payload's `link`, or the start page. */
-  readonly open?: (payload: PushPayload) => string | undefined;
+  /**
+   * The page a tap opens, given the button tapped, if one was. Defaults to
+   * the button's `link`, else the payload's, else the start page.
+   */
+  readonly open?: (
+    payload: PushPayload,
+    action: PushAction | undefined,
+  ) => string | undefined;
   /** Called with a push that isn't a payload, which shows nothing by default. */
   readonly onOther?: (text: string) => Promise<void> | void;
 }
 
 /**
  * The default notification for a payload: its title and body, the tag that
- * makes like ones replace each other, quiet for a passive one, and the
- * payload kept on the notification for the tap. Ongoing work shows its status,
- * progress and the time it started, and stays until it's done.
+ * makes like ones replace each other, quiet for a passive one, its buttons,
+ * each named by its place in `actions`, and the payload kept on the
+ * notification for the tap. Ongoing work shows its status, progress and the
+ * time it started, and stays until it's done.
  */
 export const pushNotification = (payload: PushPayload) => {
   const progress =
@@ -327,12 +354,18 @@ export const pushNotification = (payload: PushPayload) => {
 
   const tag = payload.ongoing?.id ?? payload.tag;
 
-  const options: NotificationOptions = {
+  const options: PushNotificationOptions = {
     data: payload,
     silent: payload.level === "passive",
     requireInteraction:
       payload.ongoing !== undefined && payload.ongoing.done !== true,
   };
+
+  if (payload.actions !== undefined)
+    options.actions = payload.actions.map(({ title }, index) => ({
+      action: String(index),
+      title,
+    }));
 
   if (body !== undefined) options.body = body;
 
@@ -340,6 +373,15 @@ export const pushNotification = (payload: PushPayload) => {
 
   return { title: payload.title, options };
 };
+
+/** The button a tap was on, by the place `pushNotification` named it with. */
+const tappedAction = (
+  payload: PushPayload,
+  action: string | undefined,
+): PushAction | undefined =>
+  action === undefined || action === ""
+    ? undefined
+    : payload.actions?.[Number(action)];
 
 /**
  * Shows the app's pushes as notifications and opens the app at the page a
@@ -374,8 +416,12 @@ export const servePush = (
 
     const payload = decodePushPayload(JSON.stringify(event.notification.data));
 
+    const action =
+      payload === undefined ? undefined : tappedAction(payload, event.action);
+
     const target = new URL(
-      (payload === undefined ? undefined : open?.(payload)) ??
+      (payload === undefined ? undefined : open?.(payload, action)) ??
+        action?.link ??
         payload?.link ??
         pwa.startUrl,
       base,

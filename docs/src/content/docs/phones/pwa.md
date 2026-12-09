@@ -269,7 +269,7 @@ serveShell(self, config);
 servePush(self, config);
 ```
 
-A push shows its title and body, with its `tag` so like ones replace each other, quiet when it's `passive`. Ongoing work shows its status, its progress and, with `started`, the time it started, and stays until it's `done`. A tap opens the payload's `link`, bringing an open window forward rather than opening another.
+A push shows its title and body, with its `tag` so like ones replace each other, quiet when it's `passive`. Ongoing work shows its status, its progress and, with `started`, the time it started, and stays until it's `done`. A tap opens the payload's `link`, bringing an open window forward rather than opening another. Each of its `actions` is a button that opens its own `link` the same way. A browser shows as many buttons as its `Notification.maxActions` allows, and some show none, so keep the main page on the tap.
 
 ![The demo's test push in the shade, on Base, dark](/screenshots/phones/push-base-dark.png)
 
@@ -278,7 +278,7 @@ Each part can be replaced:
 | Option | Replaces |
 | --- | --- |
 | `show(payload)` | The notification, `{ title, options }`. `pushNotification` is the default, to build on |
-| `open(payload)` | The page a tap opens. `undefined` falls back to the `link`, then the start page |
+| `open(payload, action)` | The page a tap opens, with the button tapped, if one was. `undefined` falls back to the button's `link`, the payload's, then the start page |
 | `onOther(text)` | What happens to a push that isn't a payload, which shows nothing by default |
 
 The page subscribes from `./view`. Browsers only ask for notifications from a tap, so offer it as a button, as the install offer is:

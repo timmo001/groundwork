@@ -1,0 +1,87 @@
+/**
+ * Checks that a push's buttons each open their own page, and a tap on the
+ * notification itself still opens the payload's link.
+ */
+import { describe, expect, test } from "bun:test";
+
+import type { PushPayload } from "./push.ts";
+import {
+  pushNotification,
+  servePush,
+  type PushWorkerScope,
+  type ShellNotificationEvent,
+  type ShellPushEvent,
+} from "./worker.ts";
+
+const payload: PushPayload = {
+  title: "Person at the door",
+  link: "./?camera=door",
+  actions: [
+    { title: "Live", link: "./?camera=door" },
+    { title: "Recording", link: "recordings?camera=door" },
+  ],
+};
+
+type Listener = (event: ShellNotificationEvent & ShellPushEvent) => void;
+
+/** Taps a notification for `payload`, on the button named `action` or on itself for none, and returns the page opened. */
+const tap = async (action: string) => {
+  let click: Listener | undefined;
+  let opened: string | undefined;
+  const waits: Array<Promise<unknown>> = [];
+
+  function addEventListener(
+    type: "push",
+    listener: (event: ShellPushEvent) => void,
+  ): void;
+  function addEventListener(
+    type: "notificationclick",
+    listener: (event: ShellNotificationEvent) => void,
+  ): void;
+  function addEventListener(type: string, listener: Listener) {
+    if (type === "notificationclick") click = listener;
+  }
+
+  const scope: PushWorkerScope = {
+    location: { href: "https://app.local/sw.js" },
+    registration: { showNotification: async () => {} },
+    clients: {
+      matchAll: async () => [],
+      openWindow: async (url) => {
+        opened = url;
+
+        return null;
+      },
+    },
+    addEventListener,
+  };
+
+  servePush(scope, { name: "App" });
+
+  click?.(
+    Object.assign(new Event("notificationclick"), {
+      action,
+      data: null,
+      notification: { close: () => {}, data: payload },
+      waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+    }),
+  );
+
+  await Promise.all(waits);
+
+  return opened;
+};
+
+describe("push buttons", () => {
+  test("each shows under its place in actions", () => {
+    expect(pushNotification(payload).options.actions).toEqual([
+      { action: "0", title: "Live" },
+      { action: "1", title: "Recording" },
+    ]);
+  });
+
+  test("a button opens its own page and a tap the payload's", async () => {
+    expect(await tap("1")).toBe("https://app.local/recordings?camera=door");
+    expect(await tap("")).toBe("https://app.local/?camera=door");
+  });
+});
