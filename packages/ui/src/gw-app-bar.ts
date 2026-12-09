@@ -192,7 +192,9 @@ export class GwAppBar extends GwElement {
       }
 
       /* The nav keeps its room; the actions take the rest, which a theme
-         picker fills or gives up by moving its controls into its popover */
+         picker fills or gives up by moving its controls into its popover.
+         They shrink below their content, so a command button's label
+         shortens rather than the bar widening the page on a phone */
       .nav {
         display: flex;
         flex: none;
@@ -207,6 +209,7 @@ export class GwAppBar extends GwElement {
         gap: var(--gw-space-1);
         align-items: center;
         justify-content: flex-end;
+        min-width: 0;
       }
 
       .menu {

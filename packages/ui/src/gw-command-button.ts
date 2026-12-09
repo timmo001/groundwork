@@ -73,9 +73,21 @@ export class GwCommandButton extends GwElement {
         min-width: 0;
       }
 
+      /* It shrinks with its host, the label giving way first, so it fits a
+         phone's app bar */
       gw-button {
         min-width: 0;
+        max-width: 100%;
         --gw-button-scale: var(--gw-command-button-scale, 1);
+      }
+
+      gw-button::part(button) {
+        box-sizing: border-box;
+        max-width: 100%;
+      }
+
+      gw-button::part(text) {
+        min-width: 0;
       }
 
       /* The gap keeps chips, the shortcut and the chevron apart from the
@@ -85,6 +97,7 @@ export class GwCommandButton extends GwElement {
         gap: var(--gw-command-button-gap, var(--gw-space-2));
         align-items: center;
         min-width: 0;
+        max-width: 100%;
         vertical-align: middle;
       }
 
