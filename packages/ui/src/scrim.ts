@@ -44,6 +44,18 @@ const composedWithin = (ancestor: Element, node: Node) => {
 
 const warned = new WeakSet<Element>();
 
+/** What's used of `CloseWatcher`, which TypeScript's DOM types don't have yet. */
+interface CloseRequests extends EventTarget {
+  destroy(): void;
+}
+
+declare global {
+  interface Window {
+    /** Hears close requests, such as Android's back gesture, where the browser has it. */
+    readonly CloseWatcher?: new () => CloseRequests;
+  }
+}
+
 /**
  * Chromium makes everything outside the full-screen element inert, top layer
  * or not, so an overlay opened outside it shows over it but can't be pressed
@@ -72,9 +84,11 @@ const warnOutsideFullscreen = (layer: Element) => {
  * beside the overlay, `show()` it just before showing the overlay, so the
  * overlay sits over it in the top layer, and `hide()` it once the overlay
  * closes. A click on it calls `dismiss`; since the whole press lands on it,
- * the page never sees it, and focus stays in the overlay. Shown while
- * something outside it is full screen, it warns once in the console, since
- * Chromium leaves the overlay inert there.
+ * the page never sees it, and focus stays in the overlay. So does a close
+ * request while it's shown, such as the back gesture on Android, where the
+ * browser has `CloseWatcher`. Shown while something outside it is full
+ * screen, it warns once in the console, since Chromium leaves the overlay
+ * inert there.
  */
 export class Scrim {
   /** The layer, with the `gw-scrim` class and the `scrim` part. */
@@ -85,7 +99,12 @@ export class Scrim {
     "aria-hidden": "true",
   });
 
+  readonly #dismiss: () => void;
+
+  #watcher: CloseRequests | undefined;
+
   constructor(dismiss: () => void) {
+    this.#dismiss = dismiss;
     this.element.addEventListener("pointerdown", (event) => {
       event.preventDefault();
     });
@@ -100,9 +119,37 @@ export class Scrim {
     adoptStyles(this.element, scrimStyles);
     warnOutsideFullscreen(this.element);
     this.element.showPopover();
+    this.#watch();
   }
 
   hide() {
+    this.#watcher?.destroy();
+    this.#watcher = undefined;
+
     if (this.element.matches(":popover-open")) this.element.hidePopover();
+  }
+
+  // The back gesture closes the overlay, as it would a native one, rather
+  // than leaving the page
+  #watch() {
+    const Watcher = window.CloseWatcher;
+
+    if (Watcher === undefined) return;
+
+    this.#watcher?.destroy();
+
+    const watcher = new Watcher();
+
+    watcher.addEventListener("close", () => {
+      if (this.#watcher !== watcher) return;
+
+      this.#watcher = undefined;
+      this.#dismiss();
+
+      // Still open, such as a popover asking about its changes first, so the
+      // next back gesture asks again
+      if (this.element.matches(":popover-open")) this.#watch();
+    });
+    this.#watcher = watcher;
   }
 }

@@ -461,10 +461,24 @@ export const fieldStyles = css`
     background: var(--gw-select-backdrop, rgb(0 0 0 / 40%));
   }
 
-  /* With multiple, a full-width Clear under the list empties the choice */
-  :where(gw-select) .gw-select-clear {
+  /* With multiple, a row under the list: Clear empties the choice and Done
+     closes the list, each half of it, or Done all of it with nothing to
+     clear */
+  :where(gw-select) .gw-select-actions {
+    display: flex;
+    flex: none;
+    border-block-start: var(--gw-border-width) solid
+      var(--gw-color-border-quiet);
+  }
+
+  :where(gw-select) .gw-select-actions[hidden] {
+    display: none;
+  }
+
+  :where(gw-select) :is(.gw-select-clear, .gw-select-done) {
     display: block;
-    width: 100%;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: var(--gw-select-clear-height, 2.5rem);
     padding: 0 var(--gw-space-3);
     font: inherit;
@@ -474,29 +488,36 @@ export const fieldStyles = css`
     cursor: pointer;
     background: none;
     border: 0;
-    border-block-start: var(--gw-border-width) solid
-      var(--gw-color-border-quiet);
     transition:
       color var(--gw-motion-fast) var(--gw-motion-easing),
       background-color var(--gw-motion-fast) var(--gw-motion-easing);
   }
 
-  :where(gw-select) .gw-select-clear:hover {
+  :where(gw-select) .gw-select-done {
+    color: var(--gw-color-accent);
+  }
+
+  :where(gw-select) .gw-select-clear + .gw-select-done {
+    border-inline-start: var(--gw-border-width) solid
+      var(--gw-color-border-quiet);
+  }
+
+  :where(gw-select) :is(.gw-select-clear, .gw-select-done):hover {
     color: var(--gw-color-text-strong);
     background: var(--gw-color-fill-neutral-hovered);
   }
 
-  :where(gw-select) .gw-select-clear:active {
+  :where(gw-select) :is(.gw-select-clear, .gw-select-done):active {
     background: var(--gw-color-fill-neutral-pressed);
     transition-duration: var(--gw-motion-instant);
   }
 
-  :where(gw-select) .gw-select-clear:focus-visible {
+  :where(gw-select) :is(.gw-select-clear, .gw-select-done):focus-visible {
     outline: var(--gw-focus-width) solid var(--gw-color-focus);
     outline-offset: calc(var(--gw-focus-width) * -1);
   }
 
-  :where(gw-select) .gw-select-clear[hidden] {
+  :where(gw-select) :is(.gw-select-clear, .gw-select-done)[hidden] {
     display: none;
   }
 

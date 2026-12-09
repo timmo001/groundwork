@@ -5,6 +5,7 @@
  *
  * @module
  */
+import { noKeyboardQuery } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { listIndex } from "./keys.js";
 import { type Marks, rankOptions } from "./rank.js";
@@ -142,6 +143,7 @@ let lastList = 0;
  * @attr {string} no-match-label - What it says when the search matches nothing, for an app in another language. Defaults to `No matches`.
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.
  * @attr {string[]} groups - Shows only the options in these groups, and `pinned` ones, as JSON. Empty, the default, shows every group.
+ * @attr {"auto"|"always"|"never"} focus-search - Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.
  * @prop {(option: OptionItem) => number} boost - Multiplies each option's score in a ranked search, such as by how recently it was picked.
  *
  * @slot filters - Controls between the search field and the list, such as chips that set `groups`.
@@ -187,6 +189,7 @@ export class GwOptionList extends GwElement {
     noMatchLabel: { attribute: "no-match-label" },
     match: {},
     groups: { type: "json" },
+    focusSearch: { attribute: "focus-search" },
     boost: { attribute: false },
   } as const;
 
@@ -240,7 +243,7 @@ export class GwOptionList extends GwElement {
         outline: none;
       }
 
-      /* The search field is always focused while the list is open, so the
+      /* The search field is where typing goes while the list is open, so the
          row's divider marks it rather than a ring */
       input:focus-visible {
         outline: none;
@@ -395,6 +398,8 @@ export class GwOptionList extends GwElement {
   declare match: "ranked" | "contains";
   /** Shows only the options in these groups, and pinned ones; empty shows every group. */
   declare groups: readonly string[];
+  /** Whether `reset()` focuses the search field; `auto` does unless the device likely has no keyboard. */
+  declare focusSearch: "auto" | "always" | "never";
   /** Multiplies each option's score in a ranked search. */
   declare boost: ((option: OptionItem) => number) | undefined;
 
@@ -456,6 +461,7 @@ export class GwOptionList extends GwElement {
     this.noMatchLabel = "No matches";
     this.match = "ranked";
     this.groups = [];
+    this.focusSearch = "auto";
     this.boost = undefined;
   }
 
@@ -477,7 +483,7 @@ export class GwOptionList extends GwElement {
 
   /**
    * Clears the search, marks the chosen option, focuses the search field or
-   * the list, and scrolls the chosen option into view.
+   * the list, as `focusSearch` says, and scrolls the chosen option into view.
    */
   reset() {
     this.#query = "";
@@ -488,8 +494,21 @@ export class GwOptionList extends GwElement {
       0,
       this.#filtered.findIndex((option) => this.#isChosen(option)),
     );
-    (this.search ? this.#input : this.#listbox).focus({ preventScroll: true });
+    (this.#focusesSearch() ? this.#input : this.#listbox).focus({
+      preventScroll: true,
+    });
     this.#reveal(true);
+  }
+
+  // A phone's keyboard would cover half the list, so there the search field
+  // waits for a tap
+  #focusesSearch() {
+    if (!this.search || this.focusSearch === "never") return false;
+
+    return (
+      this.focusSearch === "always" ||
+      !window.matchMedia(noKeyboardQuery).matches
+    );
   }
 
   /** Moves the active option, as the arrow keys do. */

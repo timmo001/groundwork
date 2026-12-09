@@ -100,7 +100,7 @@ A search in a toolbar says what it's for with its icon and placeholder, so `labe
   </gw-select>
 </Demo>
 
-The list opens under the select, growing from it, and is a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a narrow or short screen. From seven options it has a search field, focused as the list opens, that ranks the options by how well they match their labels, descriptions, groups and `keywords`, best first, as [Ranking](/components/overlays#ranking) sets out. `match="contains"` keeps them in order instead, for a list whose order means something. Move with the arrow keys, Home, End and Page Up or Down, and pick with Enter. Only the options in view are rendered, so a list of thousands, such as time zones, stays quick.
+The list opens under the select, growing from it, and is a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a narrow or short screen. From seven options it has a search field that ranks the options by how well they match their labels, descriptions, groups and `keywords`, best first, as [Ranking](/components/overlays#ranking) sets out. It's focused as the list opens where there's likely a keyboard; on a phone the list takes the focus instead, so the on-screen keyboard only comes up once the field is tapped, rather than covering half the list. `focus-search="always"` focuses it everywhere and `never` nowhere. `match="contains"` keeps them in order instead, for a list whose order means something. Move with the arrow keys, Home, End and Page Up or Down, and pick with Enter. Only the options in view are rendered, so a list of thousands, such as time zones, stays quick.
 
 Write `<option>` children, inside `<optgroup>`s for groups, with `data-icon` (SVG path data), `data-swatch` (a color shown as a dot), `data-description` and `disabled`. Or set `options` to `[{ "value", "label", "description", "icon", "swatch", "group", "keywords", "disabled" }]`. A disabled option still shows and can be reached with the keyboard, so give it a `description` saying why, but it can't be picked. A hidden input carries the value in a form, and it fires `change`.
 
@@ -109,12 +109,13 @@ Write `<option>` children, inside `<optgroup>`s for groups, with `data-icon` (SV
 | `label`, `name`, `value`, `hint`, `info`, `info-label`, `disabled` | As on an input |
 | `placeholder` | Shown before anything's picked |
 | `search`, `search-from` | `auto` (the default), `always` or `never`, and how many options `auto` adds a search field from (`7`) |
+| `focus-search` | Whether opening the list focuses its search field: `auto` (the default) does unless the device likely has no keyboard, such as a phone; `always` or `never` |
 | `options` | The options, instead of `<option>` children |
 | `multiple` | Picks several, kept in `values` |
 | `inline-label` | Shows the label inside the trigger, before the value |
 | `label-hidden` | Hides the label but keeps it for assistive technology |
 | `sheet-below`, `sheet-below-height` | Override where the list becomes a [bottom sheet](/components/overlays#bottom-sheets-on-phones), which apps shouldn't need |
-| `clear-label`, `search-label`, `no-match-label` | The button that clears a multiple choice, the search placeholder, and what the list says when the search matches nothing, for an app in another language. Default to Clear, Search and No matches |
+| `clear-label`, `done-label`, `search-label`, `no-match-label` | The buttons that clear a multiple choice and close its list, the search placeholder, and what the list says when the search matches nothing, for an app in another language. Default to Clear, Done, Search and No matches |
 
 ### Anatomy
 
@@ -168,7 +169,7 @@ A `disabled` option shows why it can't be picked in its description, and keyboar
   </gw-select>
 </Demo>
 
-`multiple` picks several, for filters. Each pick toggles an option in `values` and the list stays open, with every chosen option ticked. The trigger shows the first choice and how many more, such as "TypeScript +1", and a Clear button under the list empties it. Mark the starting choices with `selected` on their `<option>`s, or set `values` to a JSON array. A form gets one hidden input per value, and `change` fires on every pick.
+`multiple` picks several, for filters. Each pick toggles an option in `values` and the list stays open, with every chosen option ticked. The trigger shows the first choice and how many more, such as "TypeScript +1". A row under the list holds Clear, which empties the choice and shows once there's one, and Done, which closes the list, so a bottom sheet on a phone has a plain way out besides a tap above it or the back gesture. `--gw-select-clear-height` sets the row's height (`2.5rem`). Mark the starting choices with `selected` on their `<option>`s, or set `values` to a JSON array. A form gets one hidden input per value, and `change` fires on every pick.
 
 A `swatch` on an option draws a dot of that color before its label, such as a tag's or a language's color.
 
@@ -275,6 +276,7 @@ The searchable, windowed list inside the select and the [command menu](/componen
 | `multiple`, `values` | Ticks every value in `values`, as JSON, and announces the list as multi-select |
 | `label` | The list's accessible name |
 | `search` | Shows a search field above the list |
+| `focus-search` | Whether `reset()` focuses the search field or the list: `auto` (the default) focuses the search field unless the device likely has no keyboard, such as a phone, so its on-screen keyboard waits for a tap; `always` or `never` |
 | `placeholder`, `no-match-label` | The search placeholder and what it says when the search matches nothing, for an app in another language. Default to Search and No matches |
 | `groups` | Shows only the options in these groups, as JSON, keeping `pinned` options and the search, and starts again from the top when it changes. Empty, the default, shows every group |
 
@@ -416,7 +418,7 @@ The fields render in light DOM, so they have classes rather than parts, and thei
 | `.gw-reveal` | The button that shows and hides a password |
 | `.gw-hint`, `.gw-error` | The line of help and the error under a field |
 | `.gw-select-trigger`, `.gw-select-value`, `.gw-select-inline-label` | The select's button, its value and an `inline-label` |
-| `.gw-select-popup`, `.gw-select-clear` | The select's list popover and its Clear button |
+| `.gw-select-popup`, `.gw-select-actions`, `.gw-select-clear`, `.gw-select-done` | The select's list popover, and with `multiple` the row under the list with its Clear and Done buttons |
 | `.gw-date-picker-trigger`, `.gw-date-picker-value`, `.gw-date-picker-inline-label` | The date picker's button, its day and an `inline-label` |
 | `.gw-date-picker-popup`, `.gw-date-picker-calendar` | The date picker's popover and the `gw-calendar` in it |
 | `.gw-range-row`, `.gw-range-control`, `.gw-range-bubble`, `.gw-range-readout` | The slider's row, the slider with its bubble, the bubble while it's held and the `readout` |

@@ -56,7 +56,9 @@ export const groupChips = (
  * screen, under 600px wide or 500px tall. Picking one closes the menu and
  * fires `pick` with its value. Esc or a click outside closes it. It won't
  * open over another dialog, so only one overlay shows at a time. Set
- * `shortcut="none"` to open it only with `show()`.
+ * `shortcut="none"` to open it only with `show()`. Its search field is
+ * focused as it opens where there's likely a keyboard (`focus-search`), so a
+ * phone's on-screen keyboard only comes up when the field is tapped.
  *
  * The search ranks: best matches first, each option's `weight` raising or
  * lowering it, and with `history-key` set, the commands picked often and
@@ -91,6 +93,7 @@ export const groupChips = (
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which it's a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  * @attr {boolean} open - Whether it shows.
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each command matches, `contains` keeps the list's order. Defaults to `ranked`.
+ * @attr {"auto"|"always"|"never"} focus-search - Whether opening it focuses the search field. `auto` does unless the device likely has no keyboard, such as a phone. Defaults to `auto`.
  * @attr {string} history-key - Remembers what's picked under this key, and ranks commands picked often and lately higher. Empty, the default, remembers nothing.
  * @attr {boolean} group-chips - Shows a chip for each group of commands, when `chips` is empty.
  * @attr {CommandChip[]} chips - The app's own chips, as JSON, each with a `value`, `label`, optional `icon` and the `groups` it shows, which default to the one named `label`.
@@ -144,6 +147,7 @@ export class GwCommandMenu extends GwElement {
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
     open: { type: "boolean", reflect: true },
     match: {},
+    focusSearch: { attribute: "focus-search" },
     historyKey: { attribute: "history-key" },
     groupChips: { type: "boolean", attribute: "group-chips" },
     chips: { type: "json" },
@@ -312,6 +316,8 @@ export class GwCommandMenu extends GwElement {
   declare open: boolean;
   /** `ranked` orders the search's matches by score; `contains` keeps the list's order. */
   declare match: "ranked" | "contains";
+  /** Whether opening it focuses the search field; `auto` does unless the device likely has no keyboard. */
+  declare focusSearch: "auto" | "always" | "never";
   /** The key picks are remembered under, or empty to remember none. */
   declare historyKey: string;
   /** Shows a chip for each group of commands, when `chips` is empty. */
@@ -404,6 +410,7 @@ export class GwCommandMenu extends GwElement {
     this.sheetBelowHeight = defaultSheetBelowHeight;
     this.open = false;
     this.match = "ranked";
+    this.focusSearch = "auto";
     this.historyKey = "";
     this.groupChips = false;
     this.chips = [];
@@ -636,6 +643,7 @@ export class GwCommandMenu extends GwElement {
     list.placeholder = this.placeholder;
     list.noMatchLabel = this.noMatchLabel;
     list.match = this.match;
+    list.focusSearch = this.focusSearch;
     this.#moveHint.textContent = this.moveHint;
     this.#pickHint.textContent = this.pickHint;
     this.#closeHint.textContent = this.closeHint;

@@ -29,11 +29,12 @@ const chevronIcon =
 
 /**
  * A labeled select whose list opens under it. Long lists get a search field,
- * focused as the list opens, and only the options in view are rendered. Move
+ * focused as the list opens where there's likely a keyboard (`focus-search`),
+ * and only the options in view are rendered. Move
  * with the arrow keys and pick with Enter. On a narrow or short screen,
  * under 600px wide or 500px tall, the list is a bottom sheet. While it's
  * open, a clear scrim (`.gw-scrim`) covers the page, so a click outside only
- * closes it, and nothing beneath reacts.
+ * closes it, and nothing beneath reacts; so does the back gesture on a phone.
  *
  * Pass `options`, or write `<option>` children (in `<optgroup>`s for
  * groups, with `data-icon`, `data-swatch` and `data-description`), which it
@@ -42,8 +43,8 @@ const chevronIcon =
  *
  * With `multiple` it picks several: each pick toggles an option in `values`
  * and the list stays open, the trigger shows the first choice and how many
- * more, and a Clear button under the list empties it. A hidden input per
- * value carries them in forms.
+ * more, and a row under the list holds Clear, which empties it, and Done,
+ * which closes the list. A hidden input per value carries them in forms.
  *
  * @element gw-select
  * @summary A labeled picker with search, a bottom sheet on phones.
@@ -62,6 +63,7 @@ const chevronIcon =
  * @attr {string} search-label - The search field's placeholder, for an app in another language. Defaults to `Search`.
  * @attr {string} no-match-label - What the list says when the search matches nothing. Defaults to `No matches`.
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.
+ * @attr {"auto"|"always"|"never"} focus-search - Whether opening the list focuses its search field. `auto` does unless the device likely has no keyboard, such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the list is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the list is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  * @attr {boolean} disabled - Disables the field.
@@ -71,6 +73,7 @@ const chevronIcon =
  * @attr {boolean} inline-label - Shows the label inside the trigger, before the value, for toolbars and filters.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The field's size, 40px tall at medium. Defaults to `medium`.
  * @attr {string} clear-label - The button that clears a multiple choice, for an app in another language. Defaults to `Clear`.
+ * @attr {string} done-label - The button that closes the list with `multiple`, for an app in another language. Defaults to `Done`.
  *
  * @cssprop --gw-field-scale - Scales the field, around 1 for medium.
  * @cssprop --gw-control-scale - Scales its height with the theme's density. The theme sets it.
@@ -80,7 +83,7 @@ const chevronIcon =
  * @cssprop --gw-select-backdrop - The backdrop behind the sheet. Defaults to `rgb(0 0 0 / 40%)`.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - The tallest the whole sheet grows, the list scrolling within it. Defaults to `85dvh`.
- * @cssprop --gw-select-clear-height - The Clear button's height with `multiple`. Defaults to `2.5rem`.
+ * @cssprop --gw-select-clear-height - The height of the Clear and Done buttons with `multiple`. Defaults to `2.5rem`.
  * @cssprop --gw-field-info-size - The (i) button by the label that opens `info`, with its icon two thirds of it. Defaults to `1.5rem`.
  * @cssprop --gw-target-min - The least hit area of the trigger and the (i) button, reaching past their edges where they're smaller. The theme sets it, larger on a touch screen; `0px` turns it off.
  *
@@ -103,6 +106,7 @@ export class GwSelect extends LightElement {
     searchLabel: { attribute: "search-label" },
     noMatchLabel: { attribute: "no-match-label" },
     match: {},
+    focusSearch: { attribute: "focus-search" },
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
     disabled: { type: "boolean" },
@@ -112,6 +116,7 @@ export class GwSelect extends LightElement {
     inlineLabel: { type: "boolean", attribute: "inline-label", reflect: true },
     size: { reflect: true },
     clearLabel: { attribute: "clear-label" },
+    doneLabel: { attribute: "done-label" },
   } as const;
 
   declare label: string;
@@ -131,6 +136,8 @@ export class GwSelect extends LightElement {
   declare noMatchLabel: string;
   /** `ranked` orders the search's matches by score; `contains` keeps the list's order. */
   declare match: "ranked" | "contains";
+  /** Whether opening the list focuses its search field; `auto` does unless the device likely has no keyboard. */
+  declare focusSearch: "auto" | "always" | "never";
   /** The viewport width in pixels below which the list is a bottom sheet. */
   declare sheetBelow: number;
   /** The viewport height in pixels below which the list is a bottom sheet. */
@@ -142,6 +149,7 @@ export class GwSelect extends LightElement {
   declare inlineLabel: boolean;
   declare size: "xs" | "small" | "medium" | "large" | "xl";
   declare clearLabel: string;
+  declare doneLabel: string;
 
   readonly #id = fieldId();
 
@@ -192,11 +200,24 @@ export class GwSelect extends LightElement {
     "Clear",
   );
 
+  readonly #done = h(
+    "button",
+    { type: "button", class: "gw-select-done" },
+    "Done",
+  );
+
+  readonly #actions = h(
+    "div",
+    { class: "gw-select-actions" },
+    this.#clear,
+    this.#done,
+  );
+
   readonly #popup = h(
     "div",
     { class: "gw-select-popup", popover: "manual" },
     this.#list,
-    this.#clear,
+    this.#actions,
   );
 
   readonly #scrim = new Scrim(() => {
@@ -220,6 +241,7 @@ export class GwSelect extends LightElement {
     this.searchLabel = "Search";
     this.noMatchLabel = "No matches";
     this.match = "ranked";
+    this.focusSearch = "auto";
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
     this.disabled = false;
@@ -229,6 +251,7 @@ export class GwSelect extends LightElement {
     this.inlineLabel = false;
     this.size = "medium";
     this.clearLabel = "Clear";
+    this.doneLabel = "Done";
   }
 
   /** Opens the list, such as from a keyboard shortcut. */
@@ -393,6 +416,10 @@ export class GwSelect extends LightElement {
       this.#trigger.focus();
       this.dispatchEvent(new Event("change", { bubbles: true }));
     });
+    this.#done.addEventListener("click", () => {
+      this.close();
+      this.#trigger.focus();
+    });
 
     root.append(
       this.#info.heading,
@@ -457,6 +484,8 @@ export class GwSelect extends LightElement {
     );
     this.#clear.hidden = !this.multiple || values.length === 0;
     this.#clear.textContent = this.clearLabel;
+    this.#done.textContent = this.doneLabel;
+    this.#actions.hidden = !this.multiple;
 
     const list = this.#list;
 
@@ -468,6 +497,7 @@ export class GwSelect extends LightElement {
     list.placeholder = this.searchLabel;
     list.noMatchLabel = this.noMatchLabel;
     list.match = this.match;
+    list.focusSearch = this.focusSearch;
     list.search =
       this.search === "always" ||
       (this.search !== "never" && options.length >= this.searchFrom);
