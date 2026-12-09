@@ -71,6 +71,10 @@ sources:
     look:
       - Component patterns, parts, slots or accessibility fixes a matching
         component lacks
+      - Release notes list fixes per component, such as disabled-while-open,
+        keyboard handling and timers that pause on hover or focus; check them
+        against the matching gw- element, and note new components with no
+        gw- match, such as the timeline added in 3.16
   - name: Home Assistant frontend
     links:
       - https://github.com/home-assistant/frontend
