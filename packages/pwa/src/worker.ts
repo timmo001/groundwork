@@ -267,14 +267,15 @@ export interface ShellNotificationEvent extends ShellExtendableEvent {
 }
 
 /**
- * A notification's options with its buttons, which only some browsers show
- * and TypeScript's DOM types leave out.
+ * A notification's options with its buttons and picture, which only some
+ * browsers show and TypeScript's DOM types leave out.
  */
 export interface PushNotificationOptions extends NotificationOptions {
   actions?: ReadonlyArray<{
     readonly action: string;
     readonly title: string;
   }>;
+  image?: string;
 }
 
 /** An open window of the app, which a notification tap can bring forward. */
@@ -371,6 +372,8 @@ export const pushNotification = (payload: PushPayload) => {
 
   if (tag !== undefined) options.tag = tag;
 
+  if (payload.image !== undefined) options.image = payload.image;
+
   return { title: payload.title, options };
 };
 
@@ -408,7 +411,14 @@ export const servePush = (
 
     const { title, options } = show(payload);
 
-    event.waitUntil(scope.registration.showNotification(title, options));
+    // A browser reads a relative picture from the worker's own address, so
+    // resolve it against the scope as links are
+    const shown =
+      options.image === undefined
+        ? options
+        : { ...options, image: new URL(options.image, base).href };
+
+    event.waitUntil(scope.registration.showNotification(title, shown));
   });
 
   scope.addEventListener("notificationclick", (event) => {

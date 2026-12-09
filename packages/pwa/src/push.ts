@@ -94,6 +94,12 @@ export const PushPayload = Schema.Struct({
    * stays the main page.
    */
   actions: Schema.optionalKey(Schema.Array(PushAction)),
+  /**
+   * A picture shown large on the notification, such as a camera's frame.
+   * Relative to the app's scope like `link`, and fetched with the app's
+   * sign-in, so it can sit behind the service's auth.
+   */
+  image: Schema.optionalKey(Schema.String),
   /** Like notifications share a tag, so a new one replaces the last. */
   tag: Schema.optionalKey(Schema.String),
   /** An alert shows on screen; a passive one only goes to the shade. */

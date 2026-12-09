@@ -269,7 +269,7 @@ serveShell(self, config);
 servePush(self, config);
 ```
 
-A push shows its title and body, with its `tag` so like ones replace each other, quiet when it's `passive`. Ongoing work shows its status, its progress and, with `started`, the time it started, and stays until it's `done`. A tap opens the payload's `link`, bringing an open window forward rather than opening another. Each of its `actions` is a button that opens its own `link` the same way. A browser shows as many buttons as its `Notification.maxActions` allows, and some show none, so keep the main page on the tap.
+A push shows its title and body, with its `tag` so like ones replace each other, quiet when it's `passive`. Ongoing work shows its status, its progress and, with `started`, the time it started, and stays until it's `done`. A tap opens the payload's `link`, bringing an open window forward rather than opening another. Each of its `actions` is a button that opens its own `link` the same way. A browser shows as many buttons as its `Notification.maxActions` allows, and some show none, so keep the main page on the tap. An `image` shows large where the browser supports notification pictures, such as Chrome on Android; it resolves against the scope, and the browser sends the app's cookies when it's on the app's own origin.
 
 ![The demo's test push in the shade, on Base, dark](/screenshots/phones/push-base-dark.png)
 
