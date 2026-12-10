@@ -54,6 +54,14 @@ sources:
       - Features the components already write by hand, such as relative
         alpha colors in place of color-mix with transparent, or anchor
         positioning in place of the JavaScript placeBeside popup placement
+        (both swaps are done, so check the status of the features the
+        shipped CSS now relies on, such as anchor-positioning,
+        cross-document-view-transitions, interpolate-size and
+        text-wrap-balance, and when the deprecated placeBeside could go)
+      - Release notes list status changes by feature id; read the
+        "Baseline newly available" and "widely available" lines, and fetch
+        features/<id>.yml.dist at the tag for the dates and per-browser
+        versions
   - name: Material 3
     links:
       - https://github.com/material-components/material-web
