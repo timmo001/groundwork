@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./runtime": "./src/runtime.ts",
     "./build": "./src/build.ts",
+    "./changelog": "./src/changelog.ts",
     "./choices": "./src/choices.ts",
     "./page": "./src/page.ts",
     "./webmcp": "./src/webmcp.ts",

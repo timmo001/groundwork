@@ -107,5 +107,44 @@ import {
 const themes = themeChoices({ id: "bridge" });
 ```
 
+The `changelog` export reads release notes in Groundwork's
+[release notes format](https://groundwork.timmo.dev/conventions/release-notes)
+for apps that show what's new after an update. It has no DOM and no file
+system, so a page, a server, a TUI and a CLI share it. `githubReleases` reads
+a repository's GitHub releases and `docsReleases` a docs site's changelog,
+each into the summary, the highlights with their kind and tone, the breaking
+changes and the rest of the notes. `whatsNew` picks the releases to show from
+the running version and the last one seen, and `formatReleaseNotes` writes
+them for a terminal in the 16 ANSI colors:
+
+```ts
+import {
+  compareVersions,
+  formatReleaseNotes,
+  githubReleases,
+  whatsNew,
+} from "@timmo001/groundwork-tokens/changelog";
+
+// Read only when there's an update to tell someone about
+const updated = seen !== undefined && compareVersions(current, seen) > 0;
+
+const releases = updated
+  ? await githubReleases(
+      { owner: "timmo001", repo: "kestrel" },
+      { after: seen },
+    )
+  : [];
+
+const shown = whatsNew({ current, seen, releases });
+
+console.log(
+  formatReleaseNotes(shown.releases, {
+    color: process.stdout.isTTY && !process.env.NO_COLOR,
+  }),
+);
+
+// Keep shown.seen as the version seen, when there is one
+```
+
 The themes, their roles and contrast targets are documented at
 [groundwork.timmo.dev/themes](https://groundwork.timmo.dev/themes).
