@@ -219,7 +219,7 @@ The center's header takes buttons of the app's own in its `actions` slot, before
 
 Avoid toasts. A toast shows up away from what caused it, covers content and leaves before it's read, which also makes it hard to use with a screen reader or magnifier. Show the outcome where it happened instead:
 
-- **The action's own button.** It shows [`loading`](/components/actions#button-loading) while the work runs, then the result. A save that worked needs nothing more.
+- **The action's own button.** It shows [`loading`](/components/actions#variants-and-appearances) while the work runs, then the result. A save that worked needs nothing more.
 - **A [popover](/components/overlays#popover) from the button** for a question that follows the action, such as asking to restart after a save, or an undo after a cut.
 - **An [alert](/components/display#alert) in the page** for an error the person needs to read or fix.
 - **A [slim bar](#banner) across the top** for app-wide state: a restart is needed, the connection is lost, or a new version is ready. It's small and out of the way, and its action opens what it's about.

@@ -134,7 +134,7 @@ animateLayout(grid, () => grid.prepend(tile));
 
 A list that draws its items anew on each change, rather than moving them, names each one with `key`, such as `{ key: (item) => item.getAttribute("data-key") }`; an item without a key, such as a spacer, stays put. `measureLayout()` is the same in two steps, for a change that happens in steps of its own: it measures, and returns what slides the items once the change has drawn.
 
-It works inside a shadow root, where a view transition's names can't reach, and in every browser: element-scoped view transitions would do this too, but only Chrome has them so far. The [table](/components/data#table) and [list](/components/data#list) slide their rows as they're sorted, searched, folded or new ones arrive, and toasts slide to make room for the next; a [notification](/components/feedback#notifications) opens out as it arrives and folds away when dismissed.
+It works inside a shadow root, where a view transition's names can't reach, and in every browser: element-scoped view transitions would do this too, but only Chrome has them so far. The [table](/components/display#table) and [list](/components/display#list) slide their rows as they're sorted, searched, folded or new ones arrive, and toasts slide to make room for the next; a [notification](/components/feedback#notifications) opens out as it arrives and folds away when dismissed.
 
 ### Drags
 
