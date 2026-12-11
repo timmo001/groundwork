@@ -56,7 +56,11 @@ export default defineConfig(
         {
           label: "Conventions",
           root: "/conventions",
-          items: ["/conventions/labels", "/conventions/repositories"],
+          items: [
+            "/conventions/labels",
+            "/conventions/repositories",
+            "/conventions/release-notes",
+          ],
         },
         {
           label: "Components",

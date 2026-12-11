@@ -86,14 +86,25 @@ Check the packed file lists: ui must ship `custom-elements.json`, and auth
    `Release <version>`, and push.
 2. Write the release notes yourself, never `--generate-notes`, which only
    lists merged pull requests and misses the direct commits. Read the commits
-   since the last tag and follow the `writing-style` skill and earlier releases:
-   a line on anything new about the release itself, then one bullet per
-   package, prefixed `**tokens**:`, `**ui**:`, `**tui**:`, `**report**:`,
-   `**pwa**:`, `**mobile**:`, `**auth**:`, `**desktop**:` or `**docs-kit**:`,
-   saying what changed for someone using it. A package with nothing new gets
-   "released at the same version, with no changes". Leave out repository-only
-   work such as skills, CI and demos. Save them to the release's scratch
-   directory.
+   since the last tag and write them in the
+   [release notes format](../../../docs/src/content/docs/conventions/release-notes.md),
+   following the `writing-style` skill in US English, since the notes become
+   pages in the docs site's changelog:
+   - A one-sentence summary of what the release means for someone using it.
+   - `### Highlights`: one to five `- **Kind:** text` lines (New, Changed,
+     Fixed, Removed or Security), biggest first, each under about ten words
+     with no links. Leave the heading out when nothing stands out.
+   - `### Breaking`, only when something breaks: what was removed or renamed
+     and what replaces it, as a migration someone can follow.
+   - A `###` section for each change worth explaining.
+   - `### Other changes`: one bullet per package, prefixed `**tokens**:`,
+     `**ui**:`, `**tui**:`, `**report**:`, `**pwa**:`, `**mobile**:`,
+     `**auth**:`, `**desktop**:` or `**docs-kit**:`, saying what changed for
+     someone using it. Packages with nothing new share one bullet: "released
+     at the same version, with no changes".
+
+   Leave out repository-only work such as skills, CI and demos. Save the
+   notes to the release's scratch directory.
 3. Resolve the target after the push with `git rev-parse HEAD`, and create the
    release with that full 40-character SHA, never an abbreviated one:
 
@@ -130,7 +141,9 @@ or start the rollout, until all ten serve it.
 
 Upkeep's `bump` job picks up the release by itself and rolls the new packages
 out to every consumer, checking each one before it pushes; its run for the
-release shows what landed and what failed. When a registry item changed in the
+release shows what landed and what failed. Publishing the release also runs
+Deploy docs, which puts it in the site's changelog at
+`https://groundwork.timmo.dev/changelog`. When a registry item changed in the
 release, run `mise run sync` and push each app.
 
 Report the release URL, the version commit, each registry's result and what

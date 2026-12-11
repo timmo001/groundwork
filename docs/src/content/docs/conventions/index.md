@@ -23,6 +23,10 @@ Work is tracked in one of two places:
 
 Private tracking suits work that isn't ready to share or doesn't belong in public. When it turns into work on a public repository, it moves to GitHub there.
 
+## Release notes
+
+Every release's notes follow one format: a summary, a few highlights labeled New, Changed, Fixed, Removed or Security, and the rest for people to read. The docs site's changelog shows them, and apps read the summary and highlights to show what's new. See [Release notes](/conventions/release-notes).
+
 ## Source files
 
 Each hand-written source file opens with a short header saying what it is and, where it isn't obvious, why it's there. A reader, or an agent, opening one file cold should know what they're looking at before the first import.
