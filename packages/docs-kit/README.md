@@ -60,8 +60,70 @@ The defaults:
   `undefined` to publish only the generated skill.
 - GitHub `branch` set to `main` and `dir` to `docs`, plus the header repository
   link.
+- The repository's GitHub releases as the changelog, with a Changelog link
+  pinned at the top of the sidebar (see [Changelog](#changelog)).
 - Generated share cards using `src/assets/logo.svg`, and an organization logo at
   `/logo.png` (see [Brand images](#brand-images)).
+
+### Changelog
+
+Every site gets a changelog from its repository's GitHub releases, through
+Blume's `githubReleases()` source: a page per release under `/changelog/`, the
+`/changelog` timeline with every release newest first, a feed at
+`/changelog/rss.xml`, and the releases in search, `llms.txt`, the docs MCP and
+the JSON API at `/api/docs/pages/changelog/<version>.json`. The repository
+comes from `github`, and a Changelog link sits at the top of the sidebar.
+Write the release notes in the
+[release notes format](https://groundwork.timmo.dev/conventions/release-notes),
+so apps can read the same notes.
+
+`releases` takes the rest of `githubReleases()`'s options, such as
+`prereleases`, `limit` (100 by default) and `noindex`:
+
+```ts
+docsConfig({
+  // ...
+  releases: { prereleases: true, noindex: { minWords: 60 } },
+});
+```
+
+A repository that doesn't cut releases writes each entry as a page instead, in
+`src/content/docs/changelog/`, named for its version (`1-2-0.mdx`), with
+`type: changelog` and the version and date in its frontmatter, and the same
+body as a release's notes. Blume puts those in the same timeline and feed,
+beside any releases, and stops the build when a page and a release would
+share a route:
+
+```mdx
+---
+title: 1.2.0
+type: changelog
+date: 2026-12-11
+changelog:
+  version: 1.2.0
+---
+
+Overlays fit a phone better, and the back gesture closes them.
+
+### Highlights
+
+- **New:** Android's back gesture closes popovers, dialogs and sheets
+```
+
+Set `releases: false` for such a repository to skip reading GitHub, and add
+the Changelog link yourself with `navigation.featured` once it has entries.
+A site's own `navigation.featured` replaces the default link, so include it
+there to keep it. Blume's top-level `changelog` option sets the timeline's
+title and description.
+
+Blume reads releases without a token, which works for a public repository.
+Set `GITHUB_TOKEN` in the build's environment for a private one, or to stay
+clear of GitHub's rate limit for requests without one; without it, Blume
+warns and carries on. A build that can't reach GitHub and has nothing cached
+ships an empty changelog with a warning rather than failing. The site
+rebuilds its changelog on each deploy, so deploy it when a release is
+published, as [Deploying](https://groundwork.timmo.dev/deploying#docs-site)
+shows.
 
 ### Components
 

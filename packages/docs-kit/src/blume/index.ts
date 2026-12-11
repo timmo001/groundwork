@@ -4,4 +4,8 @@
  *
  * @module
  */
-export { docsConfig, type DocsConfigOptions } from "./config.ts";
+export {
+  docsConfig,
+  type DocsConfigOptions,
+  type DocsReleasesOptions,
+} from "./config.ts";

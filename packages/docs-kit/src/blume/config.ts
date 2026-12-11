@@ -6,6 +6,18 @@
  */
 import type { BlumeConfig } from "blume";
 import { cloudflare } from "blume/deploy";
+import { filesystem, githubReleases } from "blume/sources";
+import type { GithubReleasesOptions } from "blume/sources";
+
+/**
+ * How {@link docsConfig} reads the repository's GitHub releases into the
+ * changelog: Blume's `githubReleases()` options, with the repository taken
+ * from `github` and the pages under `/changelog/`.
+ */
+export type DocsReleasesOptions = Omit<
+  GithubReleasesOptions,
+  "owner" | "prefix" | "repo"
+>;
 
 /** Options for {@link docsConfig}: a Blume config plus the shared site details. */
 export interface DocsConfigOptions extends Omit<
@@ -18,7 +30,18 @@ export interface DocsConfigOptions extends Omit<
   site: string;
   /** Repository the docs live in. `branch` defaults to `main` and `dir` to `docs`. */
   github: NonNullable<BlumeConfig["github"]>;
+  /**
+   * The repository's GitHub releases as the changelog: a page each under
+   * `/changelog/`, in the `/changelog` timeline and its feed, with a
+   * Changelog link pinned at the top of the sidebar. On by default. Pass
+   * options to tune it, or `false` for a repository that doesn't cut
+   * releases, which writes `type: changelog` pages instead.
+   */
+  releases?: DocsReleasesOptions | false;
 }
+
+/** Where every site keeps its pages. */
+const contentRoot = "src/content/docs";
 
 /**
  * The repository's `skills/` folder, relative to the docs site in `dir`, so
@@ -33,13 +56,15 @@ const repositorySkills = (dir: string): string => {
 /**
  * Build a Blume config with the shared defaults: light and dark logos from
  * `public/`, Cloudflare deployment, agent surfaces on (publishing the
- * repository's `skills/`), Ask AI and feedback off, high-contrast code themes
- * and generated share cards. Any option given here wins over the default it
- * replaces; `agents`, `markdown`, `navigation` and `seo` merge one level deep.
+ * repository's `skills/`), the repository's GitHub releases as the changelog,
+ * Ask AI and feedback off, high-contrast code themes and generated share
+ * cards. Any option given here wins over the default it replaces; `agents`,
+ * `markdown`, `navigation` and `seo` merge one level deep.
  */
 export const docsConfig = ({
   site,
   github,
+  releases = {},
   agents,
   markdown,
   navigation,
@@ -54,9 +79,20 @@ export const docsConfig = ({
     },
     text: config.title,
   },
-  content: {
-    root: "src/content/docs",
-  },
+  content:
+    releases === false
+      ? { root: contentRoot }
+      : {
+          sources: [
+            filesystem({ root: contentRoot }),
+            githubReleases({
+              ...releases,
+              owner: github.owner,
+              prefix: "changelog",
+              repo: github.repo,
+            }),
+          ],
+        },
   ai: {
     assistant: {
       enabled: false,
@@ -107,6 +143,9 @@ export const docsConfig = ({
   },
   navigation: {
     repo: true,
+    ...(releases !== false && {
+      featured: [{ href: "/changelog", icon: "history", label: "Changelog" }],
+    }),
     ...navigation,
   },
   seo: {
