@@ -8,7 +8,11 @@ export default defineConfig(
       "The groundwork for designing and building apps, sites, CLIs, terminal UIs, Omarchy panels and agents.",
     site: "groundwork.timmo.dev",
     github: { owner: "timmo001", repo: "groundwork" },
-    redirects: [{ from: "/demo", to: "/templates/app" }],
+    redirects: [
+      { from: "/demo", to: "/templates/app" },
+      // What's built is in the changelog, and what's planned in the issues
+      { from: "/roadmap/:slug*", to: "/changelog" },
+    ],
     navigation: {
       sidebar: [
         "/",
@@ -99,11 +103,6 @@ export default defineConfig(
             "/effect/lit",
             "/effect/platform",
           ],
-        },
-        {
-          label: "Roadmap",
-          root: "/roadmap",
-          items: ["/roadmap/next", "/roadmap/later", "/roadmap/built"],
         },
       ],
     },
