@@ -1,7 +1,8 @@
 ---
 # Deploys the prod stage of the docs site's Alchemy stack in docs/alchemy.run.ts
 # from main: the groundwork-docs Worker at groundwork.timmo.dev. The Cloudflare
-# token comes from docs/stacks/github.ts.
+# token comes from docs/stacks/github.ts. A published release deploys too, so
+# it reaches the site's changelog.
 name: Deploy docs
 
 on:
@@ -15,6 +16,9 @@ on:
       - mise.toml
       - package.json
       - packages/**
+  release:
+    types:
+      - published
   workflow_dispatch: {}
 
 # Deploys queue rather than cancel, so a stack update never stops halfway

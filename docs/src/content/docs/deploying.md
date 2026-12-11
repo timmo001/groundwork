@@ -86,6 +86,20 @@ Releases that publish files into R2 use the shared `r2-objects` action to sync, 
 
 A [docs-kit](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit) site deploys as a `<repo>-docs` Worker at `<repo>.timmo.dev`. `blumeWorker` reads what `blume build` left in `dist/` (its entry, compatibility settings, assets and the routes that run the Worker first) and returns them as the Worker's settings, so the stack only adds the name and the domain. Keep `nodejs_compat` in the flags. The [docs-kit README](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit#deploy) has the whole stack, and Groundwork's own `docs/alchemy.run.ts` is one to copy.
 
+The site's [changelog](/conventions/release-notes) is read from the repository's GitHub releases at build time, so its deploy workflow also runs when a release is published, beside the pushes it deploys on. The run deploys the release's tag:
+
+```yaml
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/**
+  release:
+    types:
+      - published
+```
+
 A repository that deploys one docs site per branch, such as one per distro, gives each branch its own stage and Worker name, and runs the deploy on pushes to each of those branches.
 
 ### Single-page app
