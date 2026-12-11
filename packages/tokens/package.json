@@ -9,6 +9,7 @@
     "./runtime": "./src/runtime.ts",
     "./build": "./src/build.ts",
     "./changelog": "./src/changelog.ts",
+    "./changelog-seen": "./src/changelog-seen.ts",
     "./choices": "./src/choices.ts",
     "./page": "./src/page.ts",
     "./webmcp": "./src/webmcp.ts",

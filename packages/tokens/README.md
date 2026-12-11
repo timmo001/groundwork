@@ -146,5 +146,10 @@ console.log(
 // Keep shown.seen as the version seen, when there is one
 ```
 
+A TUI or CLI keeps the version seen in a file with `readSeenVersion` and
+`keepSeenVersion` from the `changelog-seen` export, which needs a file system.
+`keepSeenVersion` never moves it back, so two copies starting at once can't
+undo each other.
+
 The themes, their roles and contrast targets are documented at
 [groundwork.timmo.dev/themes](https://groundwork.timmo.dev/themes).
