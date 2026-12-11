@@ -97,6 +97,26 @@ Only when something breaks: a `### Breaking` section, with a bullet for each bre
 
 The version, the date and the link come from the release itself, or from a page's frontmatter, so the notes never repeat them.
 
+## Reading them in an app
+
+The `changelog` export of `@timmo001/groundwork-tokens` reads notes in this format, for a page, a server, a TUI or a CLI alike. `githubReleases` reads a repository's GitHub releases, and `docsReleases` reads its docs site's changelog, which covers a repository that writes pages instead. Each release comes back as its version, date, link, summary, highlights with their kind and tone, breaking changes, and the rest of the notes as markdown.
+
+It reads leniently, so a slip in one release never breaks what an app shows:
+
+- A highlight that isn't `**Kind:** text` is left out.
+- Highlight text past 120 characters is cut, and highlights past the fifth are dropped.
+- Notes without a summary paragraph, such as ones that open with a list, have an empty summary.
+
+[Behavior](/behavior#whats-new) sets out when an app shows what's new.
+
+```ts
+import { githubReleases } from "@timmo001/groundwork-tokens/changelog";
+
+const [latest] = await githubReleases({ owner: "timmo001", repo: "kestrel" });
+
+latest?.highlights.map(({ label, tone, text }) => `${label}: ${text}`);
+```
+
 ## Writing them
 
 - Describe what changed for someone using it, not how the code changed. Leave out work they never see, such as CI, tests and refactors, unless it changes what they get.

@@ -78,6 +78,27 @@ The notification center is the one place an app tells you it needs you. A notifi
 - **Like ones stack.** One restart notification lists everything that asked; "3 devices discovered" is one card.
 - Decisions go to the Plannotator Inbox; reviews go through Plannotator, not GitHub.
 
+## What's new
+
+How an app tells people what changed once it has updated, from notes in the [release notes format](/conventions/release-notes).
+
+- **What's new is about the version you're on.** An update to install is about the next one, and it's a [notification](#notifications). What's new comes once it's installed.
+- **A new install shows nothing.** Its first run keeps the version it's on as seen.
+- **Each version shows once.** Releases skipped since the last one seen show together, newest first, up to five, with a link to the rest in the docs site's changelog.
+- **Nothing opens over what someone's doing.** Anything that opens by itself waits until the app is idle.
+- **It's always one step away.** A What's new entry in the app's help or about menu, or a `changelog` command, shows it again.
+- **Offline, it waits.** When the notes can't be read, nothing shows and the version isn't kept as seen, so the next start tries again.
+
+| Surface | After an update | Any time |
+| --- | --- | --- |
+| Web app | A tip at the top of the home page: an [alert](/components/display#alert) with the version, the summary, See what's new and Dismiss. The help menu's What's new entry has a dot until it's opened | The What's new entry |
+| TUI | A What's new dialog, once, when the app is idle on its first screen, never over a command given on the command line | A menu entry and the help |
+| CLI | One line on stderr, only on a terminal and never with `--json`: `Updated to 0.64.0: <summary>. Run "tool changelog" for what's new.` | `tool changelog`, with `--json` for agents |
+
+The `changelog` export of `@timmo001/groundwork-tokens` does the reading and the deciding. `githubReleases` reads the notes from GitHub, or `docsReleases` from the docs site's changelog for a repository that doesn't cut releases. `whatsNew` takes the running version and the last one seen, and gives the releases to show and the version to keep. Read only when the running version is newer than the one seen, so the app asks once per update rather than on every start.
+
+A web app keeps the version seen in its browser storage, under `<app>:whats-new:seen` through `getStorage()`, and a TUI or CLI in a file in `$XDG_STATE_HOME/<app>/`. A page reads GitHub's releases directly; a docs site's changelog it reads through the app's own server.
+
 ## Push
 
 One way for a service to reach phones when its app is closed, so the PWA and the Android shell share one client and every service sends one shape. The Schemas are in `@timmo001/groundwork-pwa/push`.
