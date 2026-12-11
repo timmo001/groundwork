@@ -95,6 +95,51 @@ new ConfirmDialog(renderer, {
 
 ![A destructive confirmation on Slate, light](/screenshots/terminal/confirm-slate-light.png)
 
+## Release notes
+
+`ReleaseNotesDialog` shows what's new after an update, from notes read with the `changelog` entry of `@timmo001/groundwork-tokens`. Each release shows its version and date, its summary, its highlights with their labels in their kind's color (New in the accent, Changed in the text color, Fixed in green, Removed in yellow, Security in red, and a label of the app's own muted), its breaking changes and its link. The body scrolls with the arrows and Page Up and Down, and Enter or Esc closes it. One release puts its version in the title, and several list theirs, with a line for the ones left out.
+
+It opens once after an update, when the app is idle on its first screen and never over a command given on the command line, as [Behavior](/behavior#whats-new) sets out. A menu entry opens it again. `readSeenVersion` and `keepSeenVersion` from `@timmo001/groundwork-tokens/changelog-seen` keep the version seen in a file under `$XDG_STATE_HOME/<app>/`:
+
+```ts
+import { githubReleases, whatsNew } from "@timmo001/groundwork-tokens/changelog";
+import {
+  keepSeenVersion,
+  readSeenVersion,
+} from "@timmo001/groundwork-tokens/changelog-seen";
+import { ReleaseNotesDialog } from "@timmo001/groundwork-tui";
+
+const seen = await readSeenVersion("kestrel");
+
+const releases =
+  seen === undefined || seen === version
+    ? []
+    : await githubReleases(
+        { owner: "timmo001", repo: "kestrel" },
+        { after: seen, signal: AbortSignal.timeout(5000) },
+      ).catch(() => []);
+
+const shown = whatsNew({ current: version, seen, releases });
+
+const dialog = new ReleaseNotesDialog(renderer, {
+  id: "whats-new",
+  theme,
+  changelogUrl: "https://kestrel.timmo.dev/changelog",
+  onClose: () => {
+    if (shown.seen !== undefined) void keepSeenVersion("kestrel", shown.seen);
+  },
+});
+
+if (shown.releases.length > 0) {
+  dialog.show(shown.releases, shown.more);
+} else if (shown.seen !== undefined) {
+  // A first run shows nothing and keeps the version it's on
+  await keepSeenVersion("kestrel", shown.seen);
+}
+```
+
+For an app in another language, `titleLabel`, `titleManyLabel`, `breakingLabel`, `notesLabel`, `moreLabel` and `help` change its words, and `locale` how dates read.
+
 ## Toast
 
 `Toast` shows one short message in the top-right corner that closes itself: `info`, `success` or `error`. A new one replaces the old, so they never stack. Use one only for a result nothing on screen can show, such as a command run in the background. Anything the view itself can show, it shows.

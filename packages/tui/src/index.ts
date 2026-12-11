@@ -58,6 +58,11 @@ export {
   type RadioGroupOptions,
 } from "./radio-group.ts";
 
+export {
+  ReleaseNotesDialog,
+  type ReleaseNotesDialogOptions,
+} from "./release-notes-dialog.ts";
+
 export { ScrollSurface, type ScrollSurfaceOptions } from "./scroll-surface.ts";
 
 export {
