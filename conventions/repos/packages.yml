@@ -1,5 +1,5 @@
 ---
-repo: timmo001/arch-repo
+repo: timmo001/packages
 kind: personal
 skip:
   docs-site: A package repository its README covers

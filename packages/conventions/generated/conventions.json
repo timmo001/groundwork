@@ -456,18 +456,6 @@
       "labels": 28
     },
     {
-      "repo": "timmo001/arch-repo",
-      "kind": "personal",
-      "discussions": false,
-      "sets": [
-        "type",
-        "status",
-        "resolution"
-      ],
-      "areas": [],
-      "labels": 27
-    },
-    {
       "repo": "timmo001/cardstock",
       "kind": "personal",
       "discussions": false,
@@ -905,6 +893,18 @@
       ],
       "areas": [],
       "labels": 28
+    },
+    {
+      "repo": "timmo001/packages",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 27
     },
     {
       "repo": "timmo001/particles",
