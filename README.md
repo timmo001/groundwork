@@ -20,7 +20,6 @@ document attached to it.
 | [`packages/ui`](packages/ui)                                              | `@timmo001/groundwork-ui`, the framework-free web components                              |
 | [`packages/tui`](packages/tui)                                            | `@timmo001/groundwork-tui`, the terminal components on OpenTUI                            |
 | [`packages/pages`](packages/pages)                                        | `@timmo001/groundwork-pages`, self-contained pages and the `groundwork-pages` command     |
-| [`packages/report`](packages/report)                                      | `@timmo001/groundwork-report`, moved to `@timmo001/groundwork-pages`, which it re-exports |
 | [`packages/pwa`](packages/pwa)                                            | `@timmo001/groundwork-pwa`, the manifest, service worker, Web Push and pairing            |
 | [`packages/mobile`](packages/mobile)                                      | `@timmo001/groundwork-mobile`, the page side of the Android shell                         |
 | [`packages/auth`](packages/auth)                                          | `@timmo001/groundwork-auth`, client keys and their test vectors                           |

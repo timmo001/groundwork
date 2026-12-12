@@ -1,6 +1,6 @@
 ---
 name: groundwork-release
-description: Version, check and publish a groundwork release of @timmo001/groundwork-tokens, @timmo001/groundwork-ui, @timmo001/groundwork-tui, @timmo001/groundwork-pages, @timmo001/groundwork-report, @timmo001/groundwork-pwa, @timmo001/groundwork-mobile, @timmo001/groundwork-auth, @timmo001/groundwork-desktop and @timmo001/docs-kit, for Upkeep to roll out to consumers. Use when bumping versions, cutting, preparing or publishing a groundwork release, running its pre-release drift checks, checking what a release published on npm and JSR, or debugging the Release workflow.
+description: Version, check and publish a groundwork release of @timmo001/groundwork-tokens, @timmo001/groundwork-ui, @timmo001/groundwork-tui, @timmo001/groundwork-pages, @timmo001/groundwork-pwa, @timmo001/groundwork-mobile, @timmo001/groundwork-auth, @timmo001/groundwork-desktop and @timmo001/docs-kit, for Upkeep to roll out to consumers. Use when bumping versions, cutting, preparing or publishing a groundwork release, running its pre-release drift checks, checking what a release published on npm and JSR, or debugging the Release workflow.
 license: Apache-2.0
 compatibility: Requires mise, Bun, npm and the GitHub CLI from the groundwork repository root.
 ---
@@ -9,16 +9,17 @@ compatibility: Requires mise, Bun, npm and the GitHub CLI from the groundwork re
 
 One version covers `@timmo001/groundwork-tokens`, `@timmo001/groundwork-ui`,
 `@timmo001/groundwork-tui`, `@timmo001/groundwork-pages`,
-`@timmo001/groundwork-report`, `@timmo001/groundwork-pwa`,
-`@timmo001/groundwork-mobile`, `@timmo001/groundwork-auth`,
-`@timmo001/groundwork-desktop` and `@timmo001/docs-kit`, and the release tag
-is that version with no `v` prefix. Publishing a GitHub release runs
-`.github/workflows/release.yml`: tokens, ui and auth go to npm, then tui and pwa
-once tokens is there, mobile once pwa is, pages, desktop and docs-kit once
-tokens and ui are there, since they pin them, and report once pages is, since
-it re-exports pages; docs-kit also goes to JSR. Every
-package but docs-kit is npm only; JSR rejects the global tag-map augmentation
-in ui and tokens.
+`@timmo001/groundwork-pwa`, `@timmo001/groundwork-mobile`,
+`@timmo001/groundwork-auth`, `@timmo001/groundwork-desktop` and
+`@timmo001/docs-kit`, and the release tag is that version with no `v` prefix.
+Publishing a GitHub release runs `.github/workflows/release.yml`: tokens, ui
+and auth go to npm, then tui and pwa once tokens is there, mobile once pwa is,
+and pages, desktop and docs-kit once tokens and ui are there, since they pin
+them; docs-kit also goes to JSR. Every package but docs-kit is npm only; JSR
+rejects the global tag-map augmentation in ui and tokens.
+
+`@timmo001/groundwork-report` moved into pages. 0.65.0 was its last release,
+re-exporting pages, and it's deprecated on npm.
 
 A package new to npm needs its first publish set up before the release that
 adds it, with the `npm-jsr-first-publish` skill: the release's npm job can't
@@ -59,8 +60,6 @@ Set the same version in:
   dependency, pinned exactly
 - `packages/pages/package.json`, and its `@timmo001/groundwork-tokens` and
   `@timmo001/groundwork-ui` dependencies, pinned exactly
-- `packages/report/package.json`, and its `@timmo001/groundwork-pages`
-  dependency, pinned exactly
 - `packages/pwa/package.json`, and its `@timmo001/groundwork-tokens`
   dependency, pinned exactly
 - `packages/mobile/package.json`, and its `@timmo001/groundwork-pwa` and
@@ -76,7 +75,7 @@ Run `bun install` to refresh `bun.lock`, then `mise run check` again and the
 publish dry runs:
 
 ```sh
-npm pack --dry-run          # in each of packages/tokens, ui, tui, pages, report, pwa, mobile, auth, desktop and docs-kit
+npm pack --dry-run          # in each of packages/tokens, ui, tui, pages, pwa, mobile, auth, desktop and docs-kit
 bunx jsr@0.14.3 publish --dry-run --allow-dirty   # in packages/docs-kit
 ```
 
@@ -101,7 +100,7 @@ Check the packed file lists: ui must ship `custom-elements.json`, pages its
      and what replaces it, as a migration someone can follow.
    - A `###` section for each change worth explaining.
    - `### Other changes`: one bullet per package, prefixed `**tokens**:`,
-     `**ui**:`, `**tui**:`, `**pages**:`, `**report**:`, `**pwa**:`, `**mobile**:`,
+     `**ui**:`, `**tui**:`, `**pages**:`, `**pwa**:`, `**mobile**:`,
      `**auth**:`, `**desktop**:` or `**docs-kit**:`, saying what changed for
      someone using it. Packages with nothing new share one bullet: "released
      at the same version, with no changes".
@@ -115,9 +114,9 @@ Check the packed file lists: ui must ship `custom-elements.json`, pages its
    gh release create <version> --target <sha> --notes-file <notes.md>
    ```
 
-4. Watch that release's Release workflow run. All eleven publish jobs must
-   pass: npm tokens, npm ui, npm tui, npm pages, npm report, npm pwa, npm
-   mobile, npm auth, npm desktop, npm docs-kit and JSR docs-kit.
+4. Watch that release's Release workflow run. All ten publish jobs must
+   pass: npm tokens, npm ui, npm tui, npm pages, npm pwa, npm mobile, npm
+   auth, npm desktop, npm docs-kit and JSR docs-kit.
 
 ## 5. Verify publication
 
@@ -129,7 +128,6 @@ npm view @timmo001/groundwork-tokens@<version> version
 npm view @timmo001/groundwork-ui@<version> version
 npm view @timmo001/groundwork-tui@<version> version
 npm view @timmo001/groundwork-pages@<version> version
-npm view @timmo001/groundwork-report@<version> version
 npm view @timmo001/groundwork-pwa@<version> version
 npm view @timmo001/groundwork-mobile@<version> version
 npm view @timmo001/groundwork-auth@<version> version
@@ -139,7 +137,7 @@ curl -fsS https://jsr.io/@timmo001/docs-kit/meta.json   # lists <version>
 ```
 
 Retry after a short wait while one is missing. Don't report the release done,
-or start the rollout, until all eleven serve it.
+or start the rollout, until all ten serve it.
 
 ## 6. Roll out
 

@@ -53,7 +53,7 @@ keyboard doesn't cover the list as it opens. See
 - **ui**: `gw-app-bar`'s actions and `gw-command-button`'s label can
   shrink. Bottom sheets stay within the visual viewport. A `multiple`
   `gw-select` gets a Done button beside Clear, labeled with `done-label`.
-- **tokens**, **tui**, **report**, **pwa**, **mobile**, **auth**,
+- **tokens**, **tui**, **pages**, **pwa**, **mobile**, **auth**,
   **desktop** and **docs-kit**: released at the same version, with no
   changes.
 ```
