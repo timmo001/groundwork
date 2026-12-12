@@ -1,6 +1,6 @@
 {
   "name": "@timmo001/groundwork-report",
-  "version": "0.64.0",
+  "version": "0.65.0",
   "description": "Moved to @timmo001/groundwork-pages: this package re-exports it, so existing imports keep working",
   "license": "Apache-2.0",
   "type": "module",
@@ -35,7 +35,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@timmo001/groundwork-pages": "0.64.0"
+    "@timmo001/groundwork-pages": "0.65.0"
   },
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",
