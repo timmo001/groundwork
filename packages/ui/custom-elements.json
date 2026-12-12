@@ -11172,6 +11172,524 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-compare.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Options, or a before and after, side by side. Each child is a pane, headed\nby its `data-heading`. The panes sit in a row while each has room for\n`--gw-compare-pane-min`, and stack on a narrow screen. The picked pane is\nmarked with a badge as well as its border, so it isn't told by color\nalone.",
+          "name": "GwCompare",
+          "cssProperties": [
+            {
+              "description": "The least width of a pane before they stack. Defaults to `16rem`.",
+              "name": "--gw-compare-pane-min"
+            },
+            {
+              "description": "The space between panes. Defaults to `--gw-space-4`.",
+              "name": "--gw-compare-gap"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "Each pane.",
+              "name": "pane"
+            },
+            {
+              "description": "Each pane's heading row.",
+              "name": "heading"
+            },
+            {
+              "description": "The picked badge.",
+              "name": "badge"
+            },
+            {
+              "description": "The area under each heading.",
+              "name": "content"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The panes: any element, with its heading in `data-heading`.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ mode: { reflect: true }, picked: {}, pickedLabel: { attribute: \"picked-label\" }, beforeLabel: { attribute: \"before-label\" }, afterLabel: { attribute: \"after-label\" }, level: { type: \"number\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: block; } .panes { display: grid; grid-template-columns: repeat( auto-fit, minmax(min(100%, var(--gw-compare-pane-min, 16rem)), 1fr) ); gap: var(--gw-compare-gap, var(--gw-space-4)); align-items: stretch; } .pane { display: flex; flex-direction: column; gap: var(--gw-space-2); min-width: 0; padding: var(--gw-space-3); background: var(--gw-color-surface-raised); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .pane[data-picked] { border-color: var(--gw-color-border-success); box-shadow: inset 0 0 0 var(--gw-border-width) var(--gw-color-border-success); } .heading { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; justify-content: space-between; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } .content { min-width: 0; font-size: var(--gw-font-size-s); } @media (forced-colors: active) { .pane[data-picked] { border-color: Highlight; border-width: 3px; box-shadow: none; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "mode",
+              "type": {
+                "text": "\"options\" | \"before-after\""
+              },
+              "default": "\"options\""
+            },
+            {
+              "kind": "field",
+              "name": "picked",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "pickedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Picked\""
+            },
+            {
+              "kind": "field",
+              "name": "beforeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Before\""
+            },
+            {
+              "kind": "field",
+              "name": "afterLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"After\""
+            },
+            {
+              "kind": "field",
+              "name": "level",
+              "type": {
+                "text": "number"
+              },
+              "default": "3"
+            },
+            {
+              "kind": "field",
+              "name": "#panes",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#children",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new MutationObserver(() => { this.requestUpdate(\"mode\"); })"
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "\"options\"|\"before-after\""
+              },
+              "description": "`before-after` heads the first two panes with `before-label` and `after-label`, whatever their `data-heading`. Defaults to `options`.",
+              "name": "mode"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The heading of the pane to mark as picked.",
+              "name": "picked"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The badge's word. Defaults to `Picked`.",
+              "name": "picked-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The first pane's heading in `before-after` mode. Defaults to `Before`.",
+              "name": "before-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The second pane's heading in `before-after` mode. Defaults to `After`.",
+              "name": "after-label"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The headings' level for assistive technology. Defaults to 3.",
+              "name": "level"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-compare",
+          "customElement": true,
+          "summary": "Options or a before and after, side by side, stacking on narrow screens."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwCompare",
+          "declaration": {
+            "name": "GwCompare",
+            "module": "src/gw-compare.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-control-bar.ts",
       "declarations": [
         {
@@ -13977,6 +14495,1233 @@
           "declaration": {
             "name": "GwDatePicker",
             "module": "src/gw-date-picker.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/gw-decision.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "One settled decision, on a card: what was chosen, with a success badge,\nthen why, what it costs and each option turned down with its tradeoff. A\npart with no text isn't drawn, so a decision can be as short as a heading\nand a choice.",
+          "name": "GwDecision",
+          "cssProperties": [
+            {
+              "description": "The card's padding, as `gw-card` sets it.",
+              "name": "--gw-card-padding"
+            },
+            {
+              "description": "The card's surface, as `gw-card` sets it.",
+              "name": "--gw-card-background"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The card's surface.",
+              "name": "card"
+            },
+            {
+              "description": "The card's heading.",
+              "name": "heading"
+            },
+            {
+              "description": "The chosen line.",
+              "name": "chosen"
+            },
+            {
+              "description": "The success badge on the chosen line.",
+              "name": "badge"
+            },
+            {
+              "description": "The reason.",
+              "name": "why"
+            },
+            {
+              "description": "The cost.",
+              "name": "cost"
+            },
+            {
+              "description": "The list of options turned down.",
+              "name": "turned-down"
+            }
+          ],
+          "slots": [
+            {
+              "description": "More content under the decision, such as a link to the discussion.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ heading: {}, chosen: {}, why: {}, cost: {}, turnedDown: { attribute: \"turned-down\", type: \"json\" }, chosenLabel: { attribute: \"chosen-label\" }, turnedDownLabel: { attribute: \"turned-down-label\" }, whyLabel: { attribute: \"why-label\" }, costLabel: { attribute: \"cost-label\" }, level: { type: \"number\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: block; } .chosen { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } p, ul { margin: 0; font-size: var(--gw-font-size-s); } .term { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } .turned-down { display: flex; flex-direction: column; gap: var(--gw-space-1); } ul { display: flex; flex-direction: column; gap: var(--gw-space-1); padding-inline-start: var(--gw-space-5); color: var(--gw-color-text-secondary); } li strong { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-primary); } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "chosen",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "why",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "cost",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "turnedDown",
+              "type": {
+                "text": "readonly TurnedDown[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "chosenLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Chosen\""
+            },
+            {
+              "kind": "field",
+              "name": "turnedDownLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Turned down\""
+            },
+            {
+              "kind": "field",
+              "name": "whyLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Why\""
+            },
+            {
+              "kind": "field",
+              "name": "costLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Cost\""
+            },
+            {
+              "kind": "field",
+              "name": "level",
+              "type": {
+                "text": "number"
+              },
+              "default": "3"
+            },
+            {
+              "kind": "field",
+              "name": "#card",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The question settled, as the card's heading.",
+              "name": "heading"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What was chosen.",
+              "name": "chosen"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Why it was chosen.",
+              "name": "why"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the choice costs.",
+              "name": "cost"
+            },
+            {
+              "type": {
+                "text": "TurnedDown[]"
+              },
+              "description": "The options not taken, as JSON: `{ label, tradeoff }`.",
+              "name": "turned-down"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The badge's word on the chosen line. Defaults to `Chosen`.",
+              "name": "chosen-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word over the options turned down. Defaults to `Turned down`.",
+              "name": "turned-down-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word before the reason. Defaults to `Why`.",
+              "name": "why-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word before the cost. Defaults to `Cost`.",
+              "name": "cost-label"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The heading's level for assistive technology. Defaults to 3.",
+              "name": "level"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-decision",
+          "customElement": true,
+          "summary": "One settled decision: the choice, why, the cost and what was turned down."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwDecision",
+          "declaration": {
+            "name": "GwDecision",
+            "module": "src/gw-decision.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/gw-diagram.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A flow or structure, drawn two ways. With Mermaid source, in its text or\n`source`, it's drawn by Mermaid, themed from the page's tokens and drawn\nagain when the theme or mode changes. Mermaid comes from the page's own\n`mermaid` global when it has one, else the optional `mermaid` package; if\nit can't load, the source is shown in a code block with a short note.\nWithout source, `nodes` and `edges` are drawn as SVG in the theme's colors,\nfor a small overview: each node's column (or row) is its longest path from\na start. For anything bigger, split it into a drill-down.",
+          "name": "GwDiagram",
+          "cssProperties": [
+            {
+              "description": "A lite node's width. Defaults to `9rem`.",
+              "name": "--gw-diagram-node-width"
+            },
+            {
+              "description": "The space between lite nodes. Defaults to `2.5rem`.",
+              "name": "--gw-diagram-gap"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The drawing's frame, for both kinds.",
+              "name": "diagram"
+            },
+            {
+              "description": "Each lite node.",
+              "name": "node"
+            },
+            {
+              "description": "Each lite edge's line.",
+              "name": "edge"
+            },
+            {
+              "description": "Each lite edge's label.",
+              "name": "edge-label"
+            },
+            {
+              "description": "The note shown above the source when Mermaid can't draw it.",
+              "name": "note"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Mermaid source, as text, in place of `source`.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ source: {}, nodes: { type: \"json\" }, edges: { type: \"json\" }, direction: { reflect: true }, label: {}, toLabel: { attribute: \"to-label\" }, unavailableLabel: { attribute: \"unavailable-label\" }, errorLabel: { attribute: \"error-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: block; } .diagram { overflow-x: auto; } .diagram svg { display: block; max-width: 100%; height: auto; margin-inline: auto; } .node rect { fill: var(--gw-color-surface-raised); stroke: var(--gw-color-border-loud); stroke-width: 1.5; } .node text, .edge-label { font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s); } .node text { fill: var(--gw-color-text-strong); text-anchor: middle; } .edge { fill: none; stroke: var(--gw-color-text-secondary); stroke-width: 1.5; } .arrow { fill: var(--gw-color-text-secondary); } /* A halo in the page's surface keeps a label readable over its line */ .edge-label { font-size: var(--gw-font-size-xs); fill: var(--gw-color-text-secondary); text-anchor: middle; paint-order: stroke; stroke: var(--gw-color-surface-default); stroke-width: 4px; stroke-linejoin: round; } .note { margin: 0 0 var(--gw-space-2); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } ${tones .map( (tone) => `.node[data-tone=\"${tone}\"] rect { fill: var(--gw-color-fill-${tone}-quiet); stroke: var(--gw-color-border-${tone}); }`, ) .join(\"\\n\")} @media (forced-colors: active) { .node rect, .node[data-tone] rect { fill: Canvas; stroke: CanvasText; } .node text, .edge-label { fill: CanvasText; stroke: none; } .edge { stroke: CanvasText; } .arrow { fill: CanvasText; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "source",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "nodes",
+              "type": {
+                "text": "readonly DiagramNode[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "edges",
+              "type": {
+                "text": "readonly DiagramEdge[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "\"right\" | \"down\""
+              },
+              "default": "\"right\""
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "toLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"to\""
+            },
+            {
+              "kind": "field",
+              "name": "unavailableLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Mermaid isn't available, so this is its source.\""
+            },
+            {
+              "kind": "field",
+              "name": "errorLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Mermaid couldn't draw this, so this is its source.\""
+            },
+            {
+              "kind": "field",
+              "name": "#view",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#probe",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#token",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#text",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new MutationObserver(() => { this.requestUpdate(\"source\"); })"
+            },
+            {
+              "kind": "field",
+              "name": "#theme",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new MutationObserver(() => { this.requestUpdate(\"theme\"); })"
+            },
+            {
+              "kind": "field",
+              "name": "#scheme",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onScheme",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#color",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "token",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A token as a color Mermaid can read, and whether it's dark."
+            },
+            {
+              "kind": "method",
+              "name": "#themeVariables",
+              "privacy": "private",
+              "description": "Mermaid's `themeVariables`, from the tokens as they are now."
+            },
+            {
+              "kind": "method",
+              "name": "#drawMermaid",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "source",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#description",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "nodes",
+                  "type": {
+                    "text": "readonly DiagramNode[]"
+                  }
+                },
+                {
+                  "name": "edges",
+                  "type": {
+                    "text": "readonly DiagramEdge[]"
+                  }
+                }
+              ],
+              "description": "The flow in words, from `label` or built from the edges."
+            },
+            {
+              "kind": "method",
+              "name": "#drawLite",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Mermaid source. Its text content does the same, and `source` wins when both are set.",
+              "name": "source"
+            },
+            {
+              "type": {
+                "text": "DiagramNode[]"
+              },
+              "description": "The lite diagram's nodes, as JSON: `{ id, label, tone? }`.",
+              "name": "nodes"
+            },
+            {
+              "type": {
+                "text": "DiagramEdge[]"
+              },
+              "description": "The lite diagram's edges, as JSON: `{ from, to, label? }`.",
+              "name": "edges"
+            },
+            {
+              "type": {
+                "text": "\"right\"|\"down\""
+              },
+              "description": "Which way the lite diagram flows. Defaults to `right`.",
+              "name": "direction"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The flow in words, for assistive technology. Without it the lite diagram builds one from its edges.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word between two nodes in the built description. Defaults to `to`.",
+              "name": "to-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The note shown with the source when Mermaid can't load. Defaults to `Mermaid isn't available, so this is its source.`",
+              "name": "unavailable-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The note shown with the source when Mermaid can't draw it. Defaults to `Mermaid couldn't draw this, so this is its source.`",
+              "name": "error-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-diagram",
+          "customElement": true,
+          "summary": "A diagram from Mermaid source, or a small one from nodes and edges."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwDiagram",
+          "declaration": {
+            "name": "GwDiagram",
+            "module": "src/gw-diagram.ts"
           }
         }
       ]
@@ -18388,6 +20133,479 @@
           "declaration": {
             "name": "GwFilter",
             "module": "src/gw-filter.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/gw-frame.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A device frame around a mockup: a window with a title bar, a phone, a\ntablet or a desktop monitor. The default slot is the screen. The frame's\nchrome is decoration, so assistive technology reads only the `heading`, as\nthe frame's name, and the screen's content.",
+          "name": "GwFrame",
+          "cssProperties": [
+            {
+              "description": "The frame's width. Defaults to the full width for a window, `18rem` for a phone, `34rem` for a tablet and `46rem` for a desktop, never past its container.",
+              "name": "--gw-frame-width"
+            },
+            {
+              "description": "The screen's aspect ratio for a phone, tablet or desktop, a least height the mockup can grow past. Defaults to `9 / 17`, `4 / 3` and `16 / 10`.",
+              "name": "--gw-frame-aspect"
+            },
+            {
+              "description": "The frame's corners. Defaults to `--gw-radius-panel`.",
+              "name": "--gw-frame-radius"
+            },
+            {
+              "description": "The frame's thickness around a phone's, tablet's or desktop's screen. Defaults to `0.5rem`.",
+              "name": "--gw-frame-bezel"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The frame's outer edge.",
+              "name": "frame"
+            },
+            {
+              "description": "The bar over the screen: a window's title bar, or a phone's or tablet's camera.",
+              "name": "bar"
+            },
+            {
+              "description": "The area that holds the mockup.",
+              "name": "screen"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The screen: the mockup.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ device: { reflect: true }, heading: {}, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: block; max-width: 100%; } .frame { --gw-frame-edge: var(--gw-color-border-loud); display: flex; flex-direction: column; width: var(--gw-frame-width, 100%); max-width: 100%; margin-inline: auto; overflow: hidden; background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-frame-edge); border-radius: var(--gw-frame-radius, var(--gw-radius-panel)); box-shadow: var(--gw-shadow-s); } .bar { display: flex; gap: var(--gw-space-3); align-items: center; min-height: 2rem; padding: var(--gw-space-1) var(--gw-space-3); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); background: var(--gw-color-surface-low); border-bottom: var(--gw-border-width) solid var(--gw-color-border-quiet); } .lights { display: flex; gap: var(--gw-space-1); flex: none; } .lights i { width: 0.625rem; height: 0.625rem; background: var(--gw-color-border-loud); border-radius: 50%; } .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .screen { flex: 1; min-width: 0; overflow: auto; background: var(--gw-color-surface-default); } :host([device=\"window\"]) .screen { padding: var(--gw-space-3); } /* Phone and tablet: a bezel, with a camera where the bar is */ :host([device=\"phone\"]) .frame, :host([device=\"tablet\"]) .frame { padding: var(--gw-frame-bezel, 0.5rem); background: var(--gw-frame-edge); border-radius: var(--gw-frame-radius, 1.75rem); } :host([device=\"phone\"]) .frame { width: var(--gw-frame-width, 18rem); } :host([device=\"tablet\"]) .frame { width: var(--gw-frame-width, 34rem); border-radius: var(--gw-frame-radius, 1.25rem); } :host([device=\"phone\"]) .bar, :host([device=\"tablet\"]) .bar { justify-content: center; min-height: 1.25rem; padding: 0; background: transparent; border: 0; } :host([device=\"phone\"]) .bar::before, :host([device=\"tablet\"]) .bar::before { width: 3rem; height: 0.375rem; content: \"\"; background: var(--gw-color-surface-default); border-radius: var(--gw-radius-pill); opacity: 0.5; } :host([device=\"phone\"]) .lights, :host([device=\"phone\"]) .title, :host([device=\"tablet\"]) .lights, :host([device=\"tablet\"]) .title { display: none; } :host([device=\"phone\"]) .screen, :host([device=\"tablet\"]) .screen { border-radius: calc(var(--gw-frame-radius, 1.75rem) - 0.5rem); } :host([device=\"phone\"]) .screen { aspect-ratio: var(--gw-frame-aspect, 9 / 17); } :host([device=\"tablet\"]) .screen { aspect-ratio: var(--gw-frame-aspect, 4 / 3); } /* Desktop: a monitor on a stand */ :host([device=\"desktop\"]) .wrap { display: flex; flex-direction: column; align-items: center; width: var(--gw-frame-width, 46rem); max-width: 100%; margin-inline: auto; } :host([device=\"desktop\"]) .frame { width: 100%; padding: var(--gw-frame-bezel, 0.5rem); background: var(--gw-frame-edge); } :host([device=\"desktop\"]) .bar { min-height: 1.5rem; background: var(--gw-color-surface-low); } :host([device=\"desktop\"]) .screen { aspect-ratio: var(--gw-frame-aspect, 16 / 10); } .stand { display: none; width: 28%; height: 0.75rem; background: var(--gw-frame-edge, var(--gw-color-border-loud)); } .foot { display: none; width: 40%; height: 0.375rem; background: var(--gw-color-border-loud); border-radius: var(--gw-radius-pill); } :host([device=\"desktop\"]) .stand, :host([device=\"desktop\"]) .foot { display: block; } /* Forced colors drop fills, so the chrome keeps an outline */ @media (forced-colors: active) { .frame { border-color: CanvasText; forced-color-adjust: none; background: Canvas; } .screen, .bar { color: CanvasText; background: Canvas; } .lights i, .stand, .foot { background: CanvasText; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "device",
+              "type": {
+                "text": "\"window\" | \"phone\" | \"tablet\" | \"desktop\""
+              },
+              "default": "\"window\""
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "#title",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLDivElement"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#wrap",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLDivElement"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "\"window\"|\"phone\"|\"tablet\"|\"desktop\""
+              },
+              "description": "The frame's shape. Defaults to `window`.",
+              "name": "device"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A window's or desktop's title, and the frame's accessible name.",
+              "name": "heading"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-frame",
+          "customElement": true,
+          "summary": "A device frame around a mockup."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwFrame",
+          "declaration": {
+            "name": "GwFrame",
+            "module": "src/gw-frame.ts"
           }
         }
       ]
@@ -37576,6 +39794,525 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-steps.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "An ordered list of steps, each with a state. The marker is a dot in the\nstate's tone, and the state is also written out after the step, so it is\nnever told by color alone. A `doing` step's dot pulses.",
+          "name": "GwSteps",
+          "cssProperties": [
+            {
+              "description": "The space between steps. Defaults to `--gw-space-3`.",
+              "name": "--gw-steps-gap"
+            },
+            {
+              "description": "The dot's size. Defaults to `0.75rem`.",
+              "name": "--gw-steps-marker-size"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The ordered list.",
+              "name": "list"
+            },
+            {
+              "description": "Each step.",
+              "name": "step"
+            },
+            {
+              "description": "Each step's dot.",
+              "name": "marker"
+            },
+            {
+              "description": "Each step's own words.",
+              "name": "title"
+            },
+            {
+              "description": "The state's word after the step.",
+              "name": "label"
+            },
+            {
+              "description": "The line under a step's title.",
+              "name": "detail"
+            }
+          ],
+          "slots": [
+            {
+              "description": "`<li>` children, in place of `items`, for steps with markup. They take the list's spacing but no marker or state word.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ items: { type: \"json\" }, doneLabel: { attribute: \"done-label\" }, doingLabel: { attribute: \"doing-label\" }, todoLabel: { attribute: \"todo-label\" }, needsYouLabel: { attribute: \"needs-you-label\" }, droppedLabel: { attribute: \"dropped-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: block; } ol { display: flex; flex-direction: column; gap: var(--gw-steps-gap, var(--gw-space-3)); padding: 0; margin: 0; font-size: var(--gw-font-size-s); list-style: none; } li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gw-space-1) var(--gw-space-3); align-items: baseline; } ::slotted(li) { margin: 0; list-style: none; } /* Centered on the first line of text */ gw-dot { --gw-dot-size: var(--gw-steps-marker-size, 0.75rem); align-self: center; } .title { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); overflow-wrap: anywhere; } .detail { grid-column: 2 / -1; font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); overflow-wrap: anywhere; } .label { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); white-space: nowrap; } li[data-state=\"needs-you\"] .label { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } li[data-state=\"todo\"] .title { font-weight: inherit; color: var(--gw-color-text-primary); } li[data-state=\"dropped\"] .title { font-weight: inherit; color: var(--gw-color-text-secondary); text-decoration: line-through; } /* The word says the state, so forced colors only need the dot to stay visible: a doing dot is a ring, a todo or dropped one is hollow */ @media (forced-colors: active) { li[data-state=\"doing\"] gw-dot { outline: 2px solid CanvasText; outline-offset: 2px; } li[data-state=\"todo\"] gw-dot, li[data-state=\"dropped\"] gw-dot { background: Canvas; border: 2px solid CanvasText; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "readonly Step[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "doneLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Done\""
+            },
+            {
+              "kind": "field",
+              "name": "doingLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"In progress\""
+            },
+            {
+              "kind": "field",
+              "name": "todoLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"To do\""
+            },
+            {
+              "kind": "field",
+              "name": "needsYouLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Needs you\""
+            },
+            {
+              "kind": "field",
+              "name": "droppedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Dropped\""
+            },
+            {
+              "kind": "field",
+              "name": "#list",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "Step[]"
+              },
+              "description": "The steps, as JSON: `{ label, detail?, state }`, where `state` is `done`, `doing`, `todo`, `needs-you` or `dropped`.",
+              "name": "items"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word for a done step. Defaults to `Done`.",
+              "name": "done-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word for a step in progress. Defaults to `In progress`.",
+              "name": "doing-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word for a step not started. Defaults to `To do`.",
+              "name": "todo-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word for a step waiting on the reader. Defaults to `Needs you`.",
+              "name": "needs-you-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The word for a step that won't happen. Defaults to `Dropped`.",
+              "name": "dropped-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-steps",
+          "customElement": true,
+          "summary": "An ordered list of steps with a state each."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwSteps",
+          "declaration": {
+            "name": "GwSteps",
+            "module": "src/gw-steps.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-table.ts",
       "declarations": [
         {
@@ -42115,6 +44852,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-compare.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-copy.js"
           }
         },
@@ -42124,6 +44869,22 @@
           "declaration": {
             "name": "*",
             "module": "src/gw-date-picker.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-decision.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-diagram.js"
           }
         },
         {
@@ -42188,6 +44949,14 @@
           "declaration": {
             "name": "*",
             "module": "src/gw-fade-in.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-frame.js"
           }
         },
         {
@@ -42404,6 +45173,14 @@
           "declaration": {
             "name": "*",
             "module": "src/gw-spinner.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-steps.js"
           }
         },
         {
@@ -46343,6 +49120,12 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/define/gw-compare.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/define/gw-control-bar.ts",
       "declarations": [],
       "exports": []
@@ -46362,6 +49145,18 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-date-picker.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-decision.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-diagram.ts",
       "declarations": [],
       "exports": []
     },
@@ -46410,6 +49205,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-filter.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-frame.ts",
       "declarations": [],
       "exports": []
     },
@@ -46572,6 +49373,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-spinner.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-steps.ts",
       "declarations": [],
       "exports": []
     },

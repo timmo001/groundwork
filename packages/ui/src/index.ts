@@ -87,9 +87,15 @@ export * from "./gw-control-bar.js";
 
 export * from "./gw-control-group.js";
 
+export * from "./gw-compare.js";
+
 export * from "./gw-copy.js";
 
 export * from "./gw-date-picker.js";
+
+export * from "./gw-decision.js";
+
+export * from "./gw-diagram.js";
 
 export * from "./gw-dialog.js";
 
@@ -106,6 +112,8 @@ export * from "./gw-facts.js";
 export * from "./gw-filter.js";
 
 export * from "./gw-fade-in.js";
+
+export * from "./gw-frame.js";
 
 export * from "./gw-gauge.js";
 
@@ -160,6 +168,8 @@ export * from "./gw-skeleton.js";
 export * from "./gw-sortable.js";
 
 export * from "./gw-spinner.js";
+
+export * from "./gw-steps.js";
 
 export * from "./gw-table.js";
 

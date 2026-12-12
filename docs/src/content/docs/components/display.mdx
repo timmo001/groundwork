@@ -180,6 +180,98 @@ A label grows to fit up to `--gw-facts-label-max-width` (half the width), then w
   <gw-facts items='[{"label":"/home/user/.local/state/backups/photos","value":"Nov 23, 02:35"},{"label":"/home/user/Documents","value":"Nov 23, 02:33"}]'></gw-facts>
 </Demo>
 
+## Steps
+
+<Demo id="steps" layout="stack">
+  <gw-steps items='[{"label":"Read the issue","state":"done"},{"label":"Build the element","detail":"Docs page and examples next","state":"doing"},{"label":"Pick the release version","state":"needs-you"},{"label":"Publish","state":"todo"},{"label":"Port to the TUI","detail":"Moved to its own issue","state":"dropped"}]'></gw-steps>
+</Demo>
+
+An ordered list of steps with a state each. Set `items` to `[{ "label", "detail", "state" }]`, where `state` is `done`, `doing`, `todo`, `needs-you` or `dropped`, and `detail` is optional. Each marker is a [dot](#chip-and-dot) in the state's tone (success, accent, neutral, warning, neutral), and a `doing` dot pulses. A step that was dropped has its title struck through.
+
+The state is also written after the step, so it's never told by color alone. Each word has a label attribute, for an app in another language:
+
+| Attribute | What it does |
+| --- | --- |
+| `done-label` | The word for a done step (`Done`) |
+| `doing-label` | The word for a step in progress (`In progress`) |
+| `todo-label` | The word for a step not started (`To do`) |
+| `needs-you-label` | The word for a step waiting on the reader (`Needs you`) |
+| `dropped-label` | The word for a step that won't happen (`Dropped`) |
+
+When a step needs markup, put `<li>` children inside instead; they take the list's spacing but no marker or state word, so write the state in them. The parts are `list`, `step`, `marker`, `title`, `label` and `detail`, and `--gw-steps-gap` and `--gw-steps-marker-size` (`0.75rem`) space and size it. It's an ordered list, so a screen reader hears each step's number, its title, its state and its detail. In forced colors, which drop the dots' fill, a `doing` dot gets a ring and a `todo` or `dropped` dot is hollow, and the word still says the rest.
+
+## Diagram
+
+<Demo id="diagram" layout="stack">
+  <gw-diagram label="A change goes from a branch to a release, through its checks and a review" source={"flowchart LR\n  A[Branch] --> B{Checks}\n  B -->|pass| C[Review]\n  B -->|fail| A\n  C --> D[Release]"}></gw-diagram>
+</Demo>
+
+Two ways to draw a flow or a structure. With Mermaid source, in the `source` attribute or the element's text, it's drawn by [Mermaid](https://mermaid.js.org/), which is the better option for reports and explainers: it has flowcharts, sequences, states, timelines and more, with layout that handles a large graph. It's themed from the page's tokens (the text, surfaces, borders, accent and font) with `securityLevel: "strict"`, and drawn again when the theme or mode changes.
+
+Mermaid comes from a `mermaid` global when the page provides one, such as a self-contained page that inlines it, and otherwise from the optional `mermaid` package, which the app installs beside Groundwork. If it can't load, or can't draw the source, the source shows in a [code](#code) block with a short note instead.
+
+For a small overview, the lite renderer needs no library:
+
+<Demo id="diagram-lite" layout="stack">
+  <gw-diagram direction="right" nodes='[{"id":"read","label":"Read the source"},{"id":"plan","label":"Plan","tone":"info"},{"id":"build","label":"Build it"},{"id":"check","label":"Run the checks","tone":"warning"},{"id":"ship","label":"Release","tone":"success"}]' edges='[{"from":"read","to":"plan"},{"from":"plan","to":"build"},{"from":"plan","to":"check","label":"in parallel"},{"from":"build","to":"ship"},{"from":"check","to":"ship"}]'></gw-diagram>
+</Demo>
+
+The lite renderer draws `nodes` and `edges` as SVG in the theme's colors, with no library, for a small overview where page size matters. It ranks each node by its longest path from a start, places the ranks as columns (or rows, with `direction="down"`), and draws each edge with an arrow. It doesn't route around nodes, so keep it to a handful; split anything bigger into a drill-down, a diagram per part inside an [expansion panel](#expansion-panel), or use Mermaid.
+
+| Attribute | What it does |
+| --- | --- |
+| `source` | Mermaid source. The element's text does the same; `source` wins when both are set |
+| `nodes` | The lite diagram's nodes, as `[{ "id", "label", "tone" }]`, with `tone` as a chip's |
+| `edges` | Its edges, as `[{ "from", "to", "label" }]`; an edge to an unknown node is skipped |
+| `direction` | `right` (columns, the default) or `down` (rows) |
+| `label` | The flow in words, for assistive technology. Without it, the lite diagram builds one from its edges, such as `Read the source to Plan, Plan to Build it` |
+| `to-label` | The word between two nodes in that built description (`to`) |
+| `unavailable-label`, `error-label` | The notes over the source when Mermaid can't load or can't draw it, for an app in another language |
+
+Mermaid needs its line breaks, and Prettier reflows text inside an element in HTML and MDX. Put the source in `source` as a string, as above, or put `<!-- prettier-ignore -->` (`{/* prettier-ignore */}` in MDX) right before a `gw-diagram` that holds it as text, and check it with `prettier --check`.
+
+The drawing is an image with the `label` as its name, so say what it shows in the words a screen reader should hear, and keep the same facts in the text around it. The lite parts are `diagram`, `node`, `edge` and `edge-label`, and `note` for the fallback's note. `--gw-diagram-node-width` (`9rem`) and `--gw-diagram-gap` (`2.5rem`) size it. Lines and text take the system colors in forced colors.
+
+## Compare
+
+<Demo id="compare" layout="stack">
+  <gw-compare picked="Install script">
+    <div data-heading="Install script">Fast to try, and one command to update. It puts a binary in the user's home.</div>
+    <div data-heading="Package">Reviewed and signed, but it waits on each distribution to publish.</div>
+    <div data-heading="Container">Isolated and portable, but it needs a runtime on every machine.</div>
+  </gw-compare>
+</Demo>
+
+Options, or a before and after, side by side. Each child is a pane, headed by its `data-heading`. The panes sit in a row while each has room for `--gw-compare-pane-min` (`16rem`), then stack, so it reads on a phone. `picked` takes the heading of the option chosen, which gets a success [badge](#badge) with the `picked-label` word (`Picked`) as well as a heavier border, so it isn't told by color alone.
+
+<Demo id="compare-before-after" layout="stack">
+  <gw-compare mode="before-after">
+    <gw-code content={"retries: 3\ntimeout: 30"} label="Before" tools=""></gw-code>
+    <gw-code content={"retries: 5\ntimeout: 10"} label="After" tools=""></gw-code>
+  </gw-compare>
+</Demo>
+
+With `mode="before-after"`, the first two panes are headed by `before-label` (`Before`) and `after-label` (`After`) instead of their `data-heading`. `level` is the headings' level for assistive technology (3). The parts are `pane`, `heading`, `badge` and `content`, and `--gw-compare-gap` spaces the panes. In forced colors the picked pane's border is thick and in the highlight color.
+
+## Decision
+
+<Demo id="decision" layout="stack">
+  <gw-decision heading="How do we publish the packages?" chosen="One release for every package" why="Consumers update them together, and a shared version makes a mismatch impossible." cost="A package with no changes still gets a new version." turned-down='[{"label":"Version each package alone","tradeoff":"Smaller releases, but consumers have to track which versions work together"},{"label":"Publish by hand","tradeoff":"No tooling, but it depends on someone remembering every step"}]'></gw-decision>
+</Demo>
+
+One settled decision, built on a [card](#card): the question as its heading, the choice with a success [badge](#badge), then why, what it costs, and each option turned down with its tradeoff. A part with no text isn't drawn, so a decision can be as short as a heading and a choice. Content in the default slot goes under it, such as a link to the discussion.
+
+| Attribute | What it does |
+| --- | --- |
+| `heading` | The question settled, as the card's heading |
+| `chosen` | What was chosen |
+| `why`, `cost` | The reason and what it costs |
+| `turned-down` | The options not taken, as `[{ "label", "tradeoff" }]` |
+| `chosen-label`, `turned-down-label`, `why-label`, `cost-label` | Its words (`Chosen`, `Turned down`, `Why`, `Cost`), for an app in another language |
+| `level` | The heading's level for assistive technology (3) |
+
+The parts are `chosen`, `badge`, `why`, `cost` and `turned-down`, with the card's `card` and `heading`, and the card's own `--gw-card-*` properties restyle its surface. The turned-down options are a list, so a screen reader announces how many there are.
+
 ## Meter
 
 <Demo id="meter" layout="stack">
@@ -424,7 +516,7 @@ On the device that pairs, one field takes either a pasted link or a typed code: 
 
 Every attribute, slot, part, CSS property and event, from each element's docs.
 
-<ElementApi tags={["gw-card", "gw-expansion", "gw-chip", "gw-dot", "gw-badge", "gw-alert", "gw-facts", "gw-meter", "gw-gauge", "gw-table", "gw-list", "gw-markdown", "gw-code", "gw-copy", "gw-qr", "gw-pairing"]} />
+<ElementApi tags={["gw-card", "gw-expansion", "gw-chip", "gw-dot", "gw-badge", "gw-alert", "gw-facts", "gw-steps", "gw-diagram", "gw-compare", "gw-decision", "gw-meter", "gw-gauge", "gw-table", "gw-list", "gw-markdown", "gw-code", "gw-copy", "gw-qr", "gw-pairing"]} />
 
 ## References
 

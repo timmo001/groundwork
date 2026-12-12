@@ -273,11 +273,42 @@ A 1px line in `--gw-color-border-quiet` between two groups that act on different
 
 It's a `separator` for assistive technology. `--gw-divider-color` sets its color, and `--gw-divider-length` a vertical line's height (`1.25rem`).
 
+## Frame
+
+<Demo id="frame" layout="stack">
+  <gw-frame heading="Groundwork - Settings">
+    <gw-facts items='[{"label":"Theme","value":"Groundwork"},{"label":"Mode","value":"Auto"}]'></gw-facts>
+  </gw-frame>
+</Demo>
+
+A device frame around a mockup, for showing how a screen looks in a document or an explainer. `device` picks the shape, and the default slot is the screen. The `window` (the default) has a title bar with `heading` as its title and fills the width it's given.
+
+<Demo id="frame-devices" layout="row">
+  <gw-frame device="phone" style="--gw-frame-width: 11rem; --gw-frame-aspect: 9 / 16">
+    <gw-card heading="Kitchen">Light on</gw-card>
+  </gw-frame>
+  <gw-frame device="tablet" heading="Tablet" style="--gw-frame-width: 16rem">
+    <gw-card heading="Living room">Heating at 21 °C</gw-card>
+  </gw-frame>
+  <gw-frame device="desktop" heading="Dashboard" style="--gw-frame-width: 20rem">
+    <gw-card heading="Overview">Everything is online</gw-card>
+  </gw-frame>
+</Demo>
+
+| Attribute | What it does |
+| --- | --- |
+| `device` | `window`, `phone`, `tablet` or `desktop` (`window`) |
+| `heading` | A window's or desktop's title, and the frame's accessible name |
+
+A phone, a tablet and a desktop keep their screen's aspect ratio as a least height (`--gw-frame-aspect`), and the mockup scrolls inside it if it's taller. `--gw-frame-width` sets the width (full width for a window, `18rem` for a phone, `34rem` for a tablet, `46rem` for a desktop, never wider than its container), `--gw-frame-radius` the corners and `--gw-frame-bezel` the thickness around a screen. The parts are `frame`, `bar` and `screen`.
+
+The bar, with its dots or camera, is decoration that assistive technology skips. With a `heading` the frame is a group with that name, and the screen's content is read as it is, so give a mockup the same semantics as the real thing. In forced colors the frame is outlined in the text color.
+
 ## API reference
 
 Every attribute, slot, part, CSS property and event, from each element's docs.
 
-<ElementApi tags={["gw-app-bar", "gw-page-header", "gw-section-title", "gw-section", "gw-side-layout", "gw-nav-list", "gw-page", "gw-stack", "gw-row", "gw-grid", "gw-divider"]} />
+<ElementApi tags={["gw-app-bar", "gw-page-header", "gw-section-title", "gw-section", "gw-side-layout", "gw-nav-list", "gw-page", "gw-stack", "gw-row", "gw-grid", "gw-divider", "gw-frame"]} />
 
 ## References
 
