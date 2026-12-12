@@ -38,7 +38,7 @@ A proposal points at what it means: it links to the detail, marks the pick where
 ## Threads across sessions
 
 - Name a thread `<repository or area>: <the work>`; the same name finds it later.
-- Taking over a thread: read it first, then one sentence, "Picked up from the earlier session. <where it stands>."
+- Taking over a thread: read it first, then one sentence, "Picked up from the earlier session.", and where things stand.
 - Every message names its thing: no "this", "the above" or "see chat".
 - Full links only: `owner/repo#123` or an address, never a bare `#123` or another machine's `localhost`.
 
