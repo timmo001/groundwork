@@ -20,7 +20,7 @@
     "test:visual": "bun scripts/report.ts && blume build --strict --isolated && playwright test"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.11",
+    "@astrojs/cloudflare": "15.0.0",
     "@fontsource-variable/albert-sans": "5.3.1",
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
