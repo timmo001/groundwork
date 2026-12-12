@@ -19,7 +19,8 @@ document attached to it.
 | [`packages/tokens`](packages/tokens/themes)                               | Theme documents, the solver and the generators for CSS, JSON, TS, QML, OpenTUI and ANSI   |
 | [`packages/ui`](packages/ui)                                              | `@timmo001/groundwork-ui`, the framework-free web components                              |
 | [`packages/tui`](packages/tui)                                            | `@timmo001/groundwork-tui`, the terminal components on OpenTUI                            |
-| [`packages/report`](packages/report)                                      | `@timmo001/groundwork-report`, a self-contained HTML report page built from blocks        |
+| [`packages/pages`](packages/pages)                                        | `@timmo001/groundwork-pages`, self-contained pages and the `groundwork-pages` command     |
+| [`packages/report`](packages/report)                                      | `@timmo001/groundwork-report`, moved to `@timmo001/groundwork-pages`, which it re-exports |
 | [`packages/pwa`](packages/pwa)                                            | `@timmo001/groundwork-pwa`, the manifest, service worker, Web Push and pairing            |
 | [`packages/mobile`](packages/mobile)                                      | `@timmo001/groundwork-mobile`, the page side of the Android shell                         |
 | [`packages/auth`](packages/auth)                                          | `@timmo001/groundwork-auth`, client keys and their test vectors                           |
@@ -46,6 +47,8 @@ document attached to it.
 | [`skills/groundwork-themes`](skills/groundwork-themes/SKILL.md)           | An agent skill for choosing, comparing or writing an app's theme and the themes it offers |
 | [`skills/groundwork-interfaces`](skills/groundwork-interfaces/SKILL.md)   | An agent skill for building and reviewing an app's screens against the interface rules    |
 | [`skills/groundwork-conventions`](skills/groundwork-conventions/SKILL.md) | An agent skill for repository kinds and labeling from the manifest                        |
+| [`skills/groundwork-presenting`](skills/groundwork-presenting/SKILL.md)   | An agent skill for the message standard every Plannotator Inbox thread follows            |
+| [`skills/groundwork-pages`](skills/groundwork-pages/SKILL.md)             | An agent skill for making reports, mockups, plans and explainers as Groundwork pages      |
 
 ## docs-kit
 

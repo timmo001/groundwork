@@ -12,6 +12,11 @@
         "groundwork-conventions",
         "docs-kit"
       ]
+    },
+    {
+      "title": "Present",
+      "description": "Present information to Groundwork's standard: messages in a Plannotator Inbox thread, and reports, mockups, plans and explainers as self-contained pages.",
+      "skills": ["groundwork-presenting", "groundwork-pages"]
     }
   ]
 }
