@@ -208,7 +208,15 @@ When a step needs markup, put `<li>` children inside instead; they take the list
 
 Two ways to draw a flow or a structure. With Mermaid source, in the `source` attribute or the element's text, it's drawn by [Mermaid](https://mermaid.js.org/), which is the better option for reports and explainers: it has flowcharts, sequences, states, timelines and more, with layout that handles a large graph. It's themed from the page's tokens (the text, surfaces, borders, accent and font) with `securityLevel: "strict"`, and drawn again when the theme or mode changes.
 
-Mermaid comes from a `mermaid` global when the page provides one, such as a self-contained page that inlines it, and otherwise from the optional `mermaid` package, which the app installs beside Groundwork. If it can't load, or can't draw the source, the source shows in a [code](#code) block with a short note instead.
+Mermaid comes from a `mermaid` global when the page provides one, such as a self-contained page that inlines it. Otherwise an app that wants it installs the optional `mermaid` package beside Groundwork and hands its import to `setMermaidLoader`, so only that app's bundle names Mermaid and an app without it builds unchanged:
+
+```ts
+import { setMermaidLoader } from "@timmo001/groundwork-ui";
+
+setMermaidLoader(() => import("mermaid"));
+```
+
+A diagram already on the page draws again once the loader is set. Without a global or a loader, or if Mermaid can't load or can't draw the source, the source shows in a [code](#code) block with a short note instead.
 
 For a small overview, the lite renderer needs no library:
 

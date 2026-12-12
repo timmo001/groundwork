@@ -15087,8 +15087,21 @@
       "path": "src/gw-diagram.ts",
       "declarations": [
         {
+          "kind": "function",
+          "name": "setMermaidLoader",
+          "parameters": [
+            {
+              "name": "loader",
+              "type": {
+                "text": "MermaidLoader"
+              }
+            }
+          ],
+          "description": "Where `gw-diagram` loads Mermaid from when the page has no `mermaid`\nglobal. An app that installs the optional `mermaid` package passes its own\nimport, so only its bundle names Mermaid and an app without it builds\nunchanged. Diagrams already on the page that found no Mermaid draw again.\n\n```ts\nsetMermaidLoader(() => import(\"mermaid\"));\n```"
+        },
+        {
           "kind": "class",
-          "description": "A flow or structure, drawn two ways. With Mermaid source, in its text or\n`source`, it's drawn by Mermaid, themed from the page's tokens and drawn\nagain when the theme or mode changes. Mermaid comes from the page's own\n`mermaid` global when it has one, else the optional `mermaid` package; if\nit can't load, the source is shown in a code block with a short note.\nWithout source, `nodes` and `edges` are drawn as SVG in the theme's colors,\nfor a small overview: each node's column (or row) is its longest path from\na start. For anything bigger, split it into a drill-down.",
+          "description": "A flow or structure, drawn two ways. With Mermaid source, in its text or\n`source`, it's drawn by Mermaid, themed from the page's tokens and drawn\nagain when the theme or mode changes. Mermaid comes from the page's own\n`mermaid` global when it has one, else from the loader an app that installs\nthe optional `mermaid` package passes to `setMermaidLoader`; without\neither, or if it can't load, the source is shown in a code block with a\nshort note.\nWithout source, `nodes` and `edges` are drawn as SVG in the theme's colors,\nfor a small overview: each node's column (or row) is its longest path from\na start. For anything bigger, split it into a drill-down.",
           "name": "GwDiagram",
           "cssProperties": [
             {
@@ -15716,6 +15729,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "setMermaidLoader",
+          "declaration": {
+            "name": "setMermaidLoader",
+            "module": "src/gw-diagram.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "GwDiagram",

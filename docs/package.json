@@ -38,6 +38,7 @@
     "blume": "2.3.0",
     "effect": "4.2.1",
     "lit": "3.3.3",
+    "mermaid": "12.4.1",
     "sharp": "0.35.6"
   },
   "devDependencies": {

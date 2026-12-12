@@ -22,7 +22,7 @@ export interface DiagramEdge {
 }
 
 /** The part of Mermaid's API the diagram uses. */
-interface Mermaid {
+export interface Mermaid {
   initialize(config: {
     readonly startOnLoad: boolean;
     readonly securityLevel: "strict";
@@ -48,13 +48,40 @@ const tones: readonly Tone[] = [
   "important",
 ];
 
-/** Mermaid, from the page when it provides one, else the optional peer. */
-const loadMermaid = async (): Promise<Mermaid> => {
-  if (globalThis.mermaid) return globalThis.mermaid;
+/** Loads Mermaid's module, as `() => import("mermaid")` does. */
+export type MermaidLoader = () => Promise<{ readonly default: Mermaid }>;
 
-  const module = await import("mermaid");
+let mermaidLoader: MermaidLoader | undefined;
 
-  return module.default;
+// Diagrams that found no Mermaid, drawn again once a loader is set
+const waiting = new Set<GwDiagram>();
+
+/**
+ * Where `gw-diagram` loads Mermaid from when the page has no `mermaid`
+ * global. An app that installs the optional `mermaid` package passes its own
+ * import, so only its bundle names Mermaid and an app without it builds
+ * unchanged. Diagrams already on the page that found no Mermaid draw again.
+ *
+ * ```ts
+ * setMermaidLoader(() => import("mermaid"));
+ * ```
+ */
+export const setMermaidLoader = (loader: MermaidLoader) => {
+  mermaidLoader = loader;
+
+  for (const diagram of waiting) diagram.requestUpdate("source");
+
+  waiting.clear();
+};
+
+/**
+ * Mermaid, from the page when it provides one, else the app's loader, or
+ * `undefined` straight away when there's neither yet.
+ */
+const loadMermaid = (): Promise<Mermaid> | undefined => {
+  if (globalThis.mermaid) return Promise.resolve(globalThis.mermaid);
+
+  return mermaidLoader?.().then((module) => module.default);
 };
 
 // Mermaid's configuration and render ids are global, so renders go one at a
@@ -102,8 +129,10 @@ const wrap = (label: string, chars: number) => {
  * A flow or structure, drawn two ways. With Mermaid source, in its text or
  * `source`, it's drawn by Mermaid, themed from the page's tokens and drawn
  * again when the theme or mode changes. Mermaid comes from the page's own
- * `mermaid` global when it has one, else the optional `mermaid` package; if
- * it can't load, the source is shown in a code block with a short note.
+ * `mermaid` global when it has one, else from the loader an app that installs
+ * the optional `mermaid` package passes to `setMermaidLoader`; without
+ * either, or if it can't load, the source is shown in a code block with a
+ * short note.
  * Without source, `nodes` and `edges` are drawn as SVG in the theme's colors,
  * for a small overview: each node's column (or row) is its longest path from
  * a start. For anything bigger, split it into a drill-down.
@@ -301,6 +330,7 @@ export class GwDiagram extends GwElement {
     this.#theme.disconnect();
     this.#scheme.removeEventListener("change", this.#onScheme);
     this.#token++;
+    waiting.delete(this);
   }
 
   protected override create(root: ShadowRoot) {
@@ -406,10 +436,21 @@ export class GwDiagram extends GwElement {
       this.#view.removeAttribute("aria-label");
     };
 
+    const loading = loadMermaid();
+
+    // Checked as the drawing starts, so an app that sets its loader just
+    // after defining the elements still has this diagram drawn again
+    if (loading === undefined) {
+      fallback(this.unavailableLabel);
+      waiting.add(this);
+
+      return;
+    }
+
     let mermaid: Mermaid;
 
     try {
-      mermaid = await loadMermaid();
+      mermaid = await loading;
     } catch {
       fallback(this.unavailableLabel);
 
