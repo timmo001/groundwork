@@ -23,7 +23,15 @@ export default defineConfig(
         "/targets",
         "/behavior",
         "/sync",
-        "/reports",
+        {
+          label: "Presenting",
+          root: "/presenting",
+          items: [
+            "/presenting/messages",
+            "/presenting/pages",
+            "/presenting/visuals",
+          ],
+        },
         {
           label: "Templates",
           root: "/templates",

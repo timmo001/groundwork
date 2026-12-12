@@ -8,7 +8,7 @@ description: The rules every part of Groundwork follows, from data-first themes 
 3. **Follow the host.** Home Assistant cards use Home Assistant's variables, Omarchy panels the Omarchy theme, and plain CLI output the terminal's own palette.
 4. **Native first.** The native button, input and dialog on the web; the terminal's own colors and keys in a TUI; Quickshell's types in a panel. Components only where those fall short.
 5. **Global variables on the web.** CSS custom properties the whole page reads. No Tailwind and no utility classes.
-6. **Behavior is designed too.** CLIs, agent tools, progress, status, notifications and interfaces have conventions, the same as buttons do.
+6. **Behavior is designed too.** CLIs, agent tools, agent messages, progress, status, notifications and interfaces have conventions, the same as buttons do. See [Presenting](/presenting).
 7. **Small parts, no framework.** Custom elements for web UI, with thin wrappers for any framework that hosts them, OpenTUI for terminals, QML for panels. Composites are built from the base elements themselves, each usable on its own and defined only when imported. See [Building from parts](/components#building-from-parts).
 8. **Effect everywhere, on the latest versions**: SDKs, CLIs, servers, MCP, and app state through Atoms.
 9. **Accessible by default.** Keyboard, focus, labels and contrast are part of every component, not added later. Names stay when labels hide, every word has an attribute for another language, motion stops under reduced motion, and state that shows only as a fill draws in system colors under forced colors. See [Accessibility](/components#accessibility).
