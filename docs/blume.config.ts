@@ -10,6 +10,7 @@ export default defineConfig(
     github: { owner: "timmo001", repo: "groundwork" },
     redirects: [
       { from: "/demo", to: "/templates/app" },
+      { from: "/reports", to: "/presenting/pages" },
       // What's built is in the changelog, and what's planned in the issues
       { from: "/roadmap/:slug*", to: "/changelog" },
     ],
