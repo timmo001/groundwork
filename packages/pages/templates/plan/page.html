@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  A plan, from the groundwork-pages plan template: the plan in a sentence, a
+  small diagram of the whole, the steps, the decisions already made, then the
+  detail folded away. Edit it, then run: groundwork-pages build page.html
+  Mermaid needs its line breaks, so a formatter must leave a diagram's text
+  alone: the prettier-ignore comment above it does that.
+-->
+<html lang="en">
+  <head>
+    <title>Plan: keep losing sync edits</title>
+    <meta
+      name="description"
+      content="What changes, in what order, and what it needs from you."
+    />
+    <meta name="groundwork-kind" content="plan" />
+  </head>
+  <body>
+    <p>
+      Keep the edit that loses a sync conflict on the device for 30 days,
+      instead of dropping it.
+    </p>
+    <!-- prettier-ignore -->
+    <gw-diagram label="A sync conflict, then the losing edit kept, then a 30 day clean-up">
+flowchart LR
+  A[Sync conflict] --> B[Losing edit kept on the device]
+  B --> C[Cleaned up after 30 days]
+    </gw-diagram>
+    <gw-steps
+      items='[{"label":"Keep the losing edit in a local table","state":"todo"},{"label":"Show kept edits in Settings","state":"todo"},{"label":"Clean up after 30 days","state":"todo"},{"label":"Your go-ahead on the wording","state":"needs-you"}]'
+    ></gw-steps>
+    <gw-decision
+      heading="Where the losing edit goes"
+      chosen="On the device, for 30 days"
+      why="Cheap, and no server change"
+      cost="Lost if the device is wiped"
+      turned-down='[{"label":"On the server, per person","tradeoff":"needs a retention policy"}]'
+    ></gw-decision>
+    <gw-expansion heading="The detail">
+      <p>Anything a reader only needs when they want it goes here.</p>
+    </gw-expansion>
+  </body>
+</html>

@@ -1,9 +1,10 @@
 /**
- * The report page's script: defines the elements, keeps the theme with
- * `pageTheme` (every core theme, the optional ones grouped by their palette,
- * and the Desktop group: the Omarchy theme the page was made with and the
- * machine's other themes, translated), draws the tables and keeps the
- * scroll position. `reportAssets` bundles it into the page.
+ * A page's script: defines the elements, keeps the theme with `pageTheme`
+ * (every core theme, the optional ones grouped by their palette, and the
+ * Desktop group: the Omarchy theme the page was made with and the machine's
+ * other themes, translated), draws the tables and keeps the scroll position.
+ * `mise run gen` bundles it into `generated/page.js`, which `assets` reads,
+ * leaving Mermaid out: a page carries Mermaid only when a diagram uses it.
  *
  * @module
  */

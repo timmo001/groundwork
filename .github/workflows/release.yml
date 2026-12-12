@@ -1,6 +1,6 @@
 ---
-# Publishes @timmo001/groundwork-tokens, -ui, -tui, -report, -pwa, -mobile,
-# -auth and -desktop to npm, and @timmo001/docs-kit to npm and JSR, when a
+# Publishes @timmo001/groundwork-tokens, -ui, -tui, -pages, -report, -pwa,
+# -mobile, -auth and -desktop to npm, and @timmo001/docs-kit to npm and JSR, when a
 # GitHub release is published, with the tool versions mise pins. All share one
 # version, the release tag.
 name: Release
@@ -72,12 +72,27 @@ jobs:
       package-path: packages/tui
       build-command: "true"
 
-  # report depends on tokens and ui at the same version, so it waits for them
-  npm-report:
+  # pages depends on tokens and ui at the same version, so it waits for them
+  npm-pages:
     needs:
       - tools
       - npm-tokens
       - npm-ui
+    permissions:
+      contents: read
+      id-token: write
+    uses: timmo001/workflows/.github/workflows/publish-npm-package.yml@2be6b43084f8272f7f4e63eb46b0378c1ddbb598 # 20261211.1
+    with:
+      bun-version: ${{ needs.tools.outputs.bun }}
+      node-version: ${{ needs.tools.outputs.node }}
+      package-path: packages/pages
+      build-command: "true"
+
+  # report re-exports pages at the same version, so it waits for it
+  npm-report:
+    needs:
+      - tools
+      - npm-pages
     permissions:
       contents: read
       id-token: write

@@ -7,12 +7,12 @@
  *
  * @module
  */
-import { reportAssets } from "@timmo001/groundwork-report/assets";
+import { assets } from "@timmo001/groundwork-pages/assets";
 
 import { sampleReport } from "../../templates/report/src/sample.ts";
 
 const path = new URL("../public/embeds/report.html", import.meta.url);
 
-await Bun.write(path, sampleReport(await reportAssets()));
+await Bun.write(path, sampleReport(await assets({ mermaid: false })));
 
 console.log(`Wrote ${path.pathname}`);

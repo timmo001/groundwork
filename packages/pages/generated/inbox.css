@@ -1,0 +1,31 @@
+/*
+ * Groundwork's tokens on the Plannotator Inbox's own colors, for components
+ * drawn in a html block inside an Inbox message. Load it after themes.css:
+ * the Inbox gives each block its theme's variables (--foreground,
+ * --muted-foreground, --border, --chart-1 to --chart-5 and --font-sans), so
+ * the components follow the Inbox's light and dark themes rather than a
+ * fixed Groundwork one. It's unlayered, so it wins over the theme's layer.
+ */
+:root {
+  --gw-color-text-primary: var(--foreground);
+  --gw-color-text-strong: var(--foreground);
+  --gw-color-text-secondary: var(--muted-foreground);
+  --gw-color-border-quiet: var(--border);
+  --gw-color-border-loud: var(--muted-foreground);
+  --gw-color-surface-default: transparent;
+  --gw-color-surface-raised: color-mix(
+    in oklab,
+    var(--foreground) 4%,
+    transparent
+  );
+  --gw-color-accent: var(--chart-1);
+  --gw-color-link: var(--chart-1);
+  --gw-color-success: var(--chart-2);
+  --gw-color-warning: var(--chart-3);
+  --gw-color-danger: var(--chart-4);
+  --gw-color-info: var(--chart-5);
+  --gw-font-sans: var(--font-sans);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  background: transparent;
+}

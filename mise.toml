@@ -64,21 +64,23 @@ depends = ["install"]
 run = "bun run --filter './packages/*' --filter './templates/*' format:check"
 
 [tasks.gen]
-description = "Generate every token target, the conventions data and the generated docs pages"
+description = "Generate every token target, the conventions data, the generated docs pages and the scripts a page inlines"
 depends = ["install"]
 run = [
   "bun run --cwd packages/tokens gen",
   "bun run --cwd packages/conventions gen",
   "bun run --cwd packages/ui gen",
+  "bun run --cwd packages/pages gen",
 ]
 
 [tasks."gen:check"]
-description = "Check generated files match the theme documents, conventions and element docstrings, and that each define/ entry defines what its element renders"
+description = "Check generated files match the theme documents, conventions, element docstrings and page sources, and that each define/ entry defines what its element renders"
 depends = ["install"]
 run = [
   "bun run --cwd packages/tokens gen:check",
   "bun run --cwd packages/conventions gen:check",
   "bun run --cwd packages/ui gen:check",
+  "bun run --cwd packages/pages gen:check",
 ]
 
 [tasks.conventions]

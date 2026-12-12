@@ -1,6 +1,6 @@
 # report template
 
-A sample report, a weekly migration report on made-up data, built with [`@timmo001/groundwork-report`](https://groundwork.timmo.dev/reports). The docs site runs it as the [Report template](https://groundwork.timmo.dev/templates/report).
+A sample report, a weekly migration report on made-up data, built with [`@timmo001/groundwork-pages`](https://groundwork.timmo.dev/presenting/pages). The docs site runs it as the [Report template](https://groundwork.timmo.dev/templates/report). For a one-off report, mockup, plan or explainer, `bunx @timmo001/groundwork-pages new` copies a smaller template instead.
 
 ```sh
 mise run report:dev     # serve it, reloading on a change

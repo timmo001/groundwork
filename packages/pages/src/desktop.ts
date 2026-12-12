@@ -1,11 +1,11 @@
 /**
- * The machine's themes for a report page: the Omarchy theme in use, and every
- * other theme on the machine translated, without the ones the page already
- * offers. It reads the file system, so call it where the page is made and
- * pass the result to `reportPage`:
+ * The machine's themes for a page: the Omarchy theme in use, and every other
+ * theme on the machine translated, without the ones the page already offers.
+ * It reads the file system, so call it where the page is made and pass the
+ * result to `page`:
  *
  * ```ts
- * reportPage({ ...(await readReportThemes()), title, assets, body });
+ * page({ ...(await readReportThemes()), title, assets, body });
  * ```
  *
  * @module
@@ -21,7 +21,7 @@ import {
 } from "@timmo001/groundwork-tokens/runtime";
 import { MappedTheme } from "@timmo001/groundwork-tokens";
 
-/** What `readReportThemes` found, to spread into `reportPage`'s options. */
+/** What `readReportThemes` found, to spread into `page`'s options. */
 export interface ReportThemes {
   readonly omarchy: OmarchyCurrentTheme | null;
   readonly desktop: readonly MappedTheme[];

@@ -1,7 +1,8 @@
 /**
- * The report page's own CSS: the page's surface and type, and the few
- * blocks Groundwork has no element for (stats and the breakdown bar), all on
- * the `--gw-*` tokens so every theme applies.
+ * A page's own CSS: the page's surface and type, and the few blocks
+ * Groundwork has no element for (stats, the breakdown bar, pictures and the
+ * links that join a summary to its detail), all on the `--gw-*` tokens so
+ * every theme applies.
  *
  * @module
  */
@@ -208,5 +209,34 @@ code {
 
 .gw-report-list ul li + li {
   margin-top: 0;
+}
+
+.gw-report-figure {
+  margin: var(--gw-space-3) 0;
+}
+
+.gw-report-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--gw-color-border-quiet);
+  border-radius: var(--gw-radius-panel);
+}
+
+.gw-report-figure figcaption {
+  margin-top: var(--gw-space-2);
+  color: var(--gw-color-text-secondary);
+  font-size: var(--gw-font-size-s);
+}
+
+.gw-report-point {
+  display: inline-block;
+  margin-top: var(--gw-space-2);
+  font-size: var(--gw-font-size-s);
+}
+
+body[data-kind="mockup"] gw-page,
+body[data-kind="plan"] gw-page {
+  padding-block-start: var(--gw-space-6);
 }
 `;

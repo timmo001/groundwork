@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  An explainer, from the groundwork-pages explainer template: the idea in two
+  sentences, a small overview diagram, a card for each part, and the full
+  detail, with its own diagram, folded away. Start high level and let the
+  reader drill down. Edit it, then run: groundwork-pages build page.html
+  Mermaid needs its line breaks, so a formatter must leave a diagram's text
+  alone: the prettier-ignore comment above it does that.
+-->
+<html lang="en">
+  <head>
+    <title>How a message reaches you</title>
+    <meta
+      name="description"
+      content="From the agent's send to the card in your Inbox."
+    />
+    <meta name="groundwork-kind" content="explainer" />
+  </head>
+  <body>
+    <p>
+      An agent sends a message, the Inbox files it under its thread, and your
+      window draws it. Each part can fail on its own, which is why they're shown
+      apart.
+    </p>
+    <gw-diagram
+      label="The agent, then the Inbox, then your window"
+      nodes='[{"id":"agent","label":"Agent"},{"id":"inbox","label":"Inbox"},{"id":"window","label":"Your window"}]'
+      edges='[{"from":"agent","to":"inbox","label":"send"},{"from":"inbox","to":"window","label":"draw"}]'
+    ></gw-diagram>
+    <gw-grid>
+      <gw-card
+        heading="The agent"
+        description="Writes the message and sends it."
+      ></gw-card>
+      <gw-card
+        heading="The Inbox"
+        description="Files it under its thread and keeps it."
+      ></gw-card>
+      <gw-card
+        heading="Your window"
+        description="Draws the message, its cards and its files."
+      ></gw-card>
+    </gw-grid>
+    <gw-expansion heading="How sending works in detail">
+      <!-- prettier-ignore -->
+      <gw-diagram label="Send, file, notify, draw">
+sequenceDiagram
+  Agent->>Inbox: send_message
+  Inbox->>Inbox: file under the thread
+  Inbox-->>Window: new message
+  Window->>Window: draw cards and files
+      </gw-diagram>
+    </gw-expansion>
+  </body>
+</html>

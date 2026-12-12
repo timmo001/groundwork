@@ -1,6 +1,7 @@
 /**
- * The report's blocks: each returns markup on Groundwork's elements and
- * tokens, so a report arranges them in any order and nests them freely.
+ * A page's blocks: each returns markup on Groundwork's elements and tokens,
+ * so a page arranges them in any order and nests them freely. Any block a
+ * summary might point at takes an `id`, so the summary can link to it.
  *
  * @module
  */
@@ -171,12 +172,15 @@ export const note = (content: Content) =>
 export interface AlertOptions {
   readonly tone?: Tone | undefined;
   readonly heading?: string | undefined;
+  /** The anchor, so a summary can link to it. */
+  readonly id?: string | undefined;
 }
 
 /** A message in a tinted box, such as the run's summary. */
 export const alert = (options: AlertOptions, content: Content) =>
   html`<gw-alert
     tone="${options.tone ?? "info"}"
+    ${options.id === undefined ? "" : html` id="${options.id}"`}
     ${options.heading === undefined ? "" : html` heading="${options.heading}"`}
     >${content}</gw-alert
   >`;
@@ -280,6 +284,8 @@ export interface CardItem {
   readonly href?: string | undefined;
   readonly description?: string | undefined;
   readonly content?: Content;
+  /** The anchor, so a summary can link to it. */
+  readonly id?: string | undefined;
 }
 
 /** Cards in a grid, each linked by its heading. */
@@ -295,6 +301,7 @@ export const cards = (
             html`<gw-card
               level="3"
               heading="${item.heading}"
+              ${item.id === undefined ? "" : html` id="${item.id}"`}
               ${
                 item.href === undefined
                   ? ""
@@ -315,6 +322,8 @@ export interface ExpansionOptions {
   /** Content in the summary row, such as a count. */
   readonly aside?: Content;
   readonly open?: boolean | undefined;
+  /** The anchor, so a summary can link to it. */
+  readonly id?: string | undefined;
 }
 
 /** A collapsible part, closed until it's opened. */
@@ -322,6 +331,7 @@ export const expansion = (options: ExpansionOptions, ...content: Content[]) =>
   html`<gw-expansion
     class="gw-report-expansion"
     heading="${options.heading}"
+    ${options.id === undefined ? "" : html` id="${options.id}"`}
     ${
       options.description === undefined
         ? ""
@@ -366,3 +376,209 @@ export const list = (
 
 /** Joins blocks into one, for building a report in pieces. */
 export const join = (...content: Content[]): Html => raw(render(content));
+
+export interface PictureOptions {
+  /** The picture's address: a `data:` URL from `embed` keeps the page self-contained. */
+  readonly src: string;
+  /** What the picture shows, for anyone who can't see it. */
+  readonly alt: string;
+  /** A line under the picture saying what to look at. */
+  readonly caption?: Content;
+  /** The widest it draws, in pixels. Defaults to the page's width. */
+  readonly width?: number | undefined;
+  /** The anchor, so a summary can link to it. */
+  readonly id?: string | undefined;
+}
+
+/**
+ * A picture with a caption, such as a screenshot or a mockup. Pass a local
+ * file through `embed` from `@timmo001/groundwork-pages/files`, so the page
+ * still shows it once the folder it came from is gone.
+ */
+export const picture = (options: PictureOptions) =>
+  html`<figure
+    class="gw-report-figure"
+    ${options.id === undefined ? "" : html` id="${options.id}"`}
+  >
+    <img
+      src="${options.src}"
+      alt="${options.alt}"
+      loading="lazy"
+      ${options.width === undefined ? "" : html` style="max-width: ${options.width}px"`}
+    />${
+      options.caption === undefined
+        ? ""
+        : html`<figcaption>${options.caption}</figcaption>`
+    }
+  </figure>`;
+
+/** Marks the option a proposal picks, as a success badge. */
+export const picked = (text: Content = "Picked") =>
+  badge(text, { tone: "success" });
+
+/** Marks an option a proposal turned down, as a neutral badge. */
+export const turnedDown = (text: Content = "Not picked") =>
+  badge(text, { tone: "neutral" });
+
+/**
+ * A link from a summary down to the part it means, so a proposal points at
+ * what it's talking about. Pair it with `backTo` in that part.
+ */
+export const pointsTo = (href: string, text: Content) =>
+  html`<a class="gw-report-point" href="${href}"
+    >${text}<span aria-hidden="true"> ↓</span></a
+  >`;
+
+/** A link from a part back up to the summary that points at it. */
+export const backTo = (href: string, text: Content = "Back to the summary") =>
+  html`<a class="gw-report-point" href="${href}"
+    >${text}<span aria-hidden="true"> ↑</span></a
+  >`;
+
+/** A step's state on `gw-steps`. */
+export type StepState = "done" | "doing" | "todo" | "needs-you" | "dropped";
+
+export interface StepItem {
+  readonly label: string;
+  readonly detail?: string | undefined;
+  readonly state: StepState;
+}
+
+/** Steps with a state each, on `gw-steps`, such as a plan's or a run's. */
+export const steps = (
+  items: readonly StepItem[],
+  options: {
+    /** Each state's words, for a page in another language. */
+    readonly labels?: Partial<Readonly<Record<StepState, string>>>;
+  } = {},
+) =>
+  html`<gw-steps
+    items="${json(items.map((item) => ({ ...item })))}"
+    ${Object.entries(options.labels ?? {}).map(
+      ([state, label]) => html` ${raw(`${state}-label`)}="${label}"`,
+    )}
+  ></gw-steps>`;
+
+/** A diagram node for the light renderer. */
+export interface DiagramNode {
+  readonly id: string;
+  readonly label: string;
+  readonly tone?: Tone | undefined;
+}
+
+/** A diagram edge for the light renderer. */
+export interface DiagramEdge {
+  readonly from: string;
+  readonly to: string;
+  readonly label?: string | undefined;
+}
+
+/**
+ * A diagram on `gw-diagram`: Mermaid source, the better choice for reports
+ * and explainers, or nodes and edges for a small overview. A page carries
+ * Mermaid only when one of its diagrams uses it.
+ */
+export const diagram = (
+  options:
+    | {
+        readonly mermaid: string;
+        /** The flow in words, for anyone who can't see it. */
+        readonly label?: string | undefined;
+        readonly id?: string | undefined;
+      }
+    | {
+        readonly nodes: readonly DiagramNode[];
+        readonly edges: readonly DiagramEdge[];
+        readonly direction?: "right" | "down" | undefined;
+        readonly label?: string | undefined;
+        readonly id?: string | undefined;
+      },
+) => {
+  const id = options.id === undefined ? "" : html` id="${options.id}"`;
+
+  const label =
+    options.label === undefined ? "" : html` label="${options.label}"`;
+
+  return "mermaid" in options
+    ? html`<gw-diagram${id}${label}>${options.mermaid}</gw-diagram>`
+    : html`<gw-diagram${id}${label}
+        nodes="${json(options.nodes.map((node) => ({ ...node })))}"
+        edges="${json(options.edges.map((edge) => ({ ...edge })))}"
+        ${options.direction === undefined ? "" : html` direction="${options.direction}"`}
+      ></gw-diagram>`;
+};
+
+/** One pane of a comparison. */
+export interface ComparePane {
+  readonly heading: string;
+  readonly content: Content;
+}
+
+/**
+ * Options, or a before and after, side by side on `gw-compare`, with the
+ * pick marked.
+ */
+export const compare = (
+  options: {
+    readonly mode?: "options" | "before-after" | undefined;
+    /** The heading of the pane to mark as picked. */
+    readonly picked?: string | undefined;
+    readonly pickedLabel?: string | undefined;
+    readonly id?: string | undefined;
+  },
+  ...panes: readonly ComparePane[]
+) =>
+  html`<gw-compare
+    ${options.id === undefined ? "" : html` id="${options.id}"`}
+    ${options.mode === undefined ? "" : html` mode="${options.mode}"`}
+    ${options.picked === undefined ? "" : html` picked="${options.picked}"`}
+    ${options.pickedLabel === undefined ? "" : html` picked-label="${options.pickedLabel}"`}
+    >${panes.map(
+      (pane) => html`<div data-heading="${pane.heading}">${pane.content}</div>`,
+    )}</gw-compare
+  >`;
+
+/** A choice turned down, with what it would have cost. */
+export interface TurnedDown {
+  readonly label: string;
+  readonly tradeoff: string;
+}
+
+/** One settled decision on `gw-decision`: what was chosen, why, and what was turned down. */
+export const decision = (options: {
+  readonly heading: string;
+  readonly chosen: string;
+  readonly why?: string | undefined;
+  readonly cost?: string | undefined;
+  readonly turnedDown?: readonly TurnedDown[] | undefined;
+  readonly id?: string | undefined;
+}) =>
+  html`<gw-decision
+    heading="${options.heading}"
+    chosen="${options.chosen}"
+    ${options.id === undefined ? "" : html` id="${options.id}"`}
+    ${options.why === undefined ? "" : html` why="${options.why}"`}
+    ${options.cost === undefined ? "" : html` cost="${options.cost}"`}
+    ${
+      options.turnedDown === undefined
+        ? ""
+        : html` turned-down="${json(options.turnedDown.map((item) => ({ ...item })))}"`
+    }
+  ></gw-decision>`;
+
+/** A device around a mockup, on `gw-frame`. */
+export const frame = (
+  options: {
+    readonly device?: "window" | "phone" | "tablet" | "desktop" | undefined;
+    /** A window's title. */
+    readonly heading?: string | undefined;
+    readonly id?: string | undefined;
+  },
+  ...content: Content[]
+) =>
+  html`<gw-frame
+    ${options.id === undefined ? "" : html` id="${options.id}"`}
+    ${options.device === undefined ? "" : html` device="${options.device}"`}
+    ${options.heading === undefined ? "" : html` heading="${options.heading}"`}
+    >${content}</gw-frame
+  >`;

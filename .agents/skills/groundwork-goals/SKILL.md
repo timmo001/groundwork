@@ -30,7 +30,7 @@ The sources of truth are `AGENTS.md`, the [Principles page](../../../docs/src/co
 
 ## Each area
 
-Work through the areas in this order unless the goal text narrows it: `packages/ui`, `packages/tokens` and themes, `packages/tui`, `qml/`, `packages/docs-kit`, `packages/pwa` and `packages/mobile`, `packages/report`, `templates/`, then the docs site, `README.md`, `AGENTS.md` and `skills/`. Put the areas on the Inbox checklist (`steps`), one step each, and mark each `doing`, `done` or `waiting` as it moves.
+Work through the areas in this order unless the goal text narrows it: `packages/ui`, `packages/tokens` and themes, `packages/tui`, `qml/`, `packages/docs-kit`, `packages/pwa` and `packages/mobile`, `packages/pages`, `templates/`, then the docs site, `README.md`, `AGENTS.md` and `skills/`. Put the areas on the Inbox checklist (`steps`), one step each, and mark each `doing`, `done` or `waiting` as it moves.
 
 For each area:
 

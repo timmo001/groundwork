@@ -24,11 +24,11 @@ import {
   stats,
   table,
   type Content,
-  type ReportAssets,
-  reportPage,
+  type PageAssets,
+  page,
   type Tone,
-} from "@timmo001/groundwork-report";
-import type { ReportThemes } from "@timmo001/groundwork-report/desktop";
+} from "@timmo001/groundwork-pages";
+import type { ReportThemes } from "@timmo001/groundwork-pages/desktop";
 
 const repository = "https://github.com/example/app/blob/main/";
 
@@ -401,9 +401,10 @@ const nextSteps = () =>
   );
 
 /** The sample report as a page. */
-export const sampleReport = (assets: ReportAssets, themes?: ReportThemes) =>
-  reportPage({
+export const sampleReport = (assets: PageAssets, themes?: ReportThemes) =>
+  page({
     ...themes,
+    kind: "report",
     title: "Weekly migration report",
     description:
       "Where the move to the new data layer stands, and what changed this week.",

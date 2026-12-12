@@ -1,0 +1,63 @@
+{
+  "name": "@timmo001/groundwork-pages",
+  "version": "0.64.0",
+  "description": "Groundwork's pages: reports, mockups, plans and explainers as one self-contained HTML file, and the groundwork-pages command that makes them",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./assets": "./src/assets.ts",
+    "./desktop": "./src/desktop.ts",
+    "./client": "./src/client.ts",
+    "./files": "./src/files.ts",
+    "./message": "./src/message.ts",
+    "./generated/*": "./generated/*"
+  },
+  "bin": {
+    "groundwork-pages": "./src/cli.ts"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "generated",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "./src/client.ts"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/timmo001/groundwork.git",
+    "directory": "packages/pages"
+  },
+  "scripts": {
+    "check": "bun run --parallel --no-exit-on-error lint typecheck format:check",
+    "lint": "oxlint .",
+    "typecheck": "tsc",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gen": "bun run scripts/gen.ts",
+    "gen:check": "bun run scripts/gen.ts --check"
+  },
+  "dependencies": {
+    "@timmo001/groundwork-tokens": "0.64.0",
+    "@timmo001/groundwork-ui": "0.64.0",
+    "effect": "4.2.1",
+    "mermaid": "12.4.1"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.96.0",
+    "@timmo001/oxlint-rules": "0.7.1",
+    "@types/bun": "1.4.5",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.2",
+    "typescript": "7.0.2"
+  }
+}

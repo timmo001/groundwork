@@ -1,14 +1,14 @@
 /**
  * The report template's dev server: renders the sample report on every
  * request, with the page script rebuilt each time, and reloads open pages
- * when the report package or the components change. Run it with
+ * when the pages package or the components change. Run it with
  * `bun --watch`, which restarts it when the server-side code changes.
  */
 import { watch } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { reportAssets } from "@timmo001/groundwork-report/assets";
-import { readReportThemes } from "@timmo001/groundwork-report/desktop";
+import { liveAssets } from "@timmo001/groundwork-pages/assets";
+import { readReportThemes } from "@timmo001/groundwork-pages/desktop";
 
 import { sampleReport } from "./sample.ts";
 
@@ -29,7 +29,7 @@ const reload = () => {
 // The page script is bundled per request, so a change to it or to the
 // components only needs the open pages to reload
 for (const entry of [
-  "@timmo001/groundwork-report/client",
+  "@timmo001/groundwork-pages/client",
   "@timmo001/groundwork-ui",
 ]) {
   const folder = fileURLToPath(new URL(".", import.meta.resolve(entry)));
@@ -65,7 +65,7 @@ Bun.serve({
       );
     },
     "/": async () => {
-      const page = sampleReport(await reportAssets(), await readReportThemes());
+      const page = sampleReport(await liveAssets(), await readReportThemes());
 
       return new Response(page.replace("</body>", `${reloadScript}</body>`), {
         headers: { "content-type": "text/html; charset=utf-8" },

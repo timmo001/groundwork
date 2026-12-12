@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  A mockup, from the groundwork-pages mockup template: what changes in a
+  sentence, then the screen before and after, in a device frame, drawn with
+  Groundwork's components. Edit it, then run: groundwork-pages build page.html
+-->
+<html lang="en">
+  <head>
+    <title>Settings, with a sync row</title>
+    <meta
+      name="description"
+      content="What the settings screen looks like after the change."
+    />
+    <meta name="groundwork-kind" content="mockup" />
+  </head>
+  <body>
+    <p>
+      What changes: a Sync card under Account, with a button to sync now. The
+      old toggle goes.
+    </p>
+    <gw-compare mode="before-after">
+      <div data-heading="Before">
+        <gw-frame device="phone" heading="Settings">
+          <gw-card heading="Account" description="Signed in"></gw-card>
+          <gw-card heading="Sync in the background" description="On"></gw-card>
+        </gw-frame>
+      </div>
+      <div data-heading="After">
+        <gw-frame device="phone" heading="Settings">
+          <gw-card heading="Account" description="Signed in"></gw-card>
+          <gw-card heading="Sync" description="Every 15 minutes, last at 9:41">
+            <gw-button appearance="filled">Sync now</gw-button>
+          </gw-card>
+        </gw-frame>
+      </div>
+    </gw-compare>
+  </body>
+</html>
