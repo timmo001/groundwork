@@ -62,6 +62,17 @@ export const checkPage = (source: string): PageProblems => {
         outside("iframe", element.getAttribute("src") ?? "", "frames");
       },
     })
+    // Only pictures load from the web, so sound, video and embeds don't
+    .on("video[src], audio[src], source[src], embed[src]", {
+      element(element) {
+        outside(element.tagName, element.getAttribute("src") ?? "", "media");
+      },
+    })
+    .on("object[data]", {
+      element(element) {
+        outside("object", element.getAttribute("data") ?? "", "embeds");
+      },
+    })
     .on("img[src]", {
       element(element) {
         const src = element.getAttribute("src") ?? "";
