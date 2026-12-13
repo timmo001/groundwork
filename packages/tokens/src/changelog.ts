@@ -714,8 +714,28 @@ const toneRoles: Readonly<Record<HighlightTone, AnsiRole>> = {
   danger: "danger",
 };
 
+/** What a terminal shows two columns wide: CJK, Hangul, full-width forms and emoji. */
+const wide =
+  /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{1F300}-\u{1F64F}\u{1F900}-\u{1F9FF}\u{20000}-\u{3FFFD}]/u;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
 /**
- * Breaks `text` into lines of at most `width` visible characters, the first
+ * The terminal columns `text` takes: one for each character as people see
+ * it, such as a letter with its accent, and two for a wide one.
+ */
+const columns = (text: string) => {
+  let total = 0;
+
+  for (const { segment } of graphemes.segment(text)) {
+    total += wide.test(segment) ? 2 : 1;
+  }
+
+  return total;
+};
+
+/**
+ * Breaks `text` into lines of at most `width` terminal columns, the first
  * after `first` and the rest after `indent`. `first` can hold color codes,
  * so its visible width is passed apart.
  */
@@ -724,7 +744,7 @@ const wrap = (
   width: number,
   indent = "",
   first = indent,
-  firstWidth = first.length,
+  firstWidth = columns(first),
 ) => {
   const lines: string[] = [];
   let line = first;
@@ -732,14 +752,14 @@ const wrap = (
   let start = firstWidth;
 
   for (const word of text.split(/\s+/).filter((part) => part !== "")) {
-    if (used > start && used + 1 + word.length > width) {
+    if (used > start && used + 1 + columns(word) > width) {
       lines.push(line);
       line = `${indent}${word}`;
-      used = indent.length + word.length;
-      start = indent.length;
+      used = columns(indent) + columns(word);
+      start = columns(indent);
     } else {
       line = used > start ? `${line} ${word}` : `${line}${word}`;
-      used += (used > start ? 1 : 0) + word.length;
+      used += (used > start ? 1 : 0) + columns(word);
     }
   }
 
@@ -852,7 +872,7 @@ export const formatReleaseNotes = (
 
       const labelWidth = Math.max(
         0,
-        ...release.highlights.map((item) => item.label.length),
+        ...release.highlights.map((item) => columns(item.label)),
       );
 
       const full = options.full === true && release.notes !== "";
@@ -866,7 +886,7 @@ export const formatReleaseNotes = (
               item.text,
               width,
               " ".repeat(labelWidth + 4),
-              `  ${paint(item.label, toneRoles[item.tone], color)}${" ".repeat(labelWidth - item.label.length + 2)}`,
+              `  ${paint(item.label, toneRoles[item.tone], color)}${" ".repeat(labelWidth - columns(item.label) + 2)}`,
               labelWidth + 4,
             ),
           )
