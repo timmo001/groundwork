@@ -79,10 +79,14 @@ export const formatHeaderBar = (
     fg(color)(`${dot} ${status.label}`),
   ];
 
-  let used = chunks.reduce((total, chunk) => total + chunk.text.length, 0);
+  // Terminal columns, so a wide character such as 東 counts as two
+  let used = chunks.reduce(
+    (total, chunk) => total + Bun.stringWidth(chunk.text),
+    0,
+  );
 
   for (const detail of status.details ?? []) {
-    used += GAP.length + detail.length;
+    used += GAP.length + Bun.stringWidth(detail);
 
     if (used > width - 1) break;
 

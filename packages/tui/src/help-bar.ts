@@ -42,13 +42,14 @@ export function formatHelpBar(
   suffix?: TextChunk,
   columns: number = process.stdout.columns || 80,
 ): StyledText {
-  // Wrap into rows that fit within terminal width using plain-text widths
+  // Wrap into rows that fit within terminal width, in terminal columns, so a
+  // wide character such as 東 counts as two
   const rows: HelpEntry[][] = [];
   let currentWidth = 0;
   let currentRow: HelpEntry[] = [];
 
   for (const entry of entries) {
-    const partWidth = `${entry.key} ${entry.action}`.length;
+    const partWidth = Bun.stringWidth(`${entry.key} ${entry.action}`);
 
     const candidateWidth =
       currentRow.length > 0

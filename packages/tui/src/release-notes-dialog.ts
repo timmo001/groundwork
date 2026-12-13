@@ -196,7 +196,8 @@ export class ReleaseNotesDialog {
 
     const labelWidth = Math.max(
       0,
-      ...release.highlights.map(({ label }) => label.length),
+      // Terminal columns, so a label in a wide script lines up
+      ...release.highlights.map(({ label }) => Bun.stringWidth(label)),
     );
 
     for (const [index, item] of release.highlights.entries()) {
