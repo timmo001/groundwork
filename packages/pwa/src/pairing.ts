@@ -76,6 +76,17 @@ export interface Pairing extends Schema.Schema.Type<typeof Pairing> {}
  * The link for a service and a code, for the text and the QR code. The code
  * goes in the query unless `place` is `fragment`.
  */
+/**
+ * A fragment's `&`-separated parts other than the code, as written, so a
+ * service's own hash, such as a route like `#/settings`, comes back as it was.
+ */
+const otherParts = (fragment: string) =>
+  fragment
+    .split("&")
+    .filter(
+      (part) => part !== "" && !new URLSearchParams(part).has(pairingParam),
+    );
+
 export const pairingUrl = (
   { service, code }: PairingLink,
   place: PairingPlace = "query",
@@ -83,10 +94,10 @@ export const pairingUrl = (
   const url = new URL(service);
 
   if (place === "fragment") {
-    const fragment = new URLSearchParams(url.hash.slice(1));
-
-    fragment.set(pairingParam, code);
-    url.hash = fragment.toString();
+    url.hash = [
+      ...otherParts(url.hash.slice(1)),
+      new URLSearchParams({ [pairingParam]: code }).toString(),
+    ].join("&");
   } else {
     url.searchParams.set(pairingParam, code);
   }
@@ -110,13 +121,11 @@ export const parsePairingLink = (text: string): PairingLink | undefined => {
     return { service: url.href, code: query };
   }
 
-  const fragment = new URLSearchParams(url.hash.slice(1));
-  const code = fragment.get(pairingParam);
+  const code = new URLSearchParams(url.hash.slice(1)).get(pairingParam);
 
   if (code === null || code === "") return undefined;
 
-  fragment.delete(pairingParam);
-  url.hash = fragment.toString();
+  url.hash = otherParts(url.hash.slice(1)).join("&");
 
   return { service: url.href, code };
 };
