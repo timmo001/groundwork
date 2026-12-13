@@ -286,6 +286,7 @@ run = [
   "bun test packages",
   "bun x tear test packages/tokens/src/changelog-seen.tear.ts --runs 200",
   "bun x tear test packages/sync/src/sync.tear.ts --runs 100",
+  "bun x tear test packages/ui/src/storage.tear.ts --runs 200",
 ]
 
 [tasks.capture]

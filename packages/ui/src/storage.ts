@@ -57,7 +57,18 @@ const open = (name: StorageName): StoredValues => {
   // Only localStorage fires storage events, for changes from other tabs
   if (name === "localStorage") {
     window.addEventListener("storage", (event) => {
-      if (event.key === null || !cache.has(event.key)) return;
+      // No key means another tab cleared the store, so every value is gone
+      if (event.key === null) {
+        const cleared = [...cache.keys()];
+
+        cache.clear();
+
+        for (const key of cleared) notify(key);
+
+        return;
+      }
+
+      if (!cache.has(event.key)) return;
 
       cache.set(event.key, parse(event.newValue));
       notify(event.key);
