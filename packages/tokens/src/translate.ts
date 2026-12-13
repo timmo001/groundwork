@@ -242,7 +242,8 @@ export const alacrittyPalette = (text: string): TerminalPalette => {
  * newer one with named colors.
  */
 export const colorsTomlPalette = (text: string): TerminalPalette => {
-  const found = pairs(text, /^([\w-]+)\s*=\s*(.+)$/);
+  // A quoted string or a bare value, so a comment after it is left out
+  const found = pairs(text, /^([\w-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s#]+)/);
 
   return {
     background: found.get("background") ?? "",
@@ -252,12 +253,12 @@ export const colorsTomlPalette = (text: string): TerminalPalette => {
   };
 };
 
-/** A name to compare by: `Nord (Omarchy)` reads as `nord`. */
+/** A name to compare by, in any script: `Nord (Omarchy)` reads as `nord`. */
 const nameKey = (name: string) =>
   name
     .replace(/\s*\([^)]*\)\s*$/, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+    .replace(/[^\p{L}\p{N}]/gu, "");
 
 const close = (a: string, b: string) => distance(a, b) < 0.03;
 
@@ -271,7 +272,8 @@ export const sameTheme = (
   a: Pick<MappedTheme, "name" | "palette">,
   b: Pick<MappedTheme, "name" | "palette">,
 ) =>
-  nameKey(a.name) === nameKey(b.name) ||
+  // A name of only punctuation says nothing, so it's left to the colors
+  (nameKey(a.name) !== "" && nameKey(a.name) === nameKey(b.name)) ||
   (close(a.palette.background, b.palette.background) &&
     (["info", "success", "warning", "danger", "important"] as const).filter(
       (role) => close(a.palette[role], b.palette[role]),

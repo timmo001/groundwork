@@ -17,15 +17,22 @@ export interface OmarchyCurrentTheme {
   readonly colors: string;
 }
 
-/** The `key = "value"` pairs of a flat TOML file, ignoring comments. */
+/**
+ * The `key = "value"` pairs of a flat TOML file, with either of TOML's
+ * quotes, ignoring comments.
+ */
 const readPairs = (text: string): ReadonlyMap<string, string> => {
   const pairs = new Map<string, string>();
 
   for (const line of text.split(/\r?\n/)) {
-    const match = /^\s*([A-Za-z_][\w-]*)\s*=\s*"([^"]*)"/.exec(line);
+    const match = /^\s*([A-Za-z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(
+      line,
+    );
 
-    if (match?.[1] !== undefined && match[2] !== undefined) {
-      pairs.set(match[1], match[2]);
+    const value = match?.[2] ?? match?.[3];
+
+    if (match?.[1] !== undefined && value !== undefined) {
+      pairs.set(match[1], value);
     }
   }
 
