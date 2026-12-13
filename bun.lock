@@ -55,7 +55,7 @@
     },
     "packages/auth": {
       "name": "@timmo001/groundwork-auth",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "dependencies": {
         "effect": "4.2.1",
       },
@@ -104,10 +104,10 @@
     },
     "packages/desktop": {
       "name": "@timmo001/groundwork-desktop",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.65.4",
-        "@timmo001/groundwork-ui": "0.65.4",
+        "@timmo001/groundwork-tokens": "0.65.5",
+        "@timmo001/groundwork-ui": "0.65.5",
         "effect": "4.2.1",
       },
       "devDependencies": {
@@ -122,10 +122,10 @@
     },
     "packages/docs-kit": {
       "name": "@timmo001/docs-kit",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.65.4",
-        "@timmo001/groundwork-ui": "0.65.4",
+        "@timmo001/groundwork-tokens": "0.65.5",
+        "@timmo001/groundwork-ui": "0.65.5",
         "sharp": "0.35.6",
       },
       "devDependencies": {
@@ -162,10 +162,10 @@
     },
     "packages/mobile": {
       "name": "@timmo001/groundwork-mobile",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "dependencies": {
-        "@timmo001/groundwork-pwa": "0.65.4",
-        "@timmo001/groundwork-tokens": "0.65.4",
+        "@timmo001/groundwork-pwa": "0.65.5",
+        "@timmo001/groundwork-tokens": "0.65.5",
         "effect": "4.2.1",
       },
       "devDependencies": {
@@ -180,13 +180,13 @@
     },
     "packages/pages": {
       "name": "@timmo001/groundwork-pages",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "bin": {
         "groundwork-pages": "./src/cli.ts",
       },
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.65.4",
-        "@timmo001/groundwork-ui": "0.65.4",
+        "@timmo001/groundwork-tokens": "0.65.5",
+        "@timmo001/groundwork-ui": "0.65.5",
         "effect": "4.2.1",
         "mermaid": "12.4.1",
       },
@@ -202,9 +202,9 @@
     },
     "packages/pwa": {
       "name": "@timmo001/groundwork-pwa",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.65.4",
+        "@timmo001/groundwork-tokens": "0.65.5",
         "effect": "4.2.1",
         "sharp": "0.35.6",
       },
@@ -246,7 +246,7 @@
     },
     "packages/tokens": {
       "name": "@timmo001/groundwork-tokens",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "bin": {
         "groundwork-tokens": "./src/bin.ts",
       },
@@ -268,11 +268,11 @@
     },
     "packages/tui": {
       "name": "@timmo001/groundwork-tui",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "dependencies": {
         "@effect/platform-node": "4.2.1",
         "@opentui/core": "0.9.7",
-        "@timmo001/groundwork-tokens": "0.65.4",
+        "@timmo001/groundwork-tokens": "0.65.5",
         "effect": "4.2.1",
         "fuse.js": "7.5.0",
       },
@@ -288,7 +288,7 @@
     },
     "packages/ui": {
       "name": "@timmo001/groundwork-ui",
-      "version": "0.65.4",
+      "version": "0.65.5",
       "dependencies": {
         "@codemirror/lang-json": "6.0.2",
         "@codemirror/search": "6.7.3",
