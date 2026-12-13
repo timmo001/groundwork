@@ -51,7 +51,7 @@ The sync compares three hashes for every copy: the one in the lock, the source's
 | Unchanged | Edited | QML: the edit goes back into groundwork and out to the other copies. Anything else is flagged |
 | Changed | Edited | Flagged, for a person or the fixer agent to merge |
 
-If two apps edit the same QML component differently, both are flagged. Apps extend a component by wrapping it and setting properties, not by editing the copy. Drift is how many groundwork commits an app's oldest copy is behind.
+If two apps edit the same QML component differently, both are flagged. A copy flagged because it and the source both changed stays flagged when another app's edit goes back into groundwork, even if that edit matches what the copy last had, so it never turns into an edit that overwrites the other app's. Apps extend a component by wrapping it and setting properties, not by editing the copy. Drift is how many groundwork commits an app's oldest copy is behind.
 
 ## Commands
 

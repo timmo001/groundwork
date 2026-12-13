@@ -300,6 +300,8 @@ export const run = Effect.fn("run")(function* (
   const changes: Change[] = [];
   const first = yield* Effect.forEach(apps, (app) => planApp(registry, app));
   const edits = new Map<string, Copy[]>();
+  // Each source an edit was carried into: its hash before and after
+  const carried = new Map<string, { before: string; after: string }>();
 
   for (const copy of first.flatMap((plan) => plan.copies)) {
     if (copy.action === "carry-back") {
@@ -328,6 +330,7 @@ export const run = Effect.fn("run")(function* (
     const text = yield* fs.readFileString(path.join(edit.app, edit.path));
 
     yield* fs.writeFileString(path.join(root, source), text);
+    carried.set(source, { before: edit.sourceHash, after: hash(text) });
 
     changes.push({
       app: edit.app,
@@ -336,6 +339,42 @@ export const run = Effect.fn("run")(function* (
       change: "carried back",
       reason: `Into ${source}`,
     });
+  }
+
+  // A copy flagged as both changed stays flagged when another app's edit,
+  // carried into its source, matches its lock: that would make it look like
+  // a plain edit to carry back over the other app's. Its lock takes the
+  // source from before, so it waits for a person.
+  for (const plan of first) {
+    const held = plan.copies.flatMap((copy) => {
+      const into = carried.get(copy.source);
+
+      return copy.action === "flag" &&
+        into !== undefined &&
+        copy.locked?.hash === into.after
+        ? [
+            [
+              copy.path,
+              {
+                item: copy.locked.item,
+                sha: copy.locked.sha,
+                hash: into.before,
+              },
+            ] as const,
+          ]
+        : [];
+    });
+
+    if (held.length === 0) continue;
+
+    yield* fs.writeFileString(
+      path.join(plan.app, lockFileName),
+      `${JSON.stringify(
+        { copies: { ...plan.lock.copies, ...Object.fromEntries(held) } },
+        null,
+        2,
+      )}\n`,
+    );
   }
 
   const sha = yield* git(root, ["rev-parse", "HEAD"]);
