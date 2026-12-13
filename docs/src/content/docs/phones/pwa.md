@@ -163,7 +163,7 @@ declare const self: ShellWorkerScope;
 serveShell(self, config);
 ```
 
-It caches the shell when it installs. Pages come from the network first, falling back to the cached start page, so an installed app always opens. Other files from the app's own origin come from the cache and refresh behind it. Built with `buildPwa` or the Vite plugin, it takes its cache `version` and the page's hashed files from the build, and the new worker drops the old cache when it takes over. A worker built another way passes `version`, such as the commit, and `extraShell`, the files to cache beside the config's `shell`; `buildVersion` and `buildShell` hold what the build set.
+It caches the shell when it installs. Pages come from the network first, falling back to the cached start page, so an installed app always opens. Other files from the app's own origin come from the cache and refresh behind it. Only whole `200` responses are kept, so a video's partial `206` answer to a seek passes straight through. Built with `buildPwa` or the Vite plugin, it takes its cache `version` and the page's hashed files from the build, and the new worker drops the old cache when it takes over. A worker built another way passes `version`, such as the commit, and `extraShell`, the files to cache beside the config's `shell`; `buildVersion` and `buildShell` hold what the build set.
 
 The app's own `routes` run first, in order. Each returns a response to answer the request, or `undefined` to pass it on. The shell's strategies are exported to reuse in them:
 
@@ -269,7 +269,7 @@ serveShell(self, config);
 servePush(self, config);
 ```
 
-A push shows its title and body, with its `tag` so like ones replace each other, quiet when it's `passive`. Ongoing work shows its status, its progress and, with `started`, the time it started, and stays until it's `done`. A tap opens the payload's `link`, bringing an open window forward rather than opening another. Each of its `actions` is a button that opens its own `link` the same way. A browser shows as many buttons as its `Notification.maxActions` allows, and some show none, so keep the main page on the tap. An `image` shows large where the browser supports notification pictures, such as Chrome on Android; it resolves against the scope, and the browser sends the app's cookies when it's on the app's own origin.
+A push shows its title and body, with its `tag` so like ones replace each other, quiet when it's `passive`. Ongoing work shows its status, its progress as a percentage when `max` is above 0 and, with `started`, the time it started, and stays until it's `done`. A tap opens the payload's `link`, bringing an open window forward rather than opening another. Each of its `actions` is a button that opens its own `link` the same way. A browser shows as many buttons as its `Notification.maxActions` allows, and some show none, so keep the main page on the tap. An `image` shows large where the browser supports notification pictures, such as Chrome on Android; it resolves against the scope, and the browser sends the app's cookies when it's on the app's own origin.
 
 ![The demo's test push in the shade, on Base, dark](/screenshots/phones/push-base-dark.png)
 

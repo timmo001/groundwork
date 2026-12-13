@@ -118,13 +118,17 @@ export const buildShell: readonly string[] = Option.getOrElse(
 
 const cachePrefix = "gw-shell-";
 
-/** Puts a good same-origin response in the cache, and passes it on. */
+/**
+ * Puts a whole, good same-origin response in the cache, and passes it on. A
+ * part of one, such as a video's 206 for a seek, isn't kept: the cache
+ * refuses it, which would fail the request.
+ */
 export const keepResponse = async (
   cache: ShellCache,
   request: Request,
   response: Response,
 ): Promise<Response> => {
-  if (response.ok && response.type === "basic") {
+  if (response.status === 200 && response.type === "basic") {
     const open = await cache.caches.open(cache.name);
 
     await open.put(request, response.clone());
@@ -337,10 +341,13 @@ export interface PushOptions {
  * time it started, and stays until it's done.
  */
 export const pushNotification = (payload: PushPayload) => {
+  // Shown only against a maximum, and held between 0 and 100%
+  const amount = payload.ongoing?.progress;
+
   const progress =
-    payload.ongoing?.progress === undefined
+    amount === undefined || !(amount.max > 0)
       ? ""
-      : ` (${Math.round((payload.ongoing.progress.value / payload.ongoing.progress.max) * 100)}%)`;
+      : ` (${Math.round(Math.min(1, Math.max(0, amount.value / amount.max)) * 100)}%)`;
 
   // A browser notification can't tick, so it says when the work started
   const started =
