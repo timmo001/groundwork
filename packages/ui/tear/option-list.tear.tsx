@@ -1,0 +1,208 @@
+/**
+ * A tear model test for `gw-option-list` in Chromium: typing a search,
+ * moving with the keys and picking with Enter. The active option is always a
+ * drawn row that says it's active, and Enter picks the one that was showing
+ * as active. `mise run test` runs it.
+ *
+ * @module
+ */
+import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
+import { browser } from "@anomaly/tear-browser";
+import type { OptionItem } from "../src/gw-option-list.js";
+
+type Act =
+  | { readonly op: "type"; readonly text: string }
+  | { readonly op: "key"; readonly key: string }
+  /** The app swaps in the first `count` options, as async results arriving do. */
+  | { readonly op: "options"; readonly count: number };
+
+interface Snap {
+  readonly query: string;
+  /** What `aria-activedescendant` names, on the field and on the list. */
+  readonly fieldActive: string | null;
+  readonly listActive: string | null;
+  /** The named row, when it's drawn: whether it says it's active, and its label. */
+  readonly row: { readonly active: boolean; readonly label: string } | null;
+  /** Every pick so far, by value. */
+  readonly picks: readonly string[];
+}
+
+/** What showed as active before each step, how many picks there were, and whether it's an Enter. */
+interface State {
+  before: string | null;
+  picks: number;
+  enter: boolean;
+}
+
+const rooms = ["Kitchen", "Hall", "Office", "Garage", "Garden", "Attic"];
+
+/** Thirty options in groups, some described, some disabled and one pinned. */
+export const options: OptionItem[] = [
+  { value: "all", label: "All cameras", pinned: true },
+  ...rooms.flatMap((room, index) =>
+    ["door", "window", "corner", "ceiling", "floor"]
+      .slice(0, index % 2 === 0 ? 5 : 4)
+      .map((spot, at) => ({
+        value: `${room.toLowerCase()}-${spot}`,
+        label: `${room} ${spot}`,
+        group: room,
+        ...(at === 1 && { description: `Looks at the ${room.toLowerCase()}` }),
+        ...(at === 3 && index === 2 && { disabled: true }),
+      })),
+  ),
+];
+
+const list = browser<void, Act, string>({
+  viewport: { width: 480, height: 420 },
+  act: async (page, action) => {
+    if (action.op === "options") {
+      await page.evaluate(
+        (shown) =>
+          document
+            .querySelector("gw-option-list")
+            ?.setAttribute("options", JSON.stringify(shown)),
+        options.slice(0, action.count),
+      );
+
+      return;
+    }
+
+    await page.locator("gw-option-list input").focus();
+
+    if (action.op === "type") await page.keyboard.type(action.text);
+    else await page.keyboard.press(action.key);
+  },
+  // As JSON, since a browser host's snapshot reaches the test untyped
+  observe: (page) =>
+    page.evaluate(() => {
+      const element = document.querySelector("gw-option-list");
+      const root = element?.shadowRoot;
+      const input = root?.querySelector("input");
+      const listbox = root?.querySelector("[role=listbox]");
+      const fieldActive = input?.getAttribute("aria-activedescendant") ?? null;
+
+      const row =
+        fieldActive === null ? null : root?.getElementById(fieldActive);
+
+      return JSON.stringify({
+        query: input?.value ?? "",
+        fieldActive,
+        listActive: listbox?.getAttribute("aria-activedescendant") ?? null,
+        row:
+          row === null || row === undefined
+            ? null
+            : {
+                active: row.hasAttribute("data-active"),
+                label: row.querySelector("[part=label]")?.textContent ?? "",
+              },
+        picks: JSON.parse(element?.getAttribute("data-picks") ?? "[]"),
+      });
+    }),
+});
+
+/** The page's snapshot, from the JSON `observe` writes. */
+const parseSnap = (json: string): Snap => JSON.parse(json);
+
+/**
+ * The page's snapshot, or `undefined` before the page has one. Tear hands
+ * a browser host's snapshot over untyped, so it comes through JSON once to
+ * arrive as the string `observe` wrote.
+ */
+const snapOf = (snapshot: string): Snap | undefined => {
+  const json: string | null = JSON.parse(snapshot);
+
+  return json === null ? undefined : parseSnap(json);
+};
+
+/** An action for the page, routed to its node by the `ui` key. */
+interface Step {
+  readonly ui: Act;
+}
+
+const step = (action: Act, weight?: number) =>
+  choice<Step>({ ui: action }, weight);
+
+export default test<Step, State, { ui: typeof list }>({
+  id: "option-list",
+  maxSteps: 14,
+  hosts: { ui: list },
+  state: () => ({ before: null, picks: 0, enter: false }),
+  choices: (): Choice<Step>[] => [
+    ...["ka", "g", "o", "door", "z"].map((text) => step({ op: "type", text })),
+    ...["Backspace", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter"].map(
+      (key) => step({ op: "key", key }, key === "Enter" ? 2 : 3),
+    ),
+    ...[3, 12, options.length].map((count) => step({ op: "options", count })),
+  ],
+  act(w, { ui }) {
+    const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
+
+    w.state.before = snap?.row?.label ?? null;
+    w.state.picks = snap?.picks.length ?? 0;
+    w.state.enter = ui.op === "key" && ui.key === "Enter";
+    w.hosts.ui.send(ui);
+  },
+  reply(w) {
+    const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
+
+    if (!w.state.enter || snap === undefined) return;
+
+    const { picks } = snap;
+    const picked = picks.length > w.state.picks ? picks.at(-1) : undefined;
+    const active = options.find((option) => option.label === w.state.before);
+
+    // Enter picks the active option, or nothing when it's disabled or none is
+    assert(
+      picked === undefined
+        ? active === undefined || active.disabled === true
+        : active?.value === picked,
+      "enter-picks-active",
+      `Enter picked ${picked ?? "nothing"} while ${w.state.before} showed as active`,
+    );
+  },
+  check(w) {
+    const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
+
+    if (snap === undefined) return;
+
+    assert(
+      snap.fieldActive === snap.listActive,
+      "same-active",
+      `the field names ${snap.fieldActive} and the list ${snap.listActive}`,
+    );
+
+    if (snap.fieldActive !== null) {
+      assert(
+        snap.row !== null,
+        "active-drawn",
+        `${snap.fieldActive} isn't drawn`,
+      );
+      assert(
+        snap.row?.active === true,
+        "active-marked",
+        `${snap.fieldActive} isn't marked active`,
+      );
+    }
+  },
+});
+
+/** Runs in the page: one searchable list, keeping each pick in `data-picks`. */
+export async function mount(root: HTMLElement) {
+  // By the package's name, since the build moves this function elsewhere
+  await import("@timmo001/groundwork-ui/define/gw-option-list.js");
+
+  const picks: string[] = [];
+  const element = document.createElement("gw-option-list");
+
+  element.setAttribute("search", "");
+  element.setAttribute("focus-search", "always");
+  element.setAttribute("options", JSON.stringify(options));
+  element.style.height = "320px";
+  element.addEventListener("pick", (event) => {
+    if (event instanceof CustomEvent) {
+      picks.push(String(event.detail.value));
+      element.setAttribute("data-picks", JSON.stringify(picks));
+    }
+  });
+  root.append(element);
+}

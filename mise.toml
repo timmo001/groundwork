@@ -289,6 +289,11 @@ run = [
   "bun x tear test packages/ui/src/storage.tear.ts --runs 200",
 ]
 
+[tasks."test:browser"]
+description = "Run the tear component tests in headless Chromium, which needs Playwright's chrome-headless-shell"
+depends = ["install"]
+run = "bun x tear test packages/ui/tear/option-list.tear.tsx --runs 100"
+
 [tasks.capture]
 description = "Screenshot every docs page on several themes, to look through after a large change"
 depends = ["install"]
