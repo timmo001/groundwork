@@ -213,7 +213,11 @@ export const shareText = ({ title, text, url }: Share): string => {
 export const isHashed = (name: string) => {
   const hash = /-([\w-]{8})\.\w+$/.exec(name)?.[1];
 
-  // A word such as `settings` fits too, so a hash needs a digit, a capital,
-  // a dash or an underscore. One that misses only gets rechecked
-  return hash !== undefined && /[^a-z]/.test(hash);
+  if (hash === undefined) return false;
+
+  // A word such as `settings` fits too, so a hash needs a digit, a capital
+  // or an underscore. With a dash in it, as a name such as `image-2x.webp`
+  // has, it needs a capital or an underscore: Bun's hashes have no dash, and
+  // Vite's nearly always have a capital. One that misses only gets rechecked
+  return hash.includes("-") ? /[A-Z_]/.test(hash) : /[^a-z]/.test(hash);
 };
