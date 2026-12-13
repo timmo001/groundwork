@@ -307,10 +307,18 @@ const compareParsed = (a: Version, b: Version) => {
       return left === undefined ? -1 : 1;
     }
 
+    const leftNumber = /^\d+$/.test(left);
+    const rightNumber = /^\d+$/.test(right);
+
+    // As semver orders them: numbers by value and before words, words by ASCII
     const order =
-      /^\d+$/.test(left) && /^\d+$/.test(right)
+      leftNumber && rightNumber
         ? Math.sign(Number(left) - Number(right))
-        : left.localeCompare(right);
+        : leftNumber !== rightNumber
+          ? leftNumber
+            ? -1
+            : 1
+          : Number(left > right) - Number(left < right);
 
     if (order !== 0) return order;
   }
