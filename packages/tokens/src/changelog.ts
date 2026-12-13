@@ -90,9 +90,19 @@ const heading = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const listItem = /^\s{0,3}[-*+]\s+(.*)$/;
 const fence = /^\s*(```|~~~)/;
 
-/** Cuts `text` to `length` characters, ending with an ellipsis when it's cut. */
-const cut = (text: string, length: number) =>
-  text.length <= length ? text : `${text.slice(0, length - 1).trimEnd()}…`;
+/**
+ * Cuts `text` to `length` characters, ending with an ellipsis when it's cut,
+ * without splitting a character that takes two, such as an emoji.
+ */
+const cut = (text: string, length: number) => {
+  if (text.length <= length) return text;
+
+  const end = /[\uD800-\uDBFF]/.test(text.charAt(length - 2))
+    ? length - 2
+    : length - 1;
+
+  return `${text.slice(0, end).trimEnd()}…`;
+};
 
 /**
  * Markdown as plain text on one line: links keep their words, images and
@@ -129,9 +139,16 @@ const section = (lines: readonly string[], names: readonly string[]) => {
 
     if (title === undefined || !names.includes(title)) continue;
 
+    // It runs to the next heading, past a `#` line in a code block
     let end = index + 1;
+    let fenced = false;
 
-    while (end < lines.length && !heading.test(lines[end] ?? "")) end++;
+    for (; end < lines.length; end++) {
+      const next = lines[end] ?? "";
+
+      if (fence.test(next)) fenced = !fenced;
+      else if (!fenced && heading.test(next)) break;
+    }
 
     return { start: index, end };
   }
@@ -139,11 +156,16 @@ const section = (lines: readonly string[], names: readonly string[]) => {
   return undefined;
 };
 
-/** A section's list items, each with its continuation lines joined on. */
+/** A section's list items, each with its continuation lines joined on, leaving code blocks out. */
 const items = (lines: readonly string[]) => {
   const found: string[] = [];
+  let fenced = false;
 
   for (const line of lines) {
+    if (fence.test(line)) fenced = !fenced;
+
+    if (fenced || fence.test(line)) continue;
+
     const item = listItem.exec(line);
 
     if (item !== null) {
