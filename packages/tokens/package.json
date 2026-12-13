@@ -30,6 +30,7 @@
   "files": [
     "src",
     "!src/cli.ts",
+    "!src/*.tear.ts",
     "themes",
     "generated",
     "README.md",

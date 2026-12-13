@@ -31,20 +31,36 @@ export const readSeenVersion = async (
   return isStableVersion(version) ? version : undefined;
 };
 
-/**
- * Keeps `version` as the one an app has shown, unless a newer one is kept
- * already, so two copies of the app starting at once never move it back.
- * The file is replaced whole, so a reader never sees half of it.
- */
-export const keepSeenVersion = async (app: string, version: string) => {
+/** Each file's latest keep, so calls in one process take turns with it. */
+const keeping = new Map<string, Promise<void>>();
+
+const keep = async (app: string, path: string, version: string) => {
   const kept = await readSeenVersion(app);
 
   if (kept !== undefined && compareVersions(kept, version) >= 0) return;
 
-  const path = seenVersionPath(app);
   const temporary = `${path}.${process.pid}.tmp`;
 
   await mkdir(dirname(path), { recursive: true });
   await writeFile(temporary, `${version}\n`);
   await rename(temporary, path);
+};
+
+/**
+ * Keeps `version` as the one an app has shown, unless a newer one is kept
+ * already. Calls in one process take turns, so they never move it back or
+ * share a temporary file, and each copy of the app writes its own. The file
+ * is replaced whole, so a reader never sees half of it.
+ */
+export const keepSeenVersion = (app: string, version: string) => {
+  const path = seenVersionPath(app);
+
+  const next = (keeping.get(path) ?? Promise.resolve())
+    // One call failing doesn't stop the next from trying
+    .catch(() => undefined)
+    .then(() => keep(app, path, version));
+
+  keeping.set(path, next);
+
+  return next;
 };

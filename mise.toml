@@ -280,9 +280,12 @@ description = "Show where every app's copies stand"
 run = "bun run packages/sync/src/cli.ts status"
 
 [tasks.test]
-description = "Run the tests next to code that computes"
+description = "Run the tests next to code that computes, then the tear model tests"
 depends = ["install"]
-run = "bun test packages"
+run = [
+  "bun test packages",
+  "bun x tear test packages/tokens/src/changelog-seen.tear.ts --runs 200",
+]
 
 [tasks.capture]
 description = "Screenshot every docs page on several themes, to look through after a large change"
