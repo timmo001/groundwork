@@ -12,5 +12,8 @@
     "rs-module-lexer",
     "sharp",
     "workerd"
-  ]
+  ],
+  "devDependencies": {
+    "@anomaly/tear": "0.3.1"
+  }
 }
