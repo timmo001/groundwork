@@ -506,6 +506,17 @@ export class GwDatePicker extends LightElement {
   }
 
   protected override update(changed: ReadonlySet<string>) {
+    // `open` set by the app shows or hides the calendar, as its own toggle
+    // does; one that can't open, such as while disabled, goes back to closed
+    if (this.open !== this.#popup.matches(":popover-open")) {
+      if (this.open) this.show();
+      else this.close();
+
+      if (this.open && !this.#popup.matches(":popover-open")) {
+        this.open = false;
+      }
+    }
+
     // A new value shows its month, unless the page set the month alongside
     if ((changed.has("value") && !changed.has("month")) || this.month === "") {
       if (parseDay(this.value) !== undefined) {
