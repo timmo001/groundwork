@@ -1781,7 +1781,7 @@
               }
             }
           ],
-          "description": "Keeps Tab and Shift+Tab within `surface`, a modal overlay, from its\n`keydown` listener: past the last stop, Tab goes back to the first, and\nShift+Tab from the first, or from the surface itself, to the last. With\nnothing to stop on, the focus stays on the surface. Any other key, or a\nTab between two stops, it leaves to the browser. Returns whether it moved\nthe focus.\n\n```ts\nsurface.addEventListener(\"keydown\", (event) => {\n  if (event.key === \"Escape\") close();\n  else trapTab(event, surface);\n});\n```"
+          "description": "Keeps Tab and Shift+Tab within `surface`, a modal overlay, from its\n`keydown` listener: past the last stop, Tab goes back to the first, and\nShift+Tab from the first, or from the surface itself, to the last. A radio\ngroup is one stop, whichever of its radios has focus. With nothing to stop\non, the focus stays on the surface. Any other key, or a\nTab between two stops, it leaves to the browser. Returns whether it moved\nthe focus.\n\n```ts\nsurface.addEventListener(\"keydown\", (event) => {\n  if (event.key === \"Escape\") close();\n  else trapTab(event, surface);\n});\n```"
         }
       ],
       "exports": [

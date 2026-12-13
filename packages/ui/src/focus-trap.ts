@@ -70,6 +70,22 @@ export const tabbables = (root: Element): HTMLElement[] => {
   return found;
 };
 
+/**
+ * Whether `active` is the Tab stop `stop` is: the element itself, or another
+ * radio in its group. Tab stops on a group once, at its first radio going
+ * forward and its last going back, and leaves it from whichever has focus.
+ */
+const sameStop = (active: Element | null, stop: HTMLElement) =>
+  active === stop ||
+  (active instanceof HTMLInputElement &&
+    stop instanceof HTMLInputElement &&
+    active.type === "radio" &&
+    stop.type === "radio" &&
+    active.name !== "" &&
+    active.name === stop.name &&
+    active.form === stop.form &&
+    active.getRootNode() === stop.getRootNode());
+
 /** The focused element, inside whichever shadow roots hold it. */
 const deepActive = () => {
   let active = document.activeElement;
@@ -84,8 +100,9 @@ const deepActive = () => {
 /**
  * Keeps Tab and Shift+Tab within `surface`, a modal overlay, from its
  * `keydown` listener: past the last stop, Tab goes back to the first, and
- * Shift+Tab from the first, or from the surface itself, to the last. With
- * nothing to stop on, the focus stays on the surface. Any other key, or a
+ * Shift+Tab from the first, or from the surface itself, to the last. A radio
+ * group is one stop, whichever of its radios has focus. With nothing to stop
+ * on, the focus stays on the surface. Any other key, or a
  * Tab between two stops, it leaves to the browser. Returns whether it moved
  * the focus.
  *
@@ -115,9 +132,9 @@ export const trapTab = (event: KeyboardEvent, surface: HTMLElement) => {
   let next: HTMLElement | undefined;
 
   if (first === undefined || last === undefined) next = surface;
-  else if (event.shiftKey && (active === first || active === surface)) {
+  else if (event.shiftKey && (sameStop(active, first) || active === surface)) {
     next = last;
-  } else if (!event.shiftKey && active === last) next = first;
+  } else if (!event.shiftKey && sameStop(active, last)) next = first;
 
   if (next === undefined) return false;
 
