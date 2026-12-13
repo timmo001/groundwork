@@ -295,6 +295,7 @@ depends = ["install"]
 run = [
   "bun x tear test packages/ui/tear/option-list.tear.tsx --runs 100",
   "bun x tear test packages/ui/tear/sheet.tear.tsx --runs 100",
+  "bun x tear test packages/ui/tear/select.tear.tsx --runs 100",
 ]
 
 [tasks.capture]
