@@ -1035,7 +1035,13 @@ export class GwTable extends GwElement {
         return [{ kind: "row", key: row.id, row: row.original }];
       }
 
-      const value: TableValue = row.original[row.groupingColumnId ?? ""];
+      // Through the column, as it was grouped, since a column's `value` can
+      // work it out from more than the row's property by its id
+      const value =
+        grouping === undefined
+          ? undefined
+          : this.#valueOf(grouping, row.original);
+
       const name = String(value ?? "");
 
       const expanded =
