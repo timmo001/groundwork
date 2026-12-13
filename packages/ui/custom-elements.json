@@ -47563,7 +47563,7 @@
               }
             }
           ],
-          "description": "A `view-transition-name` from an app's own ids, such as\n`transitionName(\"camera\", id)` for `camera-front-door`. Anything a CSS\nname can't hold becomes a hyphen, so each element keeps a valid name of\nits own."
+          "description": "A `view-transition-name` from an app's own ids, such as\n`transitionName(\"camera\", id)` for `camera-front-door`. Letters, digits\nand hyphens stay as written; anything else becomes `_`, its code point in\nhex and `_`, as does a first character a name can't start with or the\nfirst of a keyword, so different ids keep different, valid names. The\nparts are joined with hyphens, so `(\"a-b\", \"c\")` and `(\"a\", \"b-c\")` share\none."
         }
       ],
       "exports": [

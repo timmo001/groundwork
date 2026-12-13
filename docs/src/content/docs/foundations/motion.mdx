@@ -64,6 +64,8 @@ withViewTransition(() => {
 });
 ```
 
+Letters, digits and hyphens stay as written, so an id of `front-door` gives `camera-front-door`. Anything else becomes `_`, its code point in hex and `_`, such as `_20_` for a space, so ids that differ only there still get names of their own. Two elements sharing a name would stop the whole transition.
+
 Something that only arrives or leaves, rather than moving, slides in from its edge. Groundwork's View Transition classes time and ease both with the tokens; `withViewTransition()` adds them to the page:
 
 | `view-transition-class` | What it does |

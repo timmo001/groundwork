@@ -459,14 +459,28 @@ export const withViewTransition = (
   }
 };
 
+/** The words `view-transition-name` reads as keywords rather than names. */
+const transitionKeywords = new Set(["none", "auto", "match-element"]);
+
+/** A character as `_`, its code point in hex and `_`, such as `_20_` for a space. */
+const escapeName = (character: string) =>
+  `_${(character.codePointAt(0) ?? 0).toString(16)}_`;
+
 /**
  * A `view-transition-name` from an app's own ids, such as
- * `transitionName("camera", id)` for `camera-front-door`. Anything a CSS
- * name can't hold becomes a hyphen, so each element keeps a valid name of
- * its own.
+ * `transitionName("camera", id)` for `camera-front-door`. Letters, digits
+ * and hyphens stay as written; anything else becomes `_`, its code point in
+ * hex and `_`, as does a first character a name can't start with or the
+ * first of a keyword, so different ids keep different, valid names. The
+ * parts are joined with hyphens, so `("a-b", "c")` and `("a", "b-c")` share
+ * one.
  */
 export const transitionName = (...parts: Array<string>) => {
-  const name = parts.join("-").replace(/[^a-zA-Z0-9_-]/g, "-");
+  const name = parts.join("-").replace(/[^a-zA-Z0-9-]/gu, escapeName);
 
-  return /^[a-zA-Z_]/.test(name) ? name : `vt-${name}`;
+  if (name === "") return "_";
+
+  return /^[a-zA-Z_]/.test(name) && !transitionKeywords.has(name)
+    ? name
+    : name.replace(/^./u, escapeName);
 };
