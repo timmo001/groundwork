@@ -91,6 +91,7 @@ const subsequence = (
   text: string,
   lower: string,
   term: string,
+  place: (index: number) => number,
 ): TextMatch | undefined => {
   const memo = new Map<number, TextMatch | undefined>();
 
@@ -116,7 +117,7 @@ const subsequence = (
       const step =
         index === from && at > 0
           ? continuousStep
-          : isWordStart(text, index)
+          : isWordStart(text, place(index))
             ? wordJumpStep
             : characterJumpStep;
 
@@ -136,6 +137,28 @@ const subsequence = (
 };
 
 /**
+ * For each character of `text.toLowerCase()`, where it came from in `text`,
+ * or `undefined` when lowercasing kept every character's length. Some grow,
+ * as "İ" becomes "i̇", which would move every highlight after it.
+ */
+const lowerToText = (text: string, lower: string) => {
+  if (lower.length === text.length) return undefined;
+
+  const indexes: number[] = [];
+  let at = 0;
+
+  for (const character of text) {
+    for (let unit = 0; unit < character.toLowerCase().length; unit++) {
+      indexes.push(at);
+    }
+
+    at += character.length;
+  }
+
+  return indexes.length === lower.length ? indexes : undefined;
+};
+
+/**
  * How well a lowercase `term` matches `text`: 1 for the whole text, 0.95
  * from its start, 0.9 from the start of a word, then, with `loose`, 0.75
  * for anywhere else and up to 0.6 for its characters in order with others
@@ -150,6 +173,13 @@ export const scoreText = (
   if (term === "") return undefined;
 
   const lower = text.toLowerCase();
+  const indexes = lowerToText(text, lower);
+  const place = (index: number) => indexes?.[index] ?? index;
+
+  // Matching runs on `lower`; its positions go back to `text`'s for marks
+  const inText = (positions: readonly number[]) =>
+    indexes === undefined ? positions : [...new Set(positions.map(place))];
+
   let anywhere = -1;
 
   for (
@@ -160,12 +190,12 @@ export const scoreText = (
     if (index === 0) {
       return {
         score: term.length === lower.length ? 1 : 0.95,
-        positions: span(0, term.length),
+        positions: inText(span(0, term.length)),
       };
     }
 
-    if (isWordStart(text, index)) {
-      return { score: 0.9, positions: span(index, term.length) };
+    if (isWordStart(text, place(index))) {
+      return { score: 0.9, positions: inText(span(index, term.length)) };
     }
 
     if (anywhere === -1) anywhere = index;
@@ -174,14 +204,14 @@ export const scoreText = (
   if (!loose) return undefined;
 
   if (anywhere !== -1) {
-    return { score: 0.75, positions: span(anywhere, term.length) };
+    return { score: 0.75, positions: inText(span(anywhere, term.length)) };
   }
 
-  const match = subsequence(text, lower, term);
+  const match = subsequence(text, lower, term, place);
 
   return match === undefined
     ? undefined
-    : { score: looseCeiling * match.score, positions: match.positions };
+    : { score: looseCeiling * match.score, positions: inText(match.positions) };
 };
 
 interface FieldMatch {
