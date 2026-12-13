@@ -134,6 +134,17 @@ export type TableRowData = Readonly<
 const isCell = (value: TableRowInput[string]): value is TableCell =>
   Predicate.isObject(value);
 
+/** The FNV-1a hash of a label, in base 36: the same label always gives the same one. */
+const labelHash = (label: string) => {
+  let hash = 0x81_1c_9d_c5;
+
+  for (let index = 0; index < label.length; index++) {
+    hash = Math.imul(hash ^ label.charCodeAt(index), 0x01_00_01_93) >>> 0;
+  }
+
+  return hash.toString(36);
+};
+
 /** A table on `gw-table`, with filters in a sheet when it has any. */
 export const table = (options: TableOptions) => {
   const rows = options.rows.map((row): TableRowData => {
@@ -156,10 +167,15 @@ export const table = (options: TableOptions) => {
 
   const filters = options.filters ?? [];
 
-  // Named after the table, so two tables' sheets don't clash
-  const sheet = `gw-report-filters-${options.label
+  // Named after the table, so two tables' sheets don't clash: the slug for
+  // reading, and a hash of the whole label for labels that slug the same,
+  // such as ones differing only in punctuation or in another script
+  const slug = options.label
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")}`;
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  const sheet = `gw-report-filters-${slug === "" ? "" : `${slug}-`}${labelHash(options.label)}`;
 
   const count = (filter: TableFilter, value: string) =>
     options.rows.filter((row) => {
