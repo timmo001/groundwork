@@ -339,6 +339,8 @@ export class GwDialog extends GwElement {
     );
 
     if (this.open && !dialog.open) {
+      // However it opens, by `show()` or by `open`, it starts clean
+      this.#dismissal.reset();
       dialog.dataset.placement = opensAsSheet({
         below: this.sheetBelow,
         belowHeight: this.sheetBelowHeight,
