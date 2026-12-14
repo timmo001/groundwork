@@ -332,7 +332,9 @@ Rows of data that sort by a header press and search every column, built on TanSt
 | `row-key` | The row property that identifies each row, so it keeps its place across updates |
 | `resizable` | Puts a resize handle on each column's end edge in the heading row. A column can opt out with `resizable: false` in its definition |
 | `column-widths` | The widths someone set, by column id, in CSS pixels, as JSON or a property (`columnWidths`). Columns without one size to their content |
-| `scroll-edges` | Fades the table's edges where columns are out of view, and lets a mouse drag the heading row to scroll it sideways |
+| `scroll-edges` | Fades the table's edges where columns are out of view, lets a mouse drag the heading row to scroll it sideways, and with a mouse or trackpad puts a ‹ or › button over each end of the heading row in place of the sideways scrollbar |
+| `no-scroll-buttons` | With `scroll-edges`, leaves out the scroll buttons and keeps the sideways scrollbar |
+| `scroll-left-label`, `scroll-right-label` | The scroll buttons' names, for an app in another language (`Scroll left`, `Scroll right`) |
 | `label`, `search-label`, `empty-label`, `no-match-label` | Its name, and the text it shows, for an app in another language |
 | `resize-label`, `wider-label`, `narrower-label`, `fit-label`, `reset-width-label`, `reset-all-label` | The resize handles' name, with `{column}` for the heading (`Resize {column}`), and the resize menu's buttons (`Wider`, `Narrower`, `Fit to content`, `Reset width`, `Reset all widths`) |
 
@@ -366,6 +368,8 @@ table.rows = jobs;
 ### Resizing columns
 
 With `resizable`, each column's end edge in the heading row has a handle. Its line grows into view as the pointer comes over the headings, and always shows on a touch screen. Drag it to set the column's width live: a line runs down through the rows showing the edge, with the width, in pixels, beside it, and Esc puts the column back. A column given a width keeps it and the rest size to their content; when they don't fit, the table scrolls sideways. With `scroll-edges`, its edges fade where columns are out of view, and a mouse drag on the heading row scrolls it, as a touch screen's swipe does. A drag that starts on a resize handle resizes instead.
+
+With a mouse or trackpad, `scroll-edges` also puts a filled ‹ or › button over each end of the heading row, fading in while there's more to scroll that way and out again at the end, so nobody has to find a scrollbar or drag. Each press scrolls about one view, smoothly, or at once under reduced motion. The buttons and the fade stand in for the sideways scrollbar, so it hides while they show; Firefox keeps its own on a `contained` table, since the same scrollbar scrolls it down. A touch screen swipes, so it keeps its scrollbar and gets no buttons. They're 32px `gw-button`s, so they sit inside the heading row, named "Scroll left" and "Scroll right", which `scroll-left-label` and `scroll-right-label` translate. `--gw-table-scroll-button-scale` sizes them (`0.8`), the `scroll-button`, `scroll-start` and `scroll-end` parts style them, and `no-scroll-buttons` leaves them out and brings the scrollbar back. They're the same buttons as a [scrolling row's](/components/layout#scrolling-rows).
 
 <Demo id="table-resize" layout="stack">
   <gw-table label="Devices" row-key="id" contained resizable scroll-edges search="never" data-sample="devices"></gw-table>

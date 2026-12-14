@@ -7,7 +7,11 @@
 import { type DragScroll, dragScroll } from "./drag-scroll.js";
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-button.js";
-import { type ScrollButtons, scrollButtons } from "./scroll-buttons.js";
+import {
+  labelScrollButtons,
+  type ScrollButtons,
+  scrollButtons,
+} from "./scroll-buttons.js";
 import { base, contentWidths } from "./styles.js";
 
 /**
@@ -192,12 +196,6 @@ const scrolling = (host: string) => `
     flex-shrink: 0;
   }
 `;
-
-// MDI's chevrons
-const chevrons = {
-  left: "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z",
-  right: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
-} as const;
 
 /**
  * Lines its children up in a row, wrapping when they run out of room.
@@ -474,28 +472,11 @@ export class GwRow extends GwElement {
       this.#setState(name, false);
   }
 
-  // The buttons name and point the way they scroll on screen, so the start
-  // one is the right one in a right-to-left page
   #label() {
-    const left = {
-      text: this.scrollLeftLabel ?? "Scroll left",
-      icon: chevrons.left,
-    };
-
-    const right = {
-      text: this.scrollRightLabel ?? "Scroll right",
-      icon: chevrons.right,
-    };
-
-    const rtl = getComputedStyle(this).direction === "rtl";
-
-    for (const [button, { text, icon }] of [
-      [this.#start, rtl ? right : left],
-      [this.#end, rtl ? left : right],
-    ] as const) {
-      button.textContent = text;
-      button.setAttribute("icon", icon);
-    }
+    labelScrollButtons(this, this.#start, this.#end, {
+      left: this.scrollLeftLabel,
+      right: this.scrollRightLabel,
+    });
   }
 
   #setState(name: string, on: boolean) {

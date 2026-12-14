@@ -242,6 +242,8 @@ buttons.stop();
 
 `items` gives the elements whose size changes what overflows, when they aren't the scroller's own children, such as slotted ones. `scrollByView(scroller, "start" | "end")` scrolls one view on its own, such as from a key, and `scrollEdges(scroller)` reads what's out of view at each end.
 
+`labelScrollButtons(host, start, end, { left, right })` names two `gw-button`s and gives each a chevron for the way it scrolls on screen, so in a right-to-left page the start button is the one that points and scrolls right. `left` and `right` default to "Scroll left" and "Scroll right"; call it again when `host`'s direction or the names change. `gw-row` and [`gw-table`](/components/display#resizing-columns) label theirs with it.
+
 ### Drag scrolling
 
 A mouse drag on a scroller is `dragScroll(surface, scroller, options)`, which `gw-row`'s `scroll` and [`gw-table`](/components/display#resizing-columns)'s heading row with `scroll-edges` both use. Once the pointer has moved a few pixels it scrolls `scroller` sideways with it, and the click its release would fire is swallowed. `surface` takes the presses and can be the scroller itself or something inside it. Touch and pens scroll as usual, so only a mouse starts one. `canStart` says whether a press may begin a drag, such as only while the scroller overflows, or not on a control with its own drag, and `onDragging` is told as a drag starts and ends, such as to show a grabbing cursor. It returns `pressing()`, true from a press until just after it ends so the focus a press gives a child doesn't scroll it out from under the pointer, and `stop()`.

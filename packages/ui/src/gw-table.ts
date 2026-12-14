@@ -43,7 +43,11 @@ import type { GwPopover } from "./gw-popover.js";
 import type {} from "./gw-skeleton.js";
 import { isText, keep, keptAt, sizesOf, textsOf } from "./kept.js";
 import { measureLayout } from "./motion.js";
-import { type ScrollButtons, scrollButtons } from "./scroll-buttons.js";
+import {
+  labelScrollButtons,
+  type ScrollButtons,
+  scrollButtons,
+} from "./scroll-buttons.js";
 import { scrollbarValues } from "./scrollbars.js";
 import { base, createIcon } from "./styles.js";
 
@@ -242,7 +246,11 @@ type Shown =
  *
  * `scroll-edges` makes a table that's wider than its frame easier to scroll
  * sideways: its edges fade where columns are out of view, and a mouse drag
- * on the heading row scrolls it, as a touch screen's swipe does.
+ * on the heading row scrolls it, as a touch screen's swipe does. With a
+ * mouse or trackpad, a ‹ or › button over each end of the heading row
+ * scrolls it by about a view, shown only while there's more that way
+ * (`scrollButtons`), and stands in for the sideways scrollbar;
+ * `no-scroll-buttons` leaves them out and keeps the scrollbar.
  *
  * @element gw-table
  * @summary Rows of data that sort and search, windowed for long lists.
@@ -269,7 +277,10 @@ type Shown =
  * @attr {number} more-margin - How many pixels before the skeleton rows come into view it fires `more`. Defaults to `400`.
  * @attr {boolean} resizable - Lets someone resize the columns from a handle on each one's end edge in the heading row.
  * @attr {TableColumnWidths} column-widths - The widths someone set, in CSS pixels, by column id, as JSON or a property. Columns without one size to their content.
- * @attr {boolean} scroll-edges - Fades the edges where columns are scrolled out of view, and lets a mouse drag the heading row to scroll.
+ * @attr {boolean} scroll-edges - Fades the edges where columns are scrolled out of view, lets a mouse drag the heading row to scroll, and with a mouse or trackpad puts a scroll button over each end of the heading row in place of the sideways scrollbar.
+ * @attr {boolean} no-scroll-buttons - With `scroll-edges`, leaves out the scroll buttons and keeps the sideways scrollbar.
+ * @attr {string} scroll-left-label - The name of the button that scrolls left, for an app in another language. Defaults to `Scroll left`.
+ * @attr {string} scroll-right-label - The name of the button that scrolls right. Defaults to `Scroll right`.
  * @attr {string} resize-label - Each resize handle's name, with `{column}` for the column's heading. Defaults to `Resize {column}`.
  * @attr {string} wider-label - The resize menu's Wider button. Defaults to `Wider`.
  * @attr {string} narrower-label - The resize menu's Narrower button. Defaults to `Narrower`.
@@ -306,6 +317,9 @@ type Shown =
  * @csspart resize-reset - Its Reset width button, a `gw-button`.
  * @csspart resize-reset-all - Its Reset all widths button, a `gw-button`.
  * @csspart resize-divider - The line between the menu's resizing buttons and the reset buttons, a `gw-divider`.
+ * @csspart scroll-button - Each scroll button, with `scroll-edges`, a `gw-button`.
+ * @csspart scroll-start - The button that scrolls toward the start, left in a left-to-right page.
+ * @csspart scroll-end - The button that scrolls toward the end.
  *
  * @cssprop --gw-table-max-height - How tall a `contained` table grows before it scrolls. Defaults to `70vh`.
  * @cssprop --gw-table-min-height - The least height its frame takes, with the space past the last row left blank under it, such as about four rows' height so a short table doesn't jump as rows come. Defaults to `auto`, no floor.
@@ -324,6 +338,7 @@ type Shown =
  * @cssprop --gw-table-resize-line - A resize handle's line. Defaults to `--gw-color-border-loud`.
  * @cssprop --gw-table-resize-line-active - The line under the pointer, focused or dragged, and the guide through the rows. Defaults to `--gw-color-accent`.
  * @cssprop --gw-table-edge-fade - How far in from an edge `scroll-edges` fades. Defaults to `2rem`.
+ * @cssprop --gw-table-scroll-button-scale - The scroll buttons' size, as `--gw-button-scale`. Defaults to `0.8`, 32px, to sit inside the heading row.
  *
  * @fires {Event} change - When the sort, search, folded groups or column widths change. Read `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`.
  * @fires {Event} more - When the skeleton rows that `more` adds come near view, once until the `rows` change. Load the next page then.
@@ -353,6 +368,13 @@ export class GwTable extends GwElement {
     resizable: { type: "boolean", reflect: true },
     columnWidths: { type: "json", attribute: "column-widths" },
     scrollEdges: { type: "boolean", reflect: true, attribute: "scroll-edges" },
+    noScrollButtons: {
+      type: "boolean",
+      reflect: true,
+      attribute: "no-scroll-buttons",
+    },
+    scrollLeftLabel: { attribute: "scroll-left-label" },
+    scrollRightLabel: { attribute: "scroll-right-label" },
     resizeLabel: { attribute: "resize-label" },
     widerLabel: { attribute: "wider-label" },
     narrowerLabel: { attribute: "narrower-label" },
@@ -872,6 +894,77 @@ export class GwTable extends GwElement {
       :host(:state(dragging)) thead * {
         cursor: grabbing;
       }
+
+      /* With scroll-edges, a ‹ or › button over each end of the heading row
+         fades in while there's more to scroll that way. Touch screens swipe,
+         so they only show with a mouse or trackpad */
+      .scroll-button {
+        --gw-button-scale: var(--gw-table-scroll-button-scale, 0.8);
+        position: absolute;
+        z-index: 3;
+        inset-block-start: calc(
+          var(
+              --_gw-table-head,
+              var(
+                --gw-table-header-height,
+                max(2.5rem, var(--gw-target-min, 0px))
+              )
+            ) /
+            2
+        );
+        translate: 0 -50%;
+        opacity: 1;
+        transition:
+          opacity var(--gw-motion-normal) var(--gw-motion-easing),
+          display var(--gw-motion-normal) allow-discrete;
+      }
+
+      .scroll-button[hidden] {
+        display: none;
+        opacity: 0;
+      }
+
+      @starting-style {
+        .scroll-button {
+          opacity: 0;
+        }
+      }
+
+      .scroll-start {
+        inset-inline-start: var(--gw-space-1);
+      }
+
+      .scroll-end {
+        inset-inline-end: var(--gw-space-1);
+      }
+
+      :host(:not([scroll-edges])) .scroll-button,
+      :host([no-scroll-buttons]) .scroll-button {
+        display: none;
+      }
+
+      @media not ((hover: hover) and (pointer: fine)) {
+        .scroll-button {
+          display: none;
+        }
+      }
+
+      /* Where the buttons show, they and the fade stand in for the sideways
+         scrollbar. A contained table keeps Firefox's own scrollbar, which
+         also scrolls it down */
+      @media (hover: hover) and (pointer: fine) {
+        :host([scroll-edges]:not([no-scroll-buttons]))
+          .scroller::-webkit-scrollbar:horizontal {
+          height: 0;
+        }
+
+        @supports not selector(::-webkit-scrollbar) {
+          :host([scroll-edges]:not([no-scroll-buttons], [contained]))
+            .scroller {
+            scrollbar-width: none;
+          }
+        }
+      }
     `,
   ];
 
@@ -898,6 +991,9 @@ export class GwTable extends GwElement {
   declare resizable: boolean;
   declare columnWidths: TableColumnWidths;
   declare scrollEdges: boolean;
+  declare noScrollButtons: boolean;
+  declare scrollLeftLabel: string | undefined;
+  declare scrollRightLabel: string | undefined;
   declare resizeLabel: string;
   declare widerLabel: string;
   declare narrowerLabel: string;
@@ -1002,6 +1098,10 @@ export class GwTable extends GwElement {
   /** Watches what's scrolled out of view sideways, for `scroll-edges`. */
   #edges: ScrollButtons | undefined;
 
+  readonly #scrollStart = this.#scrollButton("start");
+
+  readonly #scrollEnd = this.#scrollButton("end");
+
   readonly #none = h("div", { class: "none", part: "none" });
 
   readonly #scroller: HTMLDivElement = h(
@@ -1050,7 +1150,9 @@ export class GwTable extends GwElement {
   readonly #frame: HTMLDivElement = h(
     "div",
     { class: "frame" },
+    this.#scrollStart,
     this.#scroller,
+    this.#scrollEnd,
     this.#thumb,
     this.#guide,
   );
@@ -1063,7 +1165,8 @@ export class GwTable extends GwElement {
    * step with the frame's and the table's size.
    */
   readonly #sizes = new ResizeObserver(() => {
-    this.#scroller.style.setProperty(
+    // On the frame, so the scroll buttons over the heading row read it too
+    this.#frame.style.setProperty(
       "--_gw-table-head",
       `${this.#head.getBoundingClientRect().height}px`,
     );
@@ -1229,6 +1332,9 @@ export class GwTable extends GwElement {
     this.resizable = false;
     this.columnWidths = {};
     this.scrollEdges = false;
+    this.noScrollButtons = false;
+    this.scrollLeftLabel = undefined;
+    this.scrollRightLabel = undefined;
     this.resizeLabel = "Resize {column}";
     this.widerLabel = "Wider";
     this.narrowerLabel = "Narrower";
@@ -1271,9 +1377,15 @@ export class GwTable extends GwElement {
 
     if (!this.scrollEdges || !this.isConnected) return;
 
+    this.#labelScrollButtons();
     this.#edges = scrollButtons(this.#scroller, {
+      start: this.#scrollStart,
+      end: this.#scrollEnd,
       items: () => [this.#table],
       onChange: (edges) => {
+        // The page's direction can change while it's open, so the buttons
+        // follow it whenever they might show
+        this.#labelScrollButtons();
         this.#setState("overflowing", edges.overflowing);
         this.#setState("more-start", edges.moreStart);
         this.#setState("more-end", edges.moreEnd);
@@ -1281,9 +1393,29 @@ export class GwTable extends GwElement {
     });
   }
 
+  #scrollButton(side: "start" | "end") {
+    return h("gw-button", {
+      class: `scroll-button scroll-${side}`,
+      part: `scroll-button scroll-${side}`,
+      variant: "neutral",
+      appearance: "filled",
+      labels: "hide",
+      hidden: true,
+    });
+  }
+
+  #labelScrollButtons() {
+    labelScrollButtons(this, this.#scrollStart, this.#scrollEnd, {
+      left: this.scrollLeftLabel,
+      right: this.scrollRightLabel,
+    });
+  }
+
   #stopEdges() {
     this.#edges?.stop();
     this.#edges = undefined;
+    this.#scrollStart.hidden = true;
+    this.#scrollEnd.hidden = true;
 
     for (const name of ["overflowing", "more-start", "more-end"])
       this.#setState(name, false);
@@ -2293,6 +2425,8 @@ export class GwTable extends GwElement {
     }
 
     if (changed.has("scrollEdges")) this.#watchEdges();
+    else if (changed.has("scrollLeftLabel") || changed.has("scrollRightLabel"))
+      this.#labelScrollButtons();
 
     setAttribute(this.#table, "aria-label", this.label || null);
 

@@ -1,8 +1,9 @@
 /**
  * `scrollButtons`, a pair of buttons that scroll a horizontal scroller by
  * about a view at a time, each shown only while there's more to scroll its
- * way, so nobody has to drag or swipe. `gw-row` uses it for `scroll`, and an
- * app attaches it to any other scroller, such as a timeline's track.
+ * way, so nobody has to drag or swipe. `gw-row` uses it for `scroll`,
+ * `gw-table` for `scroll-edges`, and an app attaches it to any other
+ * scroller, such as a timeline's track.
  * Docs: https://groundwork.timmo.dev/components/layout/#scroll-buttons
  *
  * @module
@@ -63,6 +64,48 @@ export const scrollByView = (
     : "smooth";
 
   scroller.scrollBy({ left: sign * step(scroller), behavior });
+};
+
+// MDI's chevrons, pointing the way a button scrolls on screen
+const chevrons = {
+  left: "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z",
+  right: "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z",
+} as const;
+
+/** The names of the buttons `labelScrollButtons` labels, for an app in another language. */
+export interface ScrollButtonLabels {
+  /** The button that scrolls left. Defaults to `Scroll left`. */
+  readonly left?: string | undefined;
+  /** The button that scrolls right. Defaults to `Scroll right`. */
+  readonly right?: string | undefined;
+}
+
+/**
+ * Names `start` and `end` and gives each a chevron for the way it scrolls on
+ * screen, so in a right-to-left page the start button is the one that points
+ * and scrolls right. Each must be a `gw-button`, or anything that takes its
+ * name as text and its icon as an `icon` attribute. `host` is the element
+ * whose direction counts; call it again when the direction or names change.
+ * It only writes what changed, so calling it often costs a style read.
+ */
+export const labelScrollButtons = (
+  host: Element,
+  start: HTMLElement,
+  end: HTMLElement,
+  { left = "Scroll left", right = "Scroll right" }: ScrollButtonLabels = {},
+) => {
+  const rtl = getComputedStyle(host).direction === "rtl";
+  const toLeft = { text: left, icon: chevrons.left };
+  const toRight = { text: right, icon: chevrons.right };
+
+  for (const [button, { text, icon }] of [
+    [start, rtl ? toRight : toLeft],
+    [end, rtl ? toLeft : toRight],
+  ] as const) {
+    if (button.textContent !== text) button.textContent = text;
+
+    if (button.getAttribute("icon") !== icon) button.setAttribute("icon", icon);
+  }
 };
 
 /** The buttons and what else `scrollButtons` watches. */
