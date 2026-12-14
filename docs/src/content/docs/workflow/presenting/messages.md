@@ -53,7 +53,7 @@ Open the thread with a checklist and track progress there. Send a message when s
 | --- | --- |
 | Starting or resuming work | [Opener](#opener) or [handoff](#threads-across-sessions) |
 | A requested step finishes or stalls | [Landed](#landed) or [Blocker](#blocker) |
-| Sharing findings or a code change | [Report](#report) or [guided review](#a-change-for-review) |
+| Sharing findings or a code change | [Report](#report) or [guided review](/workflow/presenting/messages#a-change-for-review) |
 | The reader needs to choose | [Decision](#decision) |
 | Everything is done | [Wrap-up](#wrap-up) |
 
