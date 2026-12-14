@@ -264,10 +264,10 @@ type Shown =
  * `scroll-edges` makes a table that's wider than its frame easier to scroll
  * sideways: its edges fade where columns are out of view, and a mouse drag
  * on the heading row scrolls it, as a touch screen's swipe does. With a
- * mouse or trackpad, a ‹ or › button over each end of the heading row
- * scrolls it by about a view, shown only while there's more that way
- * (`scrollButtons`), and stands in for the sideways scrollbar;
- * `no-scroll-buttons` leaves them out and keeps the scrollbar.
+ * mouse or trackpad, hover over the headings or rows to see a ‹ or › button
+ * for each direction with more to scroll (`scrollButtons`). Tab to a button
+ * to show it too. Each press scrolls about one view. The buttons replace
+ * the sideways scrollbar; `no-scroll-buttons` keeps the scrollbar instead.
  *
  * @element gw-table
  * @summary Rows of data that sort and search, windowed for long lists.
@@ -294,7 +294,7 @@ type Shown =
  * @attr {number} more-margin - How many pixels before the skeleton rows come into view it fires `more`. Defaults to `400`.
  * @attr {boolean} resizable - Lets someone resize the columns from a handle on each one's end edge in the heading row.
  * @attr {TableColumnWidths} column-widths - The widths someone set, in CSS pixels, by column id, as JSON or a property. Columns without one size to their content.
- * @attr {boolean} scroll-edges - Fades the edges where columns are scrolled out of view, lets a mouse drag the heading row to scroll, and with a mouse or trackpad puts a scroll button over each end of the heading row in place of the sideways scrollbar.
+ * @attr {boolean} scroll-edges - Fades the edges where columns are out of view and lets a mouse drag the heading row to scroll. With a mouse or trackpad, scroll buttons replace the sideways scrollbar and appear on table hover or keyboard focus.
  * @attr {boolean} no-scroll-buttons - With `scroll-edges`, leaves out the scroll buttons and keeps the sideways scrollbar.
  * @attr {string} scroll-left-label - The name of the button that scrolls left, for an app in another language. Defaults to `Scroll left`.
  * @attr {string} scroll-right-label - The name of the button that scrolls right. Defaults to `Scroll right`.
@@ -998,9 +998,7 @@ export class GwTable extends GwElement {
         cursor: grabbing;
       }
 
-      /* With scroll-edges, a ‹ or › button over each end of the heading row
-         fades in while there's more to scroll that way. Touch screens swipe,
-         so they only show with a mouse or trackpad */
+      /* A ‹ or › button over each end of the heading row */
       .scroll-button {
         --gw-button-scale: var(--gw-table-scroll-button-scale, 0.8);
         position: absolute;
@@ -1020,6 +1018,11 @@ export class GwTable extends GwElement {
         transition:
           opacity var(--gw-motion-normal) var(--gw-motion-easing),
           display var(--gw-motion-normal) allow-discrete;
+      }
+
+      /* Keep the buttons in the Tab order when the pointer leaves. */
+      .frame:not(:hover) .scroll-button:not(.keyboard-focus) {
+        opacity: 0;
       }
 
       .scroll-button[hidden] {
@@ -1533,7 +1536,7 @@ export class GwTable extends GwElement {
   }
 
   #scrollButton(side: "start" | "end") {
-    return h("gw-button", {
+    const button = h("gw-button", {
       class: `scroll-button scroll-${side}`,
       part: `scroll-button scroll-${side}`,
       variant: "neutral",
@@ -1541,6 +1544,21 @@ export class GwTable extends GwElement {
       labels: "hide",
       hidden: true,
     });
+
+    // Only the native button inside gw-button matches :focus-visible.
+    button.addEventListener("focusin", (event) => {
+      const focused = event.composedPath()[0];
+
+      button.classList.toggle(
+        "keyboard-focus",
+        focused instanceof Element && focused.matches(":focus-visible"),
+      );
+    });
+    button.addEventListener("focusout", () =>
+      button.classList.remove("keyboard-focus"),
+    );
+
+    return button;
   }
 
   #labelScrollButtons() {

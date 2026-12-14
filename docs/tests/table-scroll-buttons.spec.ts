@@ -42,7 +42,17 @@ for (const dir of ["ltr", "rtl"] as const) {
       const start = table.locator("[part~=scroll-start]");
       const end = table.locator("[part~=scroll-end]");
 
-      await expect(end).toBeVisible();
+      await expect(end).toHaveCSS("opacity", "0");
+      await table.hover();
+      await expect(end).toHaveCSS("opacity", "1");
+      await page.mouse.move(0, 0);
+      await expect(end).toHaveCSS("opacity", "0");
+
+      // Tab back to the button with the pointer still outside the table.
+      await end.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      await expect(end.locator("button")).toBeFocused();
+      await expect(end).toHaveCSS("opacity", "1");
       await expect(start).toBeHidden();
       // Each names and points the way it scrolls on screen
       await expect(
