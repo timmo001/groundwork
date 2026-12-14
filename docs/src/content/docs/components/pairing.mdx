@@ -1,5 +1,14 @@
 ---
 title: Pairing
+search:
+  keywords:
+    - gw-pairing
+    - parsePairingInput
+    - one-time code
+    - QR code
+    - link device
+    - countdown
+    - expired
 description: A one-time code to pair another device, with a QR code, a Copy button, a countdown and the name of the device that paired.
 ---
 
@@ -8,7 +17,7 @@ description: A one-time code to pair another device, with a QR code, a Copy butt
   <gw-button data-pairs size="small" variant="neutral" appearance="plain">Use the code on a phone</gw-button>
 </Demo>
 
-The screen a service shows to pair a phone or another device, as [Pairing](/behavior/pairing) sets out. It shows the one-time code three ways at once: a QR code of the link, which a laptop's camera reads as well as a phone's, the code in large grouped text, and a Copy button for the link. A countdown says how long it works for. In the demo, press Use the code on a phone to stand in for the other device.
+The screen a service shows to pair a phone or another device, as [Pairing](/systems/behavior/pairing) sets out. It shows the one-time code three ways at once: a QR code of the link, which a laptop's camera reads as well as a phone's, the code in large grouped text, and a Copy button for the link. A countdown says how long it works for. In the demo, press Use the code on a phone to stand in for the other device.
 
 ```html
 <gw-pairing></gw-pairing>
@@ -78,7 +87,7 @@ Without `make`, set `code`, `link` and `expires` from the app, and `device` once
 
 ## Styling
 
-It's built from a [QR code](/components/other-display#qr-code), a [Copy](/components/other-display#copy), a [spinner](/components/other-feedback#spinner) and [buttons](/components/button). The `qr`, `copy`, `renew` and `done` parts sit beside the `instructions`, `countdown`, `status` and `paired-icon` parts. `--gw-pairing-qr-size` (`12rem`), `--gw-pairing-code-size` (`--gw-font-size-2xl`) and `--gw-pairing-width` (`24rem`) size it.
+It's built from a [QR code](/components/text-keys-and-codes#qr-code), a [Copy](/components/text-keys-and-codes#copy), a [spinner](/components/spinners-fades-and-empty-states#spinner) and [buttons](/components/button). The `qr`, `copy`, `renew` and `done` parts sit beside the `instructions`, `countdown`, `status` and `paired-icon` parts. `--gw-pairing-qr-size` (`12rem`), `--gw-pairing-code-size` (`--gw-font-size-2xl`) and `--gw-pairing-width` (`24rem`) size it.
 
 ## Accessibility and other languages
 

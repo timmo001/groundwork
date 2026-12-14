@@ -83,7 +83,7 @@ ends, once `mise run check` passes:
   Schema in `packages/tokens/src/schema.ts`. Change a theme there, never in a
   generated file.
 - `mise run gen` writes every target in `packages/tokens/generated/` and the
-  generated theme and contrast pages in `docs/src/content/docs/themes/`.
+  generated theme and contrast pages in `docs/src/content/docs/design/themes/`.
   `mise run check` fails when they're stale or a core theme misses a contrast
   target.
 

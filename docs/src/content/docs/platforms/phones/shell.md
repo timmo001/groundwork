@@ -1,0 +1,280 @@
+---
+title: The Android shell
+description: Connect a web page to Kotlin, discover services, scan QR codes and add shortcuts, notifications and custom requests.
+search:
+  keywords:
+    - '@timmo001/groundwork-mobile'
+    - connectMobile
+    - ShellActivity
+    - groundworkShell
+    - allowedOrigins
+    - discoverServices
+    - scanQr
+    - saveFile
+    - UnifiedPush
+    - Live Updates
+---
+
+Use `connectMobile` from `@timmo001/groundwork-mobile/view` to run one page in the [Android app](/platforms/phones/android) and as a [PWA](/platforms/phones/pwa). It connects the system WebView to Kotlin through the bridge or uses the supplied `pwa` config outside the shell.
+
+Like the [desktop view](/platforms/desktop/building#main-process-and-view), the page handles events and calls native code. Here it passes Android's dynamic colors to [`pageTheme`](/design/themes/using#on-a-page):
+
+```ts
+import { connectMobile } from "@timmo001/groundwork-mobile/view";
+import { pageTheme } from "@timmo001/groundwork-tokens/page";
+
+import mobileConfig from "../mobile.config.ts";
+import pwaConfig from "../pwa.config.ts";
+
+const page = pageTheme({ key: "my-app", defaultTheme: "base", themes });
+
+const mobile = await connectMobile(mobileConfig, {
+  pwa: pwaConfig,
+  onShare: (share) => openDraft(share),
+  onDeepLink: (url) => route(url),
+  onAndroidTheme: (colors) => void page.setAndroidTheme(colors),
+});
+```
+
+Check `mobile.shell` before calling a shell-only method. Both versions send `gw-share`. On a cold start, the shell opens the deep link directly. If the app is already open, the shell calls `onDeepLink` and sends `gw-deep-link` without reloading.
+
+## What works where
+
+| Feature | In the shell | As a PWA |
+| --- | --- | --- |
+| `notify` | System notification or `onNotice` if it can't be shown | Service worker notification once allowed, otherwise `onNotice` |
+| `subscribePush` | UnifiedPush | Web Push |
+| `openExternal` | Browser or app that handles the link | New tab |
+| Shares | Android share sheet | [Share target](/platforms/phones/pwa#shares) |
+| Dynamic color | `onAndroidTheme` | None |
+| `localNetwork` | Asks for `ACCESS_LOCAL_NETWORK` when Android requires it | Returns `granted`; the browser decides |
+| `discoverServices` | mDNS through `NsdManager` or the system picker | Rejects |
+| `scanQr` | Native scanner | Rejects. Scan in the page with [`scanPairingLink`](/systems/behavior/pairing). |
+| `setShortcuts` | Launcher long-press menu and share sheet | Returns `0`. Use the manifest's `shortcuts` for the menu. |
+| `pinShortcut` | Asks the launcher to pin a shortcut | Returns `false` |
+| `disableShortcuts` | Removes dynamic shortcuts and grays out pinned ones | Does nothing |
+| `saveFile` | Saves a file to Downloads | Uses the browser's download |
+| `call` | Calls your Kotlin handlers | Rejects |
+
+Both push paths post the same [subscription format](/systems/behavior/notifications#push) to the service.
+
+## Shell options [#options]
+
+An empty `mobile.config.ts` config enables every feature. The build writes the resolved settings as JSON for the shell. For example, to allow an additional origin:
+
+```ts
+import { defineMobileConfig } from "@timmo001/groundwork-mobile";
+
+export default defineMobileConfig({ origins: ["https://service.example"] });
+```
+
+| Option | Default | Does |
+| --- | --- | --- |
+| `url` | None | A [hosted page](/platforms/phones/android#bundled-or-hosted) instead of the bundled build. Its origin may use the bridge. |
+| `origins` | None | Origins besides the app's own whose pages may use the bridge |
+| `shares` | On | Shares from other apps, as `gw-share` |
+| `notifications` | On | System notifications from the view and from pushes |
+| `push` | On | UnifiedPush, with the embedded FCM distributor where there's no distributor |
+| `deepLinks` | On | Deep links and App Links, passed to the view |
+| `externalLinks` | On | Links outside the allowed origins open in the browser |
+| `externalSchemes` | `mailto`, `tel` | Schemes besides http(s) that open outside the app |
+| `back` | On | Back steps through the page's history before leaving the app |
+| `downloads` | On | Downloads go to Downloads, with a notification when they finish |
+| `media` | On | The camera and microphone, when the page asks and the person allows it |
+| `files` | On | The file chooser for `<input type="file">` |
+| `androidTheme` | On | The phone's dynamic color, passed to the view on start and on every change |
+| `devTools` | On | WebView debugging through Chrome, in debug builds only |
+| `labels` | English | The notification channels' names, the download notice and the saved file notice |
+
+## The bridge
+
+The shell injects `groundworkShell` into allowed pages with `WebViewCompat.addWebMessageListener`. Both sides send JSON text with a `type`:
+
+| `type` | From | Carries |
+| --- | --- | --- |
+| `request` | The view | `id`, `name` and `params` |
+| `reply` | The shell | The request's `id`, `ok`, and `value` or `error` |
+| `message` | The shell | `name` and `data`, whenever it has news |
+
+`@timmo001/groundwork-mobile/bridge` exports the [schemas](/systems/effect/schema) the view uses to decode replies and messages. The built-in messages are `notice`, `deepLink`, `share` and `androidTheme`.
+
+| Request group | Names |
+| --- | --- |
+| App and system | `info`, `openExternal`, `notify`, `androidTheme` |
+| Push | `subscribePush`, `unsubscribePush`, `pushState` |
+| Pairing | `localNetwork`, `discoverServices`, `scanQr` |
+| Launcher | `setShortcuts`, `pinShortcut`, `disableShortcuts` |
+| Downloads | `saveFile` |
+
+## The local network, discovery and QR codes
+
+To [pair with a service](/systems/behavior/pairing) on the local network, ask for access, find the service or scan its QR code:
+
+```ts
+if ((await mobile.localNetwork()) !== "granted") showWhyItNeedsTheNetwork();
+
+const [found] = await mobile.discoverServices({ type: "_my-service._tcp" });
+const service = found?.host ? `http://${found.host}:${found.port}` : undefined;
+
+const text = await mobile.scanQr({ hint: "Scan the code on your computer" });
+const link = text === undefined ? undefined : parsePairingLink(text);
+```
+
+### Local network permission
+
+On Android 17 and later, apps targeting Android 17 or later need permission for general local network access from both native code and the WebView. Declare `ACCESS_LOCAL_NETWORK` in the app manifest. `localNetwork()` returns `granted`, `denied` or `undeclared` if the declaration is missing. It returns `granted` where Android doesn't require permission.
+
+For a service's web UI over plain HTTP, allow cleartext in the app manifest or network security config. The shell sets neither.
+
+### Find mDNS services
+
+`discoverServices` uses `NsdManager`. Set `mode` to choose a method or let the shell decide:
+
+| Mode | When it's the default | Result |
+| --- | --- | --- |
+| `browse` | Access is granted or no permission is required | All services resolved within `timeoutMs` (3 seconds by default) |
+| `picker` | Android requires permission and the app doesn't have it | The system asks the person to choose one device and grants access to it alone. The list contains that service or is empty. |
+
+The picker is available only when the Android 17 permission rules apply. Each result has `name`, `type`, `hostname`, `host`, `addresses`, `port` and the TXT record as `txt`. `hostname` and `host` can be null. Use `host` in URLs: it prefers IPv4 and puts IPv6 in brackets.
+
+### Scan a QR code
+
+Declare `CAMERA` in the app manifest. `scanQr` opens the CameraX scanner with zxing-cpp and returns the first QR code's text, or `undefined` on cancellation or permission denial. It works without Google Play services, which the WebView's `BarcodeDetector` needs on Android.
+
+## Shortcuts
+
+Add shortcuts to the launcher's long-press menu, the home screen or the share sheet's direct row. Use a `url` on an allowed origin or the app's own scheme. `deepLinkUrl` handles each shortcut like any other deep link.
+
+```ts
+await mobile.setShortcuts([
+  { id: "updates", label: "Updates", url: "my-app://updates", icon: mdiUpdate },
+  { id: "office", label: "Office PC", url: "my-app://office", share: true },
+]);
+
+const pinned = await mobile.pinShortcut({ id: "logs", label: "Logs", url: "my-app://logs" });
+
+await mobile.disableShortcuts(["office"], "Office PC was removed");
+```
+
+| Method | Behavior |
+| --- | --- |
+| `setShortcuts` | Replace dynamic shortcuts in rank order and return the number published. Most launchers show the first four on a long press and cap the full list, often at 15. |
+| `pinShortcut` | Ask the launcher to pin a shortcut. Returns `false` if it can't. Keep `id` stable because the shortcut lasts until the person removes it. |
+| `disableShortcuts` | Remove the IDs from the dynamic list. Pinned copies stay gray and show the message when tapped until you publish the same ID again with `setShortcuts` or `pinShortcut`. |
+
+For `icon`, supply an SVG path on a 24-unit grid, such as a Material Design Icon. The shell draws it in `gw_shortcut_foreground` on `gw_shortcut_background`. Override these like the [notification colors](#notification-icon). Without a path, the shortcut uses the app icon.
+
+### Sharing shortcuts
+
+Set `share: true` to appear in the share sheet's direct row. A share sent there includes the ID as `shortcutId`. Android only offers sharing shortcuts the launcher can also show, so list them after the long-press actions.
+
+Point the activity's `android.app.shortcuts` metadata at `res/xml/shortcuts.xml`. Include a `share-target` with the shell's category:
+
+```xml
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <share-target android:targetClass="com.example.app.MainActivity">
+    <data android:mimeType="text/plain" />
+    <category android:name="dev.timmo.groundwork.shell.SHARE_TARGET" />
+  </share-target>
+</shortcuts>
+```
+
+The app's own Kotlin can publish them too, through the activity's `shortcuts`, whose `ids()` lists every dynamic and pinned one.
+
+## Saving files
+
+Use `saveFile` for a file the page creates, such as a CSV export. The shell saves it to Downloads and the browser downloads it directly:
+
+```ts
+await mobile.saveFile({ name: "readings.csv", type: "text/csv", contents: csv });
+```
+
+Pass text or a `Blob` as `contents`. The shell writes through MediaStore without asking for permission and shows the `fileSaved` label. Android WebView ignores `<a download>` on `blob:` and `data:` URLs.
+
+## The app's own requests
+
+Add handlers in your Kotlin module alongside the [synced shell](/workflow/sync). Call each by name with a schema for its reply:
+
+```ts
+import { Schema } from "effect";
+
+const level = await mobile.call("battery", Schema.Number);
+```
+
+Messages with names the shell doesn't use go to `onMessage`. Decode their JSON data with your own schema.
+
+## The Kotlin side
+
+Add the Gradle library module `packages/mobile/android/shell` (Android 14 and up) as a dependency. Subclass `ShellActivity` in the app module to keep changes out of the synced copy:
+
+```kotlin
+class MainActivity : ShellActivity() {
+  override fun onBridgeReady(bridge: Bridge) {
+    bridge.handle("battery") { _, reply ->
+      reply.ok(getSystemService(BatteryManager::class.java)
+        .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY))
+    }
+  }
+}
+```
+
+`bridge.send(name, data)` queues messages until the page connects. Registering a handler under an existing name replaces it. `bridge.remove(name)` removes it. Override hooks such as `startUrl`, `allowedOrigins`, `createWebView`, `deepLinkUrl` and `openExternal` as needed.
+
+### Change origins after pairing
+
+The WebView reads `allowedOrigins()` only when the shell injects the bridge. After pairing with a new service, call `refreshOrigins(url)` to inject it again and load `url` (default `startUrl`):
+
+```kotlin
+override val startUrl get() = paired?.url ?: super.startUrl
+override fun allowedOrigins() = super.allowedOrigins() + listOfNotNull(paired?.origin)
+
+fun onPaired(service: Service) {
+  paired = service
+  refreshOrigins()
+}
+```
+
+An origin is a scheme, host and port, such as `http://192.168.1.5:9170`, with IPv6 hosts in brackets.
+
+### Assets and permissions
+
+The [template build](/platforms/phones/android#build-and-run) writes `mobile.config.ts` as JSON to `assets/groundwork/mobile.config.json` and the web build to `assets/web/`. The shell serves it at `https://appassets.androidplatform.net`. In debug builds the manifest's `groundwork.devUrl` can point to a dev server instead.
+
+| Manifest | Declarations |
+| --- | --- |
+| App | Activity, deep link and App Link intent filters, camera or microphone for the page, camera for `scanQr` and `ACCESS_LOCAL_NETWORK` for the local network, as needed |
+| Shell | Internet, notifications and promoted notifications, scanner activity and `ShellPushService` |
+
+Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr` and `declares` too.
+
+### Dark mode and safe areas
+
+The WebView passes the theme's `isLightTheme` to the page as `prefers-color-scheme` so the page follows the phone's dark mode. The WebView doesn't darken it again.
+
+The shell draws under the status bar, cutout and navigation bar. Only the keyboard resizes the page. Set `viewport-fit=cover` in the viewport meta tag so the WebView fills in `env(safe-area-inset-*)`. Extend [`gw-app-bar`](/components/app-bar) under the status bar and pad the sides and bottom with the remaining [safe area insets](/platforms/phones/android#safe-areas), as in the template's `index.css`.
+
+## Shares, tiles, Live Updates and push
+
+### Receive a share
+
+Give the activity an `ACTION_SEND` intent filter for `text/plain`. The `share` message and `gw-share` event carry a link as `url`, other text as `text`, the subject as `title` and the [sharing shortcut](#shortcuts) ID as `shortcutId` when present.
+
+### Quick Settings tiles
+
+Declare a service extending `ShellTileService` with the `BIND_QUICK_SETTINGS_TILE` permission, a label, an icon and `groundwork.tileLink` metadata for the page to open. Override `onClick` to act without opening the app. Keep to two tiles at most.
+
+### Notification icon
+
+Android tints the white Groundwork mark in `gw_notification_icon`. `gw_notification_color` has light and dark values. Override either with a drawable or color of the same name in the app. Put the dark color in `values-night`.
+
+### Live Updates
+
+An `ongoing` payload updates one notification per `id` until `done`. On Android 16 and later, the shell uses `ProgressStyle` and requests promotion to a Live Update. Earlier versions show an ongoing notification with a progress bar. Set `started` for a timer the system updates without another push.
+
+For multiple services, call `Notifications.showOngoing` with a distinct `id` per service. Pass the service name as `subText` to show it beside the app name.
+
+### Push notifications
+
+`subscribePush` asks for notification permission, fetches the service's VAPID key and registers with UnifiedPush under the service URL. The embedded FCM distributor takes over if the phone has no distributor app. The endpoint and keys go to `push/subscriptions` as the [push contract](/systems/behavior/notifications#push) describes. Subscribing again keeps `pushState` at `subscribed` while the new endpoint arrives.
+
+For a regular `PushPayload`, the notification shows up to three `actions` as buttons. With `image`, the notification appears immediately and updates quietly once the large picture loads. The shell fetches the picture with the WebView's cookies and the subscription's headers. Relative image URLs resolve against the service URL.

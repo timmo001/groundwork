@@ -4,7 +4,7 @@
  * dragged, and stops when it's let go. Held arrow keys steer the same way.
  * Also `steerSpeed`, a drag's speed along one axis, and `steerDirection`, the
  * one way to go for something that turns one way at a time.
- * Docs: https://groundwork.timmo.dev/interfaces/steering
+ * Docs: https://groundwork.timmo.dev/design/interfaces/steering
  *
  * @module
  */

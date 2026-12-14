@@ -1,7 +1,7 @@
 /**
  * Groundwork's terminal components: OpenTUI renderables and formatters on
  * the terminal tokens, so every Groundwork TUI looks and behaves the same.
- * Docs: https://groundwork.timmo.dev/terminal
+ * Docs: https://groundwork.timmo.dev/platforms/terminal
  *
  * @packageDocumentation
  */

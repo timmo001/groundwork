@@ -1,11 +1,20 @@
 ---
 title: Feedback
-description: Skeletons while things load, banners, notifications, toasts, spinners, fading in and empty states.
+description: Show progress, explain an empty list or flag something that needs attention.
+search:
+  keywords:
+    - loading skeletons
+    - spinners
+    - fade in
+    - empty states
+    - banners
+    - notifications
+    - toasts
 ---
 
 <MovedSections />
 
-Components that say what's happening: a skeleton while content loads, a banner for app-wide state, notifications for what needs you, and a toast only as a last resort. Show an outcome where it happened first, on the button that caused it or in the page, as [Status and notifications](/behavior/notifications) sets out.
+Show the result on the [button](/components/button#loading) someone pressed or where the page changed. Use a skeleton while content loads, a banner for app-wide state and a notification for something that needs attention.
 
 <PageCards
   paths={[
@@ -13,6 +22,12 @@ Components that say what's happening: a skeleton while content loads, a banner f
     "/components/banner",
     "/components/notifications",
     "/components/toast",
-    "/components/other-feedback",
+    "/components/spinners-fades-and-empty-states",
   ]}
 />
+
+Use a toast only when nothing on screen can show the result. See [Status and notifications](/systems/behavior/notifications) for when a message needs to stay visible.
+
+## Where to go next
+
+<PageCards level={3} paths={["/design/foundations", "/design/interfaces", "/platforms"]} />

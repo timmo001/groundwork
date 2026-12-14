@@ -1,6 +1,6 @@
 /**
  * `gw-frame`: a device frame around a mockup.
- * Docs: https://groundwork.timmo.dev/components/other-layout#frame
+ * Docs: https://groundwork.timmo.dev/components/sections-dividers-and-frames#frame
  *
  * @module
  */

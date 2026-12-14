@@ -17,4 +17,4 @@ What it shows:
 - With no `data-gw-mode` on the page, the theme follows the system's light or dark mode.
 - `hutch.config.ts` pins the Electrobun release and leaves dependencies to Bun. The SDK comes from `.hutch/`, which `electrobun prepare` fills in, so type-checking runs that first.
 
-See [Desktop](https://groundwork.timmo.dev/desktop) for the details, including what Linux needs installed.
+See [Desktop](https://groundwork.timmo.dev/platforms/desktop) for the details, including what Linux needs installed.

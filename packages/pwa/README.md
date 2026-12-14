@@ -32,7 +32,7 @@ export default definePwaConfig({ name: "My app" });
   the code it makes, and the helpers that read a link or a typed code.
 
 The docs are at
-[groundwork.timmo.dev/phones/pwa](https://groundwork.timmo.dev/phones/pwa),
+[groundwork.timmo.dev/platforms/phones/pwa](https://groundwork.timmo.dev/platforms/phones/pwa),
 with the contracts at
-[groundwork.timmo.dev/behavior](https://groundwork.timmo.dev/behavior).
+[groundwork.timmo.dev/systems/behavior](https://groundwork.timmo.dev/systems/behavior).
 `templates/pwa-app` is a starting point.

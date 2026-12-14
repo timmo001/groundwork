@@ -1,0 +1,120 @@
+---
+title: Layout
+description: Fit controls into fewer rows, switch layouts at shared breakpoints and keep media clear of phone cutouts.
+search:
+  keywords:
+    - responsive toolbar
+    - gw-control-bar
+    - labelsHiddenQuery
+    - sheetQuery
+    - sidewaysQuery
+    - safe area
+    - viewport-fit
+    - object-fit
+    - fillWindow
+    - --gw-fill-top
+---
+
+Group controls beside what they act on and use as few rows as fit. Keep the content clear unless the screen leaves no room for controls alongside it.
+
+## Grouping
+
+People read nearby controls as a group, especially inside a shared boundary. Leave more space between groups than within them. These [gaps](/design/foundations/spacing) assume normal density. Increase them where [touch targets](/design/foundations/spacing#touch-targets) would overlap.
+
+| Between | Gap |
+| --- | --- |
+| Controls in one group | `--gw-space-2` (8px) |
+| Groups in one row, with a separator | `--gw-space-3` (12px) each side of the line |
+| Groups in one row, without one | `--gw-space-6` (24px) |
+| Rows of controls | `--gw-space-2` (8px), or more where they act on different things |
+
+- **A separator** is a 1px line in `--gw-color-border-quiet`, no taller than the controls beside it: a [divider](/components/sections-dividers-and-frames#divider). It goes between two groups that act on different things, such as a camera's Home button and its presets, never between every control.
+- **One group, one boundary.** A set of controls that only means something together, such as zoom out, the zoom level and zoom in, is one [control group](/components/control-group), whose sections draw their own separators.
+- **Sharing a row is the exception.** Controls for different things share a row only when there's no better place for them. Each group otherwise goes beside what it acts on.
+
+## Fewest rows, then overflow
+
+Tighten a toolbar in this order. More costs an extra press, a second row takes room from the content and the phone layout moves whole groups.
+
+<Steps>
+  <Step title="Hide labels">
+    Give [buttons with icons](/components/button#icon-only-and-responsive-labels) `labels="auto"`. They keep their accessible names when the labels disappear.
+  </Step>
+  <Step title="Move less-used controls into More">
+    Keep their order in a menu at the end. Mirror each label, icon, disabled and pressed state. Choosing an item presses the control or follows its link. A [segmented control](/components/segmented-control) can fold its own options into More with `overflow`.
+  </Step>
+  <Step title="Collapse controls to buttons">
+    Replace a multipart control such as [volume](/components/volume) with the button that opens it.
+  </Step>
+  <Step title="Split into two rows">
+    Break between groups, never inside one. Balance the rows so a single control doesn't wrap onto a line of its own.
+  </Step>
+  <Step title="Use the phone layout">
+    Give each group its own row, with the middle group first.
+  </Step>
+</Steps>
+
+Use a [control bar](/components/control-bar) for start, middle and end groups. Mark controls that can fold into More with `data-overflow`. The bar adds up widths before anything overflows. For controls that shrink, `inlineWidth` gives the full width and `minInlineWidth` or `min-inline-size` gives the minimum. Supply `minInlineWidth` if page styles such as `* { min-width: 0 }` override the CSS minimum.
+
+## Sizes that change the layout
+
+Use the [media queries](/components/helpers#layout-queries) from `@timmo001/groundwork-ui` in `matchMedia` or stylesheets to switch at the same sizes as the components.
+
+| Name | When | What changes |
+| --- | --- | --- |
+| Labels hide (`labelsHiddenQuery`) | Under 40rem (640px) wide, with `labels="auto"` | Buttons with an icon show only it |
+| Sheet below (`sheetQuery()`) | Under 600px wide or 500px tall | Popovers, menus and dialogs open as [bottom sheets](/components/overlays#bottom-sheets-on-phones) |
+| Phone on its side (`sidewaysQuery`) | `(orientation: landscape) and (height < 500px)` | Controls go over the content, gaps get smaller, and the edges are kept clear |
+
+A component that changes with the room it has, not the window, uses a container query on itself, so it works the same in a sidebar or a dialog as on a page.
+
+## A phone on its side
+
+A phone turned sideways has a short, wide screen, so the content gets all of it:
+
+- **Controls over the content.** A player's controls sit over its picture, as [Controls over a picture](/design/interfaces/controls-over-a-picture) sets out, rather than taking rows from it.
+- **Smaller gaps.** Gaps drop to `--gw-space-2`, and rows of controls to one where they can.
+- **Clear of the edges.** Nothing that can be pressed goes in the rounded corners or the middle of a side, where the camera cutout sits. Keep an inline margin of `--gw-safe-inline` and a bottom margin of `--gw-safe-bottom`.
+
+| Token | Value |
+| --- | --- |
+| `--gw-safe-inline` | `max(1.5rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))` |
+| `--gw-safe-bottom` | `max(var(--gw-space-2), env(safe-area-inset-bottom, 0px))` |
+
+The safe area insets are only there when the page asks to draw under the cutout and the rounded corners. Add `viewport-fit=cover` to the viewport `<meta>`, and keep everything that can be pressed inside the tokens' margins:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+```
+
+## Media fills its box
+
+Show the entire picture or video whenever the edges matter. A person at the edge of a camera's view or the end of a line in a document can be the part someone needs.
+
+| When | CSS | Result |
+| --- | --- | --- |
+| The box can follow the media | `aspect-ratio` matching the media | No cropping or bands |
+| A grid or full screen sets the shape | `object-fit: contain` | Whole picture, with bands if the shapes differ |
+| A preview can lose its edges, such as an album thumbnail | `object-fit: cover` | Fills the box and crops the edges. Offer it as a choice or let people [zoom in](/design/interfaces/zooming-a-picture). |
+| A stream arrives squeezed, such as 16:9 in a 4:3 frame | `object-fit: fill` in a box with the real ratio | Restores the original shape |
+
+## Filling the window
+
+For a player or map, subtract the height of the [app bar](/components/app-bar) and any [banners](/components/banner) from the window height. `dvh` follows the browser bars on a phone, so the page doesn't scroll behind the view.
+
+```css
+.player {
+  block-size: calc(100dvh - var(--gw-fill-top, 0px));
+}
+```
+
+`fillWindow(player)` from `@timmo001/groundwork-ui` keeps `--gw-fill-top` at the view's own top edge, measuring again whenever what's above it changes, such as a banner appearing, and after full screen.
+
+## References
+
+- Nielsen Norman Group: [Proximity](https://www.nngroup.com/articles/gestalt-proximity/), [Common region](https://www.nngroup.com/articles/common-region/)
+- Apple Human Interface Guidelines: [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)
+- Material Design 3: [Toolbars](https://m3.material.io/components/toolbars/overview), [Applying layout](https://m3.material.io/foundations/layout/applying-layout/window-size-classes)
+- Primer: [ActionBar](https://primer.style/product/components/action-bar/), [UnderlineNav](https://primer.style/product/components/underline-nav/) · [Code](https://github.com/primer/react)
+- WAI-ARIA Authoring Practices: [Toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+- MDN: [`env()`](https://developer.mozilla.org/en-US/docs/Web/CSS/env), [`viewport-fit`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport), [`object-fit`](https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit), [Container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries)

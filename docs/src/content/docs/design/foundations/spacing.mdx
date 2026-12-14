@@ -1,0 +1,94 @@
+---
+title: Spacing
+description: Look up gaps, control heights, touch targets and focus rings, and see how density affects them.
+search:
+  keywords:
+    - --gw-space-4
+    - --gw-density
+    - --gw-button-scale
+    - --gw-target-min
+    - --gw-row-target-gap
+    - targetArea
+    - hit area
+    - focus ring
+    - tap targets
+---
+
+Use `--gw-space-1` through `--gw-space-20` for gaps and padding. At normal density and a 16px root font, `--gw-space-N` is N × 4px and the half step, `--gw-space-0-5`, is 2px.
+
+The bars show [Base](/design/themes/base)'s spacing tokens. Each theme multiplies the steps by `--gw-density`: `0.85` for compact, `1` for normal or `1.2` for roomy. You can [override a step or the density](/design/themes/using#overriding-tokens). [Terminal UIs](/platforms/terminal) use cells instead.
+
+<TokenScale kind="space" />
+
+## Control heights [#sizes]
+
+Use matching heights to line up controls in a [row](/components/stack-row-and-grid). For a button between sizes, set `--gw-button-scale`.
+
+<TokenScale kind="size" />
+
+| Control | Height at normal density |
+| --- | --- |
+| [Button](/components/button#sizes) `xs`, `small`, `medium`, `large`, `xl` | 24, 32, 40, 48 and 56px |
+| [Input](/components/input) and [select](/components/select) | 40px |
+| [Badge](/components/status#badge) | 36px, 18px icon |
+| [Chip](/components/status#chip-and-dot) | 32px |
+| [Toggle (segmented control)](/components/segmented-control) | 40px track, 32px options |
+
+See each control's anatomy for the measurements of its parts. [Control sizes](/components/styling#sizes-and-density) scale with density, growing half as much as gaps above `1`.
+
+## Touch targets
+
+A finger covers what it presses and points less precisely than a mouse. Give every control a hit area of at least `--gw-target-min`, even if it looks smaller.
+
+| Pointer | `--gw-target-min` |
+| --- | --- |
+| Mouse, trackpad or pen only | `1.5rem` (24px) |
+| Wherever a finger can point, `(any-pointer: coarse)` | `2.75rem` (44px) |
+
+Use padding or an empty `::after` to extend the hit area. A 32px toggle option can then take a press across 44px, beyond its track. With a mouse alone the visible control can be the target, down to 24px.
+
+Keep targets separate. Leave at least `--gw-space-2` (8px) between controls with a visible edge and `--gw-space-6` (24px) around ones without, such as a bare icon. Exceed the minimum for frequent actions, controls near a screen edge and actions that can't be undone. Text links in a sentence keep the line's height.
+
+### Where controls sit close together
+
+Groundwork applies the minimum to buttons, [menu buttons](/components/menu-button), toggles, sliders, fields and their inner controls, including close and clear buttons. On touch screens the control or the gap can grow to prevent overlap.
+
+| Where | How the target fits |
+| --- | --- |
+| Fields | A press just above or below counts. Pressing beside an input focuses it. |
+| Toggle options, [calendar days](/components/date-picker) and [control group](/components/control-group) sections | Each is at least `--gw-target-min` wide. |
+| [Checkboxes and switches](/components/settings-controls) | Each is at least `--gw-target-min` tall so they can stack. |
+| [Table](/components/table) sort buttons | The entire column heading is the target, at least `--gw-target-min` tall and clear of neighboring headings and the first row. |
+| `gw-row` | The minimum gap is `--gw-target-min` minus `2rem`: 12px between two 32px buttons on touch screens. Set `--gw-row-target-gap` to change it or `0px` to turn it off. |
+
+A row with `scroll` also leaves room above and below its children so the track doesn't clip their targets. [Code toolbars](/components/code) and [banners](/components/banner) make room for small buttons the same way.
+
+### Set a custom target
+
+For 48px targets, set `--gw-target-min: 3rem` under `(any-pointer: coarse)`. Set `--gw-target-min: 0px` to remove that minimum. Segmented controls also have their own `--gw-segmented-touch-size`. For a custom control use `targetArea(selector)` from `@timmo001/groundwork-ui` in a shadow root, or extend its hit area yourself:
+
+```css
+.my-control {
+  position: relative;
+}
+
+.my-control::after {
+  position: absolute;
+  inset: min(0px, calc((100% - var(--gw-target-min)) / 2));
+  content: "";
+}
+```
+
+## Focus
+
+Leave at least `--gw-space-2` between controls for the [focus ring](/design/foundations/color#contrast-targets). It sits outside the control, except inside a track such as a toggle's, where it's inset. The outline uses `--gw-color-focus`, a 2px width (`--gw-focus-width`) and a 2px offset (`--gw-focus-offset`). Terminals use reverse video or a marker.
+
+## References
+
+- Home Assistant: [Spacing](https://contributors.home-assistant.io/design/foundations/spacing/) · [Code](https://github.com/home-assistant/frontend/tree/dev/src/resources/theme)
+- Web Awesome: [Space](https://webawesome.com/docs/tokens/space) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/styles)
+- Primer: [Size](https://primer.style/product/primitives/size/) · [Code](https://github.com/primer/primitives)
+- WCAG 2.2: [Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [Target Size (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)
+- Apple Human Interface Guidelines: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)
+- Material Design 3: [Accessibility designing](https://m3.material.io/foundations/designing/structure) · Android: [Touch target size](https://developer.android.com/guide/topics/ui/accessibility/apps)
+- web.dev: [Accessible tap targets](https://web.dev/articles/accessible-tap-targets)

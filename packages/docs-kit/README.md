@@ -74,7 +74,7 @@ Blume's `githubReleases()` source: a page per release under `/changelog/`, the
 the JSON API at `/api/docs/pages/changelog/<version>.json`. The repository
 comes from `github`, and a Changelog link sits at the top of the sidebar.
 Write the release notes in the
-[release notes format](https://groundwork.timmo.dev/conventions/release-notes),
+[release notes format](https://groundwork.timmo.dev/workflow/conventions/release-notes),
 so apps can read the same notes.
 
 `releases` takes the rest of `githubReleases()`'s options, such as
@@ -122,7 +122,7 @@ clear of GitHub's rate limit for requests without one; without it, Blume
 warns and carries on. A build that can't reach GitHub and has nothing cached
 ships an empty changelog with a warning rather than failing. The site
 rebuilds its changelog on each deploy, so deploy it when a release is
-published, as [Deploying](https://groundwork.timmo.dev/deploying#docs-site)
+published, as [Deploying](https://groundwork.timmo.dev/workflow/deploying#docs-site)
 shows.
 
 ### Components

@@ -37,5 +37,5 @@ await openDesktopWindow(Electrobun, {
 
 The app brings its own `electrobun`, so it keeps the release it pins. The docs
 are at
-[groundwork.timmo.dev/desktop/building](https://groundwork.timmo.dev/desktop/building),
+[groundwork.timmo.dev/platforms/desktop/building](https://groundwork.timmo.dev/platforms/desktop/building),
 and `templates/desktop-app` is a starting point.

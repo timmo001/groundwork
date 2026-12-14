@@ -1,0 +1,100 @@
+---
+title: Pairing
+description: Connect a device with a one-time link, QR code or typed code and give it its own key.
+search:
+  keywords:
+    - gw-pairing
+    - gw-qr
+    - pairingUrl
+    - takePairingLink
+    - scanPairingLink
+    - parsePairingInput
+    - normalizePairingCode
+    - POST pair
+    - devices
+    - lockout
+---
+
+A phone or other device can exchange a one-time code for a [client key](/systems/behavior/client-keys). With a link or QR code, the person connecting it never has to type an address or credential.
+
+## Pair a device
+
+Use the helpers and [schemas](/systems/effect/schema) in `@timmo001/groundwork-pwa/pairing`.
+
+<Steps>
+  <Step title="Make a one-time link">
+    The service creates a code that works once for five minutes. `pairingUrl` adds `?pair=<code>` to the service's base URL by default. Pass `"fragment"` for `#pair=<code>` to keep the code out of request logs.
+  </Step>
+  <Step title="Open or scan the link">
+    If the link opens the app, `takePairingLink` reads it and removes the code from the address bar. For an in-app scanner, check `canScan()` for the Barcode Detection API and pass the playing camera video to `scanPairingLink`. The page starts the camera and handles the permission prompt. The [Android shell](/platforms/phones/shell) passes the prompt through.
+  </Step>
+  <Step title="Exchange the code">
+    `pair` sends `{ code, client }` to `POST pair`. The service checks the code, discards it and returns `{ token, service: { id, name } }`.
+  </Step>
+  <Step title="Use the device's key">
+    The app sends `Authorization: Bearer <token>` on subsequent requests. Use the same client `id` for pairing and the [push subscription](/systems/behavior/notifications#push) so removing the device stops its pushes too.
+  </Step>
+</Steps>
+
+## Showing a code
+
+On the service's page, open [`gw-pairing`](/components/pairing) on a laptop or an already paired phone. Give it a `make` function that requests a code and a `wait` function that resolves with the name of the device that used it.
+
+Show all three ways to connect at once:
+
+| Control | What to show |
+| --- | --- |
+| [`gw-qr`](/components/text-keys-and-codes#qr-code) | The link as a QR code, even on phones, since laptops can scan too. Keep it at least `10rem` across, black on white with a four-module quiet zone on every side, in every theme, mode and forced colors. |
+| Text | The code in large monospace type, grouped in fours, such as `4F9C-82KD`, for devices without a camera. |
+| [`gw-copy`](/components/text-keys-and-codes#copy) | Copy the link to send in a message. Show `Copied` briefly and announce it. |
+
+Count down beside the code: `Works once. Expires in 4:07`. At expiry, hide the code, say it expired and offer **Make a new code**. A new code invalidates the last one.
+
+When a device connects, replace the code with its name, for example `Paired with Pixel 9`. On `done`, return to the [device list](#devices).
+
+## Entering a code
+
+Use one field for a pasted link or a typed code. `parsePairingInput(text, service)` uses the service in a link or, for a bare code, the service the app already knows. `normalizePairingCode` uppercases typed codes and removes spaces and dashes, so `4f9c 82kd` becomes `4F9C82KD`.
+
+Use Crockford's base32: digits and capital letters except I, L, O and U. Eight characters give 40 bits. A service can also accept I and L as 1 and O as 0 to handle misread codes.
+
+## Service routes and responses [#the-services-side]
+
+| Route | Who calls it | What the service does |
+| --- | --- | --- |
+| An app-specific route such as `POST api/pair/code` | The owner's page or CLI, with its own key | Invalidate the previous code and return a `PairingCode`: `{ code, link, expires }`. Use `pairingUrl` for `link` and an ISO date for `expires`. Pass the response directly to `gw-pairing`. |
+| `POST pair` | The new device. The code itself is the credential. | Read the `PairingRequest`: `{ code, client }`, with `{ id, name, platform }` for `client`. Run `normalizePairingCode`, compare in constant time and discard the code as soon as it's used. |
+
+The owner's page can listen on an existing event stream or poll the device list to implement `wait`. The new device gets one of these responses from `POST pair`:
+
+| Response | Meaning |
+| --- | --- |
+| `200` with a `Pairing` | The code was valid. The body is `{ token, service: { id, name } }`. |
+| `400` | The body isn't a `PairingRequest`. |
+| `401` | The code is wrong, used or expired. Give the same answer for all three. |
+| `429` with `Retry-After` | The service has [temporarily stopped accepting codes](#security). |
+
+An Effect service can use the same `PairingCode`, `PairingRequest` and `Pairing` schemas as the app. In another language, follow the same request and response formats.
+
+## Devices
+
+Store the [key's hash](#security) with the client's `id`, name and platform. If the same `id` pairs again, replace its key instead of adding another device.
+
+List each device's name and kind, when it paired and when the service last saw it. **Remove** revokes that device's key immediately. To reconnect, the device has to pair again.
+
+## Security
+
+- Generate codes with a cryptographically secure random number generator (CSPRNG). Invalidate each code on use, on replacement or after five minutes, whichever comes first. That gives someone time to fetch a phone and limits how long a code seen over a shoulder or in a screenshot works.
+- After repeated wrong codes, for example 10 in 5 minutes, invalidate open codes and temporarily stop accepting new attempts. Count attempts across the service rather than per address. Together with 40-bit codes, this makes guessing a live code impractical.
+- Keep codes, links containing codes and keys out of logs, errors and analytics. A URL fragment stays out of the server's request log. Remove the code from the address bar once read.
+- Give each client its own key and [store only its hash](/systems/behavior/client-keys#keeping-and-checking-keys).
+- Show the paired device's name so the person who made the code can check which device used it.
+
+## References
+
+- [RFC 8628: Device codes, brute forcing, phishing and lifetime (§5.1, §5.4), characters and dashes (§6.1)](https://www.rfc-editor.org/rfc/rfc8628)
+- [OWASP: Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
+- [OWASP: Authentication and account lockout](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout)
+- [OWASP: Logging and data to exclude](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude)
+- [DENSO WAVE: QR quiet zone (ISO/IEC 18004)](https://www.qrcode.com/en/howto/code.html)
+- [ML Kit: Barcode scanning and module size](https://developers.google.com/ml-kit/vision/barcode-scanning/android#input-image-guidelines)

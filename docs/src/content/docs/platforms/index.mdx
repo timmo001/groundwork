@@ -1,0 +1,71 @@
+---
+title: Platforms
+description: Choose a platform, find its template and see which theme files it uses.
+search:
+  keywords:
+    - targets
+    - mise run gen
+    - design tokens
+    - themes.resolver.json
+    - ANSI
+    - OpenTUI
+    - Electrobun
+    - Omarchy
+    - Home Assistant
+    - Android
+---
+
+Groundwork generates the files each platform needs from the same [theme documents](/design/themes/writing-a-theme). A color role like `success` keeps its meaning whether you use it in CSS, QML or a terminal.
+
+<PageCards paths={["/platforms/terminal", "/platforms/terminal/components", "/platforms/desktop", "/platforms/desktop/building", "/platforms/desktop/panels", "/platforms/phones", "/platforms/phones/pwa", "/platforms/phones/android", "/platforms/phones/shell"]} />
+
+## Targets
+
+| Target | Examples | What it gets |
+| --- | --- | --- |
+| Web app | System Bridge, notes capture | [CSS variables](/design/themes/using) and [web components](/components) |
+| Home Assistant ingress app | Triage | CSS variables and web components in an [embedded page](/platforms/phones/pwa#embedded) |
+| Astro site | timmo.dev | CSS variables |
+| Docs site | The Blume sites | docs-kit's bridge onto Blume's variables |
+| Browser extension | Site Defluffer | CSS variables |
+| Desktop app | The multi-boot app on Windows, the desktop demo | The web app's components in an [Electrobun](/platforms/desktop) window |
+| Phone app | The System Bridge app, the Android demo | The [same web app](/platforms/phones) as an [installed PWA](/platforms/phones/pwa) or in a [Kotlin WebView shell](/platforms/phones/shell). The [Android template](/platforms/phones/android) ships as a signed APK on GitHub and in an F-Droid repository. |
+| Terminal app | The OpenTUI TUIs, the OpenCode footer plugin | Resolved colors for [OpenTUI](/platforms/terminal) |
+| CLI output | `dot up`, every SDK's CLI | Roles mapped to the terminal's [16 ANSI colors](/systems/behavior/clis-and-agents#clis) |
+| Omarchy panel or widget | `timmo.updates`, System Bridge's plugin | The QML theme object and [shared panel components](/platforms/desktop/panels) |
+| Home Assistant card | The HACS cards | Web components, with the roles on Home Assistant's own variables through [`homeAssistantHost`](/design/themes/your-own#home-assistant-cards) |
+| Agents | Code Mode, MCP, WebMCP, skills | [Behavior conventions](/systems/behavior/clis-and-agents) and the [docs MCP](/systems/agents) |
+
+## Generated outputs
+
+Run `mise run gen` to turn the documents in `packages/tokens/themes/` into these files in `packages/tokens/generated/`:
+
+| File | For |
+| --- | --- |
+| `themes.css` | Web apps and sites: `--gw-*` variables per theme and mode, with `prefers-color-scheme` for following the system |
+| `themes.json` | Anything else that reads data: every theme's style and resolved colors |
+| `themes.ts` | TypeScript apps, typed with each theme's id |
+| `Themes.qml` | Omarchy panels: a singleton with every theme's colors |
+| `opentui.ts` | OpenTUI apps: resolved hex colors per theme and mode |
+| `ansi.json` | Plain CLI output: which ANSI color each role uses |
+| `home-assistant.css`, `home-assistant.ts` | Dashboard cards: map roles to the host's theme, with fallback colors where the dashboard sets none |
+| `themes.resolver.json` | Design and translation tools that read the [Design Tokens](https://www.designtokens.org/tr/2025.10/) format |
+
+### Reading the Design Tokens file
+
+`themes.resolver.json` keeps the whole 2025.10 resolver document in one file. To find a token, pick a context such as `glazing-darker`. Join the token's path with `-` and add `--gw-` to get its CSS variable: `color.text-strong` becomes `--gw-color-text-strong`.
+
+| Part | Contents |
+| --- | --- |
+| Shared set | The [foundations](/design/foundations) common to every theme: type scale, radii, motion and focus ring |
+| `theme` modifier | One `<theme>-<mode>` context per mode, with colors, fonts, weights, density, spacing, radii, border width and shadows. Colors use OKLCH with a hex fallback. Values already include the density and font size multipliers. |
+| `$extensions` → `dev.timmo.groundwork` | Each theme's name, whether it's optional and the context for each mode |
+
+## Two rules across targets
+
+- **Match the terminal.** Plain CLI output uses its 16 ANSI colors and respects `NO_COLOR`. Full-screen TUIs can use a theme's own colors.
+- **Follow the host.** Map roles to the host's theme when it provides one, as Home Assistant, Omarchy and terminals do.
+
+## Where to go next
+
+<PageCards level={3} paths={["/templates", "/design/themes", "/components", "/systems/behavior"]} />

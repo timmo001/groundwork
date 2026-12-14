@@ -1,0 +1,60 @@
+---
+title: Schema
+description: Decode JSON, tool inputs and URLs once, then work with typed values throughout the app.
+search:
+  keywords:
+    - decodeUnknownResult
+    - decodeUnknownEffect
+    - fromJsonString
+    - parseTheme
+    - KindsDocument
+    - LabelsDocument
+    - validation
+    - typed errors
+---
+
+Use [Effect](/systems/effect) Schema where a file, URL, tool call or [stored value](/systems/effect/lit#storage) enters the app. Pass the decoded value on so the rest of the code doesn't have to check its shape again.
+
+## Choose how to handle invalid input [#patterns]
+
+`Schema.fromJsonString(Theme)` parses JSON and checks the document in one step. Choose the decoder based on who handles the error.
+
+<Tabs>
+<Tab title="Return a Result">
+
+Use `Schema.decodeUnknownResult` when the caller displays errors itself. Invalid input returns a failure rather than throwing an exception.
+
+```ts
+export const parseTheme = Schema.decodeUnknownResult(
+  Schema.fromJsonString(Theme),
+);
+```
+
+</Tab>
+<Tab title="Fail an Effect">
+
+Use `Schema.decodeUnknownEffect` inside an Effect so a bad file fails the run with a typed error.
+
+```ts
+const decodeTheme = Schema.decodeUnknownEffect(Schema.fromJsonString(Theme));
+
+const theme = yield* decodeTheme(text);
+```
+
+</Tab>
+</Tabs>
+
+## Documents and inputs [#where-its-used]
+
+| Data | Schema | Where it's used |
+| --- | --- | --- |
+| [Theme documents](/design/themes/writing-a-theme) | `Theme`, a union of a solved and a mapped theme | `parseTheme`, the [theme editor](/design/themes/your-own#try-it) and the [`set-theme` tool](/systems/agents#theme-tools) |
+| [Repository kinds and labels](/workflow/conventions) | `KindsDocument`, `LabelsDocument`, `Repo` | `conventions check` and `conventions gen` |
+| [Demo items](/templates/app) | `Item` | The [Items service](/systems/effect/services) and [MCP tools' results](/systems/effect/cli-and-agents#mcp) |
+| Routes | A schema for path parameters and one for search parameters per route | The [`lit-effect` router](/systems/effect/lit#router) drops search parameters that don't decode. |
+
+## Guidelines
+
+- Keep one schema per document in the package that owns it. Export its type alongside it.
+- Describe MCP parameters and results with schemas so an agent can see what to send and what to expect back.
+- Store the source document. For example, saving a theme document lets the app solve it again when the solver changes.

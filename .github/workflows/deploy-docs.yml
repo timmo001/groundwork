@@ -36,7 +36,7 @@ jobs:
       task: docs:deploy
       smoke-check: |
         https://groundwork.timmo.dev/ 200
-        https://groundwork.timmo.dev/deploying 200
+        https://groundwork.timmo.dev/workflow/deploying 200
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

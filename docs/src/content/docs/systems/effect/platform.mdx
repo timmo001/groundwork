@@ -1,0 +1,104 @@
+---
+title: Built-in services
+description: Find the Effect module for files, processes, HTTP, sockets, storage, background work and tracing.
+search:
+  keywords:
+    - NodeServices.layer
+    - BunServices.layer
+    - ChildProcessSpawner
+    - HttpClient
+    - HttpApi
+    - Unix socket
+    - RPC
+    - SQL migrations
+    - retries
+    - OpenTelemetry
+---
+
+Look for an [Effect](/systems/effect) module before writing a wrapper. The built-in services give you typed operations, tracing and [layers](/systems/effect/services) you can replace in tests.
+
+Many Effect 4 modules, including `effect/cli`, are marked unstable. Prefer them when they cover the job. Pin the version and check the release notes before upgrading. These tables cover common tasks. For the full API, check the [Effect documentation](https://effect.website/docs) and the linked source.
+
+## Platform layers
+
+Choose the implementation for the runtime that runs your code.
+
+| Runtime | Package | What to provide |
+| --- | --- | --- |
+| Node | [`@effect/platform-node`](https://github.com/Effect-TS/effect/tree/main/packages/platform/node) | `NodeServices.layer` |
+| Bun | [`@effect/platform-bun`](https://github.com/Effect-TS/effect/tree/main/packages/platform/bun) | `BunServices.layer` |
+| Browser | [`@effect/platform-browser`](https://github.com/Effect-TS/effect/tree/main/packages/platform/browser) | Individual browser implementations, such as `BrowserHttpClient` and `BrowserKeyValueStore` |
+
+## Processes, files and the terminal [#the-machine]
+
+| Task | API | Module |
+| --- | --- | --- |
+| Run a command and read its output | [`ChildProcess`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/process/ChildProcess.ts), [`ChildProcessSpawner`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/process/ChildProcessSpawner.ts) | `effect/process` |
+| Read and write files | [`FileSystem`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/FileSystem.ts) | `effect` |
+| Join and resolve paths | [`Path`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Path.ts) | `effect` |
+| Read keys and lines or write to the screen | [`Terminal`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Terminal.ts), [`Stdio`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Stdio.ts) | `effect` |
+| Read environment variables and settings | [`Config`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Config.ts), [`ConfigProvider`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/ConfigProvider.ts) | `effect` |
+| Read time that tests can control | [`Clock`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Clock.ts) | `effect` |
+
+## Commands and agents
+
+See [CLI and agents](/systems/effect/cli-and-agents) for a command and an MCP tool that call the same service.
+
+| Task | API | Module |
+| --- | --- | --- |
+| Define commands, flags, prompts and completions | [`Command`, `Flag`, `Argument`, `Prompt`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/cli) | `effect/cli` |
+| Serve MCP tools | [`McpServer`, `Tool`, `Toolkit`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/ai) | `effect/ai` |
+| Call a language model | [`LanguageModel`, `Chat`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/ai) | `effect/ai` |
+
+## HTTP, sockets and RPC [#talking-to-other-systems]
+
+For a daemon and CLI on the same machine, such as a bridge or sync service, use `effect/rpc` over a Unix socket so both ends share one [schema](/systems/effect/schema).
+
+| Task | API | Module |
+| --- | --- | --- |
+| Make HTTP requests | [`HttpClient`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/http/HttpClient.ts), `FetchHttpClient` | `effect/http` |
+| Serve and route HTTP requests | [`HttpServer`, `HttpRouter`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/http) | `effect/http` |
+| Define a typed HTTP API with a client and OpenAPI | [`HttpApi`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/http-api) | `effect/http-api` |
+| Connect over Unix or TCP sockets or WebSockets | [`Socket`, `SocketServer`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/socket) | `effect/socket` |
+| Send typed requests over any transport | [`RpcGroup`, `RpcClient`, `RpcServer`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/rpc) | `effect/rpc` |
+| Stream server-sent events or NDJSON | [`Sse`, `Ndjson`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/encoding) | `effect/encoding` |
+
+## Databases, storage and caching [#data]
+
+| Task | API | Module |
+| --- | --- | --- |
+| Run SQL queries and migrations | [`SqlClient`, `Migrator`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/sql) with an `@effect/sql-*` driver | `effect/sql` |
+| Store values by key | [`KeyValueStore`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/persistence/KeyValueStore.ts) | `effect/persistence` |
+| Keep caches across restarts or limit request rates | [`PersistedCache`, `RateLimiter`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/persistence) | `effect/persistence` |
+| Cache values in memory | [`Cache`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Cache.ts) | `effect` |
+
+## Schedules, streams and background work [#work-over-time]
+
+| Task | API | Module |
+| --- | --- | --- |
+| Schedule recurring work, retries, polling and backoff | [`Cron`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Cron.ts), [`Schedule`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Schedule.ts) | `effect` |
+| Stream output or events | [`Stream`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Stream.ts) | `effect` |
+| Queue work or send events to multiple subscribers | [`Queue`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Queue.ts), [`PubSub`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/PubSub.ts) | `effect` |
+| Run work in a worker thread | [`Worker`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/workers) | `effect/workers` |
+| Resume long jobs after a restart | [`Workflow`, `Activity`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/workflow) | `effect/workflow` |
+| Keep app state for a UI | [`Atom`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/reactivity), see [Lit](/systems/effect/lit) | `effect/reactivity` |
+
+## Logs, traces and metrics [#seeing-what-it-does]
+
+| Task | API | Module |
+| --- | --- | --- |
+| Write logs | [`Logger`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Logger.ts) | `effect` |
+| Record traces and metrics | [`Tracer`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Tracer.ts), [`Metric`](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Metric.ts) | `effect` |
+| Send telemetry to a collector or expose metrics for Prometheus to scrape | [`Otlp`, `PrometheusMetrics`](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/observability) | `effect/observability` |
+
+<Expandable title="Effect 4 beta source links">
+
+- Platforms: [Node](https://github.com/Effect-TS/effect-smol/tree/main/packages/platform-node), [Bun](https://github.com/Effect-TS/effect-smol/tree/main/packages/platform-bun), [Browser](https://github.com/Effect-TS/effect-smol/tree/main/packages/platform-browser)
+- Processes and files: [ChildProcess](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/unstable/process/ChildProcess.ts), [ChildProcessSpawner](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/unstable/process/ChildProcessSpawner.ts), [FileSystem](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/FileSystem.ts), [Path](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Path.ts), [Terminal](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Terminal.ts), [Stdio](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Stdio.ts), [Config](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Config.ts), [ConfigProvider](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/ConfigProvider.ts), [Clock](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Clock.ts)
+- Commands and agents: [CLI](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/cli), [AI](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/ai)
+- Networking: [HttpClient](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/unstable/http/HttpClient.ts), [HTTP](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/http), [HttpApi](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/httpapi), [Socket](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/socket), [RPC](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/rpc), [Encoding](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/encoding)
+- Data: [SQL](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/sql), [KeyValueStore](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/unstable/persistence/KeyValueStore.ts), [Persistence](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/persistence), [Cache](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Cache.ts)
+- Background work: [Cron](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Cron.ts), [Schedule](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Schedule.ts), [Stream](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Stream.ts), [Queue](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Queue.ts), [PubSub](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/PubSub.ts), [Workers](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/workers), [Workflow](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/workflow), [Reactivity](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/reactivity)
+- Observability: [Logger](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Logger.ts), [Tracer](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Tracer.ts), [Metric](https://github.com/Effect-TS/effect-smol/blob/main/packages/effect/src/Metric.ts), [Exporters](https://github.com/Effect-TS/effect-smol/tree/main/packages/effect/src/unstable/observability)
+
+</Expandable>

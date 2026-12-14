@@ -4,7 +4,7 @@
  * `gw-menu-button` use them, so an app's own list moves the same way; and
  * `shortcutKey`, which reads a page's own shortcut from a key press without
  * taking a key from what already uses it.
- * Docs: https://groundwork.timmo.dev/interfaces/keys
+ * Docs: https://groundwork.timmo.dev/design/interfaces/keys
  *
  * @module
  */

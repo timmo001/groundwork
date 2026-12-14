@@ -1,7 +1,7 @@
 // What the Groundwork demo panel shows: the fixture items to apply, a restart,
 // a couple of settings and the keys. Kept apart from Panel.qml's bar button
 // and popup, so `mise run look:panel` can draw it offscreen.
-// Docs: https://groundwork.timmo.dev/desktop/panels
+// Docs: https://groundwork.timmo.dev/platforms/desktop/panels
 import QtQuick
 import QtQuick.Controls
 import qs.Commons

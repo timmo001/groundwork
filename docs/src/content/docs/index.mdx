@@ -1,6 +1,8 @@
 ---
 title: Groundwork
 description: The groundwork for designing and building apps, sites, CLIs, terminal UIs, Omarchy panels and agents.
+search:
+  keywords: [overview, packages, npm, design system, getting started]
 ---
 
 Groundwork is the shared starting point for designing and building the things in my repositories: how they look, how they behave and how they're put together. Each project builds on it in its own way. Every app starts from the same base and picks its own theme, so the apps stay related without looking the same or looking generated.
@@ -17,21 +19,39 @@ These are Groundwork's own components. Pick another theme or mode in the header 
 
 <HomeSample />
 
-## Design
+## Everything here
 
-<PageCards level={3} paths={["/foundations", "/themes", "/interfaces", "/components"]} />
+Each section has a tab in the header. Start with [Setup](/setup) for a new repository, or a [template](/templates) for a new app.
 
-## Systems
+### [Design](/design)
 
-<PageCards level={3} paths={["/behavior", "/agents", "/effect"]} />
+The tokens every app shares, the themes it picks from, and the rules its screens follow.
 
-## Platforms
+<PageCards level={4} paths={["/design/foundations", "/design/themes", "/design/interfaces"]} />
 
-<PageCards level={3} paths={["/targets", "/terminal", "/desktop", "/phones"]} />
+### [Components](/components)
 
-## Workflow
+Web components on native elements, each with a page of demos and its whole API.
 
-<PageCards level={3} paths={["/templates", "/conventions", "/presenting", "/sync", "/deploying"]} />
+<PageCards level={4} paths={["/components/install", "/components/actions", "/components/inputs", "/components/display", "/components/feedback", "/components/overlays", "/components/layout"]} />
+
+### [Systems](/systems)
+
+How a system behaves outside its screens, how agents reach it, and the Effect code it's built from.
+
+<PageCards level={4} paths={["/systems/behavior", "/systems/agents", "/systems/effect"]} />
+
+### [Platforms](/platforms)
+
+Every kind of app Groundwork reaches and what each one gets.
+
+<PageCards level={4} paths={["/platforms/terminal", "/platforms/desktop", "/platforms/phones"]} />
+
+### [Workflow](/workflow)
+
+Repository conventions, how agents present their work, and how apps stay in step and ship.
+
+<PageCards level={4} paths={["/workflow/conventions", "/workflow/presenting", "/workflow/sync", "/workflow/deploying"]} />
 
 ## Packages
 
@@ -42,7 +62,7 @@ Published on npm at one shared version:
 | [`@timmo001/groundwork-tokens`](https://www.npmjs.com/package/@timmo001/groundwork-tokens) | The theme schema, the OKLCH solver and every theme as CSS and JSON |
 | [`@timmo001/groundwork-ui`](https://www.npmjs.com/package/@timmo001/groundwork-ui) | Framework-free web components, styled by the `--gw-*` tokens |
 | [`@timmo001/groundwork-tui`](https://www.npmjs.com/package/@timmo001/groundwork-tui) | Terminal components: OpenTUI renderables on the terminal tokens |
-| [`@timmo001/groundwork-pages`](https://www.npmjs.com/package/@timmo001/groundwork-pages) | [Pages](/presenting/pages): reports, mockups, plans and explainers as one self-contained HTML file, and the command that makes them |
+| [`@timmo001/groundwork-pages`](https://www.npmjs.com/package/@timmo001/groundwork-pages) | [Pages](/workflow/presenting/pages): reports, mockups, plans and explainers as one self-contained HTML file, and the command that makes them |
 | [`@timmo001/docs-kit`](https://www.npmjs.com/package/@timmo001/docs-kit) | Shared branding, layout and config for docs sites, also on [JSR](https://jsr.io/@timmo001/docs-kit) |
 
 In the [repository](https://github.com/timmo001/groundwork) only:

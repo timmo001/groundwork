@@ -1,0 +1,134 @@
+---
+title: Your own theme
+description: Preview and download a theme, import one in the browser or follow Omarchy, Android or a Home Assistant dashboard.
+search:
+  keywords:
+    - theme editor
+    - upload JSON
+    - parseTheme
+    - runtimeTheme
+    - ThemeStore
+    - colors.toml
+    - omarchyTheme
+    - androidRuntimeTheme
+    - dynamic color
+    - homeAssistantHost
+---
+
+Create a theme in the [editor at the end of this page](#try-it) or load a file from a visitor or agent. The browser can apply it without rebuilding the app.
+
+## Apply a document in the browser
+
+Use [`pageTheme`](/design/themes/using#on-a-page) for a page with a picker. To apply the theme yourself, use `parseTheme` to check the JSON against the same schema as the core themes. `runtimeTheme` returns CSS for the available modes and [contrast checks](/design/foundations/color#contrast-targets).
+
+```ts
+import { parseTheme, runtimeTheme } from "@timmo001/groundwork-tokens/runtime";
+
+const parsed = parseTheme(text);
+
+if (parsed._tag === "Success") {
+  const { css, checks } = runtimeTheme(parsed.success, "custom");
+  // Add css to the page, then set data-gw-theme="custom"
+}
+```
+
+Solved themes include light, dark and [Darker](/design/themes#darker). As with [optional themes](/design/themes/optional), apply a valid import even if it misses a contrast target and show the misses to the visitor.
+
+## Save a theme across visits
+
+Save the document so you can solve it again when the solver changes. Start with `localThemeStore(key)` for one browser. A profile or host can share the theme across clients by implementing the same `ThemeStore` methods: `load`, `save` and `clear`.
+
+```ts
+import { localThemeStore, type ThemeStore } from "@timmo001/groundwork-tokens/runtime";
+
+const store: ThemeStore = localThemeStore("my-app:theme");
+const text = await store.load();
+```
+
+Pass the shared store to `pageTheme`. On load, its document replaces the browser's copy, so changes from another client appear here. Imports and resets also update the store. The page applies the theme only if the visitor picked it. Local storage still caches the CSS for the [first paint](/design/themes/using#avoid-a-flash-of-the-default-theme).
+
+```ts
+pageTheme({ key: "my-app:theme", themes, defaultTheme: "bridge", store: hostStore });
+```
+
+## Following Omarchy
+
+Read the active [Omarchy](https://omarchy.org) theme's `colors.toml` from `~/.config/omarchy/current/theme/`. `omarchyTheme(text)` creates a [mapped theme](/design/themes/writing-a-theme#an-optional-theme) in the declared mode, defaulting to dark. Backgrounds supply the lower, default and raised surfaces. Foregrounds supply text and muted text. The accent and named colors supply the accent and status roles.
+
+```ts
+import { omarchyTheme, runtimeTheme } from "@timmo001/groundwork-tokens/runtime";
+
+const mapped = omarchyTheme(colorsToml, "Gruvbox");
+
+if (mapped._tag === "Success") {
+  const { css } = runtimeTheme(mapped.success, "custom");
+}
+```
+
+Apply the result and show any contrast misses. Ask visitors to choose the file in a web app, since the page can't assume access to the active theme directory. A [desktop app](/platforms/desktop), [TUI](/platforms/terminal) or agent can read it directly. An agent can also pass it to a page through the [theme tools](/systems/agents#theme-tools).
+
+## Following Android
+
+To follow the phone's wallpaper, pass the [Android shell](/platforms/phones/shell)'s colors to `page.setAndroidTheme(colors)`. The picker offers Android as a choice. Once selected, it follows wallpaper changes. Set `options.android.name` to rename it or `options.android.fallback` to supply a fallback.
+
+The shell reads Material roles from `android.R.color` in both modes and sends them to the page. `androidTheme(colors)` maps them to light and dark palettes:
+
+| Material role | Groundwork |
+| --- | --- |
+| `surface` | Background |
+| `surfaceContainerLowest` in dark, `surfaceContainerHigh` in light | Lower |
+| `surfaceContainer` in dark, `surfaceContainerLowest` in light | Raised |
+| `onSurface`, `onSurfaceVariant` | Text, muted text |
+| `outlineVariant` | Border |
+| `primary` | Accent |
+| `error` | Danger |
+
+Material lacks info, success, important and warning roles. Groundwork solves [Base](/design/themes/base)'s colors for those roles against the system's surfaces. If any contrast check fails, `androidRuntimeTheme` solves a theme from the system's surface and primary colors to keep the wallpaper's hue. It returns `fallback: true` in that case. Pass a different fallback as the second argument.
+
+```ts
+import { androidRuntimeTheme, androidTheme } from "@timmo001/groundwork-tokens/runtime";
+
+const mapped = androidTheme(colors);
+
+if (mapped._tag === "Success") {
+  const { css, fallback } = androidRuntimeTheme(mapped.success);
+}
+```
+
+## Home Assistant cards
+
+Use `homeAssistantHost` to follow the dashboard's theme, including a user's custom theme. Add it to the card's shadow root, where the page's `themes.css` selectors can't reach. The components inside the card inherit the tokens.
+
+```ts
+import { homeAssistantHost } from "@timmo001/groundwork-tokens/home-assistant";
+import { css, LitElement, unsafeCSS } from "lit";
+
+class MyCard extends LitElement {
+  static styles = [unsafeCSS(homeAssistantHost), css`...`];
+}
+```
+
+The CSS sets [foundation tokens](/design/foundations) on `:host` and on elements with `data-gw-host="home-assistant"`, such as a preview outside a shadow root. It's also available as `@timmo001/groundwork-tokens/home-assistant.css`.
+
+The [Home Assistant theme](/design/themes/optional#home-assistant) supplies the style. Dashboard variables set fonts, weights, corners and colors. Missing colors fall back to the theme's light palette.
+
+| Dashboard variable | Groundwork |
+| --- | --- |
+| `--primary-background-color` | Default surface |
+| `--secondary-background-color` | Lower surface |
+| `--ha-card-background` | Raised surface, falling back to `--card-background-color` |
+| `--card-background-color` | Overlay surface |
+| `--divider-color`, `--outline-color`, `--outline-hover-color` | Quiet, normal and loud borders |
+| `--primary-text-color`, `--secondary-text-color`, `--disabled-text-color` | Text, and the neutral fills mixed from it |
+| `--primary-color` | Accent, focus and links |
+| `--info-color`, `--success-color`, `--purple-color`, `--warning-color`, `--error-color` | Info, success, important, warning and danger |
+| `--color-1` to `--color-6` | Chart colors |
+| `--ha-font-family-body`, `--ha-font-family-code` | Text and code fonts |
+| `--ha-font-weight-normal`, `--ha-font-weight-medium` | Regular and strong weights |
+| `--ha-card-border-radius`, `--ha-border-radius-pill`, `--ha-border-radius-md` | Panel, control and chip corners |
+
+## Try the theme editor [#try-it]
+
+Start with the sample, upload a [theme document](/design/themes/writing-a-theme) or open an [Omarchy `colors.toml`](#following-omarchy). The preview updates as you adjust the controls. The editor keeps the theme in this browser's local storage. Choose Download to use the document elsewhere or hand it to an agent.
+
+<ThemeEditor />

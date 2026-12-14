@@ -1,0 +1,113 @@
+---
+title: Color
+description: Choose a surface, text, fill or status role and check its contrast in each theme and mode.
+search:
+  keywords:
+    - --gw-color-text-primary
+    - --gw-color-surface-raised
+    - --gw-color-focus
+    - --gw-color-chart-1
+    - OKLCH
+    - WCAG
+    - prefers-contrast
+    - forced colors
+    - reduced transparency
+---
+
+Choose a color by its job. Every [theme](/design/themes) supplies the same roles, so a component can use `--gw-color-<role>` without checking which theme is active.
+
+| Group | Roles |
+| --- | --- |
+| Surfaces | `surface-lower`, `surface-low`, `surface-default`, `surface-raised`, `surface-overlay` |
+| Borders | `border-quiet`, `border-normal`, `border-loud`, `border-accent` |
+| Text | `text-strong`, `text-primary`, `text-secondary`, `text-disabled`, `link` |
+| Neutral fills | `fill-neutral-resting`, `-hovered`, `-pressed`, `-selected`, `-disabled` |
+| Primary fills | `fill-primary-resting`, `-hovered`, `-pressed`, `on-primary` |
+| Accent | `accent`, `fill-accent-resting`, `-hovered`, `-pressed`, `fill-accent-quiet`, `on-accent`, `focus` |
+| Status | `info`, `success`, `important`, `warning`, `danger`, each with `fill-*-quiet` and `border-*` |
+
+For example, use `--gw-color-fill-accent-resting` for a [button](/components/button)'s background and `--gw-color-on-accent` for its label.
+
+## Surface layers
+
+In core themes, each layer is lighter than the one below it in both light and dark modes. Pick the layer that matches the component:
+
+| Layer | Role | For |
+| --- | --- | --- |
+| Wells | `surface-lower` | [Inputs](/components/input), [meter and gauge tracks](/components/meters-and-gauges) and [segmented control tracks](/components/segmented-control) |
+| Low | `surface-low` | Quiet bands within the page, such as a sidebar |
+| Page | `surface-default` | The page and the [app bar](/components/app-bar) |
+| Raised | `surface-raised` | [Cards](/components/card), [expansion panels](/components/expansion-panel), [notifications](/components/notifications) and [badges](/components/status#badge) |
+| Overlay | `surface-overlay` | [Dialogs, sheets and popovers](/components/overlays), [menus](/components/menu-button), [toasts](/components/toast) and the [command menu](/components/command-menu) |
+
+Give a small detail such as a key hint a higher layer so it looks raised. Use `surface-raised` on a well or page. On an overlay there's no higher layer, so mix 8% `text-primary` into the overlay color.
+
+## How core themes derive colors [#solved-not-hand-set]
+
+A core theme starts with a dark background and an accent. Groundwork adjusts lightness in OKLCH to meet the targets below. Components can mix the resulting colors in OKLab.
+
+- Surfaces keep the background's hue and chroma, stepping lightness. Light mode carries the same tint at lower chroma.
+- Text is solved along the surface hue until it reaches its contrast target.
+- The accent keeps its hue and chroma where possible. Its lightness changes only if it falls below 5:1.
+- Status colors start from GitHub's Markdown alert colors and are solved the same way.
+
+## Contrast targets
+
+Groundwork checks text, accent and status colors on all five surfaces and reports the lowest ratio for each. It checks `on-accent` against `fill-accent-resting` instead.
+
+| Role | Target |
+| --- | --- |
+| Strong text | 11:1 |
+| Body text | 9:1 |
+| Muted text | 4.6:1 |
+| Accent | 5:1 |
+| Status colors | 4.8:1 |
+| Text on the accent fill | 4.5:1 |
+
+`mise run check` fails if a core theme misses a target. The [contrast report](/design/themes/contrast) also lists misses for [optional themes](/design/themes/optional), which keep their palette colors.
+
+The [focus ring](/design/foundations/spacing#focus) uses the accent by default (`--gw-color-focus`). In core themes its 5:1 target exceeds the 3:1 a focus indicator needs. In forced colors, such as Windows contrast themes, the browser substitutes system colors. [Components](/components/accessibility) also use system colors for states shown only by a fill. Neither needs extra theme rules.
+
+## More contrast
+
+When the system asks for `prefers-contrast: more`, `themes.css` applies these minimums on every surface in every theme and mode:
+
+| Role | Target |
+| --- | --- |
+| Strong, body and muted text | 7:1, WCAG's enhanced level |
+| Quiet border | 3:1, the least a control's edge needs |
+| Normal border | 3.75:1 |
+| Loud border | 4.5:1 |
+
+Only roles below the minimum change lightness. They keep their hue. Disabled text stays dim, and accent and status colors keep their usual targets. Groundwork generates these rules with the theme. An app's [token overrides](/design/themes/using#overriding-tokens) outside the tokens layer still win.
+
+Translucent surfaces, such as a floating app bar and [controls over a picture](/design/interfaces/controls-over-a-picture), turn solid under `prefers-reduced-transparency: reduce`. Their properties, such as `--gw-app-bar-background`, still apply.
+
+## Status colors
+
+Each GitHub Markdown alert has a [feedback role](/components/status) and an ANSI color in [terminals](/platforms/terminal). For states specific to an app, add [app tones](/design/themes/app-tones).
+
+| Alert | Role | ANSI |
+| --- | --- | --- |
+| Note | `info` | Blue |
+| Tip | `success` | Green |
+| Important | `important` | Magenta |
+| Warning | `warning` | Yellow |
+| Caution | `danger` | Red |
+
+<ThemePreview theme="base" compact={false} />
+
+## Chart colors
+
+Use `--gw-color-chart-1` through `--gw-color-chart-6` in series order. They inherit the accent and status colors and their contrast, with different hues next to each other by default.
+
+| Role | Starts as |
+| --- | --- |
+| `chart-1` | `accent` |
+| `chart-2` | `warning` |
+| `chart-3` | `success` |
+| `chart-4` | `important` |
+| `chart-5` | `danger` |
+| `chart-6` | `info` |
+
+Set a series color under [`roles`](/design/themes/writing-a-theme#overriding-colors) to override it. Otherwise `chart-1` follows the theme's own `accent`. After six series, repeat the colors with patterns or dashes to tell them apart.

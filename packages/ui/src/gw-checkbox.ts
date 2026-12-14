@@ -1,6 +1,6 @@
 /**
  * `gw-checkbox` and `gw-switch`: labeled native checkboxes in light DOM.
- * Docs: https://groundwork.timmo.dev/components/other-inputs#checkbox-and-switch
+ * Docs: https://groundwork.timmo.dev/components/settings-controls#checkbox-and-switch
  *
  * @module
  */

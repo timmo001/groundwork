@@ -1,11 +1,22 @@
 ---
 title: Display
-description: Cards, panels, tables, lists, code, diagrams, status, readings, reports and pairing.
+description: Show data in tables, lists and diagrams, or summarize a reading or status at a glance.
+search:
+  keywords:
+    - cards
+    - expansion panels
+    - data views
+    - code
+    - pairing
+    - status tones
+    - gauges
+    - reports
+    - Markdown
 ---
 
 <MovedSections />
 
-Components that show content: surfaces that hold it, views of data, and the small pieces that say how something is. Components with a `tone` take `neutral`, `accent`, `info`, `success`, `warning`, `danger` or `important`, each from the theme's status roles.
+Use a card or panel for related content, a table to compare rows and a list when each item needs its own layout. For a single value, choose a badge, meter or gauge.
 
 <PageCards
   paths={[
@@ -19,6 +30,12 @@ Components that show content: surfaces that hold it, views of data, and the smal
     "/components/status",
     "/components/meters-and-gauges",
     "/components/reports-and-plans",
-    "/components/other-display",
+    "/components/text-keys-and-codes",
   ]}
 />
+
+Components with a `tone` use the theme's [status colors](/design/foundations/color): `neutral`, `accent`, `info`, `success`, `warning`, `danger` or `important`.
+
+## Where to go next
+
+<PageCards level={3} paths={["/design/foundations", "/design/interfaces", "/platforms"]} />

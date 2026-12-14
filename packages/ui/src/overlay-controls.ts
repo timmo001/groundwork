@@ -2,7 +2,7 @@
  * `overlayControls`, which puts a player's controls over its picture on a
  * phone on its side or in full screen, sliding them away while they're left
  * alone, as a video player's do.
- * Docs: https://groundwork.timmo.dev/interfaces/controls-over-a-picture
+ * Docs: https://groundwork.timmo.dev/design/interfaces/controls-over-a-picture
  *
  * @module
  */

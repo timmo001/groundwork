@@ -1,13 +1,21 @@
 ---
 title: Components
-description: Web components on native elements, styled only through --gw-* variables, and shipped as a package.
+description: Try the web components, copy an example and look up each element's API.
+search:
+  keywords:
+    - "@timmo001/groundwork-ui"
+    - custom elements
+    - component library
+    - catalog
+    - demos
+    - API reference
 ---
 
 <MovedSections />
 
-The web components are framework-free custom elements built on native elements, with no runtime dependency: a `gw-button` is a `<button>`, a `gw-dialog` is a `<dialog>`, a `gw-segmented` is a set of radio buttons. Keyboard use, focus and forms come from the browser. They're styled only through `--gw-*` variables, so each follows whichever theme and mode surrounds it.
+Groundwork's web components work without a framework. They build on native HTML for keyboard controls, focus and forms: a [button](/components/button) uses a `<button>`, a [dialog](/components/dialog) uses a `<dialog>` and a [segmented control](/components/segmented-control) uses radio buttons.
 
-Every demo on these pages has a theme and mode picker. Pick one and the components follow it.
+Try another theme or mode in any demo. The elements pick up the `--gw-*` CSS variables from their container.
 
 <Demo id="overview">
   <gw-button>Reboot</gw-button>
@@ -32,7 +40,7 @@ Every demo on these pages has a theme and mode picker. Pick one and the componen
 
 ## Groups
 
-Each component has a page of its own, with a demo and its code for each way of using it, and its whole API: every attribute, slot, part, CSS property and event, generated from the element's docs. Small ones share a page in their group.
+Choose a group for help picking a component, or go straight to an example below. Each page pairs demos with code and an API reference generated from the element's docs: attributes, slots, parts, CSS properties and events. Smaller elements share a page.
 
 <PageCards
   level={3}
@@ -46,7 +54,99 @@ Each component has a page of its own, with a demo and its code for each way of u
   ]}
 />
 
-The time series chart and JSON view come next.
+## Actions
+
+<PageCards
+  level={3}
+  paths={[
+    "/components/button",
+    "/components/menu-button",
+    "/components/segmented-control",
+    "/components/theme-picker",
+  ]}
+/>
+
+## Inputs
+
+<PageCards
+  level={3}
+  paths={[
+    "/components/input",
+    "/components/select",
+    "/components/date-picker",
+    "/components/option-list",
+    "/components/sortable-list",
+    "/components/volume",
+    "/components/filter",
+    "/components/settings-controls",
+  ]}
+/>
+
+## Display
+
+<PageCards
+  level={3}
+  paths={[
+    "/components/card",
+    "/components/expansion-panel",
+    "/components/table",
+    "/components/list",
+    "/components/code",
+    "/components/diagram",
+    "/components/pairing",
+    "/components/status",
+    "/components/meters-and-gauges",
+    "/components/reports-and-plans",
+    "/components/text-keys-and-codes",
+  ]}
+/>
+
+A time series chart and a JSON view are planned next.
+
+## Feedback
+
+<PageCards
+  level={3}
+  paths={[
+    "/components/loading",
+    "/components/banner",
+    "/components/notifications",
+    "/components/toast",
+    "/components/spinners-fades-and-empty-states",
+  ]}
+/>
+
+## Overlays
+
+<PageCards
+  level={3}
+  paths={[
+    "/components/popover",
+    "/components/sheet",
+    "/components/dialog",
+    "/components/command-menu",
+  ]}
+/>
+
+## Layout
+
+<PageCards
+  level={3}
+  paths={[
+    "/components/app-bar",
+    "/components/page-header-and-section-title",
+    "/components/side-layout",
+    "/components/nav-list",
+    "/components/stack-row-and-grid",
+    "/components/control-bar",
+    "/components/control-group",
+    "/components/sections-dividers-and-frames",
+  ]}
+/>
+
+## Where to go next
+
+<PageCards level={3} paths={["/design/foundations", "/design/interfaces", "/platforms"]} />
 
 ## References
 

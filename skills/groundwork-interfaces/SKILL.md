@@ -10,14 +10,14 @@ The rules live in the docs, with their numbers and sources. Read each page fresh
 | Page | For |
 | --- | --- |
 | `/principles` (Interfaces) | The goals every item below serves |
-| `/foundations/spacing` (Touch targets) | Hit areas and the gap between them |
-| `/foundations/layout` | Grouping, the fewest rows, thresholds, a phone on its side, media fit, filling the window |
-| `/foundations/motion` | Durations, easing, reduced motion, moving things across the view, pages and tabs |
-| `/interfaces/content` | View state, unsaved changes, folds, long content, refreshing, text |
-| `/interfaces/responding` | Respond first, loading, one press one thing, modes |
-| `/interfaces/keys`, `/interfaces/touch`, `/interfaces/help` | Shortcuts, gestures, and the help that lists them |
-| `/interfaces/controls-over-a-picture`, `/interfaces/zooming-a-picture`, `/interfaces/steering` | Players and pictures |
-| `/behavior/pairing` | Connecting a phone or another device: showing and entering a code, the device list, security |
+| `/design/foundations/spacing` (Touch targets) | Hit areas and the gap between them |
+| `/design/foundations/layout` | Grouping, the fewest rows, thresholds, a phone on its side, media fit, filling the window |
+| `/design/foundations/motion` | Durations, easing, reduced motion, moving things across the view, pages and tabs |
+| `/design/interfaces/content` | View state, unsaved changes, folds, long content, refreshing, text |
+| `/design/interfaces/responding` | Respond first, loading, one press one thing, modes |
+| `/design/interfaces/keys`, `/design/interfaces/touch`, `/design/interfaces/help` | Shortcuts, gestures, and the help that lists them |
+| `/design/interfaces/controls-over-a-picture`, `/design/interfaces/zooming-a-picture`, `/design/interfaces/steering` | Players and pictures |
+| `/systems/behavior/pairing` | Connecting a phone or another device: showing and entering a code, the device list, security |
 | `/components/overlays` | Popover, sheet or dialog, and staying out of the way |
 | `/components/<name>` | Each component's own page, with a demo for every way of using it |
 

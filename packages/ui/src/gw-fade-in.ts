@@ -1,6 +1,6 @@
 /**
  * `gw-fade-in`: fades its content in after a delay.
- * Docs: https://groundwork.timmo.dev/components/other-feedback#fading-in
+ * Docs: https://groundwork.timmo.dev/components/spinners-fades-and-empty-states#fading-in
  *
  * @module
  */

@@ -1,6 +1,6 @@
 /**
  * `gw-spinner`: a spinning ring, for waits a skeleton can't stand in for.
- * Docs: https://groundwork.timmo.dev/components/other-feedback#spinner
+ * Docs: https://groundwork.timmo.dev/components/spinners-fades-and-empty-states#spinner
  *
  * @module
  */

@@ -1,0 +1,168 @@
+---
+title: Spinners, fades and empty states
+search:
+  keywords:
+    - Other feedback
+    - gw-fade-in
+    - fadeIn
+    - gw-spinner
+    - gw-empty-state
+    - loading ring
+    - progress indicator
+    - no results
+    - replay
+description: Fade in content as it arrives, show a spinner while an action runs and say when a list is empty.
+---
+
+## Fading in
+
+<Demo id="fade-in" layout="stack">
+  <gw-row>
+    <gw-button data-replays variant="neutral" appearance="outlined" size="small" icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Play again</gw-button>
+  </gw-row>
+  <gw-grid style="--gw-grid-min: 16rem">
+    <gw-fade-in delay="200">
+      <gw-card heading="Desktop">
+        <gw-facts items='[{"label":"Uptime","value":"3 days, 4 hours"},{"label":"Version","value":"5.2.0"}]'></gw-facts>
+      </gw-card>
+    </gw-fade-in>
+    <gw-fade-in delay="500" duration="350">
+      <gw-card heading="Laptop">
+        <gw-facts items='[{"label":"Uptime","value":"6 hours"},{"label":"Version","value":"5.2.0"}]'></gw-facts>
+      </gw-card>
+    </gw-fade-in>
+  </gw-grid>
+</Demo>
+
+`gw-fade-in` waits `delay` milliseconds, then fades its content in over `duration` (`--gw-motion-slow` by default), easing in and out so it never pops. Use it for most content that arrives after the page:
+
+- Wrap a skeleton of your own with a `delay` of about 500ms, so a load that finishes quickly never flashes a placeholder. The [built-in skeletons](/components/loading) already wait.
+- Wrap the loaded content with no delay, so it eases in where the skeleton was.
+- Wrap a page or panel body that appears after a navigation.
+
+```html
+<gw-grid style="--gw-grid-min: 16rem">
+  <gw-fade-in delay="200">
+    <gw-card heading="Desktop">
+      <gw-facts items='[{"label":"Uptime","value":"3 days, 4 hours"},{"label":"Version","value":"5.2.0"}]'></gw-facts>
+    </gw-card>
+  </gw-fade-in>
+  <gw-fade-in delay="500" duration="350">
+    <gw-card heading="Laptop">
+      <gw-facts items='[{"label":"Uptime","value":"6 hours"},{"label":"Version","value":"5.2.0"}]'></gw-facts>
+    </gw-card>
+  </gw-fade-in>
+</gw-grid>
+```
+
+It keeps its size while hidden, so nothing around it moves, and the tokens stylesheet hides it until the element is defined, so its content never flashes before the fade. `replay()` fades it out, then runs the wait and fade again. With reduced motion it still waits, then shows at once.
+
+```ts
+playAgain.addEventListener("click", () => {
+  for (const fade of document.querySelectorAll("gw-fade-in")) void fade.replay();
+});
+```
+
+## Spinner
+
+<Demo id="spinner">
+  <gw-row><gw-spinner label="Saving"></gw-spinner> Saving</gw-row>
+</Demo>
+
+For an action in progress, never for content loading. It's announced by its `label`. The ring holds its space and waits `--gw-motion-delay` (500ms) before fading in.
+
+```html
+<gw-row><gw-spinner label="Saving"></gw-spinner> Saving</gw-row>
+```
+
+### Sizes
+
+Set `--gw-spinner-size` to match the text or control beside it. The middle one uses the default, `1.25rem`.
+
+<Demo id="spinners-fades-and-empty-states-spinner-sizes">
+  <gw-spinner label="Saving" style="--gw-spinner-size: 1rem"></gw-spinner>
+  <gw-spinner label="Sending"></gw-spinner>
+  <gw-spinner label="Connecting" style="--gw-spinner-size: 2rem"></gw-spinner>
+</Demo>
+
+```html
+<gw-spinner label="Saving" style="--gw-spinner-size: 1rem"></gw-spinner>
+<gw-spinner label="Sending"></gw-spinner>
+<gw-spinner label="Connecting" style="--gw-spinner-size: 2rem"></gw-spinner>
+```
+
+## Empty state
+
+<Demo id="empty-state" layout="stack">
+  <gw-empty-state heading="Nothing to apply" icon="M19 3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V5A2 2 0 0 0 19 3M5 19V17H8.13A4.13 4.13 0 0 0 9.4 19M19 19H14.6A4.13 4.13 0 0 0 15.87 17H19M19 15H14V16A2 2 0 0 1 10 16V15H5V5H19Z">
+    <p>Every item is up to date.</p>
+    <gw-button slot="actions" size="small" appearance="filled" data-loads icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Check again</gw-button>
+  </gw-empty-state>
+</Demo>
+
+What a list or page shows when it's empty or there's nothing to do. Say so in one line, the same as a CLI does. If there's a next step, put its button in `actions`.
+
+```html
+<gw-empty-state heading="Nothing to apply" icon="M…">
+  <p>Every item is up to date.</p>
+  <gw-button slot="actions" size="small" appearance="filled" icon="M…">Check again</gw-button>
+</gw-empty-state>
+```
+
+### Your own picture and less padding
+
+The `icon` slot takes an illustration of the app's own in place of the icon. Give the picture its own size and turn down `--gw-empty-state-padding` for a short list or panel.
+
+<Demo id="spinners-fades-and-empty-states-empty-picture" layout="stack">
+  <gw-empty-state heading="No saved photos" style="--gw-empty-state-padding: var(--gw-space-3)">
+    <svg slot="icon" width="72" height="48" viewBox="0 0 72 48" aria-hidden="true">
+      <rect x="2" y="2" width="68" height="44" rx="6" fill="none" stroke="currentColor" stroke-width="2"></rect>
+      <circle cx="51" cy="15" r="6" fill="currentColor"></circle>
+      <path d="M8 39L25 16L40 34L48 26L64 39Z" fill="currentColor"></path>
+    </svg>
+    <p>Save a photo to see it here.</p>
+  </gw-empty-state>
+</Demo>
+
+```html
+<gw-empty-state heading="No saved photos" style="--gw-empty-state-padding: var(--gw-space-3)">
+  <svg slot="icon" width="72" height="48" viewBox="0 0 72 48" aria-hidden="true">
+    <rect x="2" y="2" width="68" height="44" rx="6" fill="none" stroke="currentColor" stroke-width="2"></rect>
+    <circle cx="51" cy="15" r="6" fill="currentColor"></circle>
+    <path d="M8 39L25 16L40 34L48 26L64 39Z" fill="currentColor"></path>
+  </svg>
+  <p>Save a photo to see it here.</p>
+</gw-empty-state>
+```
+
+### Anatomy
+
+<Demo id="empty-state-anatomy" layout="stack">
+  <gw-anatomy scale="1">
+    <gw-empty-state heading="Nothing to apply">
+      <p>Every item is up to date.</p>
+    </gw-empty-state>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-empty-state heading="Nothing to apply">
+  <p>Every item is up to date.</p>
+</gw-empty-state>
+```
+
+## Styling
+
+| Element | Parts | Properties |
+| --- | --- | --- |
+| `gw-fade-in` | `content` | `--gw-motion-slow` sets the fade when `duration` isn't given |
+| `gw-spinner` | `ring` | `--gw-spinner-size`, `--gw-motion-delay` |
+| `gw-empty-state` | `empty`, `icon`, `heading` | `--gw-empty-state-icon-size` sizes the built-in icon (`2.5rem`). `--gw-empty-state-padding` defaults to `--gw-space-12` above and below, `--gw-space-3` at the sides |
+
+## Accessibility and other languages
+
+Give the spinner a `label` in the app's language, such as "Saving". It defaults to "Loading" and is read as a status. Keep the action in words beside the ring so it's clear in forced colors too. An empty state's `heading` is an `h2`. Hide a decorative picture from assistive technology with `aria-hidden="true"` and give the action a name that says what it does.
+
+## API reference
+
+<ElementApi tags={["gw-fade-in", "gw-spinner", "gw-empty-state"]} />

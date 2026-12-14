@@ -1,0 +1,248 @@
+---
+title: Building desktop apps
+description: Connect a webview to Bun, configure the tray and window, and match the desktop theme and scale.
+search:
+  keywords:
+    - Electrobun
+    - Hutch
+    - '@timmo001/groundwork-desktop'
+    - openDesktopWindow
+    - connectDesktop
+    - desktop.config.ts
+    - runInTray
+    - startAtLogin
+    - GDK_SCALE
+    - GROUNDWORK_DESKTOP_ZOOM
+---
+
+Start with `templates/desktop-app`, the [desktop demo](/platforms/desktop#demo). Choose a [webview](/platforms/desktop#choosing-the-webview) for each platform and run these commands from the template folder.
+
+## Build and run
+
+On Linux, install GTK 3, WebKitGTK 4.1, Ayatana AppIndicator and librsvg, even with CEF. To build on Ubuntu, install the development packages:
+
+```sh
+sudo apt-get install libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+```
+
+| Command | Result |
+| --- | --- |
+| `bun run start` | Build and open the app |
+| `bun run dev` | Build and open the app, then rebuild on every change |
+| `bun run build` | Make a release build for the current system |
+
+Electrobun doesn't cross-compile. Use one CI runner per system, as the [Desktop workflow](https://github.com/timmo001/groundwork/blob/main/.github/workflows/desktop.yml) does to build and upload the template on Linux, macOS and Windows.
+
+## Template files
+
+| File | Does |
+| --- | --- |
+| `src/bun/index.ts` | The main process: opens the window and answers the view's requests |
+| `src/mainview/index.html` | The view's page, with `data-gw-theme` on `<html>` |
+| `src/mainview/index.ts` | Imports the [theme CSS](/design/themes/using), [components](/components) and app, then connects to the main process |
+| `src/shared/requests.ts` | The app's own requests, typed for both sides |
+| `desktop.config.ts` | Which desktop defaults the app keeps |
+| `electrobun.config.ts` | How the app and its views are bundled |
+| `hutch.config.ts` | Pins the Electrobun release and leaves dependencies to Bun |
+
+The `electrobun` npm package starts Hutch, Electrobun's build tool. Hutch downloads the pinned SDK and core into `.hutch/`. The APIs come from there rather than `node_modules`, so the type check runs `electrobun prepare` first.
+
+## Desktop defaults
+
+`@timmo001/groundwork-desktop` adds browser controls to the window. Set only the options you want to change in `desktop.config.ts`. For example, to remove the tray icon:
+
+```ts
+import { defineDesktopConfig } from "@timmo001/groundwork-desktop";
+
+export default defineDesktopConfig({ tray: false });
+```
+
+| Option | Default | Does |
+| --- | --- | --- |
+| `tray` | On | Show the window or quit from the tray. Pass `{ image, title }` to change the icon and its text. |
+| `notifications` | Off | System notifications instead of notices in the app |
+| `zoom` | `1` | The page zoom on top of the system's scale |
+| `zoomKeys` | On | Ctrl + and - zoom, Ctrl+0 resets, remembered across launches |
+| `contextMenu` | On | Cut, copy, paste, select all and link actions on right click |
+| `find` | On | Find in the page with Ctrl+F, F3 and Ctrl+G for the next match |
+| `clipboard` | On | Reading and writing the clipboard from the view |
+| `reload` | On | F5 and Ctrl+R reload, Ctrl+Shift+R hard reloads |
+| `history` | On | Back and forward with Alt+Left and Right and the mouse's side buttons |
+| `externalLinks` | On | Links out of the app open in the system browser |
+| `externalSchemes` | `["mailto"]` | Schemes besides http(s) that open outside the app |
+| `downloads` | On | A notice when a download finishes, with where it went |
+| `singleInstance` | On | Opening a second copy brings the first to the front |
+| `windowState` | On | The window opens at the size and place it closed at |
+| `devTools` | On | F12 and Ctrl+Shift+I open the dev tools, in dev builds only |
+| `spellcheck` | On | The system spell checker in text fields |
+| `deepLinks` | On | Passes the app's deep links (`urlSchemes`) to the view |
+| `omarchyTheme` | On | Passes the desktop's Omarchy theme to the view, and every switch |
+| `ownOrigins` | None | Origins besides the views whose pages load in the window, such as `["http://127.0.0.1:7380"]` for a server the app runs |
+| `runInTray` | Off | [Keep the app running](#running-in-the-tray) after the window closes. Requires the tray. |
+| `startAtLogin` | Off | A "Start at login" item in the tray, Linux only for now. Needs the tray |
+| `labels` | English | The text the find bar, right-click menu, tray, notices region and download notice show, such as `{ quit: "Beenden" }`. The tray's show item defaults to "Show" and the window's title |
+
+In-app notices appear at the bottom and the find bar at the top, both on the trailing edge. Neither moves the page. The app saves window size, position and zoom in `desktop-state.json` in its data folder.
+
+### System support
+
+| Default | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| Spell check | Not yet | Yes | Not yet |
+| Deep links | Not yet | Yes | Not yet |
+| Passkeys | Not in WebKitGTK 2.54 | Yes | Yes |
+
+Spell check and deep links follow Electrobun as it adds them. WebKitGTK gained WebAuthn in mid 2026, so passkeys reach Linux with the WebKitGTK release that ships it.
+
+## Main process and view
+
+Define remote procedure calls (RPC) with the app's own `electrobun` import so the types match its pinned release. Here's how to add a `systemInfo` request alongside the desktop requests.
+
+<Steps>
+<Step title="Share the request type between the main process and the view">
+
+```ts
+// src/shared/requests.ts
+export type AppRequests = {
+  readonly systemInfo: () => { readonly platform: string };
+};
+```
+
+</Step>
+<Step title="Open the window and register the handler with openDesktopWindow">
+
+```ts
+// src/bun/index.ts
+import Electrobun, { BrowserView } from "electrobun/main";
+import { openDesktopWindow, type DesktopRequests, type DesktopSchema } from "@timmo001/groundwork-desktop/main";
+
+import config from "../../desktop.config.ts";
+import type { AppRequests } from "../shared/requests.ts";
+
+const appRequests: AppRequests = { systemInfo: () => ({ platform: process.platform }) };
+
+await openDesktopWindow(Electrobun, {
+  title: "My app",
+  url: "views://mainview/index.html",
+  frame: { width: 760, height: 640, x: 200, y: 160 },
+  config,
+  createRPC: (requests: DesktopRequests) =>
+    BrowserView.defineRPC<DesktopSchema<AppRequests>>({
+      maxRequestTime: 10_000,
+      handlers: { requests: { ...requests, ...appRequests } },
+    }),
+});
+```
+
+</Step>
+<Step title="Call connectDesktop in the view and ask for the platform">
+
+```ts
+// src/mainview/index.ts
+import { connectDesktop, type DesktopSchema } from "@timmo001/groundwork-desktop/view";
+import { Electroview } from "electrobun/view";
+
+import type { AppRequests } from "../shared/requests.ts";
+
+const desktop = await connectDesktop<AppRequests>((messages) => {
+  const rpc = Electroview.defineRPC<DesktopSchema<AppRequests>>({ maxRequestTime: 10_000, handlers: { messages } });
+
+  new Electroview({ rpc });
+
+  return rpc;
+});
+
+const { platform } = await desktop.request.systemInfo();
+```
+
+</Step>
+</Steps>
+
+The demo's **This machine** card asks for the platform, copies the details, sends a notice and opens these docs in the browser.
+
+| View API | Use |
+| --- | --- |
+| `desktop.request` | Call app and desktop requests, including `openExternal`, `clipboardRead` and `clipboardWrite`. |
+| `desktop.notify` | Show an in-app notice, or a system notification if `notifications` is on. |
+| `desktop.config`, `desktop.dev` | Check the effective settings and whether this is a dev build. |
+
+## Running in the tray
+
+To keep a server or other work running after the window closes, leave `tray` on and set `runInTray: true` in `desktop.config.ts`. Electrobun normally quits with the last window, so also set this in `electrobun.config.ts`:
+
+```ts
+runtime: { exitOnLastWindowClosed: false },
+```
+
+Choose **Show** in the tray or launch the app again to reopen the window where it was.
+
+On Linux, `startAtLogin` adds **Start at login** to the tray of a built app. Dev builds have no launcher. Enabling the item writes an XDG autostart entry under `$XDG_CONFIG_HOME/autostart` (normally `~/.config/autostart/<identifier>.desktop` for a stable build). It runs the launcher with `GROUNDWORK_DESKTOP_HIDDEN=1`. With `runInTray` on, the app starts without a window.
+
+### Tray and server options
+
+Pass these options to `openDesktopWindow`:
+
+| Option | Does |
+| --- | --- |
+| `ready` | Runs once this copy is the only one, before the window first opens, such as to start the server |
+| `trayItems` | The app's own tray items, between the show item and the rest, such as a status line with `enabled: false` |
+| `onTrayAction` | Hears the action of each of the app's own tray items |
+| `preload` | Script text run in every page before its own, for pages from an `ownOrigins` server rather than the views |
+
+On the returned object, call `show()` to open the window or `setTrayItems()` to replace the app's tray items when its status changes. `window` is the current window, or `undefined` while closed.
+
+### Connect a page served by the app
+
+A server page doesn't load the views' scripts. Build a preload script as a view and wait for `DOMContentLoaded` before importing `connectDesktop`. This lets a page with its own copy of `@timmo001/groundwork-ui` define the elements first:
+
+```ts
+// src/preload/index.ts
+import type { DesktopSchema } from "@timmo001/groundwork-desktop/view";
+import { Electroview } from "electrobun/view";
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const { connectDesktop } = await import("@timmo001/groundwork-desktop/view");
+
+  await connectDesktop((messages) => {
+    const rpc = Electroview.defineRPC<DesktopSchema>({ maxRequestTime: 10_000, handlers: { messages } });
+
+    new Electroview({ rpc });
+
+    return rpc;
+  });
+});
+```
+
+Pass the built script's text, since Linux doesn't take a `views://` address for a preload:
+
+```ts
+const preload = await Bun.file(join(import.meta.dir, "..", "views", "preload", "index.js")).text();
+```
+
+## Theme and mode
+
+The view sets `data-gw-theme` and leaves out `data-gw-mode`, so it follows the system's light or dark mode through `prefers-color-scheme`. An app with its own setting sets `data-gw-mode` instead, as on the web.
+
+On Linux, WebKitGTK takes the mode from GTK 3, not from the desktop's color scheme setting. A desktop that only sets the color scheme, as Omarchy does, shows the light mode. Setting `gtk-application-prefer-dark-theme=true` in `~/.config/gtk-3.0/settings.ini`, or running the app with `GTK_THEME=Adwaita:dark`, gives the dark one.
+
+### Omarchy theme
+
+On Omarchy, the main process reads `$XDG_STATE_HOME/omarchy/current/theme/colors.toml` (normally under `~/.local/state`). It sends the theme to the view at startup and on each switch. Pass it to [`pageTheme`](/design/themes/using#on-a-page):
+
+```ts
+const page = pageTheme({ ...themeOptions, themes });
+
+await connectDesktop<AppRequests>(createRPC, {
+  onOmarchyTheme: (theme) => void page.setOmarchyTheme(theme),
+});
+```
+
+List `page.state().omarchy` in the [theme picker](/components/theme-picker) when available, for example **Omarchy (Tokyo Night)**. The app starts on its own theme. Once selected, Omarchy follows desktop changes in the theme's own light or dark scheme. The boot script applies the last choice before first paint. To omit the option, set `omarchyTheme: false` in `desktop.config.ts`.
+
+## Scaling
+
+If a Linux window looks too small, check `GDK_SCALE`. GTK 3 uses only whole numbers, so a scale of 1.6 renders at 1. `openDesktopWindow` divides the scale by its whole part (at least 1) and applies the difference as page zoom.
+
+Set `GROUNDWORK_DESKTOP_ZOOM` to scale on top of that, such as `0.8` to match a browser started with `--force-device-scale-factor=0.8`. It defaults to 1. The config's `zoom` and the zoom keys multiply on top again.
+
+Both environment variables apply at startup in dev and release builds. Set them once for all apps in the desktop session, for example with Hyprland's `env`.

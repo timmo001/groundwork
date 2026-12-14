@@ -1,0 +1,186 @@
+---
+title: Pages
+description: Build a report, plan or mockup as one HTML file with the groundwork-pages command or TypeScript API.
+search:
+  keywords:
+    - '@timmo001/groundwork-pages'
+    - '@timmo001/groundwork-report'
+    - reportPage
+    - PageData
+    - readReportThemes
+    - reportAssets
+    - HTML attachment
+    - Plannotator Inbox
+    - mockup
+    - Mermaid
+---
+
+Build a self-contained HTML file with `@timmo001/groundwork-pages` or try the [report template](/templates/report). The file includes Groundwork's components, themes, CSS and scripts, so the reader can open it from disk, email or the Plannotator Inbox without a server.
+
+## Build a page from the command line [#the-command]
+
+Run `groundwork-pages` with `bunx`, which caches the package. Start with a template or generate the page and its [Inbox message](/workflow/presenting/messages) from the same data.
+
+<Tabs>
+  <Tab title="From a template">
+
+<Steps>
+  <Step title="Copy a template">
+
+Use `new <report|mockup|plan|explainer> <folder>`. For example:
+
+```sh
+bunx @timmo001/groundwork-pages new plan ./plan
+```
+
+  </Step>
+  <Step title="Edit the source">
+
+Use Groundwork's [elements](/components) in `page.html`. Set the header and kind with `<title>`, `<meta name="description">` and `<meta name="groundwork-kind">`. The report template uses `page.ts` instead.
+
+  </Step>
+  <Step title="Build the attachment">
+
+```sh
+bunx @timmo001/groundwork-pages build ./plan/page.html
+```
+
+This writes `./plan/page.built.html` with Groundwork's script, themes and local pictures embedded. For a TypeScript source, `build` runs the script and passes it the output path.
+
+  </Step>
+</Steps>
+
+  </Tab>
+  <Tab title="From JSON">
+
+Write a `PageData` file with a `title`, an `outcome` and `sections`. Use `render` to produce `data.html` and `--message` to write the matching Inbox message:
+
+```sh
+bunx @timmo001/groundwork-pages render data.json --message message.md
+```
+
+  </Tab>
+</Tabs>
+
+Check the file you plan to send. Substitute the output path from the command above, or add `-o page.html` to `build` or `render` to use this name:
+
+```sh
+bunx @timmo001/groundwork-pages check page.html
+```
+
+`check` fails on external scripts, stylesheets, frames, media and embeds that an attachment can't load. It warns about pictures in neighboring files because those files won't travel with the attachment.
+
+## Kinds of page
+
+Lead with the outcome, follow with the detail and fold away anything the reader may want to skip.
+
+| Kind | Structure |
+| --- | --- |
+| `report` | Outcome, headline numbers, linked summary and sections. Fold long details. |
+| `findings` | Each finding with its evidence. Fold what you ruled out. |
+| `review` | What changed and why, parts worth a close read and checks. Fold the rest. |
+| `plan` | One sentence, an [overview diagram](/workflow/presenting/visuals#diagrams), steps and decisions already made. Fold the details. |
+| `explainer` | Two sentences, an overview diagram and one card per part. Fold each part's details with its own diagram. |
+| `mockup` | One sentence on what changes, then [before and after](/workflow/presenting/visuals#mockups) in a device frame. |
+
+## Build a page in TypeScript [#in-code]
+
+Pass the page's blocks to `page` in the order you want them. It returns the HTML as a string. If you're moving from `@timmo001/groundwork-report`, `reportPage` still works as an alias for `page`.
+
+```ts
+import { assets } from "@timmo001/groundwork-pages/assets";
+import { readReportThemes } from "@timmo001/groundwork-pages/desktop";
+import { alert, page, section, stats } from "@timmo001/groundwork-pages";
+
+const numbers = [{ label: "Files moved this week", value: 9 }];
+
+const html = page({
+  kind: "report",
+  title: "Weekly migration report",
+  description: "Where the move to the new data layer stands.",
+  assets: await assets(),
+  ...(await readReportThemes()),
+  body: [
+    alert({ tone: "info", heading: "This week" }, "Nine more files moved."),
+    section({ id: "migration", title: "Migration" }, stats(numbers)),
+  ],
+});
+```
+
+By default, [`gw-app-bar`](/components/app-bar) holds the brand and [theme picker](/components/theme-picker). The [`gw-page-header`](/components/page-header-and-section-title) below it shows the title, description and optional chips such as the date or commit. Each section gets a level 2 header. Choose the order and nesting yourself.
+
+Set `appBar: false` to start at the page header and move the picker into its actions. The CLI does this for HTML and JSON mockups and plans.
+
+## Blocks
+
+| Block | What it shows | Element or style |
+| --- | --- | --- |
+| `section`, `heading` | A titled section and a heading within it | `gw-page-header`, `h3` |
+| `alert`, `note` | A message with a tone, a quiet aside | [`gw-alert`](/components/status#alert), paragraph |
+| `stats`, `breakdown`, `progress` | Headline numbers, parts of a whole, a value in a range | Page styles, [`gw-meter`](/components/meters-and-gauges#meter) |
+| `facts`, `list`, `paragraph` | Label and value pairs, lists, text | [`gw-facts`](/components/reports-and-plans#facts), HTML lists and paragraphs |
+| `cards`, `expansion` | Linked cards, a section that folds away | [`gw-card`](/components/card), [`gw-expansion`](/components/expansion-panel) |
+| `badge`, `picked`, `turnedDown` | A state such as Migrated or Blocking, or the choice made | [`gw-badge`](/components/status#badge) |
+| `chip`, `chips` | Counts, names, dates and links | [`gw-chip`](/components/status#chip-and-dot) |
+| `table` | Rows that sort, search, group and filter | [`gw-table`](/components/table), [`gw-sheet`](/components/sheet), [`gw-filter`](/components/filter) |
+| `picture` | A screenshot or mockup with a caption | Page styles |
+| `pointsTo`, `backTo` | A summary's link down to a part, and back | Page styles |
+| `steps` | Steps and their states | [`gw-steps`](/components/reports-and-plans#steps) |
+| `diagram` | Mermaid source or a small flow of nodes and edges | [`gw-diagram`](/components/diagram) |
+| `compare` | Options or before and after, side by side | [`gw-compare`](/components/reports-and-plans#compare) |
+| `decision` | The choice, alternatives, reasons and cost | [`gw-decision`](/components/reports-and-plans#decision) |
+| `frame` | A phone, tablet, desktop or window around a mockup | [`gw-frame`](/components/sections-dividers-and-frames#frame) |
+
+Text is escaped by default. Use `html` for a markup template and `raw` for a trusted string of markup. For a local `picture`, `embed` from `@timmo001/groundwork-pages/files` turns the image into a `data:` URL.
+
+Link each summary line to a section with `pointsTo` and back with `backTo`. Alerts, cards, expansions, pictures, diagrams, comparisons, decisions and frames also take an `id`. Mark options in place with `picked` and `turnedDown`.
+
+Use Mermaid for reports and explainers, or nodes and edges for a small overview. The page includes Mermaid's script only when a diagram uses it.
+
+## Tables
+
+`gw-table` renders a window of rows at a time to keep long tables scrolling smoothly. Describe cells as data: text, a link, monospace, a quieter color, a second line, badges, chips or a breakdown bar. The page script draws the cells and uses `value` for sorting and searching, falling back to `text`.
+
+| Option | Effect |
+| --- | --- |
+| `group`, `groupsCollapsed` | Group by column ID and optionally start with every group folded. |
+| `contained`, `maxHeight` | Scroll inside the table up to `70vh` by default. The header and current group heading stay pinned. |
+| `scrollEdges` | Fade edges with more columns beyond them. With a mouse or trackpad, ‹ and › buttons replace the horizontal scrollbar and appear over the header on hover or keyboard focus. Set `false` to turn this off. |
+| `filters` | Add a Filters button beside search. It opens a sheet of filters, each matching the values under its ID in each row. |
+| `searchLabel`, `empty`, `filtersLabel` | Translate the search label, empty state, Filters button and sheet heading. |
+
+## Themes
+
+Pages start on [Glazing](/design/themes/glazing) unless you set `defaultTheme` or the reader has made a choice. The picker lists the page's theme first, then the other [core themes](/design/themes), [optional themes](/design/themes/optional) by family and any Desktop choices.
+
+`readReportThemes` reads the machine that builds the page. It offers the active Omarchy theme and translates installed Omarchy themes and the themes in use by Ghostty, kitty, Alacritty and foot. It skips duplicates of the optional themes and the active Omarchy theme. Use `lang`, `desktopLabel` and `pickerLabels` to set the language and translate the picker.
+
+## Share a page in the Inbox [#in-the-inbox]
+
+| Where | What the reader gets |
+| --- | --- |
+| Attachment | The built file opens beside the thread. Only inline scripts run, and the Inbox keeps only that file. |
+| [`Prototype:` line](/workflow/presenting/visuals#prototypes) | A page to try before choosing an option |
+| Fenced `html` block in a message | A small example that can load web scripts. Use `generated/elements.js`, `generated/themes.css` and `generated/inbox.css` from the package on jsDelivr. `inbox.css` maps tokens to the Inbox's light and dark colors. |
+
+## Build assets and preview the report [#building]
+
+| Helper | When to use it |
+| --- | --- |
+| `assets` | Build without a bundler. Reads the generated page script and theme CSS plus Mermaid's browser build unless you set `mermaid: false`. |
+| `reportAssets` | Inline the assets without Mermaid at build time with a Bun macro for a single binary. |
+| `liveAssets` | Bundle the page script from source on each call so a dev server picks up element changes immediately. |
+
+In Groundwork, `mise run gen` writes the generated files. Preview and build the sample report with:
+
+```sh
+mise run report:dev
+mise run report:build
+```
+
+## References
+
+- [Bun: Macros](https://bun.sh/docs/bundler/macros)
+- [Mermaid](https://mermaid.js.org/)
+- [Omarchy: Themes](https://learn.omacom.io/2/the-omarchy-manual/52/themes)
+- [GitHub's VS Code themes](https://github.com/primer/github-vscode-theme)

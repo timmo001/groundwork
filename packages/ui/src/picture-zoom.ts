@@ -4,7 +4,7 @@
  * pointer. Ctrl and the wheel, a trackpad pinch or two fingers zoom it, and a
  * picture bigger than its surface moves around by dragging. Also the pure
  * steps it's built from, for an app that keeps a picture's view itself.
- * Docs: https://groundwork.timmo.dev/interfaces/zooming-a-picture
+ * Docs: https://groundwork.timmo.dev/design/interfaces/zooming-a-picture
  *
  * @module
  */

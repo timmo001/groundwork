@@ -1,0 +1,162 @@
+---
+title: Building Android apps
+description: Turn a web app into a signed APK, run it on a phone or emulator and publish updates on GitHub and F-Droid.
+search:
+  keywords:
+    - Kotlin
+    - WebViewAssetLoader
+    - Gradle
+    - mobile.config.ts
+    - mise run android:setup
+    - mise run demo:android
+    - GROUNDWORK_DEV_URL
+    - release key
+    - Obtainium
+    - safe areas
+---
+
+Start with a [PWA](/platforms/phones/pwa) until you need an [Android feature](/platforms/phones) such as Quick Settings tiles. The [Kotlin shell](/platforms/phones/shell) loads the same page in the system WebView and handles native requests through a bridge.
+
+## The template
+
+Copy [`templates/android-app`](https://github.com/timmo001/groundwork/tree/main/templates/android-app) into your project. The template has three parts:
+
+| Path | Purpose |
+| --- | --- |
+| `mobile.config.ts` | [Shell options](/platforms/phones/shell#options). Features start on. The build writes the resolved settings into the assets as JSON. |
+| `src/` | `build.ts` bundles the page into `android/app/src/main/assets/web/` with the theme boot script inlined. `index.ts` connects the page with `connectMobile`. |
+| `android/` | Gradle project with an `app` module for `MainActivity`, the manifest and the adaptive icon with light and dark colors. The `shell` module comes from `packages/mobile/android/shell`. |
+
+<Steps>
+<Step title="Name the app">
+
+Rename `android-app` in `package.json`. In `android/`, change the `namespace`, `applicationId`, app name, deep link scheme and package of `MainActivity`.
+
+</Step>
+<Step title="Replace the demo">
+
+Swap the icon and replace [`gw-demo-app`](/templates/app) in `src/index.html` with your view.
+
+</Step>
+<Step title="Connect the shell module">
+
+Point `project(":shell").projectDir` in `android/settings.gradle.kts` at your [synced copy](/workflow/sync) of the shell.
+
+</Step>
+</Steps>
+
+## Bundled or hosted
+
+<Tabs param="page">
+<Tab title="Bundled (default)">
+
+For a standalone app that starts offline, leave `url` unset. The page ships in the APK's assets with each release. `WebViewAssetLoader` serves it at `https://appassets.androidplatform.net`.
+
+</Tab>
+<Tab title="Hosted">
+
+For a remote control that opens a service's web UI, set `url` in `mobile.config.ts`. The page's origin can use the bridge. Updating the page doesn't require a new APK.
+
+If the app chooses a service at runtime through [pairing](/systems/behavior/pairing), override `startUrl` in the activity and add the service's origin to [`allowedOrigins`](/platforms/phones/shell#the-kotlin-side).
+
+</Tab>
+</Tabs>
+
+## Build and run
+
+The root `mise.toml` pins the Android SDK command-line tools, JDK, Gradle and Kotlin. Run these commands from the Groundwork repository root:
+
+| Command | Result |
+| --- | --- |
+| `mise run android:setup` | Install the SDK packages and create the emulator |
+| `mise run android:emulator` | Start the emulator in dark mode |
+| `mise run demo:android` | Build, install and open the demo on a running emulator |
+| `mise run android:build` | Build debug and release APKs, as the [Android workflow](https://github.com/timmo001/groundwork/blob/main/.github/workflows/android.yml) does for changes to the app, packages or build setup |
+
+From the app folder, build the page and install a debug build on a connected phone or emulator:
+
+```sh
+bun run build                          # build the page into the app's assets
+cd android && gradle :app:installDebug # build the app and install it
+```
+
+To use a dev server instead, set `GROUNDWORK_DEV_URL` at build time. A debug build opens that address, which the emulator can reach through [`adb reverse`](/platforms/phones/pwa).
+
+## The app's own code
+
+Extend `ShellActivity` in `MainActivity`. Register handlers in `onBridgeReady`, answer each request with `reply.ok` or `reply.error` and call it from the page with `mobile.call` and a reply schema.
+
+The template's `battery` request reads the charge from Android. Its `ongoing` request posts a Live Update. See [The Android shell](/platforms/phones/shell) for requests, messages and overrides.
+
+## Safe areas
+
+The shell draws edge to edge. Add `viewport-fit=cover` to the viewport meta tag so [`gw-app-bar`](/components/app-bar) extends its surface under the status bar. Pad the sides and bottom with `env(safe-area-inset-*)` as in the template's `index.css`.
+
+## Releases
+
+The Android workflow attaches a signed APK to each published GitHub release and updates an F-Droid repository in an R2 bucket on its own domain. F-Droid clients and Obtainium can pick up the release without a Play listing. Missing signing secrets skip publication. Missing R2 secrets skip only F-Droid.
+
+Several apps can share a repository. Each release fetches its current contents, adds the APK and listing, signs the index again and uploads the result. Use the same index signing key for every app sharing it.
+
+The release tag sets `APP_VERSION`. Gradle ignores a leading `v` and prerelease suffixes. It calculates the version code as `major * 10000 + minor * 100 + patch`, with a minimum of 1. Choose tags that increase the code with every release.
+
+### Once per app
+
+:::warning[Back up the release key]
+If you lose the key, you can't sign updates for people who already installed the app.
+:::
+
+<Steps>
+<Step title="Create and back up the release key">
+
+```sh
+keytool -genkeypair -keystore release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Your name"
+```
+
+The workflow uses the same key for the APK and the F-Droid index. If you're joining a shared repository, use its signing key.
+
+</Step>
+<Step title="Add the signing secrets to GitHub Actions">
+
+Set `ANDROID_KEYSTORE_BASE64` to the output of `base64 -w0 release.jks`. Add `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+
+</Step>
+<Step title="Connect the R2 bucket">
+
+Create a bucket with a custom domain and disable its `r2.dev` address. Give an R2 API token Object Read & Write on that bucket alone. Add `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID` and `R2_BUCKET` to Actions secrets. Reuse those four secrets for an existing repository.
+
+</Step>
+<Step title="Set up the F-Droid listing">
+
+Set the names and `repo_url` in `fdroid/config.yml`. Use the domain's `/repo` URL, for example `https://android.example.com/repo`. Rename `fdroid/metadata/<app id>.yml` to match your application ID and fill in the app's details.
+
+</Step>
+<Step title="Register the app for Android developer verification">
+
+In the Android Developer Console, register the package name and the key's SHA-256 fingerprint from `keytool -list -v -keystore release.jks`. You can publish without verification, but where Android requires it, people have to allow unverified developers before installing. F-Droid uses the same key, so one registration covers both.
+
+</Step>
+</Steps>
+
+### Adding the repository
+
+| Client | What to add |
+| --- | --- |
+| F-Droid or Droid-ify | The repository URL, such as `https://android.timmo.dev/repo`, or scan the QR code on that page |
+| Obtainium | The GitHub repository, to pick up the APK from each release |
+
+## Why our own shell
+
+The APK contains the page and a Kotlin shell built on the system WebView, `WebViewAssetLoader`, notification channels, `TileService` and UnifiedPush. The main activity is a few hundred lines of Kotlin. There's no cross-platform runtime or plugin system to maintain.
+
+Reuse the PWA's page and shared events in both versions. Extend Kotlin classes or override `open` members to change the WebView client or how a share or deep link maps to the page.
+
+[Push notifications](/systems/behavior/notifications#push) use UnifiedPush. The embedded FCM distributor takes over only when the phone has no distributor.
+
+## References
+
+- Android WebView: [Docs](https://developer.android.com/develop/ui/views/layout/webapps)
+- Edge to edge: [Docs](https://developer.android.com/develop/ui/views/layout/edge-to-edge)
+- UnifiedPush: [Docs](https://unifiedpush.org/developers/android/)
+- F-Droid repositories: [Docs](https://f-droid.org/docs/Setup_an_F-Droid_App_Repo/)
+- Android developer verification: [Docs](https://developer.android.com/developer-verification)

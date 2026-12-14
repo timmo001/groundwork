@@ -1,5 +1,15 @@
 ---
 title: Loading
+search:
+  keywords:
+    - gw-skeleton
+    - gw-skeleton-text
+    - gw-skeleton-lines
+    - gw-skeleton-icon
+    - placeholder
+    - shimmer
+    - delay
+    - layout shift
 description: Keep space for data as it loads, with a skeleton that only shows when the wait is long enough.
 ---
 
@@ -27,7 +37,7 @@ description: Keep space for data as it loads, with a skeleton that only shows wh
   </div>
 </Demo>
 
-Anything that loads data shows a skeleton shaped like what's coming, so the layout doesn't jump when it arrives. A [spinner](/components/other-feedback#spinner) is the last resort, for an action in progress such as a button that's saving, where there's no shape to stand in for.
+Anything that loads data shows a skeleton shaped like what's coming, so the layout doesn't jump when it arrives. A [spinner](/components/spinners-fades-and-empty-states#spinner) is the last resort, for an action in progress such as a button that's saving, where there's no shape to stand in for.
 
 Set `loading` on a card, badge, chip, gauge, meter, facts or setting row. Whatever is already known, such as a heading or label, stays, and skeletons fill the rest. Each marks the part that's loading `aria-busy`.
 

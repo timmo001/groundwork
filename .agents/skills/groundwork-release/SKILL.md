@@ -89,7 +89,7 @@ Check the packed file lists: ui must ship `custom-elements.json`, pages its
 2. Write the release notes yourself, never `--generate-notes`, which only
    lists merged pull requests and misses the direct commits. Read the commits
    since the last tag and write them in the
-   [release notes format](../../../docs/src/content/docs/conventions/release-notes.md),
+   [release notes format](../../../docs/src/content/docs/workflow/conventions/release-notes.md),
    following the `writing-style` skill in US English, since the notes become
    pages in the docs site's changelog:
    - A one-sentence summary of what the release means for someone using it.

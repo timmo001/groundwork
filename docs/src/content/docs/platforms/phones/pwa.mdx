@@ -1,0 +1,365 @@
+---
+title: Building PWAs
+description: Generate a manifest and icons, offer installation, accept shares and handle offline starts, updates and Web Push.
+search:
+  keywords:
+    - progressive web app
+    - '@timmo001/groundwork-pwa'
+    - buildPwa
+    - Vite
+    - connectPwa
+    - gw-install-banner
+    - service worker
+    - watchVersion
+    - 426 Upgrade Required
+    - subscribePush
+---
+
+Use `@timmo001/groundwork-pwa` to make a web app installable on [phones](/platforms/phones). Start with the [demo](/platforms/phones#demo) in `templates/pwa-app` or [add the build steps](#build) to an existing app.
+
+## Run the template
+
+| Command in `templates/pwa-app` | Result |
+| --- | --- |
+| `bun run start` | Build and serve the app at `127.0.0.1:7370` |
+| `bun run build` | Write `dist/` for any static host |
+
+To try installation, use HTTPS or `localhost`. On an Android emulator, `adb reverse tcp:7370 tcp:7370` maps the desktop port to the emulator's `localhost`. `mise run demo:pwa` does this for a running emulator.
+
+### Template files
+
+| File | Does |
+| --- | --- |
+| `pwa.config.ts` | The app's name and which PWA pieces it keeps |
+| `src/index.html` | The page, with `<!-- pwa:head -->` where the build puts the PWA's tags |
+| `src/index.ts` | Imports the [theme CSS](/design/themes/using), [components](/components) and app, then calls [`connectPwa`](#page) |
+| `src/sw.ts` | The service worker |
+| `src/logo.svg` | The square logo the icons are rendered from |
+| `src/build.ts` | Bundles the page and worker into `dist/`, and writes the manifest and icons |
+| `src/serve.ts` | Serves `dist/` for trying it out |
+
+## Configure the app and manifest [#options]
+
+Only `name` is required in `pwa.config.ts`. This example turns off offline starts:
+
+```ts
+import { definePwaConfig } from "@timmo001/groundwork-pwa";
+
+export default definePwaConfig({ name: "My app", offline: false });
+```
+
+| Option | Default | Does |
+| --- | --- | --- |
+| `name` | Required | The app's name, in the install prompt and app list |
+| `shortName` | `name` | The name under the launcher icon |
+| `description` | None | What the app is, for app stores and install sheets |
+| `theme` | `base` | The Groundwork theme the colors come from |
+| `mode` | `light` | The mode for the manifest's one color, used by the splash screen and task switcher. A theme without it uses its nearest mode |
+| `themeColor`, `backgroundColor` | The theme's `surface-default` | The browser bar and splash screen colors, for an app with its own brand color. A `themeColor` replaces the per-mode `theme-color` tags too |
+| `startUrl`, `scope` | `./` | First page and the URLs the app owns, relative to the manifest |
+| `id` | `startUrl` | The app's identity |
+| `display` | `standalone` | How the installed app opens |
+| `icons` | Rendered from the logo | `icon-192.png`, `icon-512.png` and a maskable `maskable-512.png` |
+| `shortcuts` | None | Entries in the launcher icon's long-press menu |
+| `colorScheme` | On | `color-scheme: dark light`, and a `theme-color` for each of the system's modes |
+| `install` | On | Holds the browser's install prompt for the app to offer |
+| `shareTarget` | On | Send shared text and links to `startUrl`. Pass `{ action }` to use another page. |
+| `offline` | On | Register `sw.js` and cache the start page. Pass `{ worker, shell }` to change the script or cached files. |
+| `manifest` | None | Manifest members to add or replace, written over the generated ones, such as `orientation`, `categories` or `screenshots` |
+| `manifestCredentials` | Off | Fetches the manifest with the page's cookies (`crossorigin="use-credentials"`), for an app behind a sign-in such as Cloudflare Access, which would otherwise refuse the manifest and stop the install |
+
+## Build the manifest, icons and worker [#build]
+
+The manifest's `theme_color` and `background_color` default to the theme's `surface-default`. The maskable icon centers the logo in the middle 60% on the manifest background so it fits every launcher shape.
+
+### Vite, Bun or a custom build [#vite]
+
+<Tabs param="builder">
+<Tab title="Vite" id="vite-plugin">
+
+Add the `./vite` plugin to your client build:
+
+```ts
+import { pwa } from "@timmo001/groundwork-pwa/vite";
+import { defineConfig } from "vite";
+
+import config from "./pwa.config.ts";
+
+export default defineConfig({
+  plugins: [pwa(config, { worker: "src/sw.ts", logo: "public/icons/icon.svg" })],
+});
+```
+
+The plugin adds the head tags, writes the manifest and icons and, with offline starts enabled, bundles the worker with Vite using the client's hashed files. Pass `environment` if the page builds in an environment other than `client`.
+
+</Tab>
+<Tab title="Bun">
+
+After building the page into `dist/`, call `buildPwa` from `./build`:
+
+```ts
+import { buildPwa } from "@timmo001/groundwork-pwa/build";
+
+import config from "../pwa.config.ts";
+
+// After the page is built into dist/
+const { version, shell } = await buildPwa(config, {
+  outDir: "dist",
+  worker: "src/sw.ts",
+  logo: "src/logo.svg",
+});
+```
+
+`buildPwa` writes the manifest and icons and inserts the head tags into `index.html` at `<!-- pwa:head -->` or just after `<head>`. With offline starts enabled, it bundles the worker with the list of hashed files to cache and the build version.
+
+Set `version` or `GROUNDWORK_PWA_VERSION` to name the cache. Otherwise a hash of the built files keeps the same cache for an unchanged build. Use `page`, `shell`, `define` and `minify` to customize the other steps.
+
+</Tab>
+<Tab title="Custom build">
+
+Under Bun or Node, use the individual functions from `./build`:
+
+```ts
+import { headTags, writePwa } from "@timmo001/groundwork-pwa/build";
+
+await writePwa(config, { outDir: "dist", logo: "src/logo.svg" });
+
+const head = headTags(config);
+```
+
+| Function | Result |
+| --- | --- |
+| `writePwa` | Writes `manifest.webmanifest` and, given a logo, the icons |
+| `webManifest`, `writeIcons` | Generate the manifest or write just the icons |
+| `headTags`, `addHeadTags` | Return the manifest link and color tags for `<head>`, or add them to a page so the browser bars match either mode |
+| `findShell(outDir)` | List the hashed files |
+| `pwaDefine(version, shell)` | Return the defines for bundling the worker |
+
+</Tab>
+</Tabs>
+
+## Offer installation on the page [#page]
+
+Connect the page with `connectPwa` from `./view`. Offer installation with [`gw-install-banner`](/components/banner#install-banner). Keep an Install button in Settings so people who dismiss the banner can still install the app:
+
+```ts
+import { connectPwa } from "@timmo001/groundwork-pwa/view";
+
+import config from "../pwa.config.ts";
+
+const pwa = connectPwa(config, {
+  onShare: (share) => showShare(share),
+  onInstallChange: (canInstall) => (installButton.hidden = !canInstall),
+});
+
+installButton.addEventListener("click", () => void pwa.install());
+```
+
+| Member | Does |
+| --- | --- |
+| `pwa.installed()` | True in standalone or fullscreen display mode |
+| `pwa.canInstall()` | True while the browser has an install prompt to show |
+| `pwa.install()` | Shows the install prompt, which only a tap or click may do. Resolves to `accepted`, `dismissed` or `unavailable` |
+| `pwa.worker` | A promise that resolves to the service worker registration or `undefined` |
+
+Only Chromium browsers offer an install prompt to the page. Elsewhere `canInstall()` stays false and people install from the browser's menu, so offer the button only while it's true.
+
+![The install prompt, with the icon rendered from the logo](/screenshots/phones/install-base-dark.png)
+
+### Embedded pages and Home Assistant ingress [#embedded]
+
+For a page in another app's frame at a changing address, pass `embedded: true`. It disables `install` and `offline` but keeps shares. `underIngress()` detects Home Assistant ingress:
+
+```ts
+import { connectPwa, underIngress } from "@timmo001/groundwork-pwa/view";
+
+const pwa = connectPwa(config, { embedded: underIngress() });
+```
+
+### Shares
+
+A share opens the target page with `share-title`, `share-text` and `share-url` in the URL. `connectPwa` removes those parameters to prevent a second delivery on reload. Handle `{ title, text, url }` in `onShare` or listen for `gw-share` on `window`. The [Android shell](/platforms/phones/shell) sends the same event:
+
+```ts
+window.addEventListener("gw-share", (event) => showShare(event.detail));
+```
+
+To fill a text field, use `shareText(share)`. It puts the title, text and link on separate lines and skips a line already included in another, such as a link in the shared text.
+
+![A link shared to the demo, on Base, dark](/screenshots/phones/share-base-dark.png)
+
+## Cache the app for offline starts [#offline]
+
+Call `serveShell` in `src/sw.ts`. The build writes the worker beside the page under the name in `offline.worker`:
+
+```ts
+import { serveShell, type ShellWorkerScope } from "@timmo001/groundwork-pwa/worker";
+
+import config from "../pwa.config.ts";
+
+declare const self: ShellWorkerScope;
+
+serveShell(self, config);
+```
+
+The worker caches the app shell on install and drops old shell caches on activation. `buildPwa` and the Vite plugin supply `buildVersion` and `buildShell`. For another build, pass `version` (such as a commit ID) and `extraShell` for files to cache alongside `offline.shell`.
+
+| Same-origin GET request | Default behavior |
+| --- | --- |
+| Page navigation | Try the network, then the cached page, then the cached start page. |
+| Other files | Serve the cached copy while fetching a fresh one. On a cache miss, wait for the network. |
+
+The worker saves whole `200` responses. A partial `206` response, such as a video seek, passes through without being cached.
+
+### Custom routes
+
+The app's `routes` run first, in order. Return a response to handle the request or `undefined` to pass it on. Reuse the built-in strategies in your routes:
+
+```ts
+import { networkFirst, serveShell } from "@timmo001/groundwork-pwa/worker";
+
+serveShell(self, config, {
+  routes: [
+    // Keep the last answer from the app's API for offline starts
+    (event, cache) =>
+      new URL(event.request.url).pathname.startsWith("/api/")
+        ? networkFirst(cache, event.request)
+        : undefined,
+  ],
+});
+```
+
+| Export | Does |
+| --- | --- |
+| `networkFirst(cache, request, fallback?)` | The network, then the cached copy, then `fallback` |
+| `staleWhileRevalidate(cache, event)` | The cached copy, fetching a fresh one for next time |
+| `keepResponse(cache, request, response)` | Caches a good same-origin response and passes it on |
+
+A worker that does more imports `serveShell` beside its own listeners.
+
+## Update an open app [#updates]
+
+An installed app can stay open across several server releases. To detect a mismatch, put the server's version in the index page in a meta tag named for the app:
+
+```html
+<meta name="kestrel-version" content="1.2.3" />
+```
+
+Use `watchVersion` from `./update` to send that version with each call and handle `426 Upgrade Required` from the server:
+
+```ts
+import { watchVersion } from "@timmo001/groundwork-pwa/update";
+
+const update = watchVersion({
+  app: "kestrel",
+  worker: pwa.worker,
+  onStale: () => (staleBanner.open = true),
+});
+
+const response = await fetch("api/cameras", { headers: update.headers });
+
+if (update.check(response)) return;
+```
+
+On a 426, the page asks its worker for an update, waits up to 10 seconds for a pending worker to take over and reloads. It tries once per page version per session. Another refusal of that version calls `onStale` and sends `gw-version-stale` to `window`. Show a banner with a Reload button to avoid a reload loop.
+
+| Option | Default | Does |
+| --- | --- | --- |
+| `app` | Required | Names the header (`x-<app>-version`), the meta tag (`<app>-version`) and the stored key |
+| `version` | The meta tag's | The page's version. Without one the page sends none, and the server holds it to no version, as on a dev server |
+| `worker` | None | `connectPwa`'s `worker`, to take the new build from |
+| `onStale` | None | Called when the page couldn't move by itself |
+| `takeOverTimeout` | `10000` | How long a new worker gets before the page reloads anyway |
+
+The watch has `headers`, `check(response)`, `mismatched()` for a refusal that isn't a `Response` (such as a WebSocket's close), `stale()` and `reload()`.
+
+### Check versions on the server [#server]
+
+Allow calls without the version header so CLIs, hosts and event streams can connect. Use `guards` to limit checks to paths such as the API. Exempt health checks, translations and other paths needed to learn the version with `anyVersion`.
+
+<Tabs param="server">
+<Tab title="Effect HTTP">
+
+Use `versionGuard` middleware from `./server`:
+
+```ts
+import { versionGuard } from "@timmo001/groundwork-pwa/server";
+
+const VersionGuard = HttpRouter.middleware(
+  Effect.succeed(
+    versionGuard({
+      app: "kestrel",
+      version,
+      anyVersion: ["/api/health"],
+      guards: (path) => path.startsWith("/api/"),
+    }),
+  ),
+).layer;
+```
+
+</Tab>
+<Tab title="Fetch API">
+
+On a server such as a Cloudflare Worker, call `refuseOtherVersion(request, options)` from `./server` first. Return its 426 `Response` or handle the request normally if it returns `undefined`.
+
+</Tab>
+<Tab title="Other languages">
+
+Read `x-<app>-version` from the request. If it's present, differs from the server's version and the path requires a match, return `426` with a JSON body containing `message`, `server` (the server version) and `client` (the page version). Otherwise handle the request as usual.
+
+</Tab>
+</Tabs>
+
+### Cache headers
+
+`fileOptions(name)` returns the content type and `cache-control`. A file with a content hash like `index-r20khhep.js` gets a year. Everything else gets `no-cache` so the browser rechecks `sw.js`, the manifest and the icons on each load. Pass `hashed` if your bundler names hashed files differently.
+
+Use `fileResponse(name, body)` to make an Effect response and `isPwaFile(name)` to recognize `sw.js`, `manifest.webmanifest` and files under `icons/`.
+
+## Push
+
+Follow the [push contract](/systems/behavior/notifications#push). The service exposes `push/vapid-key` and `push/subscriptions` and sends a `PushPayload`. Call `servePush` alongside `serveShell` in the worker:
+
+```ts
+import { servePush, serveShell, type PushWorkerScope, type ShellWorkerScope } from "@timmo001/groundwork-pwa/worker";
+
+declare const self: ShellWorkerScope & PushWorkerScope;
+
+serveShell(self, config);
+servePush(self, config);
+```
+
+| Payload field | What the notification does |
+| --- | --- |
+| `title`, `body`, `tag`, `level` | Show the title and body, replace a notification with the same tag and stay quiet for `passive`. |
+| `ongoing` | Update by `id` until `done`. Show status, progress as a percentage when `max` is positive and the start time if `started` is set. |
+| `link`, `actions` | A tap opens the main link, bringing an existing app window forward when possible. Each button opens its own link. Keep the main destination on the tap because `Notification.maxActions` can be zero. |
+| `image` | Show a large picture where supported, such as Chrome on Android. Relative URLs resolve against the scope. The browser sends cookies for images on the app's origin. |
+
+![The demo's test push in the shade, on Base, dark](/screenshots/phones/push-base-dark.png)
+
+Each part can be replaced:
+
+| Option | Replaces |
+| --- | --- |
+| `show(payload)` | The notification, `{ title, options }`. `pushNotification` is the default, to build on |
+| `open(payload, action)` | The page a tap opens, with the button tapped, if one was. `undefined` falls back to the button's `link`, the payload's, then the start page |
+| `onOther(text)` | What happens to a push that isn't a payload, which shows nothing by default |
+
+### Subscribe from the page
+
+Call `subscribePush` from `./view` on a button press. Browsers require a tap or click to ask for notification permission:
+
+```ts
+import { pushState, subscribePush } from "@timmo001/groundwork-pwa/view";
+
+const registration = await pwa.worker;
+const service = { service: "https://bridge.local:9170/", client, headers: { authorization: `Bearer ${token}` } };
+
+if ((await pushState(registration)) === "default")
+  button.onclick = async () => showState(await subscribePush(registration, service));
+```
+
+`pushState` returns `unsupported`, `default`, `denied` or `subscribed`. After permission is granted, `subscribePush` fetches the service's VAPID key, replaces any existing subscription and posts the new one with the same `client` used for [pairing](/systems/behavior/pairing). `unsubscribePush` stops delivery in the browser and at the service.
+
+The demo server keeps subscriptions in memory. Send `POST push/test` to deliver a sample to every subscription. In production, use a Web Push library and persist both the subscriptions and VAPID keys.

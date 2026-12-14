@@ -1,0 +1,61 @@
+---
+title: App tones
+description: Give custom states such as Regressed a readable text color, fill and border in every theme and mode.
+search:
+  keywords:
+    - appTones
+    - --app-tone-regressed
+    - --gw-tone
+    - --gw-tone-fill
+    - --gw-tone-border
+    - status colors
+    - gw-chip
+    - gw-alert
+---
+
+Use `appTones` when an app has more states than the [built-in status colors](/design/foundations/color#status-colors) cover. For example, an issue can be new, regressed or resolved.
+
+## Generate colors for each theme
+
+Pass a starting color for each state and the [decoded themes](/design/themes/your-own#apply-a-document-in-the-browser) the app offers. For each mode, `appTones` keeps a color that meets the [4.8:1 status target](/design/foundations/color#contrast-targets) across the surfaces. Otherwise it adjusts the lightness.
+
+```ts
+import { appTones, parseTheme } from "@timmo001/groundwork-tokens/runtime";
+
+// The documents of the themes the app offers, such as from
+// @timmo001/groundwork-tokens/themes/snag.json, decoded with parseTheme
+const css = appTones(
+  { new: "#2663eb", regressed: "#dc2627", resolved: "#18a349" },
+  themes,
+);
+// Write css beside the themes' CSS, such as at build time
+```
+
+## Apply a tone to a component
+
+The generated CSS uses the theme selectors and writes `--app-tone-<name>`, `--app-tone-<name>-fill` and `--app-tone-<name>-border`. On components such as [chips and alerts](/components/status), connect them to the three CSS properties that `tone` sets for built-in colors:
+
+```css
+.regressed {
+  --gw-tone: var(--app-tone-regressed);
+  --gw-tone-fill: var(--app-tone-regressed-fill);
+  --gw-tone-border: var(--app-tone-regressed-border);
+}
+```
+
+Pass the same starting colors to [`pageTheme`](/design/themes/using#on-a-page) as `tones` to include themes visitors import.
+
+## Preview issue states
+
+Change the theme or mode to see how Triage's issue states adapt.
+
+<AppTones />
+
+<Demo id="app-tones">
+  <gw-chip style="--gw-tone: var(--app-tone-new); --gw-tone-fill: var(--app-tone-new-fill); --gw-tone-border: var(--app-tone-new-border)"><gw-dot slot="icon"></gw-dot>New</gw-chip>
+  <gw-chip style="--gw-tone: var(--app-tone-regressed); --gw-tone-fill: var(--app-tone-regressed-fill); --gw-tone-border: var(--app-tone-regressed-border)"><gw-dot slot="icon"></gw-dot>Regressed</gw-chip>
+  <gw-chip style="--gw-tone: var(--app-tone-ongoing); --gw-tone-fill: var(--app-tone-ongoing-fill); --gw-tone-border: var(--app-tone-ongoing-border)"><gw-dot slot="icon"></gw-dot>Ongoing</gw-chip>
+  <gw-chip style="--gw-tone: var(--app-tone-resolved); --gw-tone-fill: var(--app-tone-resolved-fill); --gw-tone-border: var(--app-tone-resolved-border)"><gw-dot slot="icon"></gw-dot>Resolved</gw-chip>
+  <gw-chip style="--gw-tone: var(--app-tone-muted); --gw-tone-fill: var(--app-tone-muted-fill); --gw-tone-border: var(--app-tone-muted-border)"><gw-dot slot="icon"></gw-dot>Muted</gw-chip>
+  <gw-alert style="--gw-tone: var(--app-tone-regressed); --gw-tone-fill: var(--app-tone-regressed-fill); --gw-tone-border: var(--app-tone-regressed-border)">This issue came back after it was resolved.</gw-alert>
+</Demo>

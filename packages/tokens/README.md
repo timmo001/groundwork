@@ -108,7 +108,7 @@ const themes = themeChoices({ id: "bridge" });
 ```
 
 The `changelog` export reads release notes in Groundwork's
-[release notes format](https://groundwork.timmo.dev/conventions/release-notes)
+[release notes format](https://groundwork.timmo.dev/workflow/conventions/release-notes)
 for apps that show what's new after an update. It has no DOM and no file
 system, so a page, a server, a TUI and a CLI share it. `githubReleases` reads
 a repository's GitHub releases and `docsReleases` a docs site's changelog,
@@ -152,4 +152,4 @@ A TUI or CLI keeps the version seen in a file with `readSeenVersion` and
 undo each other.
 
 The themes, their roles and contrast targets are documented at
-[groundwork.timmo.dev/themes](https://groundwork.timmo.dev/themes).
+[groundwork.timmo.dev/design/themes](https://groundwork.timmo.dev/design/themes).

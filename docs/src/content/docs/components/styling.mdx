@@ -1,23 +1,24 @@
 ---
 title: Styling
-description: Give the components an app's own look through variables, tones, parts and layers, size them, and match their scrollbars and icons.
+description: Customize colors, sizes, icons and scrollbars with CSS variables, parts and cascade layers.
+search:
+  keywords:
+    - "::part()"
+    - shadow DOM
+    - custom properties
+    - --gw-tone
+    - --gw-control-scale
+    - density
+    - scrollbarHooks
+    - layout shift
+    - themes.css
 ---
 
-Every element follows whichever theme and mode surrounds it, through the `--gw-*` variables. Set `data-gw-theme` and `data-gw-mode` on a container and everything inside follows them, as [Using a theme](/themes/using) sets out. A change every app needs goes into Groundwork; a look only one app wants stays in that app, as below.
+Set `data-gw-theme` and `data-gw-mode` on a container to [theme everything inside](/design/themes/using). Override only the `--gw-*` variables or parts you want to change. The rest follows the theme.
 
 ## Your own look
 
-An app can take the components without taking their look. Nothing is forced: each layer below changes only what it names, and the rest keeps following the theme.
-
-- **Variables.** Every element lists its `--gw-*` CSS properties, such as `--gw-popover-width` or `--gw-spinner-size`. Set them on the element or any container above it.
-- **Tones of your own.** `--gw-tone`, `--gw-tone-fill` and `--gw-tone-border` color a chip, badge, dot, alert, banner or notification with any color, such as the [app tones](/themes/app-tones) solved for every theme.
-- **Parts.** Each piece inside a shadow root is exposed as a part, listed under `@csspart` in the element's docs and editor hovers, so `::part()` reaches the surface, heading, body, rows and labels. A lint check fails the build when a rendered part goes undocumented, or a documented one no longer renders. The fields render in light DOM, so their classes are styled as they are.
-- **Wrapping.** For markup or behavior of your own, wrap the element in one of yours and keep its attributes and events.
-- **Your own tokens.** An app with its own variables can point them at Groundwork's, such as `--app-surface: var(--gw-color-surface-raised)`, and keep its stylesheets as they are.
-- **Plain CSS wins.** The elements' styles are in the `groundwork.components` cascade layer and the tokens in `groundwork.tokens`, so an app's CSS outside a layer wins over them without matching their selectors or adding `!important`. That's how the fields' light DOM classes take a page's own rules. See [Overriding tokens](/themes/using#overriding-tokens).
-- **Hidden and reduced motion.** In a shadow root, `hidden` and the reduced motion rules sit in a `groundwork.state` layer above the components, with no `!important`, so a page's rule on an element or a part still wins: keep a skeleton pulsing, or show a hidden element its own way. Under reduced motion everything stops but a loading ring's turn, which shows something is still happening.
-
-The same badge, as it comes and with an app's own shape: square corners, a tone stripe, an uppercase label and a monospace value. Pick another theme and both follow it.
+Compare the default [badge](/components/status#badge) with one styled for an app. The second has square corners, a stripe in the tone color, an uppercase label and a monospace value. Switch themes to see both badges change.
 
 <OwnLook />
 
@@ -45,11 +46,28 @@ The same badge, as it comes and with an app's own shape: square corners, a tone 
 }
 ```
 
+| What you want to change | How to do it |
+| --- | --- |
+| One setting | Set a property from the element's API, such as `--gw-popover-width` or `--gw-spinner-size`, on the element or a container above it |
+| A chip, badge, dot, alert, [banner](/components/banner) or [notification](/components/notifications) color | Set `--gw-tone`, `--gw-tone-fill` and `--gw-tone-border` to your colors or [app tones](/design/themes/app-tones) calculated for each theme |
+| A surface, heading, body, row or label inside a shadow root | Use `::part()` with a name from the API reference or the editor's `@csspart` list. Lint fails if a rendered part lacks docs or a documented part no longer renders |
+| A field in light DOM | Target its [class or tag](/components/inputs#restyling-the-fields) directly |
+| Your existing tokens | Map them to Groundwork's, for example `--app-surface: var(--gw-color-surface-raised)`, to keep your stylesheets |
+| Markup or behavior | Wrap the element in your own and keep its attributes and events |
+
+Keep an app's look in the app. Changes every app needs belong in Groundwork.
+
+### How overrides work
+
+Groundwork puts tokens in the `groundwork.tokens` cascade layer and element styles in `groundwork.components`. A rule outside a layer wins without matching the selector's specificity or adding `!important`. See [Overriding tokens](/design/themes/using#overriding-tokens).
+
+Inside shadow roots, `groundwork.state` sits above the component styles. It hides elements with `hidden` and stops CSS animations and transitions under [reduced motion](/components/accessibility#reduced-motion), except for a loading ring's turn. Your rules on the element or its parts can still override these defaults, for example to keep a skeleton pulsing or control how a hidden element appears.
+
 ## Sizes and density
 
-Controls share one set of sizes, `xs`, `small`, `medium`, `large` and `xl`, set with `size` on buttons, menu buttons, inputs, selects, segmented controls, chips, badges and setting rows. Each also has a `--gw-<element>-scale` property for any size in between, such as `--gw-badge-scale: 0.7`.
+Set `size` to `xs`, `small`, `medium`, `large` or `xl` on [buttons](/components/button), [menu buttons](/components/menu-button), [inputs](/components/input), [selects](/components/select), [segmented controls](/components/segmented-control), chips, badges and [setting rows](/components/settings-controls#setting-row). For a size in between, use `--gw-<element>-scale`, such as `--gw-badge-scale: 0.7`. Inputs, selects and [date pickers](/components/date-picker) share `--gw-field-scale`.
 
-Heights and icons also follow the theme's density through `--gw-control-scale`: 0.85 in compact themes, 1 in normal ones and 1.1 in roomy ones. Text and padding keep to the size alone, so a compact theme gets shorter controls without smaller words. Pick a compact or roomy theme to see these change:
+Try a compact or roomy theme below. `--gw-control-scale` adjusts control heights and icons for density: `0.85` for compact, `1` for normal and `1.1` for roomy. It doesn't scale the text or padding, so compact controls can be shorter without shrinking the words.
 
 <Demo id="sizes">
   <gw-badge size="xs" tone="success" icon="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z">xs</gw-badge>
@@ -74,7 +92,7 @@ Heights and icons also follow the theme's density through `--gw-control-scale`: 
 
 ## Icons
 
-Components that show an icon take it as path data in an `icon` attribute, or an `<svg slot="icon">`. [Iconography](/foundations/iconography) covers picking a set and when to show an icon on its own.
+Pass SVG path data to `icon` or put an SVG in the `icon` slot, depending on the component's API. See [Iconography](/design/foundations/iconography) for choosing a set and when to show an icon alone.
 
 ```html
 <gw-button icon="M17.65,6.35…">Refresh</gw-button>
@@ -83,11 +101,23 @@ Components that show an icon take it as path data in an `icon` attribute, or an 
 
 ## Scrollbars
 
-`themes.css` gives the page and everything in it small scrollbars: a rounded thumb in the theme's secondary text color on a clear track, with no arrow buttons, a little stronger on hover. The thumb squares off where it meets the top or bottom of its track, or either end of a sideways one. There's nothing to set up. Restyle them anywhere with `--gw-scrollbar-size` (0.4rem by default), `--gw-scrollbar-thumb` and `--gw-scrollbar-track`, or hide one with `scrollbar-width: none`. The rules are in the tokens layer, so any rule of a page's wins. Firefox, which has no WebKit scrollbar styling, shows its own thin scrollbar in the same colors.
+`themes.css` styles page scrollbars automatically. The rounded thumb uses the theme's secondary text color on a clear track with no arrows. It darkens or brightens on hover and squares off at either end of a vertical or horizontal track. Firefox uses its own thin scrollbar in the same colors.
+
+Set `--gw-scrollbar-size` (`0.4rem` by default), `--gw-scrollbar-thumb` or `--gw-scrollbar-track` anywhere on the page. Use `scrollbar-width: none` to hide a scrollbar. These defaults sit in the tokens layer.
 
 ### Inside components
 
-Inside components, such as a menu's items, a list or a table, the scrollbars are thinner and fainter until hovered, so they keep out of the way of what they scroll. Restyle every component's with `--gw-scrollbar-inner-size` (`0.25rem`), `--gw-scrollbar-inner-radius` (the size, fully round), `--gw-scrollbar-inner-thumb`, `--gw-scrollbar-inner-thumb-hovered` and `--gw-scrollbar-inner-track`; unset, they follow the page's `--gw-scrollbar-*` properties. Each element also takes its own, named after it, so one can differ from the rest:
+Menus, [lists](/components/list) and [tables](/components/table) use thinner scrollbars with a fainter thumb until hover. Set these properties for all components. Where a page value exists, it supplies the fallback.
+
+| Property | Controls |
+| --- | --- |
+| `--gw-scrollbar-inner-size` | Thickness (`0.25rem` by default) |
+| `--gw-scrollbar-inner-radius` | Corner radius (the thickness, for round ends) |
+| `--gw-scrollbar-inner-thumb` | Thumb color |
+| `--gw-scrollbar-inner-thumb-hovered` | Thumb color on hover |
+| `--gw-scrollbar-inner-track` | Track color |
+
+To override one element, use `--gw-<element>-scrollbar-size`, `-radius`, `-thumb`, `-thumb-hovered` or `-track`:
 
 ```css
 gw-menu-button {
@@ -100,11 +130,13 @@ gw-table {
 }
 ```
 
-Every element has `--gw-<element>-scrollbar-size`, `-radius`, `-thumb`, `-thumb-hovered` and `-track`.
-
 ### In your own components
 
-The square ends follow each scroller's scroll through the `gw-scrollbar-edges-y` and `gw-scrollbar-edges-x` animations, which components run on their own scrolling parts and the ui package keeps in step for the page. A scroller of your own keeps round ends unless it runs them too:
+The UI package tracks the page's scroll position. Components use `gw-scrollbar-edges-y` and `gw-scrollbar-edges-x` to square off the ends as they scroll.
+
+<Tabs>
+  <Tab title="Light DOM">
+    A custom scroller keeps round ends unless you add both animations:
 
 ```css
 .my-list {
@@ -115,7 +147,9 @@ The square ends follow each scroller's scroll through the `gw-scrollbar-edges-y`
 }
 ```
 
-The page's rules can't reach inside a shadow root, so an app's own components add the `scrollbars` sheet from the ui package to their styles to match, which also squares their scrollers off. Add `scrollbarHooks("my-element")` too, to give it the same per-element properties:
+  </Tab>
+  <Tab title="Shadow DOM">
+    Page styles can't reach inside a shadow root. Add the `scrollbars` sheet to include the styles and animations. Add `scrollbarHooks("my-element")` for per-element properties too. Here's the sheet in [Lit](/components/lit):
 
 ```ts
 import { scrollbars } from "@timmo001/groundwork-ui";
@@ -125,12 +159,15 @@ class MyList extends LitElement {
 }
 ```
 
+  </Tab>
+</Tabs>
+
 ## No jumps on load
 
-A page shouldn't move while its components load. Before a `gw-` element's script defines it, `themes.css` gives it the display and size it will have once it upgrades: buttons keep their height, padding and label width, fields keep their label and hint rows, layouts keep their flow, and dialogs, popovers and menus stay hidden until they're opened.
+Load `themes.css` before the scripts that define the elements. It reserves button height, padding and label width, keeps label and hint rows on fields, preserves layout flow and hides dialogs, popovers and menus until they open.
 
 - Size content that a script fills in (a chart, a list from a server) with a skeleton of the same size, so the real content replaces it in place. See [Loading](/components/loading).
 - Reserve room for anything that appears after load, such as a banner or a header control, rather than pushing the page down.
 - Animate entrances with opacity and transforms, which don't move anything around them.
 
-The docs check every page with a Playwright test that measures the layout shift while it loads. It fails above 0.025, a quarter of the 0.1 the web counts as good, and lists what moved.
+Playwright measures layout shift as each docs page loads. The test lists what moved and fails above `0.025`, a quarter of the `0.1` threshold for a good score.

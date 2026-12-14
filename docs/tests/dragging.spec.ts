@@ -69,7 +69,7 @@ const draggables: readonly Draggable[] = [
   },
   {
     name: "gw-range",
-    route: "/components/other-inputs",
+    route: "/components/settings-controls",
     alternative: "a click on the track moves the thumb there",
     check: (page) => clickTrack(page, '#demo-range gw-range input[type="range"]', 0.9),
   },

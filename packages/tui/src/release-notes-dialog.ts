@@ -4,7 +4,7 @@
  * Each release shows its version and date, its summary, its highlights with
  * their labels in their kind's color, its breaking changes and its link,
  * in a body that scrolls. Enter or Escape closes it.
- * Docs: https://groundwork.timmo.dev/terminal/components#release-notes
+ * Docs: https://groundwork.timmo.dev/platforms/terminal/components#release-notes
  *
  * @module
  */

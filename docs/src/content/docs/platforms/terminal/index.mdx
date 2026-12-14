@@ -1,0 +1,106 @@
+---
+title: Terminal
+description: Run the OpenTUI demo, choose a theme and use the keyboard and mouse in a full-screen terminal app.
+search:
+  keywords:
+    - '@timmo001/groundwork-tui'
+    - mise run demo:tui
+    - GW_THEME
+    - GW_MODE
+    - GW_TRANSPARENT
+    - loadTheme
+    - resolveTheme
+    - Omarchy
+    - formatHelpBar
+    - useMouse
+---
+
+Use `@timmo001/groundwork-tui` for full-screen apps with shared [OpenTUI](https://opentui.com) renderables, formatters, [terminal tokens](/platforms#generated-outputs) and key bindings. For plain CLI output, use the [terminal's 16 ANSI colors](/platforms#two-rules-across-targets).
+
+<PageCards paths={["/platforms/terminal/components"]} />
+
+## Demo
+
+Start with `templates/tui-menu`. Like the other [demos](/templates), it runs on the shared `Items` service. Run it with the default theme or choose one for this launch:
+
+```sh
+mise run demo:tui
+GW_THEME=slate GW_MODE=light mise run demo:tui
+```
+
+<Tabs param="menu">
+<Tab title="Base, dark">
+
+![The TUI demo's main menu on Base, dark](/screenshots/terminal/menu-base-dark.png)
+
+</Tab>
+<Tab title="Slate, light">
+
+![The same menu on Slate, light](/screenshots/terminal/menu-slate-light.png)
+
+</Tab>
+</Tabs>
+
+The demo's **Theme** menu saves your choice in `$XDG_CONFIG_HOME/tui-menu/theme.json` (normally `~/.config/tui-menu/theme.json`). Each view takes its colors at creation, so the demo reopens the renderer when you switch themes. Setting `GW_THEME` or `GW_MODE` overrides the saved choice.
+
+## Themes
+
+`loadTheme` reads these environment variables:
+
+| Variable | Values | Default |
+| --- | --- | --- |
+| `GW_THEME` | A [Groundwork theme](/design/themes) ID like `slate` or `catppuccin-mocha`, `omarchy`, an app theme ID with `loadThemeWith`, or a path to a theme document or Omarchy `colors.toml` | The current Omarchy theme if available, otherwise `base` |
+| `GW_MODE` | `light`, `dark` or `darker` | `dark` for built-in themes. A mapped document or Omarchy theme uses its own mode. |
+| `GW_TRANSPARENT` | `true` to leave panels unpainted, so the terminal's background shows through | `false` |
+
+If a theme file can't be read or decoded, the app warns on stderr and uses Base in dark mode.
+
+The [Omarchy theme](/design/themes/your-own#following-omarchy) comes from `$XDG_STATE_HOME/omarchy/current/theme/colors.toml` (normally under `~/.local/state`). A dark theme also offers Darker. If the theme lacks the requested mode, it uses its own.
+
+```ts
+import { Effect } from "effect";
+import { loadTheme } from "@timmo001/groundwork-tui";
+
+const theme = await Effect.runPromise(loadTheme);
+```
+
+### Choosing a theme in code
+
+| To use | Call |
+| --- | --- |
+| The app's own [theme documents](/design/themes/writing-a-theme) by ID as well as the built-in themes | `loadThemeWith(themes)` |
+| A built-in theme and mode | `themeFor(id, mode)` |
+| A theme document in memory | `themeFromDocument(document, mode)` |
+| A file through Effect's `FileSystem` | `themeFromFile(path, mode)` |
+
+The last three take `{ transparent }` as a third argument. For a picker, `themeOptionsWith(themes)` lists each theme and its modes: the app's themes first, then Omarchy if available, then Groundwork's core and optional themes. Pass the choice to `resolveTheme({ theme, mode, transparent }, themes)` to get the colors.
+
+## Keys
+
+Use `formatHelpBar` to list the available keys along the bottom of each view.
+
+| Key | Does |
+| --- | --- |
+| Up and Down | Move through a list |
+| Left, Right, Up and Down | Move to the nearest tile in a grid |
+| Typing | Filters the list |
+| Enter | Selects, presses or applies |
+| Tab and Shift+Tab | Move between controls and dialog buttons |
+| Esc | Clears the filter, then closes a dialog or goes back |
+| Ctrl+C | Quits from anywhere |
+
+Create the renderer with `useMouse: true`, as the template does, to enable clicks and wheel scrolling. Click to run a row or tile, press a button, pick a choice or open a collapsible. A [grid](/platforms/terminal/components#grid) sends the tile ID to `onActivate`.
+
+## Effect
+
+OpenTUI has no [Effect](/systems/effect) integration. Keep the components as plain renderables. `loadTheme` uses `Config`, and the app runs its [services](/systems/effect/services) in a `ManagedRuntime` and gives the views promises.
+
+## Where to go next
+
+<PageCards level={3} paths={["/design/interfaces/keys", "/systems/effect/services", "/systems/behavior/clis-and-agents"]} />
+
+## References
+
+- OpenTUI: [Docs](https://opentui.com) · [Code](https://github.com/anomalyco/opentui)
+- Charm: [Bubbles](https://github.com/charmbracelet/bubbles) · [Lip Gloss](https://github.com/charmbracelet/lipgloss)
+- Textual: [Widgets](https://textual.textualize.io/widget_gallery/) · [Code](https://github.com/Textualize/textual)

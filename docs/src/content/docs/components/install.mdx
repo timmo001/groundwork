@@ -1,39 +1,85 @@
 ---
 title: Installing
-description: Add the components to an app, define only the ones it uses, and extend one as an element of its own.
+description: Install the packages, import all or just a few elements and extend a component under your own tag.
+search:
+  keywords:
+    - "@timmo001/groundwork-ui"
+    - "@timmo001/groundwork-tokens"
+    - bun add
+    - npm
+    - themes.css
+    - define
+    - custom elements
+    - subclass
+    - built from
 ---
 
-Components and tokens ship as packages, `@timmo001/groundwork-ui` and `@timmo001/groundwork-tokens`, on npm. Each release rolls out to the apps that use them, so nothing waits on Renovate.
+Install the [components](/components) and their theme tokens from npm. The UI package ships TypeScript source, so use a bundler that compiles it, such as Vite, Astro or Bun.
 
 ## Adding the packages
+
+<Steps>
+  <Step title="Install the components and tokens">
 
 ```sh
 bun add -E @timmo001/groundwork-ui @timmo001/groundwork-tokens
 ```
+
+  </Step>
+  <Step title="Import the theme CSS once and choose which elements to define">
+    <Tabs>
+      <Tab title="All elements">
 
 ```ts
 import "@timmo001/groundwork-tokens/themes.css";
 import "@timmo001/groundwork-ui";
 ```
 
-That defines every element. Set `data-gw-theme` and `data-gw-mode` on a container, and everything inside follows them, as [Using a theme](/themes/using) sets out.
-
-## Defining only some elements
-
-To define only some, import each one's `define/` entry, such as `@timmo001/groundwork-ui/define/gw-button.ts`, which also defines the elements it renders. An element's own file, such as `gw-button.ts`, exports the class and defines nothing, so it can be extended or registered under another tag. A tag another class already holds is left to it, with a console warning.
+      </Tab>
+      <Tab title="Selected elements">
 
 ```ts
-// Only the elements this page uses, and what they render
+import "@timmo001/groundwork-tokens/themes.css";
 import "@timmo001/groundwork-ui/define/gw-segmented.ts";
 import "@timmo001/groundwork-ui/define/gw-option-list.ts";
 ```
 
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Set the theme and mode">
+    Put `data-gw-theme` and `data-gw-mode` on the page or a container. Everything inside follows that [theme](/design/themes/using).
+
+```html
+<div data-gw-theme="base" data-gw-mode="dark">
+  <gw-segmented label="View" value="list" options='[
+    {"value":"list","label":"List"},
+    {"value":"grid","label":"Grid"}
+  ]'></gw-segmented>
+</div>
+```
+
+  </Step>
+</Steps>
+
+Groundwork rolls each release out to the apps it manages without waiting for Renovate.
+
+## Defining only some elements
+
+| Import | What it defines |
+| --- | --- |
+| `@timmo001/groundwork-ui` | Every `gw-` element, even when you import a named [helper](/components/helpers) from here |
+| `@timmo001/groundwork-ui/define/gw-button.ts` | The [button](/components/button). Each `define/` entry also defines the [elements it renders](#building-from-parts) |
+| `@timmo001/groundwork-ui/gw-button.ts` | Nothing. It exports `GwButton` so you can extend the class or use your own tag |
+
+If another class already uses a tag, Groundwork leaves it in place and warns in the console.
+
 ## Extending an element
 
-An element's class can be extended into an app's own, such as a button that's neutral unless it says otherwise. A change every app needs goes into Groundwork; a look only one app wants stays in that app, as [Styling](/components/styling) sets out.
+Use [Styling](/components/styling) to change the look in one app. To give a component different defaults, extend its class and call its `define()` method. This sets up the property accessors before defining your tag. Changes every app needs belong in Groundwork.
 
 ```ts
-// A button of the app's own, on Groundwork's, neutral unless it says otherwise
+// Use neutral unless the button specifies another variant.
 import { GwButton } from "@timmo001/groundwork-ui/gw-button.ts";
 
 class AppButton extends GwButton {
@@ -43,14 +89,16 @@ class AppButton extends GwButton {
   }
 }
 
-customElements.define("app-button", AppButton);
+AppButton.define("app-button");
 ```
 
 ## Building from parts
 
-Every composite is built from the base elements in the table below, rendered as themselves rather than copies, so a change to a `gw-button` or `gw-input` reaches every menu, table and filter that holds one. Each base element works on its own too: an app that wants only the theme picker's mode control takes [`gw-segmented`](/components/segmented-control), and one that wants a pick list in a side panel takes [`gw-option-list`](/components/option-list). The pieces inside a composite are its parts, so `::part(search)` on a table reaches its `gw-input`.
+Components use the same elements you can import separately. A change to `gw-button` or [`gw-input`](/components/input) reaches every menu, table and filter that uses it. To style just the search field in a [table](/components/table), use `gw-table::part(search)`.
 
-A check run by `mise run gen` fails when an element renders a `gw-` element its `define/` entry doesn't import, and writes this table.
+For just the [theme picker's](/components/theme-picker) mode control, use [`gw-segmented`](/components/segmented-control). For a pick list in a side panel, use [`gw-option-list`](/components/option-list).
+
+`mise run gen` writes this table and fails if a `define/` entry misses a `gw-` element its component renders.
 
 {/* Generated by `mise run gen` from the define/ entries. */}
 

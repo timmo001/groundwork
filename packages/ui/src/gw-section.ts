@@ -1,6 +1,6 @@
 /**
  * `gw-section`: a section of a page under a heading that folds it away.
- * Docs: https://groundwork.timmo.dev/components/other-layout#section
+ * Docs: https://groundwork.timmo.dev/components/sections-dividers-and-frames#section
  *
  * @module
  */

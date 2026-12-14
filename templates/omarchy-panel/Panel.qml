@@ -1,7 +1,7 @@
 // The Groundwork demo app as an Omarchy panel: a bar button with the pending
 // count, opening a keyboard panel with PanelContent.qml in it. It uses the
 // shared panel components from groundwork's qml/, which the dev script copies
-// in beside it. Docs: https://groundwork.timmo.dev/desktop/panels
+// in beside it. Docs: https://groundwork.timmo.dev/platforms/desktop/panels
 import QtQuick
 import Quickshell
 import qs.Commons

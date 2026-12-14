@@ -5,7 +5,7 @@ description: Present information in a Plannotator Inbox thread to Groundwork's s
 
 # Presenting information
 
-Every message in an Inbox thread follows one shape, so the reader always knows where the outcome is, what needs them and where the detail lives. It uses what the Inbox draws (its cards, folds, tables and diagrams) with the same parts and tones as a Groundwork page. The full standard is the [Messages](https://groundwork.timmo.dev/presenting/messages) page; read it through the `docs-groundwork` MCP server (`get_page`) when something here isn't enough.
+Every message in an Inbox thread follows one shape, so the reader always knows where the outcome is, what needs them and where the detail lives. It uses what the Inbox draws (its cards, folds, tables and diagrams) with the same parts and tones as a Groundwork page. The full standard is the [Messages](https://groundwork.timmo.dev/workflow/presenting/messages) page; read it through the `docs-groundwork` MCP server (`get_page`) when something here isn't enough.
 
 ## The parts, in order
 

@@ -1,5 +1,14 @@
 ---
 title: Control bar
+search:
+  keywords:
+    - gw-control-bar
+    - overlayControls
+    - toolbar
+    - player controls
+    - overflow menu
+    - expandable
+    - wrapping
 description: Three groups of controls that take the fewest rows they fit, with less used controls in a More menu when space is tight.
 ---
 
@@ -18,7 +27,7 @@ description: Three groups of controls that take the fewest rows they fit, with l
   </div>
 </Demo>
 
-A bar of controls, such as a player's, in three groups: `start`, the middle (the default slot) and `end`. It takes the [fewest rows](/foundations/layout#fewest-rows-then-overflow) they fit, measuring them laid out in one row whenever it or a control changes size, so it never waits for something to overflow and never wraps unevenly. Drag the demo's corner to narrow it.
+A bar of controls, such as a player's, in three groups: `start`, the middle (the default slot) and `end`. It takes the [fewest rows](/design/foundations/layout#fewest-rows-then-overflow) they fit, measuring them laid out in one row whenever it or a control changes size, so it never waits for something to overflow and never wraps unevenly. Drag the demo's corner to narrow it.
 
 ```html
 <gw-control-bar label="Player controls">
@@ -44,7 +53,7 @@ A control with an `inlineWidth` and a `minInlineWidth` (or a `min-inline-size`) 
 
 ## Showing one row until it's opened
 
-`expandable` shows only the first row while the bar takes more than one, with a tab on its top edge that opens the rest. Leave room above the bar for the tab. [`overlayControls()`](/interfaces/controls-over-a-picture) sets `expandable` while the bar is over a picture.
+`expandable` shows only the first row while the bar takes more than one, with a tab on its top edge that opens the rest. Leave room above the bar for the tab. [`overlayControls()`](/design/interfaces/controls-over-a-picture) sets `expandable` while the bar is over a picture.
 
 <Demo id="control-bar-expandable" layout="stack">
   <div style="max-width: 16rem; padding-block-start: 3rem">
@@ -82,7 +91,7 @@ The bar matches `:state(tight)`, `:state(split)` (two rows) or `:state(compact)`
 | `more`, `more-menu` | The More button, a `gw-menu-button`, and its menu surface |
 | `expand`, `expand-button` | The tab, a `gw-button`, and the button inside it |
 
-`--gw-control-bar-gap` sets the space between groups (`--gw-space-6`), `--gw-control-bar-group-gap` the space inside one (`--gw-space-2`) and `--gw-control-bar-row-gap` the space between rows (`--gw-space-2`), as [Grouping](/foundations/layout#grouping) sets out. Put a [divider](/components/other-layout#divider) with `orientation="vertical"` between two groups in one slot that act on different things.
+`--gw-control-bar-gap` sets the space between groups (`--gw-space-6`), `--gw-control-bar-group-gap` the space inside one (`--gw-space-2`) and `--gw-control-bar-row-gap` the space between rows (`--gw-space-2`), as [Grouping](/design/foundations/layout#grouping) sets out. Put a [divider](/components/sections-dividers-and-frames#divider) with `orientation="vertical"` between two groups in one slot that act on different things.
 
 ## Accessibility and other languages
 

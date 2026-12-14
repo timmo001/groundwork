@@ -2,12 +2,12 @@
 name: groundwork-conventions
 description: Apply the Groundwork repository conventions to timmo001 repositories, from a repository's kind and Discussions to the label scheme. Use when creating or inducting a repository, choosing or changing its kind, adding area labels, labeling issues or pull requests, or editing the manifest in timmo001/groundwork's conventions/.
 license: Apache-2.0
-compatibility: Reads the manifest from a timmo001/groundwork checkout, or from https://groundwork.timmo.dev/conventions when there isn't one. Checking it needs Bun and mise.
+compatibility: Reads the manifest from a timmo001/groundwork checkout, or from https://groundwork.timmo.dev/workflow/conventions when there isn't one. Checking it needs Bun and mise.
 ---
 
 # Groundwork conventions
 
-Every repository of mine has a kind and takes its labels from one manifest, so issues read the same everywhere. The manifest is data in [`conventions/`](https://github.com/timmo001/groundwork/tree/main/conventions); the site explains it at <https://groundwork.timmo.dev/conventions>. Forks follow their upstream's labels, and repositories I don't own keep their own.
+Every repository of mine has a kind and takes its labels from one manifest, so issues read the same everywhere. The manifest is data in [`conventions/`](https://github.com/timmo001/groundwork/tree/main/conventions); the site explains it at <https://groundwork.timmo.dev/workflow/conventions>. Forks follow their upstream's labels, and repositories I don't own keep their own.
 
 ## Kinds
 

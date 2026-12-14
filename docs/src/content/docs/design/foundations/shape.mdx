@@ -1,0 +1,35 @@
+---
+title: Shape
+description: Choose a corner radius or shadow and preview the scale in Base.
+search:
+  keywords:
+    - border radius
+    - rounded corners
+    - elevation
+    - --gw-radius-control
+    - --gw-radius-panel
+    - --gw-radius-chip
+    - --gw-radius-pill
+    - --gw-shadow-m
+---
+
+Use the theme's corner radius for a control, chip or panel. Pair a shadow with a [surface layer](/design/foundations/color#surface-layers) to show what sits above the page.
+
+## Radius
+
+`--gw-radius-control`, `--gw-radius-chip` and `--gw-radius-panel` follow the theme. For a fixed radius, choose from `--gw-radius-xs` (2px) through `--gw-radius-xl` (16px), or `--gw-radius-pill` (999px) for fully rounded ends.
+
+<TokenScale kind="radius" />
+
+## Elevation
+
+`--gw-shadow-s`, `--gw-shadow-m` and `--gw-shadow-l` use near-black at low opacity in light mode. Dark modes use stronger black shadows so they still show against a dark surface. Set the ink and strength with [`style.shadow`](/design/themes/writing-a-theme#a-core-theme).
+
+<TokenScale kind="shadow" />
+
+See [Spacing](/design/foundations/spacing) for control sizes and gaps, and [Motion](/design/foundations/motion) for changes in size or position.
+
+## References
+
+- Home Assistant: [Spacing](https://contributors.home-assistant.io/design/foundations/spacing/) · [Code](https://github.com/home-assistant/frontend/tree/dev/src/resources/theme)
+- Web Awesome: [Borders](https://webawesome.com/docs/tokens/borders), [Shadows](https://webawesome.com/docs/tokens/shadows) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/styles)

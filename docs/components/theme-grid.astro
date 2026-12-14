@@ -8,7 +8,7 @@ const core = tokens.themes.filter((theme) => !theme.optional);
 <div class="grid">
   {
     core.map((theme) => (
-      <a class="card" href={`/themes/${theme.id}`}>
+      <a class="card" href={`/design/themes/${theme.id}`}>
         <div class="split">
           <div class="half" data-gw-mode="light" data-gw-theme={theme.id}>
             <span class="name">{theme.name}</span>

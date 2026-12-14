@@ -1,23 +1,45 @@
 ---
 title: Demo app
-description: The demo app every target shows, running here as the web demo on fixture data.
+description: Try the update tool in your browser or run it from a terminal, desktop, phone or Omarchy panel.
+search:
+  keywords:
+    - gw-demo-app
+    - update tool
+    - Items.fixture
+    - "@timmo001/groundwork-demo"
+    - fixture data
+    - mise run demo:web
+    - mise run demo:android
+    - Electrobun
+    - OpenTUI
 ---
 
-Groundwork has one small demo app, an update tool, built for every target it supports from Groundwork's own parts. This is the web target, running in your browser on fixture data with nothing behind it. Apply an item or all of them, or restart. A reload starts it over. Switch the theme and mode above it to see the same app in each.
+The web demo runs entirely in your browser. It uses sample data and can't update or restart your machine.
+
+Try **Apply** on one item or **Apply all**, then **Restart**. Reload to reset the sample data. Use the [theme](/design/themes) and mode pickers above the app to compare how it looks.
 
 <DemoApp />
 
+## Run the demo locally
+
+Run the command for your [platform](/platforms) from the root of a Groundwork checkout.
+
+| Target | Where to find it | Command |
+| --- | --- | --- |
+| Web | This page on the docs dev server | `mise run demo:web` |
+| [CLI](/systems/behavior/clis-and-agents) | `templates/cli-tool` | `mise run demo:cli -- status` |
+| [TUI](/platforms/terminal) | **Updates** in `templates/tui-menu` | `mise run demo:tui` |
+| [Desktop](/platforms/desktop) | `templates/desktop-app` in an Electrobun window | `mise run demo:desktop` |
+| [Phone (PWA)](/platforms/phones/pwa) | `templates/pwa-app` installed as a web app | `mise run demo:pwa` |
+| [Android](/platforms/phones/android) | `templates/android-app` in the Kotlin shell | `mise run android:emulator`, then `mise run demo:android` |
+| [Omarchy panel](/platforms/desktop/panels) | `templates/omarchy-panel` with the components in `qml/` | `mise run demo:panel` |
+
+The panel demo publishes to the Omarchy bar. The first time, enable it with `omarchy plugin enable timmo.groundwork-demo`. Run `pitchfork stop panel` to remove it and restore the previous setup.
+
 ## How it's built
 
-The demo's data and actions sit behind one service, `Items` in `@timmo001/groundwork-demo`, with a fixture implementation. Each target runs on that service, so each one shows the same items and does the same things. A real app swaps the fixture layer for its own backend, in one place.
+The web, desktop, PWA and Android demos all render the same `gw-demo-app` element. It shares the [`Items` service](/systems/effect/services) in `@timmo001/groundwork-demo` with the CLI and the TUI's Updates menu. `Items.fixture` keeps the sample items in memory. Replace that layer to connect your own backend in one place.
 
-| Target | Where | Run it |
-| --- | --- | --- |
-| Web | This page | `mise run demo:web` |
-| CLI | `templates/cli-tool` | `mise run demo:cli -- status` |
-| TUI | `templates/tui-menu`, Updates on the shared service | `mise run demo:tui` |
-| Desktop | `templates/desktop-app`, the same element in an Electrobun window | `mise run demo:desktop` |
-| Phone | `templates/pwa-app`, the same element installed as a PWA | `mise run demo:pwa` |
-| Omarchy panel | `templates/omarchy-panel`, on the panel components in `qml/` | `mise run demo:panel` |
+The Omarchy panel implements the same items and actions in QML. In the panel, **Restart** restores the sample items.
 
-Apps follow the same standard: see [Demos](/conventions#demos) in the conventions.
+Pick a [template](/templates) and follow the [demo conventions](/workflow/conventions#demos) for your own app.

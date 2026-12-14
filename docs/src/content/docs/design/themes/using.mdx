@@ -1,0 +1,104 @@
+---
+title: Using a theme
+description: Load theme CSS, restore a visitor's choice before the first paint and override individual tokens.
+search:
+  keywords:
+    - themes.css
+    - data-gw-theme
+    - data-gw-mode
+    - pageTheme
+    - themeChoices
+    - themeOptions
+    - themeBootScript
+    - appThemes
+    - groundwork.tokens
+    - local storage
+---
+
+Load `@timmo001/groundwork-tokens/themes.css` and set `data-gw-theme` on the page or any element inside it. For example, this gives the body [Glazing](/design/themes/glazing) in dark mode:
+
+```html
+<body data-gw-theme="glazing" data-gw-mode="dark">
+```
+
+Leave `data-gw-mode` off to follow the system's light or dark setting. Set `light` or `dark` to choose explicitly, or use `data-gw-mode="darker"` to opt into [Darker](/design/themes#darker).
+
+Every theme and mode also follows the system's contrast setting: under `prefers-contrast: more`, its text and borders rise to the [more contrast](/design/foundations/color#more-contrast) targets, with nothing to set.
+
+## Ship fewer themes
+
+`themes.css` includes every Groundwork theme. To ship only the ones you offer, build a stylesheet from their JSON files in the package's `themes/` directory. A single theme takes roughly a tenth of the full stylesheet.
+
+```sh
+bun x groundwork-tokens build node_modules/@timmo001/groundwork-tokens/themes/glazing.json --out src/generated --targets css
+```
+
+See [Building every target](/design/themes/writing-a-theme#building-every-target) for the other targets.
+
+## Switch themes with pageTheme [#on-a-page]
+
+Pair `pageTheme` with a [theme picker](/components/theme-picker). It sets the attributes on `<html>` by default and saves the visitor's choice in local storage. This example starts with [Base](/design/themes/base), switches to Darker and then imports a palette.
+
+```ts
+import { pageTheme, themeChoices, themeOptions } from "@timmo001/groundwork-tokens/page";
+
+// The site's own theme first with no heading, then the other core themes,
+// then the optional ones by family
+const themes = themeChoices({ id: "base" });
+
+const page = pageTheme({
+  key: "my-site:theme",
+  themes,
+  defaultTheme: "base",
+  defaultMode: "dark",
+});
+
+picker.themes = themeOptions(themes);
+page.setMode("darker");
+const result = await page.importTheme(colorsToml);
+```
+
+### Build the picker list
+
+| Helper | What it returns |
+| --- | --- |
+| `themeChoice(document)` | A picker choice from a [theme document](/design/themes/writing-a-theme) |
+| `themeChoices(own)` | The app's choice first, without a heading, then Groundwork's other core themes, then [optional themes](/design/themes/optional) by family. Pass a built-in ID such as `{ id: "bridge" }` to move that theme out of its usual group. |
+| `themeOptions(themes)` | Picker options in the order given. `family` sets the heading, an omitted family uses Groundwork and an empty string leaves the heading off. |
+
+For a single-scheme theme, set `mode: "light"` or `mode: "dark"` on the choice. Picking Catppuccin Latte switches a dark page to light and disables dark, Darker and Auto. Mocha supports dark and Darker. Pass `page.state().only` to the picker's `scheme` to disable unavailable modes. `page.state().scheme` tells you which scheme is in use.
+
+### Add a theme to the page
+
+<Tabs>
+  <Tab title="CSS already built">
+    Load the stylesheet and include the choice in `themes`. Pass a `documents` function that returns the full documents so agents can pick them too.
+  </Tab>
+  <Tab title="App documents only">
+    Pass documents as `appThemes`. The page lists them after `themes`, solves each under its own ID with the [app's tones](/design/themes/app-tones) on load and caches the CSS.
+  </Tab>
+  <Tab title="Visitor import">
+    Call `page.importTheme(text)` with a [theme file or Omarchy `colors.toml`](/design/themes/your-own). The imported theme uses the separate ID `custom`. Check `result.ok` and show `result.misses` on success or `result.error` on failure.
+  </Tab>
+</Tabs>
+
+`pageTheme` registers [theme tools](/systems/agents#theme-tools) where the browser supports WebMCP. The solver and tools load only when needed. If the host supplies the [desktop's Omarchy theme](/design/themes/your-own#following-omarchy), offer it as another choice. The page uses `defaultTheme` until the visitor makes a choice, then restores the saved choice on later visits.
+
+### Avoid a flash of the default theme
+
+Pass the same storage key and defaults to `themeBootScript()`. Put the returned code in an inline `<script>` in `<head>` to apply the saved choice and any cached CSS before the first paint.
+
+## Overriding tokens
+
+`themes.css`, `runtimeTheme` and `appTonesCss` put token declarations in the `groundwork.tokens` cascade layer. Normal declarations outside a layer win regardless of specificity. For example, with the theme on `<html>`:
+
+```css
+:root {
+  --gw-radius-panel: 4px;
+  --gw-space-4: 1.25rem;
+}
+```
+
+Set overrides on the element with `data-gw-theme` or a descendant. If the theme is on `<body>`, put these overrides there instead of `:root`: the body's own declarations take precedence over inherited values.
+
+If your app uses layers, put its layer last: `@layer groundwork.tokens, groundwork.components, app;`. Import `layers` from `@timmo001/groundwork-tokens/runtime` for the names. See [Styling](/components/styling) for component-specific overrides.

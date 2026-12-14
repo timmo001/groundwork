@@ -1,6 +1,12 @@
 import { docsConfig } from "@timmo001/docs-kit/blume";
 import { defineConfig } from "blume";
 
+/** A section's old top-level folder, now under its tab, with what's below it */
+const movedUnder = (section: string, folder: string) => [
+  { from: `/${folder}`, to: `/${section}/${folder}` },
+  { from: `/${folder}/:slug*`, to: `/${section}/${folder}/:slug*` },
+];
+
 export default defineConfig(
   docsConfig({
     title: "Groundwork",
@@ -10,166 +16,129 @@ export default defineConfig(
     github: { owner: "timmo001", repo: "groundwork" },
     redirects: [
       { from: "/demo", to: "/templates/app" },
-      { from: "/reports", to: "/presenting/pages" },
+      { from: "/reports", to: "/workflow/presenting/pages" },
       // What's built is in the changelog, and what's planned in the issues
       { from: "/roadmap/:slug*", to: "/changelog" },
+      // The pages of small components were "Other <category>" in 0.69.2,
+      // whose docstrings link to them; the #section carries through
+      { from: "/components/other-inputs", to: "/components/settings-controls" },
+      { from: "/components/other-display", to: "/components/text-keys-and-codes" },
+      {
+        from: "/components/other-feedback",
+        to: "/components/spinners-fades-and-empty-states",
+      },
+      {
+        from: "/components/other-layout",
+        to: "/components/sections-dividers-and-frames",
+      },
+      // Each section moved under its tab in 0.69.3; releases before it link
+      // to the old addresses
+      ...movedUnder("design", "foundations"),
+      ...movedUnder("design", "themes"),
+      ...movedUnder("design", "interfaces"),
+      ...movedUnder("systems", "behavior"),
+      ...movedUnder("systems", "effect"),
+      { from: "/agents", to: "/systems/agents" },
+      ...movedUnder("platforms", "terminal"),
+      ...movedUnder("platforms", "desktop"),
+      ...movedUnder("platforms", "phones"),
+      { from: "/targets", to: "/platforms" },
+      ...movedUnder("workflow", "conventions"),
+      ...movedUnder("workflow", "presenting"),
+      { from: "/sync", to: "/workflow/sync" },
+      { from: "/deploying", to: "/workflow/deploying" },
     ],
+    search: {
+      // Element names, token names and commands are mostly in code
+      indexing: { includeCodeBlocks: true },
+      popular: [
+        { href: "/setup", icon: "rocket", label: "Setup" },
+        { href: "/components", icon: "blocks", label: "Components" },
+        { href: "/design/themes/using", icon: "palette", label: "Using a theme" },
+        { href: "/design/foundations/color", icon: "swatch-book", label: "Color" },
+        { href: "/design/interfaces", icon: "pointer", label: "Interfaces" },
+        { href: "/workflow/presenting/messages", icon: "message-square", label: "Messages" },
+      ],
+    },
     navigation: {
-      // The components have a tab of their own, which scopes the sidebar to
-      // the Components group; every other page shows the guide without it
+      // A tab per section. Under a tab the sidebar shows only that section's
+      // groups, matched on the tab's path, so a section's name is never
+      // stacked over its groups' names; Start shows the pages under no tab
       tabs: [
-        { label: "Guide", path: "/" },
+        { label: "Start", path: "/" },
+        { label: "Design", path: "/design" },
         { label: "Components", path: "/components" },
+        { label: "Systems", path: "/systems" },
+        { label: "Platforms", path: "/platforms" },
+        { label: "Workflow", path: "/workflow" },
       ],
       sidebar: {
         // Flat groups: Blume's folding `group` display puts each group's
         // link inside the <summary> that folds it, which axe fails as
         // nested controls
         items: [
+          "/",
+          "/principles",
+          "/setup",
           {
-            label: "Start",
-            display: "flat",
-            items: [
-              "/",
-              "/principles",
-              "/setup",
-              {
-                label: "Templates",
-                root: "/templates",
-                items: ["/templates/app", "/templates/report"],
-              },
-              "/targets",
-            ],
+            label: "Templates",
+            root: "/templates",
+            items: ["/templates/app", "/templates/report"],
           },
           {
             label: "Design",
-            display: "flat",
+            root: "/design",
             items: [
               {
                 label: "Foundations",
-                root: "/foundations",
+                root: "/design/foundations",
                 items: [
-                  "/foundations/color",
-                  "/foundations/type",
-                  "/foundations/spacing",
-                  "/foundations/iconography",
-                  "/foundations/shape",
-                  "/foundations/motion",
-                  "/foundations/layout",
+                  "/design/foundations/color",
+                  "/design/foundations/type",
+                  "/design/foundations/spacing",
+                  "/design/foundations/iconography",
+                  "/design/foundations/shape",
+                  "/design/foundations/motion",
+                  "/design/foundations/layout",
                 ],
               },
               {
                 label: "Themes",
-                root: "/themes",
+                root: "/design/themes",
                 items: [
-                  "/themes/using",
-                  "/themes/your-own",
-                  "/themes/app-tones",
-                  "/themes/writing-a-theme",
-                  "/themes/contrast",
-                  {
-                    label: "The themes",
-                    items: [
-                      "/themes/base",
-                      "/themes/glazing",
-                      "/themes/survey",
-                      "/themes/slate",
-                      "/themes/bridge",
-                      "/themes/snag",
-                      "/themes/optional",
-                    ],
-                  },
+                  "/design/themes/using",
+                  "/design/themes/your-own",
+                  "/design/themes/app-tones",
+                  "/design/themes/writing-a-theme",
+                  "/design/themes/contrast",
+                ],
+              },
+              {
+                label: "Every theme",
+                items: [
+                  "/design/themes/base",
+                  "/design/themes/glazing",
+                  "/design/themes/survey",
+                  "/design/themes/slate",
+                  "/design/themes/bridge",
+                  "/design/themes/snag",
+                  "/design/themes/optional",
                 ],
               },
               {
                 label: "Interfaces",
-                root: "/interfaces",
+                root: "/design/interfaces",
                 items: [
-                  "/interfaces/content",
-                  "/interfaces/responding",
-                  "/interfaces/keys",
-                  "/interfaces/touch",
-                  "/interfaces/help",
-                  "/interfaces/controls-over-a-picture",
-                  "/interfaces/zooming-a-picture",
-                  "/interfaces/steering",
+                  "/design/interfaces/content",
+                  "/design/interfaces/responding",
+                  "/design/interfaces/keys",
+                  "/design/interfaces/touch",
+                  "/design/interfaces/help",
+                  "/design/interfaces/controls-over-a-picture",
+                  "/design/interfaces/zooming-a-picture",
+                  "/design/interfaces/steering",
                 ],
               },
-            ],
-          },
-          {
-            label: "Systems",
-            display: "flat",
-            items: [
-              {
-                label: "Behavior",
-                root: "/behavior",
-                items: [
-                  "/behavior/clis-and-agents",
-                  "/behavior/notifications",
-                  "/behavior/pairing",
-                  "/behavior/client-keys",
-                ],
-              },
-              "/agents",
-              {
-                label: "Effect",
-                root: "/effect",
-                items: [
-                  "/effect/services",
-                  "/effect/schema",
-                  "/effect/cli-and-agents",
-                  "/effect/lit",
-                  "/effect/platform",
-                ],
-              },
-            ],
-          },
-          {
-            label: "Platforms",
-            display: "flat",
-            items: [
-              {
-                label: "Terminal",
-                root: "/terminal",
-                items: ["/terminal/components"],
-              },
-              {
-                label: "Desktop",
-                root: "/desktop",
-                items: ["/desktop/building", "/desktop/panels"],
-              },
-              {
-                label: "Phones",
-                root: "/phones",
-                items: ["/phones/pwa", "/phones/android", "/phones/shell"],
-              },
-            ],
-          },
-          {
-            label: "Workflow",
-            display: "flat",
-            items: [
-              {
-                label: "Conventions",
-                root: "/conventions",
-                items: [
-                  "/conventions/labels",
-                  "/conventions/repositories",
-                  "/conventions/release-notes",
-                ],
-              },
-              {
-                label: "Presenting",
-                root: "/presenting",
-                items: [
-                  "/presenting/messages",
-                  "/presenting/pages",
-                  "/presenting/visuals",
-                ],
-              },
-              "/sync",
-              "/deploying",
             ],
           },
           {
@@ -178,7 +147,6 @@ export default defineConfig(
             items: [
               {
                 label: "Using them",
-                display: "flat",
                 items: [
                   "/components/install",
                   "/components/styling",
@@ -208,7 +176,7 @@ export default defineConfig(
                   "/components/sortable-list",
                   "/components/volume",
                   "/components/filter",
-                  "/components/other-inputs",
+                  "/components/settings-controls",
                 ],
               },
               {
@@ -225,7 +193,7 @@ export default defineConfig(
                   "/components/status",
                   "/components/meters-and-gauges",
                   "/components/reports-and-plans",
-                  "/components/other-display",
+                  "/components/text-keys-and-codes",
                 ],
               },
               {
@@ -236,7 +204,7 @@ export default defineConfig(
                   "/components/banner",
                   "/components/notifications",
                   "/components/toast",
-                  "/components/other-feedback",
+                  "/components/spinners-fades-and-empty-states",
                 ],
               },
               {
@@ -260,7 +228,86 @@ export default defineConfig(
                   "/components/stack-row-and-grid",
                   "/components/control-bar",
                   "/components/control-group",
-                  "/components/other-layout",
+                  "/components/sections-dividers-and-frames",
+                ],
+              },
+            ],
+          },
+          {
+            label: "Systems",
+            root: "/systems",
+            items: [
+              "/systems/agents",
+              {
+                label: "Behavior",
+                root: "/systems/behavior",
+                items: [
+                  "/systems/behavior/clis-and-agents",
+                  "/systems/behavior/notifications",
+                  "/systems/behavior/pairing",
+                  "/systems/behavior/client-keys",
+                ],
+              },
+              {
+                label: "Effect",
+                root: "/systems/effect",
+                items: [
+                  "/systems/effect/services",
+                  "/systems/effect/schema",
+                  "/systems/effect/cli-and-agents",
+                  "/systems/effect/lit",
+                  "/systems/effect/platform",
+                ],
+              },
+            ],
+          },
+          {
+            label: "Platforms",
+            root: "/platforms",
+            items: [
+              {
+                label: "Terminal",
+                root: "/platforms/terminal",
+                items: ["/platforms/terminal/components"],
+              },
+              {
+                label: "Desktop",
+                root: "/platforms/desktop",
+                items: ["/platforms/desktop/building", "/platforms/desktop/panels"],
+              },
+              {
+                label: "Phones",
+                root: "/platforms/phones",
+                items: [
+                  "/platforms/phones/pwa",
+                  "/platforms/phones/android",
+                  "/platforms/phones/shell",
+                ],
+              },
+            ],
+          },
+          {
+            label: "Workflow",
+            root: "/workflow",
+            items: [
+              "/workflow/sync",
+              "/workflow/deploying",
+              {
+                label: "Conventions",
+                root: "/workflow/conventions",
+                items: [
+                  "/workflow/conventions/labels",
+                  "/workflow/conventions/repositories",
+                  "/workflow/conventions/release-notes",
+                ],
+              },
+              {
+                label: "Presenting",
+                root: "/workflow/presenting",
+                items: [
+                  "/workflow/presenting/messages",
+                  "/workflow/presenting/pages",
+                  "/workflow/presenting/visuals",
                 ],
               },
             ],

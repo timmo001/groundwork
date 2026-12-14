@@ -1,0 +1,80 @@
+---
+title: Desktop
+description: Choose a system webview or bundled Chromium for a desktop app, or build an Omarchy panel in QML.
+search:
+  keywords:
+    - Electrobun
+    - Bun
+    - WebKitGTK
+    - WKWebView
+    - WebView2
+    - bundleCEF
+    - H.264
+    - H.265
+    - GStreamer
+    - mise run demo:desktop
+---
+
+Use [Electrobun](https://github.com/blackboardsh/electrobun) to run the same [web components](/components) and [theme CSS](/design/themes/using) in a desktop window. The Bun main process opens the window and handles the tray, menus and backend connection.
+
+<PageCards paths={["/platforms/desktop/building", "/platforms/desktop/panels"]} />
+
+## Why Electrobun
+
+Electrobun lets you write the app in TypeScript on Bun and use each system's webview without shipping a browser:
+
+| System | Webview |
+| --- | --- |
+| Linux | WebKitGTK 4.1 |
+| macOS 14 or later | WKWebView |
+| Windows | WebView2 |
+
+The system webview keeps the download and memory use small. Test on all three systems, especially Linux, where WebKitGTK can lag behind the other two.
+
+### Choosing the webview
+
+[Setup](/setup) asks the app's owner which webview to use. If you play recordings or camera streams in H.264 or H.265, choose the system webview. If you need one engine everywhere and don't play that video, consider bundled Chromium.
+
+| Trade-off | System webview | Bundled Chromium (CEF) |
+| --- | --- | --- |
+| Download and memory | Small | Hundreds of MB more on disk, and a browser's memory |
+| Engines to test | Three | One |
+| H.264, H.265 and AAC | Through the system's codecs: GStreamer on Linux, the OS on macOS and Windows | None in MSE or `<video>`. WebRTC H.264 works |
+| Newest web features | WebKitGTK lags | Same everywhere |
+
+Set `bundleCEF` per platform in `electrobun.config.ts`. The [template](/platforms/desktop/building) sets it to `false` on all three. Electrobun's stock CEF build omits the patented codecs listed above. To use them in CEF, build and ship your own CEF with those codecs.
+
+See [timmo001/groundwork#41](https://github.com/timmo001/groundwork/issues/41) for the comparison with Qt Quick, Wails, Slint, Tauri and Electron. [Omarchy panels](/platforms/desktop/panels) use QML, [Themes.qml](/platforms#generated-outputs) and shared panel components.
+
+## Demo
+
+Run the [web demo](/templates/app) in an Electrobun window. It uses the same `gw-demo-app` element from `@timmo001/groundwork-demo/web` and the shared `Items` service:
+
+```sh
+mise run demo:desktop
+```
+
+Use **This machine** to ask the main process what the app runs on, copy the details, show a notice or open these docs in the browser. Try find, zoom, the right-click menu and the tray icon from `@timmo001/groundwork-desktop`. [Building desktop apps](/platforms/desktop/building#desktop-defaults) lists every default.
+
+<Tabs param="mode">
+<Tab title="Base, dark">
+
+![The desktop demo on Base, dark, in WebKitGTK on Linux](/screenshots/desktop/demo-base-dark.png)
+
+</Tab>
+<Tab title="Base, light">
+
+![The same demo on Base, light](/screenshots/desktop/demo-base-light.png)
+
+</Tab>
+</Tabs>
+
+## Where to go next
+
+<PageCards level={3} paths={["/components/install", "/design/themes/using", "/workflow/sync"]} />
+
+## References
+
+- Electrobun: [Docs](https://docs.electrobun.dev) · [Code](https://github.com/blackboardsh/electrobun)
+- Wails: [Docs](https://wails.io) · [Code](https://github.com/wailsapp/wails)
+- Qt Quick: [Docs](https://doc.qt.io/qt-6/qtquick-index.html)

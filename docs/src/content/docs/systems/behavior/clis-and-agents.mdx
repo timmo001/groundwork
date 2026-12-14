@@ -1,0 +1,81 @@
+---
+title: CLIs and agents
+description: Set command output, prompts and agent permissions, then publish the tool's skill.
+search:
+  keywords:
+    - --json
+    - --yes
+    - --check
+    - --force
+    - --allow-power
+    - Code Mode
+    - MCP
+    - skills.sh
+    - Claude Code marketplace
+    - NO_COLOR
+---
+
+Build one [Effect command tree](/systems/effect/cli-and-agents) per system. Share its operations with [Code Mode and MCP](/systems/agents) so people, scripts and agents can do the same work.
+
+## CLI flags and output [#clis]
+
+| When | What the command does |
+| --- | --- |
+| `--json` | Return machine-readable output and skip the picker. Support it on every command that returns data. |
+| `--check` | List what would change without applying anything. |
+| `--force` | Skip the check for pending work. In the template, `apply --force` includes items already up to date. |
+| A choice is needed | Show a multi-select with sensible defaults checked. Enter runs the selection. Skip the picker with `--yes`, `--json` or no terminal. |
+| Nothing to do | Print one line and exit with status `0`. |
+| A long run | Stream progress as it happens, one numbered line per section, such as `[3/7] mise tools`. |
+
+Use the [terminal's 16 ANSI colors](/platforms/terminal) for plain output and respect `NO_COLOR`. Generate help, completions and the command reference from the tree.
+
+## Agent tools and permissions [#agents]
+
+Tell agents in the skill to try Code Mode first, then MCP, then the CLI with `--json`. Expose long commands to agents only as jobs, so an agent can start one and come back for the result.
+
+| Surface | What it is |
+| --- | --- |
+| Code Mode | A manifest from `<tool> agent tools --json` in the same format as `dot` |
+| MCP | A server that offers the same operations over stdio |
+| Skill | Instructions in the repository's `skills/` folder, published on [skills.sh](https://skills.sh) and as a Claude Code marketplace |
+
+Give each operation one access class:
+
+| Access | Code Mode | MCP |
+| --- | --- | --- |
+| Read | Read | A read-only tool |
+| Write | Write | A tool |
+| Ask every time (fixes, anything destructive) | Write, always asks | A tool marked destructive |
+| Power (reboot, shut down) | Write, always asks | Left out unless the server starts with `--allow-power` |
+
+## Publishing the skill
+
+Put instructions for **using the tool** in `skills/<name>/SKILL.md`. Keep instructions for **working on the repository** in `.agents/skills/`. Every repository with a `skills/` folder needs these two files at its root. Copy both from the [`cli-tool` template](https://github.com/timmo001/groundwork/tree/main/templates/cli-tool).
+
+| File | For |
+| --- | --- |
+| `skills.sh.json` | The [Skills CLI](https://skills.sh), grouping the skills into those for using the tool and those for working on it |
+| `.claude-plugin/marketplace.json` | Claude Code, with one plugin whose source is `./skills` |
+
+The docs site publishes `skills/` at `/.well-known/agent-skills/` through docs-kit. Name the tool's skill after the site (the slug of its `title`) to replace Blume's generated docs skill. Link to `llms.txt` and `/mcp` in that skill so agents can still find the docs.
+
+On the site's Agents page, list each way to call the tool, every operation and its access class. Include the installation commands:
+
+<Tabs>
+<Tab title="Skills CLI">
+
+```bash
+npx skills add timmo001/<repo> --skill <tool>
+npx skills add https://<site> --skill <tool>
+```
+
+</Tab>
+<Tab title="Claude Code">
+
+```text
+/plugin install <tool> --marketplace timmo001/<repo>
+```
+
+</Tab>
+</Tabs>

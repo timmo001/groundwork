@@ -5,7 +5,7 @@
  * its docs site's changelog, works out which ones someone hasn't seen yet,
  * and writes them as terminal text in the 16 ANSI colors. It uses no DOM
  * and no file system, so a page, a server, a TUI and a CLI share it.
- * The format: https://groundwork.timmo.dev/conventions/release-notes
+ * The format: https://groundwork.timmo.dev/workflow/conventions/release-notes
  *
  * @module
  */

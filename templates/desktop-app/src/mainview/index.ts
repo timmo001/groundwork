@@ -150,7 +150,7 @@ actions.append(
   }),
   action("Open the docs in the browser", async () => {
     await desktop.request.openExternal({
-      url: "https://groundwork.timmo.dev/desktop/",
+      url: "https://groundwork.timmo.dev/platforms/desktop/",
     });
   }),
 );

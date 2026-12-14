@@ -1,0 +1,85 @@
+---
+title: Client keys
+description: Issue a separate key to each client, check requests and revoke access one device at a time.
+search:
+  keywords:
+    - groundwork-auth
+    - generateKey
+    - findByKey
+    - bearer token
+    - WebSocket authentication
+    - signed URL
+    - keys/exchange
+    - owner key
+    - SHA-256
+---
+
+Give each phone, web client, CLI, script or integration its own key. Removing one client then leaves the others signed in.
+
+## Give a client a key
+
+[Pair the device](/systems/behavior/pairing) with a one-time code. If it can't scan or open a link, make a key in the service's web UI or CLI. Show a manually created key only once, using [`gw-copy`](/components/text-keys-and-codes#copy) in the web UI.
+
+List each client under [Devices](/systems/behavior/pairing#devices) with its name (Home Assistant, Pixel 9, CLI on desk), kind, creation date and last use. **Remove** revokes that client's key immediately.
+
+Start each record with `scopes: ["all"]`. The key can do anything the service does. A service can add read-only or control-only scopes later without changing the record format or reissuing existing keys.
+
+## Key format [#the-key]
+
+`<service>_<kind>_<random><checksum>`, for example `kestrel_key_…`:
+
+| Part | Format | Purpose |
+| --- | --- | --- |
+| Prefix | Service and key kind, each followed by `_` | Identifies the source of a leaked key and gives secret scanners a pattern to match. |
+| Random value | 43 base62 characters from a cryptographically secure random number generator (CSPRNG) | Provides about 256 bits of randomness. |
+| Checksum | CRC32 of everything before it, encoded as six base62 characters | Lets clients and scanners reject mistyped or truncated keys without contacting the service. |
+
+## Keeping and checking keys
+
+Use `generateKey`, `parseKey`, `hashKey` and `findByKey` from `@timmo001/groundwork-auth`. The `@timmo001/groundwork-auth/client` entry point provides the `ClientRecord`, `NewKey`, `KeyExchangeRequest` and `SocketAuth` [schemas](/systems/effect/schema). In other languages, check your implementation against the shared [test vectors](https://github.com/timmo001/groundwork/blob/main/packages/auth/test-vectors.json): sample keys, checksums, hashes and keys to reject.
+
+- Store only the SHA-256 hash in the client record. One round is enough for a random key of this length. Slow hashes such as Argon2 are for guessable passwords.
+- Restrict the records file to the service's user. Reject a bad checksum before looking up a key, then compare hashes in constant time.
+- Keep keys out of logs, errors and analytics, just like [pairing codes](/systems/behavior/pairing#security).
+
+## Sending a key
+
+Use the `Authorization: Bearer <key>` header on every request that supports it.
+
+| When a header isn't available | How the client signs in |
+| --- | --- |
+| Browser WebSocket | Send `{ "type": "auth", "key": "<key>" }` as the first message. The service closes the socket if the message or key is invalid. |
+| `<img>`, `<video>` or download link | Ask the service to sign the path in a request authenticated with the key. Put the signature in the URL with an expiry of a few minutes. Keep the key out of the URL. |
+| A client that accepts only a server URL, such as a manually configured Home Assistant [MCP](/systems/agents) integration | Accept `?key=<key>` only on the route the client needs, such as the MCP endpoint. Reject it on every other route. |
+
+For the URL-only exception, never log the URL or its query. Mark keys used in a URL in [Devices](/systems/behavior/pairing#devices) so the owner knows which to revoke if the URL leaks.
+
+## The owner key
+
+On first start, write an owner key to a file only the service's user can read. Print its location. The owner uses that key in the web UI or CLI to issue the first client keys.
+
+If every key has been removed, provide a CLI command to create a new owner key. It runs only on the host as the service's user, so it doesn't require an existing key.
+
+## Moving from one shared token
+
+Keep the exchange open for one release, following [only the latest version](/principles).
+
+<Steps>
+  <Step title="Add the exchange route">
+    Accept the old token only at `POST keys/exchange`. The client sends it as a bearer token with a `KeyExchangeRequest` body of `{ client }`. Return a `NewKey` containing `{ key, client }`. All other routes accept only client keys.
+  </Step>
+  <Step title="Update the clients together">
+    Each matching client release calls the exchange once, saves its own key and signs in again. If the person needs to sign in manually, tell them.
+  </Step>
+  <Step title="Remove the old token">
+    Drop the exchange and the shared token in the next release once the clients have shipped. For a separately released client such as a Home Assistant integration, wait only for its next release, then remove the exchange immediately.
+  </Step>
+</Steps>
+
+## References
+
+- [RFC 6750: Bearer tokens and URL handling (§5.3)](https://datatracker.ietf.org/doc/html/rfc6750)
+- [GitHub: Authentication token formats](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/)
+- [OWASP: Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- [OWASP: Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
+- [Home Assistant: WebSocket API authentication](https://developers.home-assistant.io/docs/api/websocket/#authentication-phase)

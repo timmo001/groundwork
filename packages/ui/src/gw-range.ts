@@ -1,6 +1,6 @@
 /**
  * `gw-range`: a labeled native range slider in light DOM.
- * Docs: https://groundwork.timmo.dev/components/other-inputs#range
+ * Docs: https://groundwork.timmo.dev/components/settings-controls#range
  *
  * @module
  */

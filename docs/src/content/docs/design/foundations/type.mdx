@@ -1,0 +1,48 @@
+---
+title: Type
+description: Choose fonts for text, figures and code, and scale them together with one size multiplier.
+search:
+  keywords:
+    - typography
+    - font families
+    - Fontsource
+    - --gw-font-sans
+    - --gw-font-figures
+    - --gw-font-mono
+    - --gw-font-size-multiplier
+    - font weight
+---
+
+A [theme](/design/themes/writing-a-theme#a-core-theme) sets the fonts for text, figures and code. An app can also offer a separate font setting. [Terminal UIs](/platforms/terminal) use the terminal's font.
+
+| Use | Theme field | CSS stack |
+| --- | --- | --- |
+| Text | `style.font` | `--gw-font-sans` |
+| Figures and tabular numbers | `style.figures` (defaults to the text font) | `--gw-font-figures` |
+| Code | `style.mono` | `--gw-font-mono` |
+
+## Font samples
+
+This site loads the featured fonts through Fontsource under the Open Font License. System UI uses the device's font with nothing to download.
+
+<FontSpecimen />
+
+The [theme editor](/design/themes/your-own#try-it) also suggests Hubot Sans, Atkinson Hyperlegible Next, Public Sans, Source Sans 3, Figtree, Manrope, Instrument Sans, Onest, Schibsted Grotesk and Monaspace Neon. You can name any family. Load its files in the app or the stack falls back to the system font if the family isn't installed.
+
+## Font sizes and weights [#scale]
+
+Set `--gw-font-size-multiplier` to scale every size together, for example when someone increases the text size. These are the sizes at `1`.
+
+| Token | Size |
+| --- | --- |
+| `--gw-font-size-2xs` | 0.6875rem |
+| `--gw-font-size-xs` | 0.75rem |
+| `--gw-font-size-s` | 0.875rem |
+| `--gw-font-size-m` | 1rem |
+| `--gw-font-size-l` | 1.125rem |
+| `--gw-font-size-xl` | 1.375rem |
+| `--gw-font-size-2xl` | 1.75rem |
+| `--gw-font-size-3xl` | 2.125rem |
+| `--gw-font-size-4xl` | 2.5rem |
+
+The theme supplies two weights: `--gw-font-weight-regular` and `--gw-font-weight-strong`.

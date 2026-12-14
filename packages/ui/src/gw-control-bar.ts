@@ -99,7 +99,7 @@ interface Line {
  * fewest rows they fit, measuring them laid out in one row whenever it or
  * any control changes size, so it never waits for something to overflow and
  * never wraps unevenly. It tightens in the order the
- * [layout](https://groundwork.timmo.dev/foundations/layout/#fewest-rows-then-overflow)
+ * [layout](https://groundwork.timmo.dev/design/foundations/layout/#fewest-rows-then-overflow)
  * sets out, before it takes another row:
  *
  * 1. **One row**, the middle group centered between the sides while they

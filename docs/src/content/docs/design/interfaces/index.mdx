@@ -1,0 +1,28 @@
+---
+title: Interfaces
+description: Keep a view in place as it grows, give immediate feedback and share shortcuts and gestures across screens.
+search:
+  keywords:
+    - behavior
+    - view state
+    - keyboard shortcuts
+    - touch gestures
+    - player controls
+    - groundwork-interfaces
+---
+
+Design a screen that remembers where people left off and shows what happened as soon as they act. Start with the rules for content and feedback, then add the input methods the screen supports.
+
+<PageCards paths={["/design/interfaces/content", "/design/interfaces/responding", "/design/interfaces/keys", "/design/interfaces/touch", "/design/interfaces/help"]} />
+
+## Pictures and players
+
+A drag can pull down the controls, pan a zoomed picture or steer a camera. Give the gesture to one of them at a time.
+
+<PageCards level={3} paths={["/design/interfaces/controls-over-a-picture", "/design/interfaces/zooming-a-picture", "/design/interfaces/steering"]} />
+
+## Build and review a screen
+
+Agents building, laying out or reviewing a screen use the `groundwork-interfaces` skill. It checks these rules alongside the [foundations](/design/foundations): [touch targets](/design/foundations/spacing#touch-targets), [layout](/design/foundations/layout) and [motion](/design/foundations/motion).
+
+Start with [Components](/components). [Tables](/components/table) and [expansion panels](/components/expansion-panel) can remember their own view state. Panels can wait until they open to draw their contents, and long [lists](/components/list) draw only a window of rows.

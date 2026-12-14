@@ -1,5 +1,17 @@
 ---
 title: Table
+search:
+  keywords:
+    - gw-table
+    - data grid
+    - virtual scrolling
+    - sort
+    - search
+    - group rows
+    - resize columns
+    - pinned columns
+    - infinite scroll
+    - dragScroll
 description: Rows of data that sort, search, group, load more as they scroll and resize their columns, windowed so thousands stay quick.
 ---
 
@@ -163,7 +175,7 @@ table.addEventListener("more", async () => {
 
 ## Keeping how it was left
 
-Give a table a `storage-key` to keep the sort, search, folded groups and column widths someone set in this browser, so it comes back as they left it. Only what they changed is kept, so the attributes still set the rest, and a new default reaches anyone who never changed it. Keys read `app:view:part`, as [View state](/interfaces/content#view-state) sets out.
+Give a table a `storage-key` to keep the sort, search, folded groups and column widths someone set in this browser, so it comes back as they left it. Only what they changed is kept, so the attributes still set the rest, and a new default reaches anyone who never changed it. Keys read `app:view:part`, as [View state](/design/interfaces/content#view-state) sets out.
 
 ```html
 <gw-table label="Jobs" storage-key="upkeep:jobs:table"></gw-table>

@@ -1,5 +1,15 @@
 ---
 title: Banner
+search:
+  keywords:
+    - gw-banner
+    - gw-install-banner
+    - connectPwa
+    - install prompt
+    - PWA
+    - offline
+    - status bar
+    - dismiss
 description: A slim bar for app-wide state, with an install banner for the browser's offer to install a web app.
 ---
 
@@ -96,7 +106,7 @@ Pick `neutral`, `accent`, `info`, `success`, `warning`, `danger` or `important` 
   </gw-stack>
 </Demo>
 
-The offer to install the app, as a banner with Install and Not now. Give it `pwa`, the page's [`connectPwa`](/phones/pwa#page) result, and it opens while the browser has an install prompt to show, and closes once it's used or taken back. Only Chromium browsers offer one, so elsewhere it stays closed and people install from the browser's menu. In the demo, Offer to install stands in for the browser.
+The offer to install the app, as a banner with Install and Not now. Give it `pwa`, the page's [`connectPwa`](/platforms/phones/pwa#page) result, and it opens while the browser has an install prompt to show, and closes once it's used or taken back. Only Chromium browsers offer one, so elsewhere it stays closed and people install from the browser's menu. In the demo, Offer to install stands in for the browser.
 
 ```html
 <gw-install-banner storage-key="notes:install-dismissed"></gw-install-banner>

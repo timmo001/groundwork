@@ -1,0 +1,236 @@
+---
+title: Text, keys and codes
+search:
+  keywords:
+    - Other display
+    - gw-markdown
+    - gw-copy
+    - gw-qr
+    - gw-key-list
+    - touchQuery
+    - noKeyboardQuery
+    - clipboard
+    - QR code
+    - keyboard shortcuts
+description: Markdown for written text, a value to copy, a QR code to scan and a list of keys or gestures for help.
+---
+
+Render a summary as markdown, give someone a value to copy or scan, or list the keys and gestures a page answers.
+
+## Markdown
+
+<Demo id="markdown" layout="stack">
+  <gw-markdown content={"Healed **3 consumers** of `@timmo001/oxlint-rules` after the release.\n\n- Bumped the pin in each\n- Re-ran their checks\n\nSee [the run](https://github.com/timmo001/groundwork) for the details."}></gw-markdown>
+</Demo>
+
+Written text, such as a description, a reason or an agent's summary, rendered from markdown with GitHub's extensions: tables, task lists, strikethrough and bare links. It's parsed with [micromark](https://github.com/micromark/micromark), which shows HTML in the text as text and drops links with unsafe protocols, so text from anyone is safe to show. Links open in another tab, except for links to an anchor starting with `#`.
+
+```ts
+markdown.content = [
+  "Healed **3 consumers** of `@timmo001/oxlint-rules` after the release.",
+  "",
+  "- Bumped the pin in each",
+  "- Re-ran their checks",
+  "",
+  "See [the run](https://github.com/timmo001/groundwork) for the details.",
+].join("\n");
+```
+
+Short text renders at once. Long text is parsed when the page is idle, behind skeleton lines, then added a few blocks a frame, so it never holds up a click or a scroll. Short plain values, such as a name or a version, stay plain text.
+
+### Tables, task lists and code
+
+Headings are sized for text inside a page, and code blocks scroll in their own frame. A task list shows which steps are done. The checkboxes are for reading.
+
+<Demo id="markdown-blocks" layout="stack">
+  <gw-markdown content={"| Check | Time |\n| --- | ---: |\n| Build | 12 s |\n| Tests | 8 s |\n\n- [x] Build the site\n- [x] Run the tests\n- [ ] Publish\n\n```sh\nmise run release\n```"}></gw-markdown>
+</Demo>
+
+```ts
+markdown.content = [
+  "| Check | Time |",
+  "| --- | ---: |",
+  "| Build | 12 s |",
+  "| Tests | 8 s |",
+  "",
+  "- [x] Build the site",
+  "- [x] Run the tests",
+  "- [ ] Publish",
+  "",
+  "```sh",
+  "mise run release",
+  "```",
+].join("\n");
+```
+
+## Copy
+
+<Demo id="copy" layout="stack">
+  <gw-copy label="API key" value="gwk_7Q2M9X4RTB8KD3VHZ6NC1PFJ5W0SGYAE"></gw-copy>
+  <gw-copy label="Pairing code" value="4F9C82KD" display="4F9C-82KD" size="medium" style="--gw-copy-font-size: var(--gw-font-size-2xl)"></gw-copy>
+</Demo>
+
+A short value someone takes somewhere else, such as a pairing code, a link or a key that shows once, with a Copy button. The value is selectable mono text, and one click selects all of it. `value` is what's copied, and shown unless `display` is set. Use `display` to group a code for reading while the plain code or its link is copied.
+
+```html
+<gw-copy label="API key" value="gwk_7Q2M9X4RTB8KD3VHZ6NC1PFJ5W0SGYAE"></gw-copy>
+<gw-copy label="Pairing code" value="4F9C82KD" display="4F9C-82KD" size="medium" style="--gw-copy-font-size: var(--gw-font-size-2xl)"></gw-copy>
+```
+
+`copy()` copies from code, and resolves with whether it worked. The [code view's](/components/code) Copy button behaves the same, with the same words.
+
+### Icon only and compact
+
+`labels="hide"` shows only the icon on the [button](/components/button), and `size="xs"` makes it compact. By default the button is `small` and `labels="show"` keeps the text beside the icon.
+
+<Demo id="copy-compact" layout="stack">
+  <gw-copy label="Version" value="5.2.0" labels="hide" size="xs" copy-label="Copy version"></gw-copy>
+</Demo>
+
+```html
+<gw-copy label="Version" value="5.2.0" labels="hide" size="xs" copy-label="Copy version"></gw-copy>
+```
+
+## QR code
+
+<Demo id="qr" layout="row">
+  <gw-qr value="https://kestrel.local/#pair=4F9C82KD" label="QR code to pair with Kestrel"></gw-qr>
+  <gw-qr value="https://groundwork.timmo.dev/" label="QR code of the Groundwork docs" level="L" style="--gw-qr-size: 10rem"></gw-qr>
+</Demo>
+
+A QR code of a link or text, drawn as SVG with [uqr](https://github.com/unjs/uqr), which the app installs beside Groundwork. `value` is the text it encodes. Empty, or too long for any QR code, draws nothing. Keep it at least `10rem` across, so a phone at arm's length reads each module.
+
+```html
+<gw-qr value="https://kestrel.local/#pair=4F9C82KD" label="QR code to pair with Kestrel"></gw-qr>
+<gw-qr value="https://groundwork.timmo.dev/" label="QR code of the Groundwork docs" level="L" style="--gw-qr-size: 10rem"></gw-qr>
+```
+
+### Error correction and colors
+
+`level` sets how much of the code can be covered or damaged and still read: `L`, `M`, `Q` or `H`, from 7% to 30% (`M` by default). Higher is denser. `margin` sets the quiet zone around it, in modules (`4`). Here the same link uses two levels and a dark blue on a light background.
+
+<Demo id="qr-colors" layout="row">
+  <gw-qr value="https://groundwork.timmo.dev/" label="Groundwork docs, low error correction" level="L" style="--gw-qr-dark: #10234a; --gw-qr-light: #f1f6ff"></gw-qr>
+  <gw-qr value="https://groundwork.timmo.dev/" label="Groundwork docs, high error correction" level="H" style="--gw-qr-dark: #10234a; --gw-qr-light: #f1f6ff"></gw-qr>
+</Demo>
+
+```html
+<gw-qr value="https://groundwork.timmo.dev/" label="Groundwork docs, low error correction" level="L" style="--gw-qr-dark: #10234a; --gw-qr-light: #f1f6ff"></gw-qr>
+<gw-qr value="https://groundwork.timmo.dev/" label="Groundwork docs, high error correction" level="H" style="--gw-qr-dark: #10234a; --gw-qr-light: #f1f6ff"></gw-qr>
+```
+
+## Key list
+
+<Demo id="key-list">
+  <gw-key-list>
+    <h3>Player</h3>
+    <dl>
+      <dt><kbd>Space</kbd> <kbd>K</kbd></dt>
+      <dd>Pause or play</dd>
+      <dt><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt>
+      <dd>Back or forward a minute</dd>
+    </dl>
+    <h3>Page</h3>
+    <dl>
+      <dt><kbd>F</kbd></dt>
+      <dd>Full screen</dd>
+      <dt><kbd>?</kbd></dt>
+      <dd>This help</dd>
+    </dl>
+  </gw-key-list>
+</Demo>
+
+The keys or gestures a page answers and what each does, for its [help](/design/interfaces/help), usually in a [popover](/components/popover) opened from a Help button and `?`. Put a heading before each group where there's more than one, then a `<dl>`: each `<dt>` the keys, every key in a `<kbd>`, and each `<dd>` what they do. The keys sit in a column of their own and what they do lines up beside them, across every group.
+
+```html
+<gw-key-list>
+  <h3>Player</h3>
+  <dl>
+    <dt><kbd>Space</kbd> <kbd>K</kbd></dt>
+    <dd>Pause or play</dd>
+    <dt><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt>
+    <dd>Back or forward a minute</dd>
+  </dl>
+  <h3>Page</h3>
+  <dl>
+    <dt><kbd>F</kbd></dt>
+    <dd>Full screen</dd>
+    <dt><kbd>?</kbd></dt>
+    <dd>This help</dd>
+  </dl>
+</gw-key-list>
+```
+
+### Touch and keyboard lists
+
+`input` shows a list only where it applies: `input="touch"` for the gestures, where there's a touch screen (`touchQuery`), and `input="keys"` for the keys, everywhere but a touch screen with nothing that hovers, such as a phone (`noKeyboardQuery`). Without it the list always shows. A help popover with one of each shows both on a laptop with a touch screen, and only the gestures on a phone.
+
+<Demo id="key-list-input">
+  <gw-button data-opens="controls-help">Help</gw-button>
+  <gw-popover id="controls-help" heading="Controls">
+    <gw-key-list input="touch">
+      <dl>
+        <dt>Swipe up or down</dt>
+        <dd>Show or hide the controls</dd>
+      </dl>
+    </gw-key-list>
+    <gw-key-list input="keys">
+      <dl>
+        <dt><kbd>?</kbd></dt>
+        <dd>This help</dd>
+      </dl>
+    </gw-key-list>
+  </gw-popover>
+</Demo>
+
+```html
+<gw-button id="help">Help</gw-button>
+<gw-popover id="controls-help" heading="Controls">
+  <gw-key-list input="touch">
+    <dl>
+      <dt>Swipe up or down</dt>
+      <dd>Show or hide the controls</dd>
+    </dl>
+  </gw-key-list>
+  <gw-key-list input="keys">
+    <dl>
+      <dt><kbd>?</kbd></dt>
+      <dd>This help</dd>
+    </dl>
+  </gw-key-list>
+</gw-popover>
+```
+
+```ts
+const help = document.querySelector("#help");
+const popover = document.querySelector("gw-popover");
+
+if (help && popover) help.addEventListener("click", () => popover.show(help));
+```
+
+## Styling
+
+- **Markdown:** `content` is the rendered text. Code blocks and wide tables take the `--gw-markdown-scrollbar-*` properties in [Scrollbars](/components/styling#scrollbars).
+- **Copy:** style it through the `value` and `copy` parts, with `--gw-copy-font-family` and `--gw-copy-font-size` for the value and `--gw-copy-scale` for the button.
+- **QR code:** the SVG is the `code` part. `--gw-qr-size` sets its width and height (`12rem`). `--gw-qr-dark` and `--gw-qr-light` change its colors, such as for a brand. Keep the dark modules much darker than the light, since a scanner may not read the reverse.
+- **Key list:** like the fields, it's light DOM. Its styles are adopted into the document or shadow root it sits in, in the components layer, so a page's own CSS wins.
+
+## Accessibility and other languages
+
+Pressing Copy says `Copied` on the button for two seconds, and a hidden status announces it, so a screen reader hears it too. Where the page can't reach the clipboard, such as over plain HTTP, it says `Couldn't copy` and selects the displayed value, ready for Ctrl+C.
+
+By default a QR code stays black on white with a quiet zone of four modules in every theme, mode and forced colors, since that's what scanners look for, so a dark theme never inverts it. Give it a `label` saying what it opens, since a screen reader can't read the code.
+
+| Element | Attribute | What it sets |
+| --- | --- | --- |
+| Copy | `label` | The value's accessible name, such as `Pairing code` |
+| Copy | `copy-label`, `copied-label`, `copy-failed-label` | The button's words (`Copy`, `Copied`, `Couldn't copy`) |
+| QR code | `label` | The image's accessible name (`QR code`) |
+
+## API reference
+
+<ElementApi tags={["gw-markdown", "gw-copy", "gw-qr", "gw-key-list"]} />
+
+## References
+
+- Web Awesome: [Copy button](https://webawesome.com/docs/components/copy-button), [QR code](https://webawesome.com/docs/components/qr-code) · Code: [copy button](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/copy-button), [QR code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/qr-code)

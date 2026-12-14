@@ -1,0 +1,157 @@
+---
+title: Sections, dividers and frames
+search:
+  keywords:
+    - Other layout
+    - gw-section
+    - gw-divider
+    - gw-frame
+    - collapsible
+    - separator
+    - device mockup
+    - phone frame
+description: Sections that fold away, dividers between groups and device frames for mockups.
+---
+
+Use a section to fold part of a page away, a divider to separate groups of controls and a frame to show a screen inside a document.
+
+## Section
+
+<Demo id="section" layout="stack">
+  <gw-section heading="Sensors" count="3">
+    <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Refresh</gw-button>
+    <gw-grid style="--gw-grid-min: 10rem">
+      <gw-card heading="CPU"><gw-meter label="Load" value="23"></gw-meter></gw-card>
+      <gw-card heading="Memory"><gw-meter label="Used" value="61"></gw-meter></gw-card>
+      <gw-card heading="Disk"><gw-meter label="Used" value="88" high="80"></gw-meter></gw-card>
+    </gw-grid>
+  </gw-section>
+  <gw-section heading="Older sensors" count="12" collapsed>
+    <p>Folded away to start with.</p>
+  </gw-section>
+</Demo>
+
+A section of a page under a heading that folds it away. It sits flat on the page's own surface, the same as the groups in a [list](/components/list) or [table](/components/table): a chevron, the `heading`, and a chip saying what `count` gives, such as how many items it holds. Pressing the heading folds the content away and pressing it again opens it. Controls in the `actions` slot sit at the end of the heading's row and don't fold it.
+
+```html
+<gw-section heading="Sensors" count="3">
+  <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Refresh</gw-button>
+  <gw-grid style="--gw-grid-min: 10rem">
+    <gw-card heading="CPU"><gw-meter label="Load" value="23"></gw-meter></gw-card>
+    <gw-card heading="Memory"><gw-meter label="Used" value="61"></gw-meter></gw-card>
+    <gw-card heading="Disk"><gw-meter label="Used" value="88" high="80"></gw-meter></gw-card>
+  </gw-grid>
+</gw-section>
+<gw-section heading="Older sensors" count="12" collapsed>
+  <p>Folded away to start with.</p>
+</gw-section>
+```
+
+Use a [section title](/components/page-header-and-section-title#section-title) for a heading that doesn't fold, and an [expansion panel](/components/expansion-panel) for a raised panel of its own.
+
+### Keeping it folded
+
+A section starts open, and `collapsed` starts it folded. `storage-key` keeps whether a section is open in this browser through the shared store, once someone folds or opens it, so it comes back as they left it. That choice takes precedence over `collapsed`.
+
+```html
+<gw-section heading="Older sensors" count="12" collapsed storage-key="older-sensors">
+  <p>Last reading: 18 °C at 09:00.</p>
+</gw-section>
+```
+
+The section fires `toggle` when it folds or opens. Read `collapsed` to tell which. Content that's folded away stays in the page with `hidden="until-found"`, so find-in-page still reaches it and opens the section.
+
+## Divider
+
+<Demo id="divider" layout="stack">
+  <gw-row>
+    <gw-button variant="neutral" appearance="plain">Home</gw-button>
+    <gw-divider orientation="vertical"></gw-divider>
+    <gw-button variant="neutral" appearance="plain">Door</gw-button>
+    <gw-button variant="neutral" appearance="plain">Drive</gw-button>
+  </gw-row>
+  <gw-divider></gw-divider>
+  <p>Below the line</p>
+</Demo>
+
+A 1px line in `--gw-color-border-quiet` between two groups that act on different things, such as a camera's Home button and its presets, never between every control, as [Grouping](/design/foundations/layout#grouping) sets out. It runs across a stack by default, like `<hr>`. With `orientation="vertical"` it stands between groups in a row, centered and shorter than the controls beside it, and keeps `--gw-space-1` on each side, so a row with the usual 8px gap between controls has 12px (`--gw-space-3`) either side of the line.
+
+```html
+<gw-row>
+  <gw-button variant="neutral" appearance="plain">Home</gw-button>
+  <gw-divider orientation="vertical"></gw-divider>
+  <gw-button variant="neutral" appearance="plain">Door</gw-button>
+  <gw-button variant="neutral" appearance="plain">Drive</gw-button>
+</gw-row>
+<gw-divider></gw-divider>
+<p>Below the line</p>
+```
+
+## Frame
+
+<Demo id="frame" layout="stack">
+  <gw-frame heading="Groundwork - Settings">
+    <gw-facts items='[{"label":"Theme","value":"Groundwork"},{"label":"Mode","value":"Auto"}]'></gw-facts>
+  </gw-frame>
+</Demo>
+
+A device frame around a mockup, for showing how a screen looks in a document or an explainer. `device` picks the shape, and the default slot is the screen. The `window` (the default) has a title bar with `heading` as its title and fills the width it's given.
+
+```html
+<gw-frame heading="Groundwork - Settings">
+  <gw-facts items='[{"label":"Theme","value":"Groundwork"},{"label":"Mode","value":"Auto"}]'></gw-facts>
+</gw-frame>
+```
+
+### Device shapes
+
+A phone, a tablet and a desktop use their screen's aspect ratio (`--gw-frame-aspect`) to set its minimum height. The mockup scrolls inside the screen if it overflows.
+
+<Demo id="frame-devices" layout="row">
+  <gw-frame device="phone" style="--gw-frame-width: 11rem; --gw-frame-aspect: 9 / 16">
+    <gw-card heading="Kitchen">Light on</gw-card>
+  </gw-frame>
+  <gw-frame device="tablet" heading="Tablet" style="--gw-frame-width: 16rem">
+    <gw-card heading="Living room">Heating at 21 °C</gw-card>
+  </gw-frame>
+  <gw-frame device="desktop" heading="Dashboard" style="--gw-frame-width: 20rem">
+    <gw-card heading="Overview">Everything is online</gw-card>
+  </gw-frame>
+</Demo>
+
+```html
+<gw-frame device="phone" style="--gw-frame-width: 11rem; --gw-frame-aspect: 9 / 16">
+  <gw-card heading="Kitchen">Light on</gw-card>
+</gw-frame>
+<gw-frame device="tablet" heading="Tablet" style="--gw-frame-width: 16rem">
+  <gw-card heading="Living room">Heating at 21 °C</gw-card>
+</gw-frame>
+<gw-frame device="desktop" heading="Dashboard" style="--gw-frame-width: 20rem">
+  <gw-card heading="Overview">Everything is online</gw-card>
+</gw-frame>
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `device` | `window`, `phone`, `tablet` or `desktop` (`window`) |
+| `heading` | A window's or desktop's title, and the frame's accessible name |
+
+## Styling
+
+| Element | Parts | Properties |
+| --- | --- | --- |
+| `gw-section` | `header`, `toggle`, `icon`, `heading`, `count`, `actions`, `content` | `--gw-section-gap` between the heading and the content (`--gw-space-2`), `--gw-section-count-scale` for the chip (`0.8`) |
+| `gw-divider` | `line` | `--gw-divider-color` sets the color, `--gw-divider-length` a vertical line's height (`1.25rem`) |
+| `gw-frame` | `frame`, `bar`, `screen` | `--gw-frame-width`, `--gw-frame-aspect`, `--gw-frame-radius` for the corners and `--gw-frame-bezel` for the thickness around a screen |
+
+`--gw-frame-width` defaults to the full width for a window, `18rem` for a phone, `34rem` for a tablet and `46rem` for a desktop, never wider than the container. The default screen ratios are `9 / 17` for a phone, `4 / 3` for a tablet and `16 / 10` for a desktop.
+
+## Accessibility
+
+- **Section:** The heading is level 2 by default, like an `<h2>`, and `level` sets another. Press Enter or Space on its button to fold or open it. `aria-expanded` says whether it's open. `--gw-target-min` sets the button's least hit area. In forced colors the button gets an outline on hover.
+- **Divider:** It's a `separator` for assistive technology, with `aria-orientation` to match the line. A border draws the line so it stays visible in forced colors.
+- **Frame:** The bar, with its dots or camera, is decoration that assistive technology skips. With a `heading` the frame is a group with that name, and the screen's content is read as it is, so give a mockup the same semantics as the real thing. In forced colors the frame is outlined in the text color.
+
+## API reference
+
+<ElementApi tags={["gw-section", "gw-divider", "gw-frame"]} />

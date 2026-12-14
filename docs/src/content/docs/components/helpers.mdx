@@ -1,14 +1,35 @@
 ---
 title: Helpers
-description: The behavior the components share, exported for an app's own elements that should move, open and answer the same way.
+description: Add keyboard navigation, popup placement, gestures, scrolling and unsaved change prompts to your own elements.
+search:
+  keywords:
+    - listIndex
+    - shortcutKey
+    - followLink
+    - trapTab
+    - besideLayout
+    - fillWindow
+    - onSwipe
+    - withViewTransition
+    - DirtyState
+    - confirmLeave
 ---
 
-The behavior the composites share is exported on its own too, for an app's own elements that should move and open the same way. Each comes from `@timmo001/groundwork-ui`.
+Use the same helpers as Groundwork's components to handle keys, place popups or track edits in your own elements. The examples import from `@timmo001/groundwork-ui`, which also [defines every element](/components/install#defining-only-some-elements).
 
 ## Lists and keys
 
-- `listIndex(key, index, length, page?)` gives the index a list key moves to: the arrow keys step and wrap, Page Up and Down jump eight and stop at the ends, Home and End go to them. `gw-option-list` and `gw-menu-button` move with it.
-- `shortcutKey(event, { within, singleKeys, ignore })` reads a page's own shortcut from a key press, such as `k`, `?` or `Shift+ArrowLeft`, and gives `undefined` where the key belongs to something else: a press outside the region `within` names, a field, a control that moves with the arrows, a button's Space or Enter, or an open overlay, as [Keys](/interfaces/keys) sets out. `within` keeps one-letter shortcuts to the region they act on, as the rules ask, and `singleKeys: false` turns them off for an app whose shortcuts work page-wide.
+Use `listIndex(key, index, length, page?)` to move through a list like an [option list](/components/option-list) or [menu button](/components/menu-button). It returns the next index, or `undefined` for an empty list or an unhandled key.
+
+| Key | Where it moves |
+| --- | --- |
+| Up or Down | One item, wrapping at the ends |
+| Page Up or Page Down | `page` items (eight by default), stopping at the ends |
+| Home or End | First or last item |
+
+`shortcutKey(event, { within, singleKeys, ignore })` reads a [page shortcut](/design/interfaces/keys) such as `k`, `?` or `Shift+ArrowLeft`. It returns `undefined` for typing, open overlays, arrow keys a control uses, Space or Enter on a button, and targets matching `ignore`.
+
+Use `within` to limit single-character shortcuts to the region they control. Presses outside it don't count. For page-wide shortcuts, let people turn single characters off with `singleKeys: false`.
 
 ```ts
 import { listIndex, shortcutKey } from "@timmo001/groundwork-ui";
@@ -37,7 +58,7 @@ player.addEventListener("keydown", (event) => {
 
 ## Links
 
-`followLink(link, event)` follows a link from a click or middle-button `auxclick` on something around it, such as a row or a card, keeping the keys and button held, so Ctrl, Cmd, Shift and the middle button still open a new tab or window and a page's router leaves those clicks alone. `gw-button` and `gw-card` follow their slotted links with it.
+`followLink(link, event)` forwards a click on a row to the link inside it, as [buttons](/components/button#links) and [cards](/components/card) do with slotted links. It preserves Ctrl, Cmd, Shift and the mouse button so the browser can open a new tab or window and the router can leave those clicks alone. Skip clicks that already went to the link.
 
 ```ts
 import { followLink } from "@timmo001/groundwork-ui";
@@ -47,12 +68,11 @@ row.addEventListener("click", (event) => {
 });
 ```
 
+For middle clicks, handle `auxclick` with `event.button === 1` the same way.
+
 ## Popups
 
-- `trapTab(event, surface)` keeps Tab and Shift+Tab inside a modal popup, wrapping at the ends, from its `keydown` listener, and `tabbables(element)` lists what Tab stops on inside an element, through shadow roots and slots. `gw-popover`, `gw-sheet` and `gw-date-picker` [trap with it](/components/overlays#the-keyboard).
-- `besideLayout(element, gap)` is the declarations that put a top-layer popup under the control that opened it with CSS anchor positioning, flipping above it or to its end edge when there's no room and shrinking to the room there when it fits on neither side, so it scrolls within it. `besidePositionTry` is the `@position-try` rule it falls back to, for the top of the same stylesheet. Open the popup with `showPopover({ source })` so the control is its anchor. `--gw-<element>-gap` sets the space beside it and `--gw-<element>-position-area` the side it opens on. `gw-popover`, `gw-select` and `gw-date-picker` open with it. The older `placeBeside(popup, anchor, { align, gap, fit })` places one from script and is deprecated.
-- `opensAsSheet({ below, belowHeight })` says whether a popup should open as a [bottom sheet](/components/overlays#bottom-sheets-on-phones): under 600px wide or 500px tall by default, `0` turning either off. `sheetLayout` is the declarations that make a fixed popup that sheet, to put in a rule of its own. Every popover-like element decides with it.
-- `targetArea(selector)` is the styles that give a control a hit area of at least `--gw-target-min`, past its edges where it's smaller, as every Groundwork control has. It's for an app's own elements' shadow roots.
+To anchor a top-layer popup to its button, put `besidePositionTry` at the top level of the stylesheet and `besideLayout(element, gap)` in the popup's rule. Pass the button as `source` to `showPopover()`. For a modal popup, call `trapTab` from the `keydown` listener.
 
 ```ts
 import { besideLayout, besidePositionTry, trapTab } from "@timmo001/groundwork-ui";
@@ -70,11 +90,33 @@ menu.addEventListener("keydown", (event) => {
 });
 ```
 
+### Placement and focus
+
+| Task | Helper |
+| --- | --- |
+| Fit a popup beside its button | `besideLayout` uses CSS anchor positioning to open below, flip above or align to the end edge. If neither side fits, the `@position-try` rule in `besidePositionTry` limits the height so content can scroll |
+| Change the gap or side | Set `--gw-<element>-gap` or `--gw-<element>-position-area`. The example uses `--gw-menu-gap` and `--gw-menu-position-area` |
+| Switch to a [bottom sheet](/components/overlays#bottom-sheets-on-phones) | `opensAsSheet({ below, belowHeight })` checks for a viewport under 600px wide or 500px tall by default. Set either limit to `0` to turn it off. Put `sheetLayout` in a separate rule for the fixed popup |
+| Keep [keyboard focus inside](/components/overlays#the-keyboard) | `trapTab(event, surface)` wraps Tab and Shift+Tab at the ends. `tabbables(element)` lists the stops through shadow roots and slots |
+| Enlarge a [touch target](/design/interfaces/touch) | In a shadow root, `targetArea(selector)` uses `::after` on a positioned control to extend its hit area to at least `--gw-target-min` |
+
+[Popovers](/components/popover), [selects](/components/select) and [date pickers](/components/date-picker) use the placement helpers. Popovers, [sheets](/components/sheet) and date pickers use the focus trap. The older script helper `placeBeside(popup, anchor, { align, gap, fit })` is deprecated.
+
 ## Layout queries
 
-- The [sizes that change the layout](/foundations/layout#sizes-that-change-the-layout) as media queries, for `matchMedia` or a stylesheet: `sheetQuery({ below, belowHeight })` where popups become sheets, `sidewaysQuery` for a phone on its side, and `labelsHiddenQuery` where `labels="auto"` hides text, with `defaultLabelsBelow`, `defaultSheetBelow` and `defaultSheetBelowHeight` as the numbers. `touchQuery` and `noKeyboardQuery` (or `keyboardQuery`) are where [help](/interfaces/help) lists the gestures and the keys.
-- `Below` follows whether the window is narrower than a CSS length, as the `*-below` attributes do: `follow(width)` starts, `matches` reads it, and its callback runs each time the window crosses the width.
-- `fillWindow(...elements)` keeps each element's `--gw-fill-top` at its distance from the top of the page, so `calc(100dvh - var(--gw-fill-top))` [fills the window](/foundations/layout#filling-the-window) under whatever's above it. It returns a function that stops measuring.
+Use these [layout breakpoints](/design/foundations/layout#sizes-that-change-the-layout) with `matchMedia` or in a stylesheet:
+
+| Query | When it matches |
+| --- | --- |
+| `sheetQuery({ below, belowHeight })` | Popups become sheets. Defaults: `defaultSheetBelow` and `defaultSheetBelowHeight` |
+| `sidewaysQuery` | A phone is on its side, in landscape under 500px tall |
+| `labelsHiddenQuery` | `labels="auto"` hides text below `defaultLabelsBelow` (`40rem`) |
+| `touchQuery` | A touch screen is available, so [help](/design/interfaces/help) can show gestures |
+| `noKeyboardQuery`, `keyboardQuery` | A touch screen with no hover likely has no keyboard. The opposite query tells help when to list keys |
+
+For a custom width, use `Below` as the `*-below` attributes do. `follow(width)` starts watching a CSS length, `matches` tells you whether the window is narrower and the callback runs each time it crosses that width. Call `stop()` when the element goes away.
+
+To [fill the window](/design/foundations/layout#filling-the-window) below a header, `fillWindow(...elements)` keeps each element's `--gw-fill-top` equal to its distance from the top of the page. It returns a function that stops measuring.
 
 ```ts
 import { Below, fillWindow, sidewaysQuery } from "@timmo001/groundwork-ui";
@@ -83,6 +125,7 @@ const sideways = matchMedia(sidewaysQuery);
 
 const narrow = new Below(() => panel.classList.toggle("narrow", narrow.matches));
 narrow.follow("40rem");
+panel.classList.toggle("narrow", narrow.matches);
 
 const stop = fillWindow(player);
 ```
@@ -95,10 +138,7 @@ const stop = fillWindow(player);
 
 ## Pictures and touch
 
-- `overlayControls(bar, { stage, fullscreen, hideAfter, stays, pressable, ignore })` puts a player's controls over its picture on a phone on its side or in full screen, fading them while they're left alone, as [Controls over a picture](/interfaces/controls-over-a-picture) sets out. It returns a function that stops it.
-- `zoomPicture(surface, { parts, size, onChange, stepsAside })` zooms a picture 25% at a time up to 800% around the pointer, with Ctrl and the wheel, a pinch or its buttons, and moves it around by dragging once it's bigger than its surface, as [Zooming a picture](/interfaces/zooming-a-picture) sets out. Its steps are exported on their own too, from `picturePlace` to `pictureTransform`.
-- `steerDrag(surface, { onSteer, onStop, onLine, active })` steers something that moves, such as a camera, by dragging its picture and holding the arrow keys, faster the further it goes, and stops when it's let go, as [Steering](/interfaces/steering) sets out. `steerDirection(pan, tilt)` gives the one way to go for something that turns one way at a time.
-- `onSwipe(element, listener, { ignore, distance, pinch })` calls `listener` with each touch swipe on a surface, `{ fingers, direction }`, leaving out pinches, touches that start on `ignore` and the click a swipe ends with. Every listener on an element shares one recognizer, and it returns a function that stops listening. [Touch](/interfaces/touch) has the gestures and what each does.
+This player hides idle controls and moves to the next picture on a one-finger swipe left. Keep swipes away from draggable content, sliders and popovers.
 
 ```ts
 import { onSwipe, overlayControls } from "@timmo001/groundwork-ui";
@@ -114,11 +154,18 @@ const stopSwipes = onSwipe(
 );
 ```
 
-Each page those link to has the full example for its helper.
+Each guide has a full example:
+
+| Guide | Helper |
+| --- | --- |
+| [Controls over a picture](/design/interfaces/controls-over-a-picture) | `overlayControls(bar, { stage, fullscreen, hideAfter, stays, pressable, ignore })` puts the bar over the picture in full screen or on a phone on its side. The bar slides out of view when idle. Call the returned function to put it back |
+| [Touch](/design/interfaces/touch) | `onSwipe(element, listener, { ignore, distance, pinch })` reports `{ fingers, direction }`, skips pinches and touches that start on `ignore`, and suppresses the click after a swipe. Listeners on an element share one recognizer. Call the returned function to stop listening |
+| [Zooming a picture](/design/interfaces/zooming-a-picture) | `zoomPicture(surface, { parts, size, onChange, stepsAside })` supports Ctrl plus the wheel, pinch and zoom buttons. Zoom around the pointer in 25% steps up to 800%, then drag a picture larger than the surface to pan. The individual helpers, from `picturePlace` to `pictureTransform`, are also available |
+| [Steering](/design/interfaces/steering) | `steerDrag(surface, { onSteer, onStop, onLine, active })` steers a camera by drag or held arrow keys. Drag farther to go faster, release to stop. `steerDirection(pan, tilt)` picks one direction for devices that turn one way at a time |
 
 ## Scrolling
 
-`scrollButtons(scroller, { start, end })` makes two buttons scroll a horizontal scroller by about a view per press, each shown only while there's more to scroll its way, as a [scrolling row's](/components/stack-row-and-grid#scroll-buttons) are. `scrollByView` scrolls one view on its own and `scrollEdges` reads what's out of view at each end. `dragScroll` lets a mouse drag a scroller sideways, as [Drag scrolling](/components/stack-row-and-grid#drag-scrolling) sets out.
+Use `scrollButtons(scroller, { start, end })` for a [scrolling row](/components/stack-row-and-grid#scroll-buttons). Each press moves about one view horizontally. A button hides when there's nothing more in its direction.
 
 ```ts
 import { scrollButtons } from "@timmo001/groundwork-ui";
@@ -129,9 +176,11 @@ const buttons = scrollButtons(chips, { start: previous, end: next });
 buttons.update();
 ```
 
+Call `buttons.stop()` to remove the listeners and observers. For a single scroll, use `scrollByView`. `scrollEdges` reports what's out of view at each end. [`dragScroll`](/components/stack-row-and-grid#drag-scrolling) lets a mouse drag the content sideways.
+
 ## Motion
 
-`withViewTransition(change, { types })` runs a change that moves things across the view as a View Transition, crossfading in place under reduced motion, and straight away where there's none or while the page is hidden. `transitionName(...parts)` builds a valid `view-transition-name` from an app's own ids, and the `gw-travel`, `gw-from-*` and `gw-page` `view-transition-class`es move an element, slide it from its edge or swap a page's content on the motion tokens (`viewTransitionStyles`), with the `gw-forward` and `gw-back` types for sibling pages. [Motion](/foundations/motion#across-the-view) shows them together.
+`transitionName(...parts)` turns your IDs into a valid `view-transition-name`. Wrap the change in `withViewTransition(change, { types })` to move an element across the view. Under reduced motion the views crossfade in place. If the page is hidden or the browser lacks View Transitions, the change runs immediately.
 
 ```ts
 import { transitionName, withViewTransition } from "@timmo001/groundwork-ui";
@@ -143,9 +192,17 @@ withViewTransition(() => {
 });
 ```
 
+`viewTransitionStyles` uses the [motion tokens](/design/foundations/motion#across-the-view) for three kinds of `view-transition-class`:
+
+| Class | Effect |
+| --- | --- |
+| `gw-travel` | Move an element to its new position |
+| `gw-from-*` | Slide from an edge: `top`, `bottom`, `start` or `end` |
+| `gw-page` | Swap page content. Use `gw-forward` and `gw-back` types for sibling pages |
+
 ## Forms
 
-`DirtyState` follows whether a form's values differ from what was last saved: `start(value)` when it loads, `update(value)` on each edit, `markClean()` after a save, and `subscribe(listener)` to enable Save only while something changed. While any one is dirty, closing or reloading the tab asks first, and `confirmLeave()` asks in a `gw-dialog` before the app moves to another page, putting the forms back as they were saved if someone leaves. Its `discard` option is how a form puts itself back. `hasUnsavedChanges()` reads the whole page, and `gw-unsaved-changes` fires on `window` each time that changes. [Unsaved changes](/interfaces/content#unsaved-changes) has the rules.
+Use one `DirtyState` per form to track [unsaved changes](/design/interfaces/content#unsaved-changes). Call `start(value)` on load, `update(value)` on each edit and `markClean()` after saving. `subscribe(listener)` tells you when the form gains or loses changes, so you can enable Save only when needed.
 
 ```ts
 import { DirtyState, confirmLeave } from "@timmo001/groundwork-ui";
@@ -153,8 +210,13 @@ import { DirtyState, confirmLeave } from "@timmo001/groundwork-ui";
 const dirty = new DirtyState<Settings>({ discard: () => show(saved) });
 
 dirty.start(saved);
+save.disabled = !dirty.dirty;
 form.addEventListener("input", () => dirty.update(read()));
 dirty.subscribe((changed) => (save.disabled = !changed));
 
 const router = makeRouter(routes, { beforeLeave: () => confirmLeave() });
 ```
+
+While any form has edits, Groundwork asks the browser to warn before closing or reloading the tab. In a [router](/systems/effect/lit#router), call `confirmLeave()` before changing pages. It asks in a [dialog](/components/dialog), or uses the browser's confirmation prompt if `gw-dialog` isn't defined. If the person leaves, each changed form's `discard` callback restores its saved values.
+
+Listen for `gw-unsaved-changes` on `window` and read `hasUnsavedChanges()` for the whole page. Call `dirty.dispose()` when you remove the form.

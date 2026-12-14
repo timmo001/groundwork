@@ -1,0 +1,59 @@
+---
+title: Themes
+description: Compare six core themes, choose a palette for an app and decide which modes and alternatives to offer.
+search:
+  keywords:
+    - themeChoices
+    - theme picker
+    - dark mode
+    - OLED
+    - Darker
+    - Catppuccin
+    - Omarchy
+    - palettes
+    - contrast report
+---
+
+<MovedSections />
+
+Choose a starting theme for your app or docs site, then decide which others to offer. A core theme turns a background, an accent and a style into light, dark and Darker modes that meet the same [contrast targets](/design/foundations/color#contrast-targets).
+
+<Tabs>
+  <Tab title="Compare light and dark">
+    <ThemeGrid />
+  </Tab>
+  <Tab title="Browse core themes">
+    <PageCards paths={["/design/themes/base", "/design/themes/glazing", "/design/themes/survey", "/design/themes/slate", "/design/themes/bridge", "/design/themes/snag"]} />
+  </Tab>
+</Tabs>
+
+## Choosing an app's themes
+
+The theme document's style sets shape, density, type, borders and surface accents. Choose the starting document by what you need to keep.
+
+| If you want | Start with |
+| --- | --- |
+| A ready-made theme with enforced contrast | A core theme such as [Glazing](/design/themes/glazing) or [Bridge](/design/themes/bridge) |
+| An existing palette such as Catppuccin or GitHub | An [optional theme](/design/themes/optional). Groundwork reports contrast misses but keeps the palette. |
+| A palette from elsewhere | A [mapped document](/design/themes/writing-a-theme#an-optional-theme) with its colors |
+| A look specific to the app | [Write a theme](/design/themes/writing-a-theme) from scratch or adapt an existing one. Keep the document in the app. |
+
+<PageCards level={3} paths={["/design/themes/optional", "/design/themes/contrast"]} />
+
+Use [`themeChoices`](/design/themes/using#on-a-page) to put the app's theme first without a heading, then the other core themes under Groundwork, then optional themes by family. Trim the list or add groups as needed. Offer a visitor's import or the [desktop's Omarchy theme](/design/themes/your-own#following-omarchy) as a choice, never as the page's default.
+
+## Darker
+
+Offer light, dark and Auto (follow the system). Themes with a dark palette also support Darker, an opt-in OLED mode. Regular dark remains the default dark mode.
+
+Darker keeps the hues, text and accent while lowering surface lightness in OKLCH by `0.015` for solved themes and `0.045` for mapped palettes. The darker surfaces increase contrast with light text. Stronger borders keep field outlines visible.
+
+## Names
+
+Give a core theme one word in Title Case. Name a building, material or part of a building, never a person or time of day. The names follow Groundwork's name and change with it.
+
+## Use or customize a theme [#more]
+
+<PageCards level={3} paths={["/design/themes/using", "/design/themes/your-own", "/design/themes/app-tones", "/design/themes/writing-a-theme"]} />
+
+Add a [theme picker](/components/theme-picker), see the result in [Components](/components) or find the files for each target in [Platforms](/platforms#generated-outputs).

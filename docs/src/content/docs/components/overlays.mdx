@@ -1,11 +1,23 @@
 ---
 title: Overlays
-description: Popovers, sheets, dialogs and the command menu, and the rules every overlay follows for closing, clicks outside, the keyboard and phones.
+description: Choose a popover, sheet or dialog and handle focus, outside clicks and unsaved changes.
+search:
+  keywords:
+    - popup
+    - modal
+    - bottom sheet
+    - backdrop
+    - Scrim
+    - trapTab
+    - tabbables
+    - opensAsSheet
+    - sheetLayout
+    - fullscreen
 ---
 
 <MovedSections />
 
-Only one overlay shows at a time. A popover, bottom sheet or dialog never opens another over itself: a follow-up question or a next step replaces its content as a new view, and anything bigger is a page.
+Use one overlay at a time. Replace its content for a follow-up question or the next step, and move a longer task to a page.
 
 <PageCards
   paths={[
@@ -16,11 +28,9 @@ Only one overlay shows at a time. A popover, bottom sheet or dialog never opens 
   ]}
 />
 
-The rules below hold for every one of them, and for the menus and lists that open from a [menu button](/components/menu-button), a [select](/components/select) or a [date picker](/components/date-picker).
-
 ## Popover, sheet or dialog
 
-Which overlay to use depends on how much it holds, not on how important it is.
+Choose by how much room the task needs. Reserve a dialog for a decision that blocks the app.
 
 | It holds | Use |
 | --- | --- |
@@ -29,34 +39,42 @@ Which overlay to use depends on how much it holds, not on how important it is.
 | A decision that must be made before anything else | A [dialog](/components/dialog) |
 | More than one screenful, or a flow of several steps | A page |
 
-The line between a popover and a sheet: a popover holds one task in a handful of controls, with no headings inside it, and never scrolls at its full height on a desktop window. Anything past that is a sheet, as a popover that scrolls or covers what it's about stops being a quick look.
+If a popover needs headings, scrolls at full desktop height or covers the thing someone is adjusting, use a sheet.
 
 ## Closing
 
-Popovers and dialogs that hold edits close the same way, so a stray key or click never throws work away. Try it with the popover's [Unsaved changes](/components/popover#unsaved-changes) demo: Save stays off until the name changes, and once it has, Esc asks first and a click outside does nothing.
+Try changing the name in the popover's [Unsaved changes](/components/popover#unsaved-changes) demo. Popovers and dialogs follow the same rules:
 
 | While | Esc or the close button | A click outside or on the backdrop | Save |
 | --- | --- | --- | --- |
 | Nothing has changed | Closes at once | Closes at once | Disabled |
 | Something has changed | Asks "Discard your changes?" first | Does nothing | Enabled |
 
-The question takes the place of the content in the same popover or dialog, rather than opening over it, and Keep editing brings the content back as it was. Pressing Esc again does the same.
+The question replaces the content. Choose Keep editing or press Esc again to return to the edits.
 
-An `input` or `change` event from the content marks it changed, and `show()` clears that. Set `dirty` to mark it yourself, such as after an edit made through script. Put `data-needs-changes` on the actions that only make sense after a change, such as Save, and they're disabled until then. The other actions close it straight away, since pressing them is a choice. Nothing confirms a save with a toast: the popover closing, or the dialog closing, is the confirmation.
+Mark Save with `data-needs-changes` to get the behavior above. An action with a `value` closes the overlay with that value without asking to discard. Closing after a save is confirmation enough, so skip the [toast](/components/toast).
 
 | Attribute or property | What it does |
 | --- | --- |
-| `dirty` | Whether the content changed since it opened. Set by edits, cleared by `show()` |
+| `dirty` | An `input` or `change` event sets it. Set it yourself after a scripted edit. `show()` clears it |
 | `data-needs-changes` | On an action, keeps it disabled until something changes |
 | `discard-question`, `keep-label`, `discard-label` | The question and its two buttons, for an app in another language. Default to "Discard your changes?", Keep editing and Discard |
 
-The close buttons in a sheet, popover and dialog are the `close` part, sized with `--gw-sheet-close-scale`, `--gw-popover-close-scale` and `--gw-dialog-close-scale` (small by default). `--gw-discard-scale` sizes the Keep editing and Discard buttons, and the view that asks is the `discard` part, with `discard-question`, `discard-actions`, `discard-keep` and `discard-confirm` inside it.
+Style the `close` part with `--gw-sheet-close-scale`, `--gw-popover-close-scale` or `--gw-dialog-close-scale` (small by default). The `discard` view has four parts: `discard-question`, `discard-actions`, `discard-keep` and `discard-confirm`. `--gw-discard-scale` sizes both buttons.
 
 ## Clicks outside
 
-A click or tap outside an open overlay only closes it. Nothing on the page beneath reacts until the overlay has gone, with no hover, focus or press, so the click that closes a sheet never also presses the button under it. That includes the button that opened it: a press on it while the overlay is open only closes the overlay, rather than closing it and opening it again. Focus stays in the overlay until it closes, as [The keyboard](#the-keyboard) sets out, then goes back to where it was. That holds for the [popover](/components/popover), [sheet](/components/sheet), the [menu button's](/components/menu-button) menu, the [select's](/components/select) list, the [date picker's](/components/date-picker) calendar and the [app bar's](/components/app-bar) nav menu, as it does for the modal [dialog](/components/dialog) and [command menu](/components/command-menu). No overlay lets a press through to what's beneath.
+A click or tap outside closes the overlay unless it has unsaved edits. The page underneath gets no hover, focus or press from that click. Pressing the trigger again can't close and reopen the overlay in one go. See [The keyboard](#the-keyboard) for where focus goes.
 
-Each lays a clear scrim over the page while it's open, under itself, and the scrim takes the click. Style it with the `scrim` part, or `.gw-scrim` in the select and date picker, which are in light DOM. The scrim also hears close requests where the browser has `CloseWatcher`, such as Chromium on Android, so the back gesture closes the overlay as it would a native one rather than leaving the page; a [popover](/components/popover) with changes asks first, as Esc does. An app's own popup does the same with `Scrim`, exported from `@timmo001/groundwork-ui`: put its element before the popup, show it just before the popup so the popup sits over it, and hide it once the popup closes.
+| Overlay | What catches the click |
+| --- | --- |
+| [Popover](/components/popover), [sheet](/components/sheet), [menu button](/components/menu-button) and [app bar](/components/app-bar) navigation | A clear layer over the page, the `scrim` part |
+| [Select](/components/select) list and [date picker](/components/date-picker) calendar | `.gw-scrim` in light DOM |
+| [Dialog](/components/dialog) and [command menu](/components/command-menu) | The browser's modal `<dialog>` and its backdrop |
+
+Where the browser supports `CloseWatcher`, such as Chromium on Android, `Scrim` handles the back gesture like an outside click. It closes the popup instead of leaving the page. A popover with edits stays open.
+
+For your own popup, put `scrim.element` before it. Show the scrim first so the popup sits above it, then hide it when the popup closes.
 
 ```ts
 import { Scrim } from "@timmo001/groundwork-ui";
@@ -67,15 +85,18 @@ popup.before(scrim.element);
 popup.addEventListener("toggle", (event) => {
   if (event.newState === "closed") scrim.hide();
 });
+
+scrim.show();
+popup.showPopover();
 ```
 
 ## The keyboard
 
-The keyboard is held the same way the pointer is. The [popover](/components/popover), [sheet](/components/sheet) and [date picker's](/components/date-picker) calendar are modal dialogs (`aria-modal="true"`): while one is open, Tab and Shift+Tab move only through what's in it, wrapping from the last control to the first and back, and Esc closes it. The page behind never takes the focus, so Esc always reaches the overlay. The [dialog](/components/dialog) and [command menu](/components/command-menu) get the same from the browser's modal `<dialog>`.
+In a popover, sheet or date picker's calendar (`aria-modal="true"`), Tab wraps from the last control to the first and Shift+Tab wraps back. Focus stays inside so Esc reaches the overlay. Dialogs and the command menu get this behavior from the browser's modal `<dialog>`.
 
-A menu and a list are not dialogs, so Tab leaves them instead, as menus and selects do everywhere: it closes the [menu button's](/components/menu-button) menu or the [select's](/components/select) list, and the focus moves on from its button.
+Tab leaves a menu button's menu or a select's list. It closes the popup and moves focus on from the trigger.
 
-An app's own modal popup keeps Tab inside it with `trapTab`, exported from `@timmo001/groundwork-ui`, called from the popup's `keydown` listener. It wraps at the ends and leaves every other key and Tab press alone. `tabbables(element)` lists what Tab stops on inside an element, through shadow roots and slots.
+For your own modal popup, call [`trapTab`](/components/helpers#popups) on `keydown`. It handles only the two ends of the Tab order. `tabbables(element)` lists the stops, including those in shadow roots and slots.
 
 ```ts
 import { trapTab } from "@timmo001/groundwork-ui";
@@ -89,9 +110,7 @@ popup.addEventListener("keydown", (event) => {
 
 ## Full screen
 
-While an element is full screen, Chromium makes everything outside it inert, and that includes overlays in the top layer: a popover or sheet appended to `document.body` shows over the full-screen player, but nothing in it can be pressed or scrolled, and a press lands on the player beneath. The Fullscreen standard doesn't ask for this, and changing it is still open ([whatwg/html#10811](https://github.com/whatwg/html/issues/10811), [whatwg/fullscreen#197](https://github.com/whatwg/fullscreen/issues/197)). A modal [dialog](/components/dialog) is the one exception, since it takes over from the full-screen element while it's open.
-
-So put the overlays a full-screen element opens inside it, such as a player's sheets and popovers inside the player. Groundwork doesn't move them for you: moving an element closes its popover, runs its callbacks again and changes the styles it inherits. Shown outside the full-screen element, an overlay warns once in the console instead. An app that must keep one elsewhere can move it into `document.fullscreenElement` itself on `fullscreenchange`, while it's closed.
+Put a player's sheets and popovers inside the element that goes full screen. Chromium makes everything outside it inert, even in the top layer. A sheet under `document.body` can appear over the player but won't scroll or take clicks. A press can land on the player instead.
 
 ```html
 <div class="player">
@@ -100,31 +119,37 @@ So put the overlays a full-screen element opens inside it, such as a player's sh
 </div>
 ```
 
+Moving a popup closes it, runs its callbacks again and changes its inherited styles. Groundwork warns once in the console instead. If the popup normally lives elsewhere, move it into `document.fullscreenElement` on `fullscreenchange` while it's closed.
+
+A modal dialog takes over from the full-screen element and still works. The Fullscreen standard doesn't require the restriction on other overlays. See [whatwg/html#10811](https://github.com/whatwg/html/issues/10811) and [whatwg/fullscreen#197](https://github.com/whatwg/fullscreen/issues/197).
+
 ## Bottom sheets on phones
 
-Every overlay that opens over the page adapts to the screen by itself: anchored to its button or in the middle on a larger screen, and a bottom sheet on a narrow or short one. That covers the [popover](/components/popover), [dialog](/components/dialog), [command menu](/components/command-menu), the [menu button's](/components/menu-button) menu, and the [select's](/components/select) list and [date picker's](/components/date-picker) calendar. A [sheet](/components/sheet) with `side="auto"` comes up from the bottom by the same rule. An app never chooses it per overlay.
+Popovers, dialogs, command menus, menu buttons, selects and date pickers switch to a bottom sheet below **600px wide or 500px tall**. The height rule catches a phone on its side, such as 844 by 390. On larger screens the popup sits by its button or in the center.
 
-It's a sheet when the viewport is under 600px wide or under 500px tall. The height rule catches a phone on its side, such as 844 by 390, which is wider than 600px but too short for a popup by its button to be easy to use.
+The popup slides up, centered and clear of the bottom and side safe areas. Set `--gw-adaptive-sheet-width` (`40rem`) and `--gw-adaptive-sheet-height` (`85dvh`) on `:root` to cap its size across the app. The top of the page stays visible and long content scrolls inside.
 
-The sheet slides up from the bottom edge. It keeps clear of the safe area at the bottom and sides, centers itself no wider than `--gw-adaptive-sheet-width` (`40rem`), so it doesn't stretch across a phone on its side, and grows no taller than `--gw-adaptive-sheet-height` (`85dvh`), so the top of the page stays in view, with its content scrolling past that. Set either property on `:root` to change it for every overlay at once.
+A [sheet](/components/sheet) always opens from an edge. With `side="auto"` it switches to the bottom at the same sizes, but takes the full width there and uses `--gw-sheet-height` (`85vh`) for its height limit.
 
 | Attribute | What it does |
 | --- | --- |
 | `sheet-below` | Overrides the viewport width in pixels below which it's a sheet (`600`). `0` turns the width rule off |
 | `sheet-below-height` | Overrides the viewport height in pixels below which it's a sheet (`500`). `0` turns the height rule off |
 
-Each of them takes both attributes, but apps shouldn't need them: the defaults are the rule. Set both to `0` only for an overlay that must stay by its button at any size. An app's own popups follow the same rule with `opensAsSheet()` and the `sheetLayout` declarations, both exported from `@timmo001/groundwork-ui`.
-
-There's no separate adaptive dialog element, since the overlays already are one: a [dialog](/components/dialog) is a modal in the middle that becomes a sheet, and a popover opened without a button does the same for something lighter. The [sheet](/components/sheet) is a different thing, a panel from an edge at any size.
+Keep both defaults unless an overlay must stay by its button at any size. In that case set both to `0`. There's no separate adaptive dialog: use a dialog for a modal or open a popover without an anchor for a lighter centered view. For your own popups, use [`opensAsSheet()` and `sheetLayout`](/components/helpers#popups) from `@timmo001/groundwork-ui`.
 
 ## Staying out of the way
 
-An overlay over something a person is watching, such as a live picture they're adjusting, leaves it in view:
+Keep a [live picture](/design/interfaces/controls-over-a-picture) visible while someone adjusts it:
 
-- **A lighter backdrop.** Popovers and sheets dim the page by 40% by default, and dialogs by 50%. Over live content, give the popover or sheet `live`, which dims it by 15%, so the change being made shows behind it. `--gw-popover-backdrop` and `--gw-sheet-backdrop` set any other. A dialog, which asks for a decision first, keeps its default.
+- **A lighter backdrop.** Sheets and centered or bottom-sheet popovers dim the page by 40%. Set `live` to dim it by 15% so adjustments show through. Override the backdrop with `--gw-popover-backdrop` or `--gw-sheet-backdrop`. A dialog still dims the page by 50%.
 - **Beside, not over.** A sheet comes in from the side that leaves the content clear, such as `wide-side="end"`, and a popover opens by its button rather than in the middle.
 - **One at a time.** Only one overlay shows, and Esc closes the topmost one.
-- **Live controls aren't edits.** Sliders that apply at once, such as a picture's brightness, change nothing to save, so leaving them never asks to discard. A popover with `live` doesn't count them.
+- **Live controls.** When a slider changes brightness immediately, there's nothing to save. A popover with `live` ignores those edits and skips the discard question.
+
+## Where to go next
+
+<PageCards level={3} paths={["/design/foundations", "/design/interfaces", "/platforms"]} />
 
 ## References
 

@@ -17,4 +17,4 @@ What it shows:
 - `src/index.ts` connects the install offer, shares and notifications, shown in the "This phone" card.
 - `src/serve.ts` is also a small push service for the demo, keeping the push contract's routes in memory. "Send a test", or `POST push/test`, pushes a sample to every subscription. Set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to keep keys between runs.
 
-See [Phones](https://groundwork.timmo.dev/phones) for the details.
+See [Phones](https://groundwork.timmo.dev/platforms/phones) for the details.

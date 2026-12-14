@@ -3,7 +3,7 @@
  * rendered from markdown with GitHub's extensions, safely and in the
  * theme's type. Parsed with micromark, which escapes HTML and drops unsafe
  * links by default.
- * Docs: https://groundwork.timmo.dev/components/other-display#markdown
+ * Docs: https://groundwork.timmo.dev/components/text-keys-and-codes#markdown
  *
  * @module
  */

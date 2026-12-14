@@ -1,0 +1,160 @@
+---
+title: Deploying
+description: Deploy a Cloudflare Worker, site or R2 bucket from an Alchemy stack and migrate an existing Worker.
+search:
+  keywords:
+    - Cloudflare Workers
+    - Alchemy
+    - deploy-alchemy.yml
+    - GitHub Actions
+    - blumeWorker
+    - mise run docs:deploy
+    - Wrangler
+    - smoke-check
+    - R2
+    - D1
+---
+
+Declare Cloudflare resources in an [Alchemy](https://alchemy.run) stack and deploy it from GitHub Actions. For a Worker that's already live, [adopt it before the first deploy](#moving-an-existing-worker-over).
+
+| What you're deploying | Alchemy resource | Example |
+| --- | --- | --- |
+| [Docs site](#docs-site) | `Cloudflare.Worker` with docs-kit's `blumeWorker` | Blume docs sites |
+| [Single-page app](#single-page-app) | `Cloudflare.Website.Vite` or `Cloudflare.Website.StaticSite` | System Bridge's web client |
+| [Astro site](#astro-site) | `Cloudflare.Website.Astro` | timmo.dev |
+| [App Worker](#app-worker) | `Cloudflare.Worker` with D1, R2, KV or Queue bindings | Cardstock, notes capture, Upkeep's events Worker |
+| [Redirect Worker](#redirect-worker) | `Cloudflare.Worker` with only a domain | timmo.dev's `www` redirect |
+| [Files in R2](#files-in-r2) | R2 bucket and custom domain | Arch package and [Android F-Droid repositories](/platforms/phones/android) |
+
+## Stack files and mise tasks [#what-every-stack-has]
+
+Keep `alchemy.run.ts` at the repository root for an app or in `docs/` for a docs site. Use `Cloudflare.providers()` and `Cloudflare.state()` so the Cloudflare account holds the state. Review stack changes in pull requests. Keep the stack as the source of truth: no separate Wrangler config, Workers Builds connection or manual dashboard edits.
+
+Pin `alchemy`, `@alchemy.run/cloudflare`, `@alchemy.run/github` and `@effect/platform-bun` to exact versions in the package that owns the stack. Ignore `.alchemy/` in Git.
+
+| Task | App | Docs site |
+| --- | --- | --- |
+| Set up CI credentials | `mise run deploy:github` | `mise run docs:deploy:github` |
+| Preview changes | `mise run plan` | `mise run docs:plan` |
+| Build and deploy the `prod` stage | `mise run deploy` | `mise run docs:deploy` |
+
+Run the credentials task locally once, then again to rotate the token or change its scope. `stacks/github.ts` creates a Cloudflare API token scoped to the stack and writes the token and account ID to the repository's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` Actions secrets.
+
+For secrets the Worker itself needs, such as a webhook secret, pass the Actions secrets to [the deploy workflow](#the-deploy-workflow) in `SECRET_ENV`. Read them with `effect/Config` in the stack so Alchemy can bind them to the Worker.
+
+## The deploy workflow
+
+The repository chooses when to deploy, which paths trigger a deploy and which mise task to run. Pin `deploy-alchemy.yml` from [timmo001/workflows](https://github.com/timmo001/workflows) to a commit. Queue pushes to the default branch so a later push won't cancel a stack update in progress.
+
+```yaml
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/**
+      - bun.lock
+      - mise.toml
+      - package.json
+
+# Deploys queue rather than cancel, so a stack update never stops halfway
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: timmo001/workflows/.github/workflows/deploy-alchemy.yml@<sha> # master
+    with:
+      task: docs:deploy
+      smoke-check: |
+        https://example.timmo.dev/ 200
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+```
+
+The shared job checks out the repository, installs the mise tools, runs the task with `ALCHEMY_STAGE` set and checks the HTTP status of each smoke-check URL.
+
+| Input | Default | What it does |
+| --- | --- | --- |
+| `task` | `deploy` | The mise task that builds and deploys |
+| `stage` | `prod` | Sets `ALCHEMY_STAGE`. An explicit `--stage` in the task takes precedence. |
+| `install-args` | `bun node` | Which mise tools to install |
+| `fetch-depth` | `0` | How much history to check out; Blume needs all of it |
+| `timeout-minutes` | `20` | The job's time limit |
+| `smoke-check` | none | One `<url> <status>` per line, checked after the deploy; redirects aren't followed, so a redirect Worker can expect `301` |
+| `smoke-check-seconds` | `300` | Retry time in seconds for all smoke checks together |
+| `env` | none | Plain values the stack reads, one `NAME=value` per line |
+
+Pass `SECRET_ENV` as one `NAME=value` per line. The job masks each secret value in the log. Both `env` and `SECRET_ENV` reach only the build and deploy step.
+
+Give each stage its own concurrency group and pass its `stage` to the workflow.
+
+## Cloudflare setups [#setups]
+
+### Docs site
+
+Deploy a [docs-kit](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit) site as a `<repo>-docs` Worker at `<repo>.timmo.dev`. After `blume build`, `blumeWorker` reads the entry point, compatibility settings, assets and Worker-first routes from `dist/`. Supply the name and domain and keep `nodejs_compat` in the flags. See the [docs-kit README](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit#deploy) or copy [Groundwork's stack](https://github.com/timmo001/groundwork/blob/main/docs/alchemy.run.ts).
+
+By default, the build reads GitHub releases for the [changelog](/workflow/conventions/release-notes). Add a `release` trigger alongside `push` to deploy the release's tag when the notes go live:
+
+```yaml
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/**
+  release:
+    types:
+      - published
+```
+
+For a docs site per branch, such as one per distribution, give each branch its own stage and Worker name. Deploy on pushes to each branch.
+
+### Single-page app
+
+Serve the client as Worker static assets with a fallback to `index.html` for unknown paths. Use `Cloudflare.Website.Vite` for a plain Vite app or `Cloudflare.Website.StaticSite` for the output of any build command.
+
+### Astro site
+
+Use `Cloudflare.Website.Astro` with the Cloudflare adapter. The Worker handles server routes, serves prerendered pages as assets and uses Workers Cache for routes that set cache headers. Pass any environment values Astro reads, such as an API token for fetching data, to the CI build step.
+
+### App Worker
+
+Declare each resource in the stack and bind it to the Worker: a D1 database with its migrations, an R2 bucket, a KV namespace or a Queue the Worker writes to. Each binding gives the Worker a typed client. Alchemy creates the resource on the first deploy and keeps it across later deploys.
+
+Put the app and its docs site in one stack so they deploy together.
+
+### Redirect Worker
+
+To redirect `www` to the root domain, add a Worker with a custom domain to the destination site's stack. It needs only the redirect code, with no assets or bindings.
+
+### Files in R2
+
+For a package repository, declare the R2 bucket and its custom domain in Alchemy. Let the release workflow publish the files. Use `r2-objects` to sync, copy or remove files through R2's S3 API, then `cloudflare-purge-cache` to purge the changed URLs.
+
+Both actions live in `timmo001/workflows/.github/actions/`. The [workflows README](https://github.com/timmo001/workflows#cloudflare-actions) lists their inputs. Android apps publish to F-Droid through the shared `publish-android-release.yml`, which uses `r2-objects`.
+
+## Migrate an existing Worker from Wrangler [#moving-an-existing-worker-over]
+
+<Steps>
+  <Step title="Match the live Worker">Write the stack with the Worker's current name and domain.</Step>
+  <Step title="Adopt the Worker">Add `.pipe(Alchemy.AdoptPolicy.adopt(true))` to the Worker so the first CI deploy takes it over instead of trying to create it again.</Step>
+  <Step title="Set up CI">Deploy `stacks/github.ts` once to write the Actions secrets.</Step>
+  <Step title="Disconnect Workers Builds">Do this before pushing so Cloudflare doesn't run the new scripts through the old connection.</Step>
+  <Step title="Remove the old deployment">Delete the Wrangler config and `wrangler deploy` scripts. Keep `wrangler` as a dev dependency if another package such as `@astrojs/cloudflare` needs it.</Step>
+  <Step title="Push and check the domain">Confirm that the domain still serves the site after the first deploy.</Step>
+</Steps>
+
+## References
+
+- [Alchemy: Cloudflare](https://alchemy.run/cloudflare)
+- [Alchemy: CI](https://alchemy.run/environments/ci)
+- [Alchemy: Secrets and config](https://alchemy.run/environments/secrets)
+- [Alchemy: Frontend frameworks](https://alchemy.run/cloudflare/frontend/frontends)
+- [Alchemy: D1](https://alchemy.run/cloudflare/data/d1)

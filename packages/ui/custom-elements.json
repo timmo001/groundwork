@@ -43,7 +43,7 @@
           "kind": "variable",
           "name": "sidewaysQuery",
           "default": "`(orientation: landscape) and (height < ${defaultSheetBelowHeight}px)`",
-          "description": "The media query for a phone on its side: wider than it's tall, and\nshorter than where popups become sheets. Controls go over the content and\ngaps get smaller.\nDocs: https://groundwork.timmo.dev/foundations/layout/#a-phone-on-its-side"
+          "description": "The media query for a phone on its side: wider than it's tall, and\nshorter than where popups become sheets. Controls go over the content and\ngaps get smaller.\nDocs: https://groundwork.timmo.dev/design/foundations/layout/#a-phone-on-its-side"
         },
         {
           "kind": "variable",
@@ -52,7 +52,7 @@
             "text": "string"
           },
           "default": "\"(any-pointer: coarse)\"",
-          "description": "The media query for a touch screen, on its own or beside a mouse, where\nhelp lists the gestures.\nDocs: https://groundwork.timmo.dev/interfaces/help"
+          "description": "The media query for a touch screen, on its own or beside a mouse, where\nhelp lists the gestures.\nDocs: https://groundwork.timmo.dev/design/interfaces/help"
         },
         {
           "kind": "variable",
@@ -61,7 +61,7 @@
             "text": "string"
           },
           "default": "\"(any-pointer: coarse) and (any-hover: none)\"",
-          "description": "The media query for a touch screen with nothing that hovers, such as a\nphone or a tablet on its own, which likely has no keyboard. Help leaves\nthe keys out here.\nDocs: https://groundwork.timmo.dev/interfaces/help"
+          "description": "The media query for a touch screen with nothing that hovers, such as a\nphone or a tablet on its own, which likely has no keyboard. Help leaves\nthe keys out here.\nDocs: https://groundwork.timmo.dev/design/interfaces/help"
         },
         {
           "kind": "variable",
@@ -11741,7 +11741,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A bar of controls, such as a player's, in three groups: `start`, the\nmiddle (the default slot, such as play and pause) and `end`. It takes the\nfewest rows they fit, measuring them laid out in one row whenever it or\nany control changes size, so it never waits for something to overflow and\nnever wraps unevenly. It tightens in the order the\n[layout](https://groundwork.timmo.dev/foundations/layout/#fewest-rows-then-overflow)\nsets out, before it takes another row:\n\n1. **One row**, the middle group centered between the sides while they\n   leave it room.\n2. **Tight** (`:state(tight)`), still one row: controls marked\n   `data-overflow` fold into a More menu at the end, and `gw-volume` gives\n   up its slider for its button.\n3. **Two rows** (`:state(split)`): the middle group across the top, and\n   the start and end under it, at either side; tight too, where that's\n   what it takes.\n4. **Compact** (`:state(compact)`): each group on a row of its own,\n   middle first, as on a phone. An app with a phone layout of its own\n   sets it here, through the `bar`, `start`, `middle` and `end` parts.\n\nEach item in More mirrors its control: its label, icon, whether it's\ndisabled, and a toggle's `pressed`. Choosing one clicks the control, or\nfollows it when it's a link.\n\nA control with an `inlineWidth` of its own, and a `minInlineWidth` or\n`min-inline-size`, such as `gw-volume` or a `gw-segmented` with\n`overflow`, counts as its full width for one row and its least for tight.\n\nWith `expandable`, once it takes more than one row it shows only the\nfirst, the middle group, with a tab at its top edge that opens the rest,\nas a player's controls over its picture do. `overlayControls()` sets it\nthere.",
+          "description": "A bar of controls, such as a player's, in three groups: `start`, the\nmiddle (the default slot, such as play and pause) and `end`. It takes the\nfewest rows they fit, measuring them laid out in one row whenever it or\nany control changes size, so it never waits for something to overflow and\nnever wraps unevenly. It tightens in the order the\n[layout](https://groundwork.timmo.dev/design/foundations/layout/#fewest-rows-then-overflow)\nsets out, before it takes another row:\n\n1. **One row**, the middle group centered between the sides while they\n   leave it room.\n2. **Tight** (`:state(tight)`), still one row: controls marked\n   `data-overflow` fold into a More menu at the end, and `gw-volume` gives\n   up its slider for its button.\n3. **Two rows** (`:state(split)`): the middle group across the top, and\n   the start and end under it, at either side; tight too, where that's\n   what it takes.\n4. **Compact** (`:state(compact)`): each group on a row of its own,\n   middle first, as on a phone. An app with a phone layout of its own\n   sets it here, through the `bar`, `start`, `middle` and `end` parts.\n\nEach item in More mirrors its control: its label, icon, whether it's\ndisabled, and a toggle's `pressed`. Choosing one clicks the control, or\nfollows it when it's a link.\n\nA control with an `inlineWidth` of its own, and a `minInlineWidth` or\n`min-inline-size`, such as `gw-volume` or a `gw-segmented` with\n`overflow`, counts as its full width for one row and its least for tight.\n\nWith `expandable`, once it takes more than one row it shows only the\nfirst, the middle group, with a tab at its top edge that opens the rest,\nas a player's controls over its picture do. `overlayControls()` sets it\nthere.",
           "name": "GwControlBar",
           "cssProperties": [
             {
@@ -29597,7 +29597,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The screen a service shows to pair a phone or another device, following\n[Pairing](https://groundwork.timmo.dev/behavior/pairing). It shows the\none-time code three ways at once: a QR code of the link, which a laptop's\ncamera can scan as well as a phone's, the code in large grouped text, and\na Copy button for the link. A countdown says how long it works for.\n\nGive it `make`, the app's function that asks the service for a code, and\nit makes the first when it's shown, and another when Make a new code is\npressed. Or set `code`, `link` and `expires` from the app. When the code\nruns out it's hidden, it says so and fires `expired`.\n\nGive it `wait` to hear when each code `make` makes is used, or set\n`device` to the device's name: it then shows that the device paired, in\nplace, with a Done button that fires `done`, for the app to go back to its\nlist of devices.",
+          "description": "The screen a service shows to pair a phone or another device, following\n[Pairing](https://groundwork.timmo.dev/systems/behavior/pairing). It shows the\none-time code three ways at once: a QR code of the link, which a laptop's\ncamera can scan as well as a phone's, the code in large grouped text, and\na Copy button for the link. A countdown says how long it works for.\n\nGive it `make`, the app's function that asks the service for a code, and\nit makes the first when it's shown, and another when Make a new code is\npressed. Or set `code`, `link` and `expires` from the app. When the code\nruns out it's hidden, it says so and fires `expired`.\n\nGive it `wait` to hear when each code `make` makes is used, or set\n`device` to the device's name: it then shows that the device paired, in\nplace, with a Done button that fires `done`, for the app to go back to its\nlist of devices.",
           "name": "GwPairing",
           "cssProperties": [
             {

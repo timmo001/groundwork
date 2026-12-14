@@ -178,5 +178,5 @@ button("gw-button.save", () =>
 );
 
 button("gw-button.external", () =>
-  mobile.openExternal("https://groundwork.timmo.dev/phones/shell"),
+  mobile.openExternal("https://groundwork.timmo.dev/platforms/phones/shell"),
 );

@@ -1,0 +1,53 @@
+---
+title: Effect
+description: Write an operation once and share it across the backend, CLI, agent tools and UI.
+search:
+  keywords:
+    - service layers
+    - Schema
+    - MCP
+    - Code Mode
+    - Lit atoms
+    - typed errors
+    - effect-service-design
+    - effect-principles
+---
+
+Use the latest version of [Effect](https://effect.website) for a Groundwork system. In the [demo app](/templates/app), the CLI, MCP server, TUI and web app call `Items` to list updates, apply them or restart.
+
+## Define the service and its inputs
+
+<PageCards level={3} paths={["/systems/effect/services", "/systems/effect/schema", "/systems/effect/platform"]} />
+
+## Connect commands and views
+
+<PageCards level={3} paths={["/systems/effect/cli-and-agents", "/systems/effect/lit"]} />
+
+## Rules for sharing an operation [#rules]
+
+- Put the Effect behind one service. Call it from the CLI, MCP, web app, TUI and panel.
+- Decode external input once with Schema. Keep the decoded type inside the system.
+- Use typed errors. Show people a one-line message and return the error to agents as the tool's result.
+- Pin `effect` and `@effect/*` to the same exact version across the repository.
+
+## Skills
+
+Choose `effect` or `effect-principles` according to the code you're working on. Add `effect-service-design` for service design work in Effect. The [skills repository](https://github.com/timmo001/skills) shares all three.
+
+| Skill | When |
+| --- | --- |
+| [`effect`](https://github.com/kitlangton/skills/tree/main/skills/effect) | Code that uses Effect: services, layers, schemas, config, streams and tests on Effect 4 |
+| [`effect-service-design`](https://github.com/dmmulroy/skills/tree/main/effect-service-design) | Alongside `effect`, when designing a new service or auditing services, layers and how they compose |
+| [`effect-principles`](https://github.com/timmo001/skills/tree/main/effect-principles) | Code that doesn't use Effect, in any language: the same thinking about dependencies, failures and boundaries, without Effect's shapes |
+
+## Try the examples
+
+Run the `cli-tool` template, check how `conventions` reads the repository manifest, or bring the `lit-effect` router into an app with Sync. For the full Effect API, use the official documentation.
+
+<PageCards level={3} paths={["/templates", "/workflow/conventions", "/workflow/sync"]} />
+
+## References
+
+- [Effect documentation](https://effect.website/docs)
+- [Effect 4 source](https://github.com/Effect-TS/effect)
+- [Effect 4 beta source](https://github.com/Effect-TS/effect-smol)

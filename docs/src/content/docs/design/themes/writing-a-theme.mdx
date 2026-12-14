@@ -1,0 +1,163 @@
+---
+title: Writing a theme
+description: Write and validate a JSON theme, override individual colors and build CSS, terminal and panel files.
+search:
+  keywords:
+    - groundwork-tokens build
+    - mise run gen
+    - parseTheme
+    - runtimeTheme
+    - blumeThemeCss
+    - solved
+    - mapped
+    - otherPalette
+    - schema
+    - --strict
+---
+
+Keep an app's theme in a JSON file beside its code. Use a solved theme to meet [contrast targets](/design/foundations/color#contrast-targets) or a mapped theme to preserve an existing palette.
+
+<Steps>
+  <Step title="Choose a document">
+    Copy the [solved](#a-core-theme) or [mapped](#an-optional-theme) example below, or download a document from the [theme editor](/design/themes/your-own#try-it). Give it an ID and name. Write colors as six lowercase hex digits after `#`.
+  </Step>
+  <Step title="Check the JSON">
+    Decode the text with [`parseTheme`](/design/themes/your-own#apply-a-document-in-the-browser) from `@timmo001/groundwork-tokens/runtime`. It checks the document against the schema in `packages/tokens/src/schema.ts`.
+  </Step>
+  <Step title="Generate the files">
+    [Build every target](#building-every-target) at once, or use the helper for your platform below. Check the contrast results in each mode.
+  </Step>
+</Steps>
+
+<Tabs>
+  <Tab title="Web app">
+    `runtimeTheme` returns CSS and contrast checks. Load the CSS on the page and include the choice in [`pageTheme`'s `themes`](/design/themes/using#on-a-page).
+  </Tab>
+  <Tab title="Blume docs site">
+    Use `blumeThemeCss` to turn the solved theme into Blume tokens. Add `runtimeTheme`'s `css` for the [theme picker](/components/theme-picker). Blume copies `theme.css` into its build, so write the rules there instead of importing `blume/<id>.css`. See the [docs-kit README](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit#readme).
+  </Tab>
+  <Tab title="Terminal UI">
+    `hexModes` gives the [terminal roles](/platforms/terminal) for each mode. Pass them to `fromRoles` from `@timmo001/groundwork-tui`.
+  </Tab>
+</Tabs>
+
+Groundwork's own themes live in `packages/tokens/themes/`. After adding or changing one, run `mise run gen` to regenerate every target and this site's theme pages. `mise run check` fails if a core theme misses a contrast target.
+
+## Building every target
+
+Run `groundwork-tokens build` with Bun to write the same [target files](/platforms#generated-outputs) as Groundwork's own themes:
+
+```sh
+bun x groundwork-tokens build themes/kiln.json --out src/generated --with-groundwork
+```
+
+| Option | Effect |
+| --- | --- |
+| `--with-groundwork` | Append Groundwork's themes after the app's for the picker. For a subset, pass individual files from the package's `themes/` folder instead. |
+| `--targets css,qml` | Build only the named targets. Omit it for every target. |
+| `--strict` | Fail if an app theme misses a contrast target. By default the command lists the misses. |
+
+| Target | Files |
+| --- | --- |
+| `css`, `json`, `typescript` | `themes.css`, `themes.json`, `themes.ts` |
+| `qml` | `Themes.qml` for a [panel](/platforms/desktop/panels) |
+| `opentui`, `ansi` | `opentui.ts` for a TUI and `ansi.json` for terminal colors |
+| `blume` | `blume/<id>.css` per theme and `blume/all.css` for all of them |
+| `design-tokens` | `themes.resolver.json` in the [Design Tokens format](/platforms#generated-outputs) |
+
+In code, `build` from `@timmo001/groundwork-tokens/build` takes decoded documents and returns each file's text without touching the file system.
+
+## A solved theme from two colors [#a-core-theme]
+
+This example uses [Glazing](/design/themes/glazing)'s background, accent and style. The solver derives the [color roles](/design/foundations/color) for light, dark and [Darker](/design/themes#darker).
+
+```json
+{
+  "kind": "solved",
+  "id": "glazing",
+  "name": "Glazing",
+  "description": "Cool periwinkle, like glass and Tokyo Night.",
+  "background": "#1b1d29",
+  "accent": "#749bee",
+  "style": {
+    "font": "Inter",
+    "mono": "Geist Mono",
+    "radius": { "panel": 16, "control": 12, "chip": 10 },
+    "border": { "width": 1, "strength": "hairline" },
+    "weights": { "regular": 400, "strong": 600 },
+    "density": "roomy",
+    "capitals": false,
+    "link": { "color": "accent", "underline": "thin" },
+    "surfaceAccent": "sheen",
+    "rows": "cards"
+  }
+}
+```
+
+| Field | What it sets |
+| --- | --- |
+| `background` | The dark mode background. Its hue and chroma tint every surface in both modes. |
+| `accent` | The hue and chroma of the one color the theme is known by. Its lightness is solved per mode. An accent with no real color, as Base's, uses the black and white primary. |
+| `style.font`, `style.figures`, `style.mono` | Text, optional figures and code fonts. Load the families in the app. [Type](/design/foundations/type) lists suggested fonts. `figuresMono: true` gives figures a monospace fallback, the default for suggested code fonts. |
+| `style.weights` | Numeric `regular` and `strong` font weights. |
+| `style.radius` | [Corner radii](/design/foundations/shape) for panels, controls and chips, in pixels. 999 is a pill. |
+| `style.border` | Width and strength: `none`, `hairline`, `soft` or `strong`, or a number from 0 to 3 for anything between, where 1, 2 and 3 are hairline, soft and strong. |
+| `style.density` | `compact`, `normal` or `roomy` (0.85, 1 and 1.2), or a number from 0.7 to 1.5. Scales every [spacing step](/design/foundations/spacing). Controls grow by half as much above 1. |
+| `style.capitals` | Labels and headings in capitals. |
+| `style.link` | `color` is `accent` or `text` (strong text). `underline` is `thin` or `thick`. |
+| `style.surfaceAccent` | `none`, `sheen` (a faint accent gradient), `marker` (an accent bar on the left) or `flange` (an accent edge on top). |
+| `style.rows` | `cards` or `dense` table rows for lists. |
+| `style.shadow` | Optional. Shadows' `ink`, a hex color, and `strength`, from 0 (none) to 8, where 1 is light mode's default and 3 dark mode's. Set them for every mode, or under `light`, `dark` or `darker` for one; Darker starts from dark's. The small, medium and large offsets stay the same. |
+| `status` | Optional. The `info`, `success`, `important`, `warning` and `danger` colors to start from in place of the defaults. Each is solved to its contrast target the same way. |
+| `roles` | Optional. Any role set to a color in `light`, `dark` or `darker`, after solving and as given, such as `"surface-raised"` or `"accent"`. Darker starts from dark's overrides. A role that doesn't exist fails to decode, and an override's contrast is checked like the rest. |
+| `examples` | Optional. Apps that use the theme, listed on its page as examples. Any app can pick any theme. |
+
+Backgrounds stay plain: a style changes shape and accents, never the background itself.
+
+### Overriding colors
+
+Use `status` to change the starting hue and let the solver find the lightness. Use `roles` for an exact color, such as a brand surface. Derived fills keep their solved values, so set `fill-accent-resting` and `fill-accent-hovered` separately if they should match an overridden `accent`. [Chart colors](/design/foundations/color#chart-colors) follow their source roles unless overridden.
+
+```json
+{
+  "status": { "danger": "#ff4f5e" },
+  "roles": {
+    "dark": { "surface-raised": "#202830" },
+    "light": { "accent": "#0b63c5", "fill-accent-resting": "#0b63c5" }
+  }
+}
+```
+
+The roles are the `--gw-color-*` names on the [Color](/design/foundations/color) page.
+
+## A mapped theme from a palette [#an-optional-theme]
+
+[Optional themes](/design/themes/optional) map an existing palette directly to the roles. They use [Base](/design/themes/base)'s style with accent links unless you supply `style` with the same fields as a solved theme. This example covers one scheme:
+
+```json
+{
+  "kind": "mapped",
+  "id": "catppuccin-mocha",
+  "name": "Catppuccin Mocha",
+  "family": "Catppuccin",
+  "mode": "dark",
+  "palette": {
+    "lower": "#11111b",
+    "background": "#1e1e2e",
+    "raised": "#313244",
+    "border": "#45475a",
+    "text": "#cdd6f4",
+    "muted": "#a6adc8",
+    "accent": "#cba6f7",
+    "info": "#89b4fa",
+    "success": "#a6e3a1",
+    "important": "#cba6f7",
+    "warning": "#f9e2af",
+    "danger": "#f38ba8"
+  }
+}
+```
+
+Their contrast is reported but not enforced, so they stay faithful to the palette.
+
+A palette that comes in both modes, such as the GitHub themes, keeps them in one file: `mode` names the side `palette` is for, and `otherPalette` holds the other, with the same twelve colors. The theme then solves to light, dark and Darker like a core theme, and its choice in the picker has no `mode`, so it stays picked when the mode changes.

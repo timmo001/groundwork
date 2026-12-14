@@ -1,0 +1,117 @@
+---
+title: Conventions
+description: Choose a repository kind, track work on GitHub and find missing setup steps.
+search:
+  keywords:
+    - repository kinds
+    - GitHub Discussions
+    - issue tracker
+    - mise run setup:check
+    - labels.yml
+    - source file headers
+    - package names
+    - fixture data
+---
+
+Start every repository as **Personal**. Move it up a kind as more people use it. The kind sets which contributions the project welcomes, how issues work and which extra labels it gets.
+
+<PageCards paths={["/workflow/conventions/repositories", "/workflow/conventions/labels", "/workflow/conventions/release-notes"]} />
+
+## Choose a repository kind
+
+| Kind | What it means | Issues |
+| --- | --- | --- |
+| Personal | An issue tracker for the owner | Blank issues allowed, no stale bot |
+| Library | Follows the owner's apps and setup. The README suggests a fork for other needs. | Bugs. Blank issues allowed, no stale bot |
+| Shared | Built for others to use. Contributions that fit are welcome; otherwise, fork. | Bugs and drift. Blank issues allowed, no stale bot |
+| Community | Open to ideas and contributions that fit the maintainer's workflow | Bug form and a stale bot that skips issues labeled No Stale |
+
+Project size determines whether to enable Discussions, independently of the kind. Large community projects take questions, ideas and feature requests in Discussions. Smaller community projects take them as issues labeled [Feature Request](/workflow/conventions/labels#community-extras).
+
+## Tracking work
+
+Track public work in GitHub issues. Link parent issues, sub-issues and blockers, and attach plans, mockups, research and decisions to the issue they explain. Shared [labels](/workflow/conventions/labels) let you track work across repositories.
+
+Keep private work or early ideas wherever they fit: the [Plannotator](https://github.com/backnotprop/plannotator) board, [Inbox threads](/workflow/presenting) and shared plans, [notes](https://github.com/timmo001/notes) and handoffs, local Markdown or scratch files, or a tracker such as Linear. When the work moves to a public repository, move the tracking to GitHub there.
+
+## Repository and label manifest [#the-manifest]
+
+The [manifest](https://github.com/timmo001/groundwork/tree/main/conventions) lives in `conventions/`. The tools also read private repository files from `$XDG_CONFIG_HOME/groundwork/conventions/repos`.
+
+| File | What to put there |
+| --- | --- |
+| `kinds.yml` | The four kinds, their issue policies and extra label sets |
+| `labels.yml` | The [label sets](/workflow/conventions/labels) shared across repositories |
+| `repos/<name>.yml` | One [repository](/workflow/conventions/repositories), its kind, opt-in labels, areas and `theme` once the owner picks one |
+
+Run `mise run check` to check names and descriptions and make sure label colors in each repository are distinct in OKLab. In `packages/conventions`, print the labels for the label job with `bun run src/cli.ts labels <owner/repo>`. Replace `<owner/repo>` with `--all` for every repository.
+
+To use another organization's kinds and labels, pass `--conventions <dir>` to `check` and `labels`. The directory needs its own `kinds.yml`, `labels.yml` and `repos/`.
+
+## Find missing setup steps [#checking-a-repository-against-setup]
+
+Run `mise run setup:check -- <dir>...` in Groundwork. It works offline, links each gap to a [Setup](/setup) step and exits with an error if anything is missing. Add `--json` for a job such as one that opens an issue per repository.
+
+| What it looks for | Check names |
+| --- | --- |
+| A repository file in the manifest | `kind` |
+| `mise.lock`, Prettier and hk hooks | `mise-lock`, `prettier`, `hk` |
+| `AGENTS.md` and agent permission files | `agents-md`, `opencode-permissions`, `claude-permissions` |
+| CI from the shared workflows and a Renovate config | `ci`, `renovate` |
+| A docs-kit site, a tool-owned [agent](/systems/agents) skill and a [theme](/design/themes) choice | `docs-site`, `agent-surface`, `theme` |
+
+Without a repository file, as on a fork, the check reports only `kind`. Libraries skip `agent-surface` and `theme` because they follow the apps that use them.
+
+If a step doesn't fit, list the check under `skip` in the repository file and say why. The report shows the reason instead of a finding. An unknown check name fails validation.
+
+```yaml
+repo: timmo001/renovate-config
+kind: personal
+skip:
+  docs-site: A Renovate preset its README covers
+  agent-surface: No CLI
+```
+
+## Release notes
+
+Write [release notes](/workflow/conventions/release-notes) once for the changelog and the app's [What's new](/systems/behavior/notifications#whats-new). Start with a summary, label highlights New, Changed, Fixed, Removed or Security, and list breaking changes separately. Follow with the details for readers.
+
+## Source files
+
+Open each hand-written source file with a short comment explaining what it contains and, if it isn't obvious, why it exists. Skip generated files that already identify themselves, data files such as manifest entries and one-line configs.
+
+| File | Header |
+| --- | --- |
+| TypeScript | A `/** */` block after any shebang and before imports. End with `@module`, or `@packageDocumentation` for a package entry point. |
+| [Component](/components) | Name the element and link to its docs page, as in the example below. |
+| Astro | A `/** */` block at the top of the frontmatter |
+| CSS, QML, TOML and shell | The language's comment syntax at the top |
+| YAML | A comment after `---` |
+
+```ts
+/**
+ * `gw-button`: the button, in every variant, appearance and size.
+ * Docs: https://groundwork.timmo.dev/components/button
+ *
+ * @module
+ */
+import { GwElement, css, h, setAttribute } from "./element.js";
+```
+
+Document the element's API on its class for editor hovers and the Custom Elements Manifest. Start with `@element` and `@summary`. Give each attribute a typed `@attr` and document slots, parts, properties and events with `@slot`, `@csspart`, `@cssprop` and `@fires`. Groundwork's `groundwork/element-docs` Oxlint rule flags undocumented attributes, slots, parts and events.
+
+## Package names
+
+Use the `@timmo001` scope for first-party packages. Move the project scope into the name: `@<scope>/<name>` becomes `@timmo001/<scope>-<name>`. Use that name in the workspace too, so publishing doesn't change imports.
+
+| Project shorthand | Package name |
+| --- | --- |
+| `@groundwork/ui` | `@timmo001/groundwork-ui` |
+| `@groundwork/tokens` | `@timmo001/groundwork-tokens` |
+| `@groundwork/sync` | `@timmo001/groundwork-sync` (private workspace package) |
+
+## Demos
+
+Ship a demo for every UI target. Put data and actions behind one [service](/systems/effect/services) with real and fixture implementations. Swap in the fixture in one place so each demo uses the same sample data and changes to the service reach every target.
+
+Host the real web UI in the docs so people can try it without installing anything or running an app server. Give the CLI, TUI, desktop and panel demos their own mise tasks, such as `mise run demo:tui`. Try Groundwork's [demo app](/templates/app) or follow [Setup](/setup) for a new repository.

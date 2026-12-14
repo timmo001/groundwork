@@ -1,0 +1,37 @@
+---
+title: Foundations
+description: Look up color roles, fonts, sizes and motion, and see how a theme turns into tokens for each platform.
+search:
+  keywords:
+    - design tokens
+    - CSS variables
+    - purpose roles
+    - data-gw-theme
+    - data-gw-mode
+    - spacing
+    - layout
+---
+
+Use a token for what a value does. For example, `--gw-color-text-primary` gives body text the right color for the current [theme and mode](/design/themes/using).
+
+<PageCards paths={["/design/foundations/color", "/design/foundations/type", "/design/foundations/spacing", "/design/foundations/iconography", "/design/foundations/shape", "/design/foundations/motion", "/design/foundations/layout"]} />
+
+## From a theme to a token
+
+Groundwork generates each layer from the one before it.
+
+| Layer | What it contains |
+| --- | --- |
+| Inputs | A [theme](/design/themes)'s background, accent and style, or a palette and style for an [optional theme](/design/themes/optional) |
+| Purpose roles | A name for each use, such as `--gw-color-surface-low`, `--gw-color-border-quiet` or `--gw-color-fill-accent-resting` |
+| [Target outputs](/platforms#generated-outputs) | CSS variables, JSON, TypeScript, QML, OpenTUI colors and ANSI mappings |
+
+On the web, Groundwork tokens start with `--gw-` and elements with `gw-`. Set `data-gw-theme` and `data-gw-mode` on the element that contains the view.
+
+See [Styling](/components/styling) to change how a component uses those tokens, or [Platforms](/platforms) for the other targets.
+
+## References
+
+- Home Assistant: [Foundations](https://contributors.home-assistant.io/design/foundations/) · [Code](https://github.com/home-assistant/frontend/tree/dev/src/resources/theme)
+- Web Awesome: [Color tokens](https://webawesome.com/docs/tokens/color) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/styles)
+- Primer: [Primitives](https://primer.style/product/primitives/) · [Code](https://github.com/primer/primitives)

@@ -1225,12 +1225,12 @@ export const contrastPage = (themes: readonly ResolvedTheme[]) => {
   return [
     "---",
     "title: Contrast report",
-    "description: Every theme role measured against its contrast target on the raised surface, in light, dark and Darker.",
+    "description: Every theme role measured against its contrast target on the surface where it reads worst, in light, dark and Darker.",
     "---",
     "",
     `<!-- ${header} -->`,
     "",
-    "Each role is measured with the WCAG 2 ratio against the raised surface, the lowest-contrast surface text sits on. `mise run check` fails when a core theme misses a target; ✗ marks a miss.",
+    "Each role is measured with the WCAG 2 ratio on every surface text sits on, from lower to overlay, and the worst ratio counts. Text on the accent fill is measured on its resting fill. `mise run check` fails when a core theme misses a target; ✗ marks a miss.",
     "",
     ...sections.flatMap((section) => [section, ""]),
   ].join("\n");
@@ -1293,9 +1293,9 @@ export const optionalPage = (themes: readonly ResolvedTheme[]) => {
     "",
     `{/* ${header} */}`,
     "",
-    "Catppuccin's flavors are one mode each, so an app in one stays in its scheme. GitHub's and Home Assistant's cover both light and dark, and so do Tokyo Night's, each taking Day as its light side. Each is mapped straight onto the roles rather than solved, so it looks the way the palette's authors intended. They take Base's style, apart from Home Assistant, which brings its own: Roboto, rounded cards and pill controls. The [contrast report](/themes/contrast) shows where a palette sits below the core targets.",
+    "Catppuccin's flavors are one mode each, so an app in one stays in its scheme. GitHub's and Home Assistant's cover both light and dark, and so do Tokyo Night's, each taking Day as its light side. Each is mapped straight onto the roles rather than solved, so it looks the way the palette's authors intended. They take Base's style, apart from Home Assistant, which brings its own: Roboto, rounded cards and pill controls. The [contrast report](/design/themes/contrast) shows where a palette sits below the core targets.",
     "",
-    "Home Assistant is also a host: a dashboard card follows the theme the dashboard runs, through `homeAssistantHost`, and falls back to this theme where there's none, as [Home Assistant cards](/themes/your-own#home-assistant-cards) shows.",
+    "Home Assistant is also a host: a dashboard card follows the theme the dashboard runs, through `homeAssistantHost`, and falls back to this theme where there's none, as [Home Assistant cards](/design/themes/your-own#home-assistant-cards) shows.",
     "",
     ...families.flatMap((family) => [
       `## ${family}`,

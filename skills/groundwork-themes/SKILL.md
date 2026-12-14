@@ -7,7 +7,7 @@ description: Choose, translate or write the theme an app or docs site on Groundw
 
 Most apps and docs sites start from one theme and build from there. Which theme, and which others are offered beside it, are the owner's decisions: lay out the options with your recommendation and ask, even when one seems obvious.
 
-Read the current pages through the `docs-groundwork` MCP server (`get_page`) or the site rather than working from memory: [Themes](https://groundwork.timmo.dev/themes) for the model and the picker order, [Optional themes](https://groundwork.timmo.dev/themes/optional) for the families, [Writing a theme](https://groundwork.timmo.dev/themes/writing-a-theme) for the document format, and the [contrast report](https://groundwork.timmo.dev/themes/contrast).
+Read the current pages through the `docs-groundwork` MCP server (`get_page`) or the site rather than working from memory: [Themes](https://groundwork.timmo.dev/design/themes) for the model and the picker order, [Optional themes](https://groundwork.timmo.dev/design/themes/optional) for the families, [Writing a theme](https://groundwork.timmo.dev/design/themes/writing-a-theme) for the document format, and the [contrast report](https://groundwork.timmo.dev/design/themes/contrast).
 
 ## 1. Pick the starting point
 

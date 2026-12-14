@@ -1,6 +1,6 @@
 # Visuals
 
-A visual earns its place when it explains something faster than words, most of all while something is still being decided. See [Visuals](https://groundwork.timmo.dev/presenting/visuals).
+A visual earns its place when it explains something faster than words, most of all while something is still being decided. See [Visuals](https://groundwork.timmo.dev/workflow/presenting/visuals).
 
 ## Which visual, when
 

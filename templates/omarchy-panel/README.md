@@ -1,6 +1,6 @@
 # omarchy-panel template
 
-The Omarchy panel target of Groundwork's [demo app](https://groundwork.timmo.dev/templates/app): a bar button with the pending count, opening a keyboard panel that lists the fixture items, built from Omarchy's own `Panel`, `KeyboardPanel` and `BarIconButton` and Groundwork's shared [panel components](https://groundwork.timmo.dev/desktop/panels) in `qml/`.
+The Omarchy panel target of Groundwork's [demo app](https://groundwork.timmo.dev/templates/app): a bar button with the pending count, opening a keyboard panel that lists the fixture items, built from Omarchy's own `Panel`, `KeyboardPanel` and `BarIconButton` and Groundwork's shared [panel components](https://groundwork.timmo.dev/platforms/desktop/panels) in `qml/`.
 
 ```sh
 mise run look:panel -- templates/omarchy-panel/PanelContent.qml   # draw it offscreen and save a picture

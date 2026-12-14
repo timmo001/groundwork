@@ -2,7 +2,7 @@
  * `fillWindow`, which keeps a view that fills the window, such as a player
  * or a map, measured from its own top edge, so it takes the height under the
  * app bar and any banners and the page never scrolls behind it.
- * Docs: https://groundwork.timmo.dev/foundations/layout/#filling-the-window
+ * Docs: https://groundwork.timmo.dev/design/foundations/layout/#filling-the-window
  *
  * @module
  */

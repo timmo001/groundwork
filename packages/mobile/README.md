@@ -28,5 +28,5 @@ const mobile = await connectMobile(mobileConfig, {
 
 The Kotlin shell itself is the Gradle library in `packages/mobile/android`,
 taken into an app by Groundwork's sync rather than from npm. The docs are at
-[groundwork.timmo.dev/phones/shell](https://groundwork.timmo.dev/phones/shell),
+[groundwork.timmo.dev/platforms/phones/shell](https://groundwork.timmo.dev/platforms/phones/shell),
 and `templates/android-app` is a starting point.

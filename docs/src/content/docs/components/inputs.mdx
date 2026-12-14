@@ -1,11 +1,22 @@
 ---
 title: Inputs
-description: Fields, selects, date pickers, pick lists, filters and the smaller form controls, kept in light DOM so forms work as on any page.
+description: Choose a form field, filter or setting and style its native controls in light DOM.
+search:
+  keywords:
+    - forms
+    - text fields
+    - date picker
+    - select
+    - checkbox
+    - slider
+    - password managers
+    - light DOM
+    - --gw-field-scale
 ---
 
 <MovedSections />
 
-The fields render in light DOM, so password managers, `<label for>` and forms work as they do on any page. Inputs, checkboxes and switches use the native control; the select and date picker draw their own popup and carry their value in a hidden input.
+Use a field to enter a value, a list to pick or reorder items, or a filter to narrow the results. Form fields stay in [light DOM](/components/accessibility#fields-stay-in-light-dom) so forms, `<label for>` and password managers can reach the controls.
 
 <PageCards
   paths={[
@@ -16,15 +27,17 @@ The fields render in light DOM, so password managers, `<label for>` and forms wo
     "/components/sortable-list",
     "/components/volume",
     "/components/filter",
-    "/components/other-inputs",
+    "/components/settings-controls",
   ]}
 />
 
 ## Restyling the fields
 
-The fields render in light DOM, so they have classes rather than parts, and their rules are in the `groundwork.components` layer with zero specificity. A page's own rule on any of these wins, with no `!important`:
+Inputs, checkboxes and switches use native controls. Selects and date pickers draw their own popups and submit a hidden input for each value.
 
-| Class | What it is |
+Style the fields by class or tag instead of `::part()`. Their rules sit in the `groundwork.components` [cascade layer](/components/styling#your-own-look), so a rule outside a layer wins without `!important`.
+
+| Selector | What it styles |
 | --- | --- |
 | `.gw-field-heading` | The row with the label, `optional` and the (i) button |
 | `.gw-optional` | What `optional` adds after the label |
@@ -52,4 +65,8 @@ gw-input .gw-hint {
 }
 ```
 
-`--gw-field-scale` sizes a field, around 1 for medium, as `size` does, and `--gw-field-info-size` the (i) button (`1.5rem`).
+Use `size` for a preset or `--gw-field-scale` for a custom size (`1` is medium). `--gw-field-info-size` sets the size of the (i) button (`1.5rem` by default).
+
+## Where to go next
+
+<PageCards level={3} paths={["/design/foundations", "/design/interfaces", "/platforms"]} />

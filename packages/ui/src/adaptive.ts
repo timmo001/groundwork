@@ -6,7 +6,7 @@
  * decide it here, as does `gw-sheet` with `side="auto"`, so they switch
  * together and an app's own popups can do the same. The other sizes that
  * change the layout are here too, as media queries an app can share.
- * Docs: https://groundwork.timmo.dev/foundations/layout/#sizes-that-change-the-layout
+ * Docs: https://groundwork.timmo.dev/design/foundations/layout/#sizes-that-change-the-layout
  *
  * @module
  */
@@ -30,14 +30,14 @@ export const labelsHiddenQuery = `(width < ${defaultLabelsBelow})`;
  * The media query for a phone on its side: wider than it's tall, and
  * shorter than where popups become sheets. Controls go over the content and
  * gaps get smaller.
- * Docs: https://groundwork.timmo.dev/foundations/layout/#a-phone-on-its-side
+ * Docs: https://groundwork.timmo.dev/design/foundations/layout/#a-phone-on-its-side
  */
 export const sidewaysQuery = `(orientation: landscape) and (height < ${defaultSheetBelowHeight}px)`;
 
 /**
  * The media query for a touch screen, on its own or beside a mouse, where
  * help lists the gestures.
- * Docs: https://groundwork.timmo.dev/interfaces/help
+ * Docs: https://groundwork.timmo.dev/design/interfaces/help
  */
 export const touchQuery = "(any-pointer: coarse)";
 
@@ -45,7 +45,7 @@ export const touchQuery = "(any-pointer: coarse)";
  * The media query for a touch screen with nothing that hovers, such as a
  * phone or a tablet on its own, which likely has no keyboard. Help leaves
  * the keys out here.
- * Docs: https://groundwork.timmo.dev/interfaces/help
+ * Docs: https://groundwork.timmo.dev/design/interfaces/help
  */
 export const noKeyboardQuery = "(any-pointer: coarse) and (any-hover: none)";
 

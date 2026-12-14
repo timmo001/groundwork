@@ -1,0 +1,85 @@
+---
+title: Labels
+description: Choose a type, status and area for a GitHub issue and look up label colors, descriptions and old names.
+search:
+  keywords:
+    - GitHub issues
+    - pull requests
+    - aliases
+    - Feature Request
+    - No Stale
+    - Renovate
+    - priority
+    - OKLab
+    - labels.yml
+---
+
+Give each GitHub issue one [type](#type). Add a [status](#status) when it has one and an [area](#areas) when the issue concerns one part of the repository.
+
+Use the labels from the [repository's manifest entry](/workflow/conventions#the-manifest) for issues and pull requests. Every repository gets Type, Status and Resolution. Its [kind](#by-kind), [opt-ins](#opt-in) and areas determine the rest.
+
+## Every repository
+
+### Type
+
+<LabelSet set="type" />
+
+### Status
+
+<LabelSet set="status" />
+
+### Resolution
+
+<LabelSet set="resolution" />
+
+## Extra labels by repository kind [#by-kind]
+
+### Community extras
+
+<LabelSet set="community" />
+
+### Shared extras
+
+<LabelSet set="shared" />
+
+## Opt-in sets [#opt-in]
+
+List `priority`, `os` or `tests` under `sets` in the repository file. Use `renovate` for individual ecosystems.
+
+### Renovate
+
+Choose one label per ecosystem the repository uses for Renovate's pull requests.
+
+<LabelSet set="renovate" />
+
+### Priority
+
+<LabelSet set="priority" />
+
+### Operating system
+
+<LabelSet set="os" />
+
+### Test kinds
+
+<LabelSet set="tests" />
+
+## Areas
+
+Define project-specific labels under `areas`. Find each project's areas on [Repositories](/workflow/conventions/repositories).
+
+## Names, descriptions and colors
+
+Use Title Case and name families `Group: Value`. Write a one-line description without a final period. Types say what the change does, statuses say what the work is waiting for and areas start with "Related to ...".
+
+Keep each family in one hue band. Use brand colors for operating systems, languages and services, then adjust the other colors around them. `mise run check` requires a distance of at least `0.04` in OKLab between any two label colors in a repository.
+
+## Renaming or removing a label
+
+Keep the old name in `aliases` when renaming a label. The **Renames** column lists those aliases. The label job renames each match in place so issues keep their labels.
+
+| Label outside the manifest | What the job does |
+| --- | --- |
+| Listed under `keep` | Leaves it alone |
+| Still on an issue or pull request | Keeps it and lists it in the run log |
+| Unused and unprotected | Deletes it |

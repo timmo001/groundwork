@@ -1,5 +1,15 @@
 ---
 title: Volume
+search:
+  keywords:
+    - gw-volume
+    - canSetVolume
+    - on()
+    - mute
+    - unmute
+    - audio slider
+    - media player
+    - iOS
 description: A player's mute button and volume slider that stay together as the bar narrows.
 ---
 
@@ -12,7 +22,7 @@ description: A player's mute button and volume slider that stay together as the 
   </div>
 </Demo>
 
-A player's mute button and volume slider as one control, a [`gw-button`](/components/button) and a [`gw-range`](/components/other-inputs#range), so the two never split when a bar gets tight. `value` runs 0 to 100, and `step` is how far an arrow key moves it (`5`). Muting keeps the value to come back to: the slider shows 0 while muted, and turning it up unmutes, as a speaker would. Pressing the button after the slider's been turned down to 0 brings back the last volume.
+A player's mute button and volume slider as one control, a [`gw-button`](/components/button) and a [`gw-range`](/components/settings-controls#range), so the two never split when a bar gets tight. `value` runs 0 to 100, and `step` is how far an arrow key moves it (`5`). Muting keeps the value to come back to: the slider shows 0 while muted, and turning it up unmutes, as a speaker would. Pressing the button after the slider's been turned down to 0 brings back the last volume.
 
 ```html
 <div style="display: flex; flex-wrap: wrap; gap: var(--gw-space-4); align-items: center">

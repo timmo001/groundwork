@@ -1,0 +1,75 @@
+---
+title: Phones
+description: Compare an installed web app with the Android shell and try the same demo in both.
+search:
+  keywords:
+    - PWA
+    - Kotlin
+    - WebView
+    - gw-share
+    - Web Push
+    - UnifiedPush
+    - F-Droid
+    - mise run demo:pwa
+    - mise run demo:android
+---
+
+Start with a [progressive web app (PWA)](/platforms/phones/pwa). When you need Android features such as Quick Settings tiles, load the same page in the [Kotlin shell](/platforms/phones/shell) around the system WebView.
+
+<PageCards paths={["/platforms/phones/pwa", "/platforms/phones/android", "/platforms/phones/shell"]} />
+
+## PWA or Android shell? [#the-floor-and-the-shell]
+
+Both use the same [web components](/components) and [theme CSS](/design/themes/using). `@timmo001/groundwork-pwa` adds a manifest based on the theme, an install offer, launcher shortcuts, a share target and offline starts. Handle a received share once by listening for [`gw-share`](/platforms/phones/pwa#shares) in either app.
+
+| Piece | PWA | Shell |
+| --- | --- | --- |
+| Install, icon and splash colors from the theme | Yes | Yes |
+| Light and dark following the system | Yes | Yes |
+| Launcher shortcuts | Yes | Yes |
+| Taking shares from other apps | Text and links | Text and links, plus the sharing shortcut ID when present. File shares need app code. |
+| Starting offline | After the service worker caches the app | With the [bundled page](/platforms/phones/android#bundled-or-hosted) |
+| [Push notifications](/systems/behavior/notifications#push) | Web Push through the browser | UnifiedPush, with FCM when there's no distributor |
+| Home screen widgets and Quick Settings tiles | No | Add a widget in the app or extend `ShellTileService` for a tile |
+| Native background work and foreground services | No | Add them in Kotlin |
+| Biometrics and the system keystore | Passkeys only | Available to the app's Kotlin code |
+| Releases | Wherever the page is hosted | [Signed APKs on GitHub and an F-Droid repository](/platforms/phones/android#releases) |
+
+![The demo installed on Android, on Base, dark](/screenshots/phones/installed-base-dark.png)
+
+## Demo
+
+Both versions run `gw-demo-app` from `@timmo001/groundwork-demo/web`, the same element as the [web demo](/templates/app).
+
+<Tabs param="demo">
+<Tab title="PWA">
+
+```sh
+mise run demo:pwa
+```
+
+Open `https://pwa.groundwork.localhost` or, on a running emulator, `http://localhost:7370/`. The built template runs in the background. **This phone** shows the install and offline status, the last share and an Install button while the browser offers one.
+
+</Tab>
+<Tab title="Android shell">
+
+Start the emulator with `mise run android:emulator`, then build and open the demo:
+
+```sh
+mise run demo:android
+```
+
+**This phone** shows the shell version, the battery level from the app's own request, the last share and the last deep link. Use the buttons to try a notification and a Live Update.
+
+</Tab>
+</Tabs>
+
+## Where to go next
+
+<PageCards level={3} paths={["/design/interfaces/touch", "/systems/behavior/pairing", "/systems/behavior/notifications"]} />
+
+## References
+
+- Web app manifest: [MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest)
+- PWA capabilities: [web.dev](https://web.dev/learn/pwa/capabilities)
+- Android WebView: [Docs](https://developer.android.com/develop/ui/views/layout/webapps)

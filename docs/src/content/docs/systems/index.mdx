@@ -1,0 +1,35 @@
+---
+title: Systems
+description: Design commands, agent tools and device access around the same operations your app uses.
+search:
+  keywords:
+    - CLI
+    - MCP
+    - Code Mode
+    - WebMCP
+    - notifications
+    - pairing
+    - client keys
+    - Effect
+    - backend services
+---
+
+Start with an operation like checking for updates. The command, the agent tool and the app all ask the same service what's pending, then show the answer in the form their users need.
+
+## Commands and agent tools
+
+The [`cli-tool` template](https://github.com/timmo001/groundwork/tree/main/templates/cli-tool) shows how `status` works at a terminal, in a script and over MCP.
+
+<PageCards level={3} paths={["/systems/behavior", "/systems/behavior/clis-and-agents", "/systems/agents"]} />
+
+## Notifications and devices
+
+<PageCards level={3} paths={["/systems/behavior/notifications", "/systems/behavior/pairing", "/systems/behavior/client-keys"]} />
+
+## Implement the operations in Effect
+
+<PageCards level={3} paths={["/systems/effect", "/systems/effect/services", "/systems/effect/schema", "/systems/effect/cli-and-agents", "/systems/effect/lit", "/systems/effect/platform"]} />
+
+## Build the app
+
+<PageCards level={3} paths={["/templates/app", "/design/interfaces", "/platforms"]} />

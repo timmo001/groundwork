@@ -1,29 +1,41 @@
 ---
 title: Using with Lit
-description: Check templates against the elements' docs with lit-analyzer, and listen to their events with types.
+description: Check Lit templates with lit-analyzer and get typed event handlers without casts.
+search:
+  keywords:
+    - lit-analyzer
+    - Custom Elements Manifest
+    - custom-elements.json
+    - TypeScript
+    - GwEventMap
+    - on()
+    - CustomEvent
+    - template validation
 ---
 
-The elements work in Lit templates as they are, with no wrapper.
+[Import the elements](/components/install) and use their tags directly in Lit templates. You don't need a wrapper.
 
 ## Checking templates
 
-The package ships a Custom Elements Manifest, `custom-elements.json`, generated from each element's docs, so editors and `lit-analyzer` know every tag, attribute and its values:
+Editors and `lit-analyzer` read the package's Custom Elements Manifest, `custom-elements.json`. Groundwork generates it from the elements' docs so the checker knows the tags, attributes and allowed values.
+
+Run `lit-analyzer` with TypeScript 5. If your app uses TypeScript 7 for type checking, keep the analyzer and its TypeScript installation separate.
 
 ```sh
 bun add -DE lit-analyzer typescript@5
 bun x lit-analyzer src --strict
 ```
 
+For example, the checker catches a [button](/components/button#variants-and-appearances) variant that doesn't exist:
+
 ```text
 Type '"nope"' is not assignable to '"brand" | "neutral" | "info" | "success" | "warning" | "danger"'
 5:  <gw-button variant="nope">Save</gw-button>
 ```
 
-`lit-analyzer` needs TypeScript 5, so keep it apart from a TypeScript 7 typecheck.
-
 ## Typed events
 
-`on()` adds a listener typed from the element's docs and returns a function that removes it. A `pick` handler gets `CustomEvent<{ value: string }>` with no cast, and an event the element doesn't fire won't compile:
+Use `on()` for an element's own events. It reads `GwEventMap`, generated from the `@fires` docs. TypeScript rejects unknown event names and infers `CustomEvent<{ value: string }>` for a [command menu](/components/command-menu) pick:
 
 ```ts
 import { on } from "@timmo001/groundwork-ui";
@@ -31,21 +43,23 @@ import { on } from "@timmo001/groundwork-ui";
 const off = on(menu, "pick", (event) => open(event.detail.value));
 ```
 
-| Element | Events |
+Call `off()` to remove the listener when the view goes away. These are some common events. Each [component page](/components#groups) lists the full API.
+
+| Element | Events and data |
 | --- | --- |
-| `gw-command-menu`, `gw-option-list` | `pick`, with `detail.value` |
-| `gw-menu-button` | `select`, with `detail.value`; `check`, with `detail.value` and `detail.checked` |
-| `gw-dialog`, `gw-popover`, `gw-sheet` | `close` |
-| `gw-select` | `change` |
-| `gw-segmented` | `change`; `pick`, with `detail.value`, on every pick, the chosen option included; `menu-select`, with `detail.value`, and `check` from its `menu-items` |
-| `gw-filter` | `change`, `toggle` |
-| `gw-table`, `gw-list`, `gw-sortable` | `change` |
-| `gw-volume` | `input`, `change`; `mute`, with `detail.muted` |
-| `gw-expansion` | `toggle` |
-| `gw-control-bar` | `toggle`, when its tab opens or closes its other rows |
-| `gw-notification` | `dismiss` |
-| `gw-notification-center` | `clear` |
+| `gw-command-menu`, [`gw-option-list`](/components/option-list) | `pick` gives `detail.value`, `search` gives `detail.query`. The command menu also fires `filter` with `detail.value` |
+| [`gw-menu-button`](/components/menu-button) | `select` gives `detail.value`. `check` adds `detail.checked` |
+| [`gw-dialog`](/components/dialog), [`gw-popover`](/components/popover), [`gw-sheet`](/components/sheet) | `close` |
+| [`gw-select`](/components/select) | `change`, `search` with `detail.query` |
+| [`gw-segmented`](/components/segmented-control) | `change` when the value changes. `pick` gives `detail.value` even for the current option. `menu-items` fire `menu-select` with `detail.value` or `check` with `detail.value` and `detail.checked` |
+| [`gw-filter`](/components/filter) | `change`, `toggle` |
+| [`gw-table`](/components/table), [`gw-list`](/components/list), [`gw-sortable`](/components/sortable-list) | `change`. A table can also request `more` rows |
+| [`gw-volume`](/components/volume) | `input`, `change`, `mute` with `detail.muted` |
+| [`gw-expansion`](/components/expansion-panel) | `toggle` |
+| [`gw-control-bar`](/components/control-bar) | `toggle` when the tab opens or closes the other rows |
+| [`gw-notification`](/components/notifications) | `dismiss` |
+| [`gw-notification-center`](/components/notifications) | `clear` |
 
 ## App state
 
-For app state in Lit, see [Effect: Lit](/effect/lit). Other frameworks get wrappers generated from the same manifest once an app on one needs them.
+See [Effect: Lit](/systems/effect/lit) for managing app state. For other frameworks, the plan is to generate wrappers from the same manifest when an app needs them.

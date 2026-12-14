@@ -1,5 +1,17 @@
 ---
 title: Theme picker
+search:
+  keywords:
+    - gw-theme-picker
+    - gw-theme-gallery
+    - pageTheme
+    - customThemeId
+    - themeChoices
+    - themeOptions
+    - dark mode
+    - light mode
+    - import theme
+    - on()
 description: Pick a theme and mode in an app bar, a popover or a settings page, with preview cards for a gallery.
 ---
 
@@ -19,7 +31,7 @@ The page's look, for an [app bar's](/components/app-bar) `actions` slot: the the
 
 While there's room, the mode shows in place as icons and the theme as a select, with Import and Reset behind a more button. As the room runs out, the theme moves into that button's popover first, then the mode, until only a palette button is left. Narrow the window to watch it in the [page header](/components/page-header-and-section-title), which moves its actions under the title when they don't fit beside it, and keeps room for the title before them with `nowrap`.
 
-It only asks: it fires `mode`, `theme`, `import` (with the file's `text` and `name`) and `reset`, and the page applies them and sets `mode`, `theme` and `themes` back. Show an import's result, such as roles that miss their contrast target, in `status`. [`pageTheme`](/themes/using#on-a-page) does the applying and keeping:
+It only asks: it fires `mode`, `theme`, `import` (with the file's `text` and `name`) and `reset`, and the page applies them and sets `mode`, `theme` and `themes` back. Show an import's result, such as roles that miss their contrast target, in `status`. [`pageTheme`](/design/themes/using#on-a-page) does the applying and keeping:
 
 ```ts
 import { customThemeId, pageTheme, themeChoices, themeOptions } from "@timmo001/groundwork-tokens/page";
@@ -155,7 +167,7 @@ Add `gallery` to show the themes as preview cards, as the [theme gallery](#theme
 
 ## Theme gallery
 
-Cards that each show a small app in a theme's colors: a rail, a panel and the status tones. It's for a settings page, or the theme picker's popover with `gallery`. Picking one fires `theme` with its `id`, as the picker does, so it pairs with [`pageTheme`](/themes/using#on-a-page) the same way.
+Cards that each show a small app in a theme's colors: a rail, a panel and the status tones. It's for a settings page, or the theme picker's popover with `gallery`. Picking one fires `theme` with its `id`, as the picker does, so it pairs with [`pageTheme`](/design/themes/using#on-a-page) the same way.
 
 <Demo id="theme-gallery" layout="stack">
   <gw-theme-gallery theme="catppuccin-mocha" themes='[{"value":"base","label":"Base","group":"Groundwork"},{"value":"glazing","label":"Glazing","group":"Groundwork"},{"value":"survey","label":"Survey","group":"Groundwork"},{"value":"slate","label":"Slate","group":"Groundwork"},{"value":"bridge","label":"Bridge","group":"Groundwork"},{"value":"snag","label":"Snag","group":"Groundwork"},{"value":"catppuccin-latte","label":"Latte","group":"Catppuccin"},{"value":"catppuccin-frappe","label":"Frappé","group":"Catppuccin"},{"value":"catppuccin-macchiato","label":"Macchiato","group":"Catppuccin"},{"value":"catppuccin-mocha","label":"Mocha","group":"Catppuccin"},{"value":"tokyo-night","label":"Tokyo Night","group":"Tokyo Night"}]'></gw-theme-gallery>

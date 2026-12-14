@@ -98,7 +98,7 @@ const outputs = Effect.fn("outputs")(function* ({ themes, files }: Build) {
   const generated = (file: string) => path.join(root, "generated", file);
 
   const docs = (file: string) =>
-    path.join(root, "../../docs/src/content/docs/themes", file);
+    path.join(root, "../../docs/src/content/docs/design/themes", file);
 
   const docsKit = (file: string) =>
     path.join(root, "../docs-kit/src/blume/themes", file);

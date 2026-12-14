@@ -1,30 +1,52 @@
 ---
 title: Accessibility
-description: Keyboard, focus, names, other languages, reduced motion, forced colors and contrast, built into every element and checked on every page.
+description: Keep controls usable by keyboard, name icon buttons, translate labels and respect display preferences.
+search:
+  keywords:
+    - a11y
+    - screen reader
+    - focus ring
+    - accessible name
+    - label-hidden
+    - reduced motion
+    - forced colors
+    - WCAG
+    - axe
+    - light DOM
 ---
 
-Each element is built on the native control that does its job, so keyboard use, focus and forms come from the browser, and an axe pass over every docs page in every core theme and mode fails the build when a component loses its name or a theme drops a contrast pair.
+Groundwork uses native controls for keyboard input, focus and forms. Give each control a name and leave its keys free when adding page shortcuts.
 
 ## Keyboard
 
-Buttons, links, checkboxes and radio groups behave as their native elements do. Menus, selects, option lists and the command menu move with the arrow keys, Home, End and Page Up or Down, pick with Enter and close with Esc. Popovers, sheets and dialogs close on Esc, following the [closing rules](/components/overlays#closing). A page's own shortcuts leave these keys alone, as [Keys](/interfaces/keys) sets out.
+| Control | Keys |
+| --- | --- |
+| [Buttons and links](/components/button), [checkboxes](/components/settings-controls#checkbox-and-switch) and [radio groups](/components/segmented-control) | The browser's native controls handle the keys |
+| [Menus](/components/menu-button), [selects](/components/select), [option lists](/components/option-list) and the [command menu](/components/command-menu) | Up and Down move one item, Home and End jump to an end, Page Up and Page Down move a page. Enter picks an item. Esc closes the containing popup |
+| [Popovers](/components/popover), [sheets](/components/sheet) and [dialogs](/components/dialog) | Tab and Shift+Tab stay inside. Esc follows the [closing rules](/components/overlays#closing) for unsaved changes |
+
+See [Keys](/design/interfaces/keys) for page shortcuts and [`shortcutKey`](/components/helpers#lists-and-keys) for handling them without taking keys from a control.
 
 ## Focus
 
-Every control shows a ring in `--gw-color-focus` on keyboard focus, `--gw-focus-width` wide and `--gw-focus-offset` out. Overlays move focus in when they open, to the close button so Enter never confirms by accident, and back to what opened them when they close.
+The keyboard focus ring uses `--gw-color-focus`, `--gw-focus-width` and `--gw-focus-offset` for its color, width and distance from the control.
+
+An [overlay](/components/overlays#the-keyboard) moves focus inside when it opens and returns it to the trigger on dismissal. Sheets and popovers focus Close by default so Enter can't confirm by accident. A popover can focus a field marked `autofocus` instead. A [date picker](/components/date-picker) focuses its calendar, and the command menu can focus search.
 
 ## Names
 
-A control's text is its accessible name. When `labels="hide"` or `labels="auto"` hides it, or `label-hidden` hides a field's label, the text stays as the name and the tooltip. Icon-only controls inside composites, such as close, clear, reveal and (i) buttons, have names of their own, set with `*-label` attributes.
+Keep the text inside an [icon button](/components/button#icon-only-and-responsive-labels). When `labels="hide"` or `labels="auto"` hides the text, it still supplies the accessible name and tooltip.
 
 ```html
 <!-- Only the icon shows, and "Refresh" stays the name and tooltip -->
 <gw-button labels="hide" icon="…">Refresh</gw-button>
 ```
 
+On a [field](/components/input), `label-hidden` keeps the label available to assistive technology. Set `*-label` attributes to name the icon buttons inside a component, such as Close, Clear, Reveal or the (i) help button.
+
 ## Other languages
 
-Every word an element shows or announces on its own has an attribute, such as `close-label`, `no-match-label`, `pick-hint` or `pick-key`, defaulting to English. Each is listed on the element's page and in its API reference.
+Built-in labels and announcements default to English. Translate them with the attributes in each element's API reference, such as `close-label`, `no-match-label`, `pick-hint` and `pick-key`. Here's a [filter](/components/filter) in French:
 
 ```html
 <!-- The search field's name and empty line in French -->
@@ -33,20 +55,28 @@ Every word an element shows or announces on its own has an attribute, such as `c
 
 ## Reduced motion
 
-Under `prefers-reduced-motion: reduce` everything stops but a loading ring's turn, which shows something is still happening. [Motion](/foundations/motion#reduced-motion) has the rest.
+With `prefers-reduced-motion: reduce`, components stop movement except for a loading ring that signals work in progress. [View transitions](/design/foundations/motion#across-the-view) crossfade in place. See [Reduced motion](/design/foundations/motion#reduced-motion).
 
 ## Forced colors
 
-In Windows' contrast themes and other forced colors, where the browser drops fills and tints, anything whose state shows only as a fill draws it in system colors instead: a pressed or current button, the chosen segment, a switch that's on, meter and gauge fills, the focused menu item and the active option. Theme previews keep their colors, since they're pictures of a theme.
+Windows contrast themes and other forced color modes can remove fills and tints. Components use system colors to keep state visible: pressed or current buttons, the selected segment, a switch that's on, [meter and gauge](/components/meters-and-gauges) fills, the focused menu item and the active option. [Theme previews](/components/theme-picker#theme-gallery) keep their colors to show the actual theme.
 
 ## More contrast and less transparency
 
-Under `prefers-contrast: more` the theme raises text and borders (see [More contrast](/foundations/color#more-contrast)). Under `prefers-reduced-transparency: reduce` the app bar and controls over a picture turn solid and drop their blur.
+`prefers-contrast: more` increases [text and border contrast](/design/foundations/color#more-contrast). With `prefers-reduced-transparency: reduce`, the [app bar](/components/app-bar) and [controls over a picture](/design/interfaces/controls-over-a-picture) turn solid and lose their blur.
 
 ## Fields stay in light DOM
 
-Password managers and `<label for>` can't reach into a shadow root, and a form only submits the controls it can see. So `gw-input`, `gw-select`, `gw-checkbox` and `gw-switch` render their native control in light DOM, and adopt their styles into whichever document or shadow root they're in. Pages with credentials keep the whole form out of shadow roots.
+Keep the whole sign-in form outside shadow roots so password managers can find it. A `<label for>` and its control also need to share a tree.
+
+`gw-input`, `gw-checkbox`, `gw-switch` and `gw-range` render native controls in light DOM. `gw-select` and `gw-date-picker` submit values through hidden inputs. The [fields](/components/inputs#restyling-the-fields) add their styles to the document or shadow root that contains them.
 
 ## How it's checked
 
-The docs' Playwright tests run an axe pass over every page in every core theme and mode, check that every control reaches its touch target, and check that every control that drags has a way to do the same without dragging. Each fails on the first miss it finds.
+The docs run three Playwright checks:
+
+| Check | Coverage |
+| --- | --- |
+| Accessible names, contrast and other axe rules | Every docs page in light, dark and darker modes for each core theme. Violations fail the test |
+| Target size | Every page in the base theme with a fine pointer. Controls need a 24 by 24 CSS pixel target or enough space around them |
+| Dragging | Examples need a way to perform the same action with a single pointer without dragging. The [sortable list](/components/sortable-list) supports arrow keys but still lacks that pointer alternative, so its check is marked as a known gap |

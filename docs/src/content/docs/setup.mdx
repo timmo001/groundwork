@@ -1,0 +1,216 @@
+---
+title: Setup
+description: A ten-step checklist for setting up a repository or finding what's missing from an existing one.
+search:
+  keywords:
+    - groundwork-setup
+    - mise run setup:check
+    - repository checklist
+    - package layout
+    - Bun workspace
+    - agent permissions
+    - GitHub Actions
+    - docs-kit
+    - theme picker
+    - device pairing
+---
+
+Follow the steps in order, or ask an agent to use the `groundwork-setup` skill. Keep the checklist on the repository's [tracking issue](/workflow/conventions#tracking-work) and link each completed step to its commit.
+
+For an existing repository, run this from a Groundwork checkout with `<dir>` set to the repository you want to check:
+
+```sh
+mise run setup:check -- <dir>
+```
+
+The [setup check](/workflow/conventions#checking-a-repository-against-setup) reads files only. Check GitHub settings, CI and the docs deployment separately. If a check doesn't apply, agree on the reason with the owner and record it under `skip` in the repository's conventions file.
+
+## 1. Create the repository
+
+- Choose public or private first. Use Apache 2.0 for a public repository unless it needs another license.
+- Set the repository's [kind](/workflow/conventions) and areas in `conventions/repos/<name>.yml`, then apply its [labels](/workflow/conventions/labels). Keep private repositories' files outside Groundwork.
+- Watch the repository. Allow only squash merges, enable auto-merge and delete merged branches automatically.
+- Open a tracking issue for the plan. Add a sub-issue for each piece of work and label open decisions **Needs Decision**.
+
+## 2. Tools and workspace
+
+- **Tools.** Pin every tool with mise, including Bun and the linters. Commit `mise.lock`.
+- **Dependencies.** Use Bun with the [package layout](#package-layout) that fits the repository. Pin dependencies to exact versions (`bun add -E`). If the repository already uses another package manager, such as pnpm, keep it and pin it with mise instead.
+- **Code.** Follow the [Effect v4 conventions](/systems/effect). In each package, use the shared `@timmo001/oxlint-rules` preset with type-aware rules and type checking enabled.
+- **Formatting.** Set Prettier to skip `AGENTS.md`, synced skills, lockfiles and generated output.
+- **Pre-push hooks.** Run the shared Markdown, YAML, Actions and shell lints with hk. Exclude `.mise/`, lockfiles, vendored code and synced skills in `hk.pkl`. Set Markdown rules in `.markdownlint-cli2.jsonc` and YAML rules in `.yamllint.yml`. Usually, turn off `MD013` (line length) and let `MD033` allow the HTML the README uses, such as `img`.
+- **Tasks.** Add `format` and `check` to mise. Add `test` and `build` once there are tests or a build. Run each dev server through Pitchfork with a `serve:*` task at `https://<daemon>.<repo>.localhost`.
+
+### Package layout
+
+| What runs | Repository root | `packages/<name>/` |
+| --- | --- | --- |
+| One part | A single package, no workspace | Not needed |
+| One app that also publishes libraries | The app and its binary | One folder per library |
+| Several parts, such as a CLI, server and dashboard | Workspace only | One folder per part, including the app |
+
+Keep the [docs site](#5-docs-site) in `docs/` and the tool pins, mise tasks, Prettier, hk, Renovate and lockfile at the root. Give each package with its own runtime or entry point its own `package.json` scripts, `oxlint.config.ts` and `tsconfig.json`.
+
+Use the `@timmo001` scope for every [package name](/workflow/conventions#package-names). Name private packages `@timmo001/<repo>-<name>` and set `private: true`. Name published packages for what they provide, such as `@timmo001/groundwork-ui` or `@timmo001/effect-triage`.
+
+Ship apps as binaries and Arch packages, not on npm. Publish only libraries other repositories use:
+
+- Set up npm and JSR with trusted publishing and provenance from GitHub Actions. Use the `npm-jsr-first-publish` skill for a new name.
+- Include an Apache 2.0 license and a README for the npm and JSR pages. Point `repository.directory` at the package folder.
+- Give `effect` and other shared libraries caret ranges in `peerDependencies` and exact pins in `devDependencies`.
+
+### Several surfaces
+
+Run this checklist once per repository. Give each part of the product its own folder: the server, web client, Android app, Home Assistant frontend, Omarchy plugin, connectors in other languages and docs.
+
+- **Labels.** Add an [area label](/workflow/conventions/repositories) for each surface to the conventions file, such as `Web Client` or `Omarchy Plugin`. Use it on issues and pull requests.
+- **CI.** Give each surface a workflow with `paths:` for its folder and shared files such as `mise.toml` and the lockfile. An Android-only change shouldn't wait for a Go build. Require each surface's checks in the ruleset.
+- **Mirrors.** If installation requires a separate repository, as it can for an Omarchy plugin or HACS frontend, publish a mirror from the main repository on release. Mark it as generated in its README. Accept changes and pull requests only in the main repository.
+- **Docs and tracking.** Give each surface a section on the shared docs site and sub-issues under the same tracking issue.
+
+### Android app
+
+Copy the [`android-app` template](/platforms/phones/android#the-template) into its own folder.
+
+- Pin the Android SDK tools, JDK, Gradle, Kotlin and fdroidserver in mise. Add `android:setup`, `android:emulator` and `android:build` tasks as in Groundwork's `mise.toml`.
+- [Sync](/workflow/sync) `android-shell` into the folder `settings.gradle.kts` includes as `:shell`. Extend the shell in the app's Kotlin and `mobile.config.ts`. Never edit the synced copy.
+- Pick an app ID under `dev.timmo`, a deep link scheme and a [bundled or hosted page](/platforms/phones/android#bundled-or-hosted).
+- Follow [Releases](/platforms/phones/android#releases) to create the release key. Store it in 1Password and the repository's Actions secrets, add the R2 secrets and fill in `fdroid/`. There's no Play listing.
+
+### Desktop app
+
+Copy the [`desktop-app` template](/platforms/desktop/building) into its own package.
+
+- Show the owner the [webview trade-offs](/platforms/desktop#choosing-the-webview) and ask them to choose the system webview or bundled Chromium. Use the system webview for H.264 or H.265 video in `<video>` or Media Source Extensions, where bundled Chromium lacks those codecs. Set `bundleCEF` for each platform to match.
+- Pick the app ID under `dev.timmo`.
+
+## 3. Agent files
+
+- Write a short `AGENTS.md` by hand. Cover the repository's purpose, stack, checks and how changes roll out.
+- Sync the shared skills it needs into `.agents/skills/` and add the docs MCP servers for the libraries it uses.
+- Show the owner the [agent permissions](#agent-permissions) for this repository and confirm them before committing.
+
+### Agent permissions
+
+Commit only rules that apply to everyone working on the repository. Keep personal settings and local paths in the user's config.
+
+| What                                                                         | Default | Where                                         |
+| ---------------------------------------------------------------------------- | ------- | --------------------------------------------- |
+| Edits inside the repository                                                  | Allowed | Each agent's default, so nothing to set       |
+| GitHub writes to the repository, and to any repository its rollout writes to | Allowed | The repository                                |
+| Deletes                                                                      | Ask     | The repository                                |
+| Directories outside the repository                                           | Not set | The user's config                             |
+| Generated files                                                              | Not set | `mise run check` already fails on a hand edit |
+
+<Tabs>
+  <Tab title="OpenCode">
+    Write `opencode.json` by hand at the repository root. Replace `<repo>` with the repository name. Leave the generated `.opencode/opencode.jsonc` alone.
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    {
+      "action": "gh.write *",
+      "resource": "gh_* timmo001/<repo>*",
+      "effect": "allow"
+    },
+    {
+      "action": "gh.write *",
+      "resource": "gh_*delete* timmo001/<repo>*",
+      "effect": "ask"
+    }
+  ]
+}
+```
+
+  </Tab>
+  <Tab title="Claude Code">
+    Commit only the delete rules in `.claude/settings.json`. Claude Code can't limit its `gh` rules to one repository, so keep GitHub write permissions in the user's settings. Ask rules take priority over allow rules.
+
+```json
+{
+  "permissions": {
+    "ask": ["Bash(gh * delete *)", "Bash(gh api * -X DELETE *)"]
+  }
+}
+```
+
+    Keep one-off approvals in `.claude/settings.local.json`, outside Git.
+  </Tab>
+  <Tab title="Copilot CLI">
+    Provide `AGENTS.md` only. Copilot CLI has no repository-level permissions. Approvals live in `~/.copilot/` and its launch flags.
+  </Tab>
+</Tabs>
+
+## 4. CI
+
+- Use [timmo001/workflows](https://github.com/timmo001/workflows) for checks, tests, builds, a smoke test for each binary and the shared lints.
+- Have Renovate automatically merge updates once the checks pass.
+- Once CI has run, require its checks in a Development ruleset.
+- Define everything that runs on Cloudflare in an [Alchemy](https://alchemy.run) stack. Use the shared workflows to [deploy it](/workflow/deploying).
+
+## 5. Docs site
+
+Create a [docs-kit](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit) site in `docs/`. Start with [Base](/design/themes/base) until the owner picks a [theme](#9-theme). Generate the logo PNGs and social preview with the brand script.
+
+<Steps>
+  <Step title="Define the Worker">
+    In `docs/alchemy.run.ts`, use docs-kit's `blumeWorker` to [deploy the site](/workflow/deploying#docs-site) as `<repo>-docs` at `<repo>.timmo.dev`. For an [existing Worker](/workflow/deploying#moving-an-existing-worker-over), adopt it in the stack and disconnect Workers Builds before pushing.
+  </Step>
+  <Step title="Set up CI access">
+    Define CI's Cloudflare token in `docs/stacks/github.ts`. Deploy it once with `mise run docs:deploy:github`.
+  </Step>
+  <Step title="Deploy on pushes and releases">
+    Preview changes with `mise run docs:plan`. Have the **Deploy docs** workflow run `mise run docs:deploy` when a push to `main` changes `docs/`, the lockfile, `package.json` or `mise.toml`, and when a release is published.
+  </Step>
+</Steps>
+
+- **Changelog.** Use the [release notes format](/workflow/conventions/release-notes) at `/changelog`. By default, docs-kit reads GitHub releases. For repositories without releases, use `type: changelog` pages.
+- **Agents.** Add the site's `/mcp` endpoint as a `docs-<repo>` MCP server.
+- **Checks.** Include `blume check --strict --isolated` in `mise run check` so it can run alongside the dev server.
+
+## 6. README and GitHub
+
+- Use the social preview as the root README's banner, explain what the repository does and link to the docs. Only published packages get separate READMEs for npm and JSR.
+- Set the repository's website to the docs site and add topics for its stack and purpose. Upload the social preview by hand in the repository settings. GitHub's API can't upload it.
+
+## 7. Agent surface
+
+Build the [agent surface](/systems/behavior/clis-and-agents#agents) for each system from one command tree. Start with the [`cli-tool` template](https://github.com/timmo001/groundwork/tree/main/templates/cli-tool).
+
+- Expose `<tool> agent tools --json` for Code Mode and `<tool> mcp` for MCP. Support `--json` on every command that returns data.
+- Write the tool's skill in `skills/<tool>/SKILL.md`. Tell agents to try Code Mode first, then MCP, then the CLI.
+- [Publish the skill](/systems/behavior/clis-and-agents#publishing-the-skill) on skills.sh and as a Claude Code marketplace. Add an Agents page to the docs site.
+
+## 8. Status and notifications
+
+Have the CLI, bar and panels read [status](/systems/behavior/notifications) from one source per system. Send a notification only when someone needs to act or check something.
+
+## 9. Theme
+
+Ask the owner to [choose the app's themes](/design/themes#choosing-an-apps-themes), including the default, and decide whether users can [upload their own](/design/themes/your-own). Ask about the [icon set](/design/foundations/iconography), [fonts](/design/foundations/type) and logo colors too. The `groundwork-themes` skill guides agents through these choices.
+
+If the app can't switch themes yet, for example because it has no UI or no [`pageTheme`](/design/themes/using#on-a-page), open an issue for the theme choices, uploads and icon set. Link it from the tracking issue and keep the docs on one theme until then.
+
+The default can be a core theme, an [optional theme](/design/themes/optional), one from elsewhere or [a theme the app defines](/design/themes/writing-a-theme). Keep the app's own theme in the app. Use `themeChoices` to list the default first without a heading, core themes under **Groundwork** and optional themes by family. If uploads are enabled, show imported themes alongside them at runtime, never as the default.
+
+Once the owner has chosen, update every place that used Base:
+
+| Where | What to change |
+| --- | --- |
+| Docs site | In `theme.css`, replace Base's docs-kit stylesheet with the default theme's, then import `all.css`. Pass the available themes to `HeaderSearch` and load each theme's fonts. See the [docs-kit README](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit#readme). |
+| App | Offer the same themes with `pageTheme` and a [theme picker](/components/theme-picker). Include imports if the owner enabled uploads. |
+| Brand images | Set the default background and accent in `scripts/brand-images.ts` and run `bun run brand`. Upload the new social preview in GitHub settings. GitHub doesn't read it from the repository. |
+
+docs-kit ships only Groundwork's themes. For an app's own theme, use a site script to write `blumeThemeCss` output into `theme.css` alongside `runtimeTheme`'s token CSS. The picker controls need those tokens for their surfaces.
+
+## 10. Devices that connect
+
+Ask the owner whether a phone, another computer or a second screen will connect. If nothing will, skip this step and revisit it when the service adds a client.
+
+Use [pairing](/systems/behavior/pairing) so nobody needs to type a service address or shared password.
+
+- **Service.** Build the pairing page with [`gw-pairing`](/components/pairing). Add a route to issue codes and use the `pair` route from `@timmo001/groundwork-pwa/pairing` to redeem them. Codes work once, expire in minutes and lock out after repeated wrong attempts.
+- **Device list.** Issue a [key per device](/systems/behavior/client-keys), store its hash and show a **Remove** action that revokes that device's key.
+- **Device.** Accept a link or code in one field with `parsePairingInput`. Offer camera scanning where supported.

@@ -1,5 +1,13 @@
 ---
 title: App bar
+search:
+  keywords:
+    - gw-app-bar
+    - sticky header
+    - navigation menu
+    - brand
+    - hero
+    - toggleMenu
 description: A header pinned to the top of the page, with a brand, navigation that folds into a menu and actions that stay in view.
 ---
 
@@ -18,7 +26,7 @@ A site or app header pinned to the top of the page: a brand in the `brand` slot,
 <gw-app-bar>
   <strong slot="brand">Groundwork</strong>
   <gw-button variant="neutral" appearance="plain" href="/components">Components</gw-button>
-  <gw-button variant="neutral" appearance="plain" href="/themes">Themes</gw-button>
+  <gw-button variant="neutral" appearance="plain" href="/design/themes">Themes</gw-button>
   <gw-theme-picker slot="actions"></gw-theme-picker>
 </gw-app-bar>
 ```
@@ -65,7 +73,7 @@ Here `menu-below="9999"` shows the menu button even in a wide window. A bar with
   <gw-app-bar menu-below="9999" style="position: relative; z-index: 51">
     <strong slot="brand">Groundwork</strong>
     <gw-button variant="neutral" appearance="plain" href="/components">Components</gw-button>
-    <gw-button variant="neutral" appearance="plain" href="/themes">Themes</gw-button>
+    <gw-button variant="neutral" appearance="plain" href="/design/themes">Themes</gw-button>
     <gw-theme-picker slot="actions" layout="popover"></gw-theme-picker>
   </gw-app-bar>
   <gw-app-bar menu-below="9999" style="position: relative; margin-block-start: 2rem">
@@ -78,7 +86,7 @@ Here `menu-below="9999"` shows the menu button even in a wide window. A bar with
 <gw-app-bar menu-below="9999">
   <strong slot="brand">Groundwork</strong>
   <gw-button variant="neutral" appearance="plain" href="/components">Components</gw-button>
-  <gw-button variant="neutral" appearance="plain" href="/themes">Themes</gw-button>
+  <gw-button variant="neutral" appearance="plain" href="/design/themes">Themes</gw-button>
   <gw-theme-picker slot="actions" layout="popover"></gw-theme-picker>
 </gw-app-bar>
 

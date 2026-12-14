@@ -1,7 +1,7 @@
 /**
  * `gw-qr`: a QR code of a link or text, drawn as SVG, dark on light in every
  * theme so cameras can read it.
- * Docs: https://groundwork.timmo.dev/components/other-display#qr-code
+ * Docs: https://groundwork.timmo.dev/components/text-keys-and-codes#qr-code
  *
  * @module
  */

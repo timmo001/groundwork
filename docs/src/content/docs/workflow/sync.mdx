@@ -1,0 +1,110 @@
+---
+title: Sync
+description: Add a registry item to an app, preview file updates and resolve conflicting QML edits.
+search:
+  keywords:
+    - mise run sync
+    - sync.json
+    - sync.lock.json
+    - registry.json
+    - Upkeep
+    - QML panels
+    - android-shell
+    - lit-effect
+    - drift
+    - flagged copies
+---
+
+Use `sync.json` for shared files an app keeps in its own repository. [Upkeep](https://upkeep.timmo.dev/running/#sync) syncs tracked apps [every three hours](https://upkeep.timmo.dev/running/#jobs) and [updates package dependencies](https://upkeep.timmo.dev/running/#bump) separately on release.
+
+| What the app uses | How it gets updates |
+| --- | --- |
+| [Web components and tokens](/components/install), [docs-kit](/workflow/deploying#docs-site) and other published packages | Upkeep updates the dependency once the release reaches npm. Individual components and token files are also available as registry copies. |
+| [QML panel components](/platforms/desktop/panels) | Each app owns a copy. Shared edits travel back to Groundwork and out to the other apps. |
+| [lit-effect](/systems/effect/lit) | The `lit-effect` registry item copies the source files into the app. |
+| [Android shell](/platforms/phones/shell) | The `android-shell` item copies the Gradle module. Extend it with the app's own Kotlin and config alongside the copy. |
+
+## Run a sync locally [#commands]
+
+From the Groundwork checkout, list registry items or add one to an app. `add` writes the mapping to `sync.json` and syncs that app immediately.
+
+```sh
+bun packages/sync/src/cli.ts items
+bun packages/sync/src/cli.ts add --app ../my-app --to src/theme themes-css
+```
+
+For regular updates, use these tasks:
+
+```sh
+mise run sync:status   # every copy and where it stands
+mise run sync:check    # preview changes without writing files
+mise run sync          # carry QML edits back, then copy changes out
+```
+
+`items`, `status` and `run` accept `--json`. For `status` and `run`, repeat `--app` to select several apps or omit it to use `$XDG_CONFIG_HOME/groundwork/sync/apps.json`. Keep this list outside the repository:
+
+```json
+{ "apps": ["~/repos/my-app"] }
+```
+
+If a sync carries an edit back, commit the changed Groundwork source as well as the apps' copies and lockfiles.
+
+## Registry, app and lock files [#files]
+
+| File | Where | What it holds |
+| --- | --- | --- |
+| `registry.json` | Groundwork | Each item's kind, files and dependencies |
+| `sync.json` | Each app | Item names mapped to destination folders, plus optional theme, font and icon set |
+| `sync.lock.json` | Each app | Each copy's item, Groundwork commit SHA and file hash for comparison |
+
+By default, files land side by side. An item with a `root` keeps the paths beneath it. Choose the mapping for the app's `sync.json`:
+
+<Tabs>
+  <Tab title="QML panel">
+
+Put the panel components and their dependencies in the plugin folder.
+
+```json
+{
+  "items": {
+    "panel-header": "omarchy-plugin",
+    "panel-flickable": "omarchy-plugin"
+  }
+}
+```
+
+  </Tab>
+  <Tab title="Android shell">
+
+Map the whole module to the folder `settings.gradle.kts` includes as `:shell`.
+
+```json
+{
+  "items": {
+    "android-shell": "android/shell"
+  }
+}
+```
+
+  </Tab>
+</Tabs>
+
+## How sync handles edits and conflicts [#what-a-sync-does]
+
+Sync compares the current source and copy hashes with the hash in the lockfile. `sync:status` also shows drift: how many Groundwork commits the app's oldest locked copy is behind.
+
+| File state | What happens |
+| --- | --- |
+| Copy missing | Sync creates it. |
+| Source and copy match | The copy is current. |
+| Only the source changed | Sync replaces the copy. |
+| Only the copy changed | Sync carries a QML edit back to Groundwork, then out to other apps. It flags edits to any other kind of file. |
+| Both changed differently, or a different file already exists without a lock entry | Sync flags the copy for a person or agent to merge. |
+
+If two apps make different edits to the same QML file, the run flags both. The preview looks at copies individually, so it can list both edits as candidates to carry back. A conflict stays flagged even if another app's edit restores the source to the flagged copy's locked hash. Otherwise the next run could overwrite the other app's edit.
+
+Move shared changes into Groundwork. For changes specific to one app, wrap the component and set its properties. Run the sync again after resolving the conflict.
+
+## Automatic updates
+
+Upkeep checks and pushes shared edits to Groundwork first, then checks each changed app, pushes it and watches CI. Updates don't wait for Renovate or manual approval. A check that needs judgment can use [agent-checks](https://github.com/timmo001/agent-checks) and an agent. Upkeep hands off flagged copies and [notifies you when something needs attention](https://upkeep.timmo.dev/running/#notifications).

@@ -1,33 +1,54 @@
 ---
 title: Principles
-description: The rules every part of Groundwork follows, from data-first themes to agents reading and using it.
+description: What Groundwork apps share, what each app chooses and how to check a screen against the interface rules.
+search:
+  keywords:
+    - design rules
+    - native controls
+    - host themes
+    - CSS custom properties
+    - accessibility
+    - touch targets
+    - groundwork-interfaces
+    - agent tools
+    - breaking changes
 ---
 
-1. **Data first, any surface.** Themes, tokens and behavior rules are data. Each target gets a generator; nothing is designed for the web and ported.
-2. **Own look on a shared base.** No Material. Every app picks a theme with its own color, shape, density, type and surface accents, so none of them looks generic or like the others.
-3. **Follow the host.** Home Assistant cards use Home Assistant's variables, Omarchy panels the Omarchy theme, and plain CLI output the terminal's own palette.
-4. **Native first.** The native button, input and dialog on the web; the terminal's own colors and keys in a TUI; Quickshell's types in a panel. Components only where those fall short.
-5. **Global variables on the web.** CSS custom properties the whole page reads. No Tailwind and no utility classes.
-6. **Behavior is designed too.** CLIs, agent tools, agent messages, progress, status, notifications and interfaces have conventions, the same as buttons do. See [Presenting](/presenting).
-7. **Small parts, no framework.** Custom elements for web UI, with thin wrappers for any framework that hosts them, OpenTUI for terminals, QML for panels. Composites are built from the base elements themselves, each usable on its own and defined only when imported. See [Building from parts](/components/install#building-from-parts).
-8. **Effect everywhere, on the latest versions**: SDKs, CLIs, servers, MCP, and app state through Atoms.
-9. **Accessible by default.** Keyboard, focus, labels and contrast are part of every component, not added later. Names stay when labels hide, every word has an attribute for another language, motion stops under reduced motion, and state that shows only as a fill draws in system colors under forced colors. See [Accessibility](/components/accessibility).
-10. **Fast by default.** Long content is windowed, folds draw when they open, and [view state](/interfaces/content#view-state) is kept, all inside the components, so an app stays quick as it grows without asking for it.
-11. **Agents read and use it.** Every page is in llms.txt and the docs MCP, every job has a skill, and every system has an agent surface.
-12. **Fluid.** No versions or releases for the design itself. The base moves with the apps that follow it, apps pin a commit, and the update system carries changes to them.
-13. **The system, in any language.** Groundwork is the rules, the data and the contracts; its TypeScript packages are one way to follow them. A service or app in another language, such as Go, follows the same pages and shared test cases, and builds its own pieces from them until a second project in that language makes sharing them worthwhile.
-14. **Only the latest version.** Each app supports only its latest release, and clients only the latest service. A change that breaks clients ships with its migration in the same release (signing clients in again where needed) and drops the old way as soon as the clients that need it have updated, rather than carrying both.
+Use the same data and behavior rules across [platforms](/platforms). Give each app its own look and use the controls people know on their device.
+
+## Themes and native controls
+
+- **Start with data.** Store [themes](/design/themes), tokens and behavior rules as data. Generate each platform's output from that data instead of porting a web design.
+- **Choose a theme for each app.** Set its color, shape, density, type and surface accents. Groundwork has its own design rather than using Material.
+- **Follow the host.** [Home Assistant cards](/design/themes/your-own#home-assistant-cards) use Home Assistant's variables, [Omarchy panels](/platforms/desktop/panels) use the desktop theme and plain CLI output uses the terminal's palette.
+- **Start with native controls.** Use the browser's buttons, inputs and dialogs, the terminal's colors and keys, and Quickshell's types in a panel. Add components where those fall short.
+- **Share CSS variables across the page.** Web apps use global CSS custom properties without Tailwind or utility classes.
+
+## Components and behavior
+
+- **Build from small parts.** Use framework-free [web components](/components) with thin wrappers for the host framework, OpenTUI for [terminals](/platforms/terminal) and QML for panels. [Build composites from the base elements](/components/install#building-from-parts). Each works on its own and is defined only when imported.
+- **Design how the app responds.** [CLIs and agent tools](/systems/behavior/clis-and-agents), [agent messages](/workflow/presenting), progress, [status and notifications](/systems/behavior/notifications) follow conventions just as buttons do.
+- **Build in [accessibility](/components/accessibility).** Give every component keyboard support, visible focus, labels and enough contrast. Keep accessible names when labels hide and expose all text through attributes for translation. Stop movement under reduced motion. In forced colors mode, use system colors for states shown only by a fill.
+- **Keep long views fast.** Components draw only the visible part of long content, draw a fold's contents when it first opens and keep [view state](/design/interfaces/content#view-state) with `storage-key`.
 
 ## Interfaces
 
-How an app's screens treat the person using them. The `groundwork-interfaces` skill checks a page against them.
+Use these rules to review a screen, or have the `groundwork-interfaces` skill check it against the [interface guidelines](/design/interfaces).
 
-1. **Nothing gets in the way.** What a person is watching or reading comes first. Controls sit beside it, overlays leave it in view, and nothing covers it unless the screen has no room left. See [Layout](/foundations/layout) and [Staying out of the way](/components/overlays#staying-out-of-the-way).
-2. **Everything can be pressed with a finger.** Every control has a hit area of at least 44px wherever a finger can point, even where it looks smaller, and one press can't land on two. See [Touch targets](/foundations/spacing#touch-targets).
-3. **One press does one thing.** A press does what it's on and shows that at once. Closing an overlay never also presses what's under it, and a page's keys never take one from a field or a control. See [Interfaces](/interfaces).
-4. **Things travel, they don't jump.** Something that changes place, size or container moves there, and something that arrives comes from where it belongs and leaves the same way. See [Motion](/foundations/motion).
-5. **One layout, many fillings.** A layout shared by several views is one element with slots and properties, not written again for each. See [Building from parts](/components/install#building-from-parts).
-6. **Follow established patterns, cited.** Every number and pattern comes from a design system, a standard or research, and each page lists its sources under References. Where Groundwork differs, it says why.
+- **Nothing gets in the way.** [Place controls beside the content](/design/foundations/layout) people are reading or watching. [Overlays](/components/overlays#staying-out-of-the-way) leave it in view unless there's no room left.
+- **Everything can be pressed with a finger.** On touch screens, give even small controls a [hit area of at least 44px](/design/foundations/spacing#touch-targets). Hit areas never overlap.
+- **One press does one thing.** [Show the result immediately](/design/interfaces/responding). Closing an overlay never activates what's underneath. [Page shortcuts](/design/interfaces/keys) leave keys to the field or control using them.
+- **Things travel, they don't jump.** Use [motion](/design/foundations/motion) to show a change of position, size or container. Show where something came from and send it back the same way, like a menu opening from its button.
+- **Share the layout.** When several views share a layout, [build one element](/components/install#building-from-parts) with slots and properties for what varies.
+- **Cite the pattern.** Base each value and pattern on a design system, standard or research. List sources under References on each page and explain any differences in the text.
+
+## Systems and updates
+
+- **Share operations across tools.** Use the latest [Effect](/systems/effect) versions for SDKs, CLIs, servers and MCP, and [Atoms](/systems/effect/lit) for app state.
+- **Give agents access.** Include every page in `llms.txt` and the docs MCP server, give each job a skill and expose each system through [agent tools](/systems/agents).
+- **Use the same contracts in any language.** TypeScript is one implementation. A Go service, for example, follows the same docs and test cases. Build what it needs locally until a second project in that language makes sharing worthwhile.
+- **Let the design evolve with the apps.** The design itself has no versions or releases. Apps pin package versions and record the source commit for [synced copies](/workflow/sync). The update system carries changes to them.
+- **Support only the latest release.** Each app supports its latest release and clients support the latest service. Ship a breaking change and its migration together, signing clients in again if needed. Remove the old behavior as soon as the affected clients have updated.
 
 ## References
 

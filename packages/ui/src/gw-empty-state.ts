@@ -1,6 +1,6 @@
 /**
  * `gw-empty-state`: what a list or page shows when there's nothing in it.
- * Docs: https://groundwork.timmo.dev/components/other-feedback#empty-state
+ * Docs: https://groundwork.timmo.dev/components/spinners-fades-and-empty-states#empty-state
  *
  * @module
  */
