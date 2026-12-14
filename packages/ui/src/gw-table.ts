@@ -37,6 +37,7 @@ import { dragScroll } from "./drag-scroll.js";
 import { GwElement, componentsLayer, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-chip.js";
+import type {} from "./gw-divider.js";
 import type {} from "./gw-input.js";
 import type { GwPopover } from "./gw-popover.js";
 import type {} from "./gw-skeleton.js";
@@ -91,6 +92,22 @@ const upIcon =
 
 const downIcon =
   "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z";
+
+// MDI's arrow-expand-horizontal, arrow-collapse-horizontal, table-column-width and restore
+const widerIcon =
+  "M9,11H15V8L19,12L15,16V13H9V16L5,12L9,8V11M2,20V4H4V20H2M20,20V4H22V20H20Z";
+
+const narrowerIcon =
+  "M13,20V4H15.03V20H13M10,20V4H12.03V20H10M5,8L9.03,12L5,16V13H2V11H5V8M20,16L16,12L20,8V11H23V13H20V16Z";
+
+const fitIcon =
+  "M5,8H19A2,2 0 0,1 21,10V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V10A2,2 0 0,1 5,8M5,12V15H11V12H5M13,12V15H19V12H13M5,17V20H11V17H5M13,17V20H19V17H13M11,2H21V6H19V4H13V6H11V2Z";
+
+const resetIcon =
+  "M13,3A9,9 0 0,0 4,12H1L4.89,15.89L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z";
+
+const resetAllIcon =
+  "M18 14.5C19.11 14.5 20.11 14.95 20.83 15.67L22 14.5V18.5H18L19.77 16.73C19.32 16.28 18.69 16 18 16C16.62 16 15.5 17.12 15.5 18.5C15.5 19.88 16.62 21 18 21C18.82 21 19.55 20.61 20 20H21.71C21.12 21.47 19.68 22.5 18 22.5C15.79 22.5 14 20.71 14 18.5C14 16.29 15.79 14.5 18 14.5M4 3H18C19.11 3 20 3.9 20 5V12.17C19.5 12.06 19 12 18.5 12C17.23 12 16.04 12.37 15.04 13H12V17H12.18C12.06 17.5 12 18 12 18.5L12 19H4C2.9 19 2 18.11 2 17V5C2 3.9 2.9 3 4 3M4 7V11H10V7H4M12 7V11H18V7H12M4 13V17H10V13H4Z";
 
 const searchIcon =
   "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z";
@@ -214,8 +231,9 @@ type Shown =
  * always shows on a touch screen. Dragging it sets the column's width, live,
  * with a line down through the rows showing the edge and the width; Esc puts
  * it back. Pressing it without a drag opens a menu with Wider, Narrower, Fit
- * to content and Reset width, the way to resize without dragging, and a
- * double click fits the column to its content. The keyboard reaches each
+ * to content, then, below a divider, Reset width and Reset all widths, the
+ * way to resize without dragging, and a double click fits the column to its
+ * content. The keyboard reaches each
  * handle after its heading: the left and right arrow keys resize, further
  * with Shift, and Enter or Space open the menu. No column goes narrower than
  * its whole heading. A column given a width keeps it, and the rest share
@@ -257,6 +275,7 @@ type Shown =
  * @attr {string} narrower-label - The resize menu's Narrower button. Defaults to `Narrower`.
  * @attr {string} fit-label - The resize menu's Fit to content button. Defaults to `Fit to content`.
  * @attr {string} reset-width-label - The resize menu's Reset width button. Defaults to `Reset width`.
+ * @attr {string} reset-all-label - The resize menu's Reset all widths button, which clears every column's width. Defaults to `Reset all widths`.
  *
  * @slot toolbar - Controls beside the search field, such as a Filters button.
  *
@@ -285,6 +304,8 @@ type Shown =
  * @csspart resize-narrower - Its Narrower button, a `gw-button`.
  * @csspart resize-fit - Its Fit to content button, a `gw-button`.
  * @csspart resize-reset - Its Reset width button, a `gw-button`.
+ * @csspart resize-reset-all - Its Reset all widths button, a `gw-button`.
+ * @csspart resize-divider - The line between the menu's resizing buttons and the reset buttons, a `gw-divider`.
  *
  * @cssprop --gw-table-max-height - How tall a `contained` table grows before it scrolls. Defaults to `70vh`.
  * @cssprop --gw-table-min-height - The least height its frame takes, with the space past the last row left blank under it, such as about four rows' height so a short table doesn't jump as rows come. Defaults to `auto`, no floor.
@@ -337,6 +358,7 @@ export class GwTable extends GwElement {
     narrowerLabel: { attribute: "narrower-label" },
     fitLabel: { attribute: "fit-label" },
     resetWidthLabel: { attribute: "reset-width-label" },
+    resetAllLabel: { attribute: "reset-all-label" },
   } as const;
 
   static override styles = [
@@ -774,8 +796,20 @@ export class GwTable extends GwElement {
         gap: var(--gw-space-1);
       }
 
+      .resize-menu-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gw-space-1);
+      }
+
       .resize-menu-actions gw-button {
         justify-content: start;
+      }
+
+      /* The quiet border all but disappears on the menu's raised surface in
+         dark mode */
+      .resize-menu-actions gw-divider {
+        --gw-divider-color: var(--gw-color-border-normal);
       }
 
       @media (forced-colors: active) {
@@ -870,6 +904,8 @@ export class GwTable extends GwElement {
   declare fitLabel: string;
   declare resetWidthLabel: string;
 
+  declare resetAllLabel: string;
+
   /** The search field, a `gw-input`, so it looks and sizes as every field does. */
   readonly #search = h("gw-input", {
     type: "search",
@@ -935,13 +971,15 @@ export class GwTable extends GwElement {
     this.#guideWidth,
   );
 
-  readonly #wider = this.#menuButton("resize-wider");
+  readonly #wider = this.#menuButton("resize-wider", widerIcon);
 
-  readonly #narrower = this.#menuButton("resize-narrower");
+  readonly #narrower = this.#menuButton("resize-narrower", narrowerIcon);
 
-  readonly #fit = this.#menuButton("resize-fit");
+  readonly #fit = this.#menuButton("resize-fit", fitIcon);
 
-  readonly #reset = this.#menuButton("resize-reset");
+  readonly #reset = this.#menuButton("resize-reset", resetIcon);
+
+  readonly #resetAll = this.#menuButton("resize-reset-all", resetAllIcon);
 
   readonly #menu: GwPopover = h(
     "gw-popover",
@@ -949,10 +987,15 @@ export class GwTable extends GwElement {
     h(
       "div",
       { class: "resize-menu-actions" },
-      this.#wider,
-      this.#narrower,
-      this.#fit,
-      this.#reset,
+      h(
+        "div",
+        { class: "resize-menu-group" },
+        this.#wider,
+        this.#narrower,
+        this.#fit,
+      ),
+      h("gw-divider", { part: "resize-divider" }),
+      h("div", { class: "resize-menu-group" }, this.#reset, this.#resetAll),
     ),
   );
 
@@ -1191,6 +1234,7 @@ export class GwTable extends GwElement {
     this.narrowerLabel = "Narrower";
     this.fitLabel = "Fit to content";
     this.resetWidthLabel = "Reset width";
+    this.resetAllLabel = "Reset all widths";
   }
 
   override connectedCallback() {
@@ -1762,6 +1806,12 @@ export class GwTable extends GwElement {
     this.#change({ columnWidths: this.columnWidths });
   }
 
+  /** Clears every column's width, so all go back to sizing to their content, and tells the page. */
+  #resetWidths() {
+    this.columnWidths = {};
+    this.#change({ columnWidths: this.columnWidths });
+  }
+
   /** A press on a handle: a drag once it moves, else the menu. */
   #pressHandle(event: PointerEvent, column: TableColumn, handle: HTMLElement) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -1912,9 +1962,10 @@ export class GwTable extends GwElement {
     this.#guide.hidden = false;
   }
 
-  #menuButton(part: string) {
+  #menuButton(part: string, icon: string) {
     const button = h("gw-button", {
       part,
+      icon,
       appearance: "plain",
       variant: "neutral",
     });
@@ -1932,11 +1983,19 @@ export class GwTable extends GwElement {
     this.#narrower.textContent = this.narrowerLabel;
     this.#fit.textContent = this.fitLabel;
     this.#reset.textContent = this.resetWidthLabel;
+    this.#resetAll.textContent = this.resetAllLabel;
     this.#menu.show(handle);
   }
 
   /** Wider and Narrower keep the menu open to press again; the rest close it. */
   #menuAction(part: string) {
+    if (part === "resize-reset-all") {
+      this.#resetWidths();
+      this.#menu.close();
+
+      return;
+    }
+
     const column = this.#menuColumn;
 
     if (column === undefined) return;

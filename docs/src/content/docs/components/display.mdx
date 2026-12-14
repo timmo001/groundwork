@@ -334,7 +334,7 @@ Rows of data that sort by a header press and search every column, built on TanSt
 | `column-widths` | The widths someone set, by column id, in CSS pixels, as JSON or a property (`columnWidths`). Columns without one size to their content |
 | `scroll-edges` | Fades the table's edges where columns are out of view, and lets a mouse drag the heading row to scroll it sideways |
 | `label`, `search-label`, `empty-label`, `no-match-label` | Its name, and the text it shows, for an app in another language |
-| `resize-label`, `wider-label`, `narrower-label`, `fit-label`, `reset-width-label` | The resize handles' name, with `{column}` for the heading (`Resize {column}`), and the resize menu's buttons (`Wider`, `Narrower`, `Fit to content`, `Reset width`) |
+| `resize-label`, `wider-label`, `narrower-label`, `fit-label`, `reset-width-label`, `reset-all-label` | The resize handles' name, with `{column}` for the heading (`Resize {column}`), and the resize menu's buttons (`Wider`, `Narrower`, `Fit to content`, `Reset width`, `Reset all widths`) |
 
 Grouped by day, with older pages loading as it scrolls. Each day's heading stays pinned under the header while its runs scroll past, and skeleton rows stand in for the next page until it comes in:
 
@@ -371,18 +371,21 @@ With `resizable`, each column's end edge in the heading row has a handle. Its li
   <gw-table label="Devices" row-key="id" contained resizable scroll-edges search="never" data-sample="devices"></gw-table>
 </Demo>
 
-Dragging isn't the only way. Pressing a handle without dragging opens a menu with Wider, Narrower, Fit to content and Reset width, so every resize has a single-pointer alternative. A double click fits the column to its content, measuring the rows drawn. No column goes narrower than its whole heading, with room for the sort arrow and the handle. A column opts out with `resizable: false` in its definition.
+Dragging isn't the only way. Pressing a handle without dragging opens a menu with Wider, Narrower and Fit to content, then, below a divider, Reset width and Reset all widths, so every resize has a single-pointer alternative. Each button has an icon, which is decorative: its name is its text. Reset all widths clears every column's width, and fires `change` like any other width. A double click fits the column to its content, measuring the rows drawn. No column goes narrower than its whole heading, with room for the sort arrow and the handle. A column opts out with `resizable: false` in its definition.
 
 The widths are `column-widths`, by column id, in CSS pixels. The table fires `change` when someone sets one, so read `columnWidths` to keep them in the URL, or give it a `storage-key` to keep them in this browser with the sort and search.
 
 ```ts
 table.columnWidths = { identifier: 280, firmware: 160 };
 table.addEventListener("change", () => save(table.columnWidths));
+
+// Clear every width, as the menu's Reset all widths does
+table.columnWidths = {};
 ```
 
 Each handle is a focusable `separator` named by `resize-label` (`Resize {column}`), and comes right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, and Enter or Space open the menu. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
 
-Style the handles through the `resize-handle` part, whose line is its `::after`, and the `resize-guide`, `resize-width`, `resize-menu`, `resize-wider`, `resize-narrower`, `resize-fit` and `resize-reset` parts. `--gw-table-resize-line` (the border color) and `--gw-table-resize-line-active` (the accent, under the pointer, focused or dragged, and for the guide) set the colors, and `--gw-table-edge-fade` (`2rem`) how far in the edges fade. The drag on the heading row is [`dragScroll`](/components/layout#drag-scrolling), which an app can use on its own scrollers.
+Style the handles through the `resize-handle` part, whose line is its `::after`, and the `resize-guide`, `resize-width`, `resize-menu`, `resize-wider`, `resize-narrower`, `resize-fit`, `resize-reset`, `resize-reset-all` and `resize-divider` parts. `--gw-table-resize-line` (the border color) and `--gw-table-resize-line-active` (the accent, under the pointer, focused or dragged, and for the guide) set the colors, and `--gw-table-edge-fade` (`2rem`) how far in the edges fade. The drag on the heading row is [`dragScroll`](/components/layout#drag-scrolling), which an app can use on its own scrollers.
 
 For rows a server pages through, set `more` while there are older pages, and append the next on `more`. It fires once per page, as the skeleton rows near view, and again only after `rows` changes; the table is `aria-busy` in between. A page too short to fill the view asks for the next at once.
 
