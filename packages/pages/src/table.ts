@@ -110,6 +110,12 @@ export interface TableOptions {
   readonly contained?: boolean | undefined;
   /** How tall a `contained` table grows before it scrolls, as a CSS length. Defaults to `70vh`. */
   readonly maxHeight?: string | undefined;
+  /**
+   * Whether a table wider than the page fades its edges and, with a mouse or
+   * trackpad, has ‹ and › buttons to scroll it sideways in place of a
+   * scrollbar (`gw-table`'s `scroll-edges`). Defaults to `true`.
+   */
+  readonly scrollEdges?: boolean | undefined;
   /** Whether it has a search field. Defaults to `auto`, from 8 rows. */
   readonly search?: "auto" | "always" | "never" | undefined;
   readonly searchLabel?: string | undefined;
@@ -194,7 +200,7 @@ export const table = (options: TableOptions) => {
         options.group === undefined ? "" : html` group="${options.group}"`
       }${options.groupsCollapsed === true ? html` groups-collapsed` : ""}${
         options.contained === true ? html` contained` : ""
-      }${
+      }${options.scrollEdges === false ? "" : html` scroll-edges`}${
         options.maxHeight === undefined
           ? ""
           : html` style="--gw-table-max-height: ${options.maxHeight}"`
