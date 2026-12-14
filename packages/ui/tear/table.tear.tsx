@@ -1,21 +1,43 @@
 /**
  * A tear model test for `gw-table` in Chromium: sorting by its headers,
- * searching, grouping by a plain or a computed column, and folding groups.
- * What it shows always matches the data: the rows the search matches, in
- * the order the sort asks for, under one heading per group that counts its
- * rows and folds on its own. `mise run test:browser` runs it.
+ * searching, grouping by a plain or a computed column, folding groups, and
+ * resizing columns by dragging, the keyboard, the resize menu and widths
+ * set from outside. What it shows always matches the data: the rows the
+ * search matches, in the order the sort asks for, under one heading per
+ * group that counts its rows and folds on its own. However the columns are
+ * resized, every heading shows whole, clear of its handle, no column is
+ * narrower than its heading, and the rows' cells line up under the headings.
+ * `mise run test:browser` runs it.
  *
  * @module
  */
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
+type MenuAction = "wider" | "narrower" | "fit" | "reset";
+
 type Act =
   | { readonly op: "sort"; readonly column: number }
   | { readonly op: "query"; readonly query: string }
   | { readonly op: "group"; readonly group: string }
   | { readonly op: "fold"; readonly heading: number }
-  | { readonly op: "collapsed"; readonly collapsed: boolean };
+  | { readonly op: "collapsed"; readonly collapsed: boolean }
+  | { readonly op: "drag"; readonly column: number; readonly by: number }
+  | {
+      readonly op: "key";
+      readonly column: number;
+      readonly key: "ArrowLeft" | "ArrowRight";
+      readonly shift: boolean;
+    }
+  | {
+      readonly op: "menu";
+      readonly column: number;
+      readonly action: MenuAction;
+    }
+  | {
+      readonly op: "widths";
+      readonly widths: Readonly<Record<string, number>>;
+    };
 
 type Item =
   | {
@@ -34,6 +56,12 @@ interface Snap {
   readonly toggled: readonly string[];
   readonly collapsed: boolean;
   readonly items: readonly Item[];
+  /** Headings cut off, or reaching under their column's resize handle. */
+  readonly cut: readonly string[];
+  /** Columns drawn narrower than their handle says they can go. */
+  readonly narrow: readonly string[];
+  /** Rows whose cells don't line up under the headings. */
+  readonly misaligned: readonly string[];
 }
 
 interface Plant {
@@ -82,6 +110,51 @@ const page = browser<void, Act, string>({
       const toggle = tab.locator("gw-table .group-toggle").nth(action.heading);
 
       if ((await toggle.count()) > 0) await toggle.dispatchEvent("click");
+    } else if (action.op === "drag") {
+      // With the mouse itself, as a person drags, since the handle holds
+      // the pointer and reads where it moves
+      const handle = tab.locator("gw-table .resize-handle").nth(action.column);
+
+      const box =
+        (await handle.count()) > 0 ? await handle.boundingBox() : null;
+
+      if (box === null) return;
+
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+
+      await tab.mouse.move(x, y);
+      await tab.mouse.down();
+      await tab.mouse.move(x + action.by / 2, y);
+      await tab.mouse.move(x + action.by, y);
+      await tab.mouse.up();
+    } else if (action.op === "key" || action.op === "menu") {
+      await tab.evaluate((step) => {
+        const root = document.querySelector("gw-table")?.shadowRoot;
+        const handle = root?.querySelectorAll(".resize-handle")[step.column];
+
+        if (root === undefined || root === null || handle === undefined) return;
+
+        const press = (key: string, shiftKey = false) =>
+          handle.dispatchEvent(
+            new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }),
+          );
+
+        if (step.op === "key") {
+          press(step.key, step.shift);
+
+          return;
+        }
+
+        // Enter opens the menu, as a press on the handle does
+        press("Enter");
+
+        const button = root.querySelector(`[part="resize-${step.action}"]`);
+
+        if (button instanceof HTMLElement) button.click();
+
+        root.querySelector("gw-popover")?.close();
+      }, action);
     } else {
       await tab.evaluate((step) => {
         const table = document.querySelector("gw-table");
@@ -92,6 +165,7 @@ const page = browser<void, Act, string>({
         else if (step.op === "group") table.group = step.group;
         else if (step.op === "collapsed")
           table.groupsCollapsed = step.collapsed;
+        else if (step.op === "widths") table.columnWidths = step.widths;
       }, action);
     }
   },
@@ -125,7 +199,82 @@ const page = browser<void, Act, string>({
         return [];
       });
 
+      const root = table?.shadowRoot;
+      const heads = [...(root?.querySelectorAll("thead th") ?? [])];
+
+      const textWidth = (element: Element) => {
+        const range = document.createRange();
+
+        range.selectNodeContents(element);
+
+        return range.getBoundingClientRect().width;
+      };
+
+      // A heading shows whole, before its handle starts
+      const cut = heads.flatMap((th) => {
+        const label = th.querySelector(".label");
+
+        if (label === null) return [];
+
+        const handle = th.querySelector(".resize-handle");
+
+        const content = (
+          th.querySelector("button") ?? label
+        ).getBoundingClientRect();
+
+        const rtl = getComputedStyle(th).direction === "rtl";
+        const edge = (handle ?? th).getBoundingClientRect();
+
+        const clear =
+          handle === null
+            ? true
+            : rtl
+              ? content.left >= edge.right - 0.5
+              : content.right <= edge.left + 0.5;
+
+        const whole =
+          textWidth(label) <= label.getBoundingClientRect().width + 0.5;
+
+        return clear && whole
+          ? []
+          : [
+              `${label.textContent ?? ""} (${clear ? "" : `ends at ${content.right.toFixed(1)} past its handle at ${edge.left.toFixed(1)}, in a cell ${th.getBoundingClientRect().left.toFixed(1)} to ${th.getBoundingClientRect().right.toFixed(1)} padded ${getComputedStyle(th).paddingInlineEnd}, button from ${content.left.toFixed(1)}`}${whole ? "" : `${textWidth(label).toFixed(1)} wide in ${label.getBoundingClientRect().width.toFixed(1)}`})`,
+            ];
+      });
+
+      // A column given a width keeps room for its sort arrow too; one without
+      // sizes to its content, which makes room for the arrow when it shows
+      const narrow = heads.flatMap((th) => {
+        const least = Number(
+          th.querySelector(".resize-handle")?.getAttribute("aria-valuemin") ??
+            0,
+        );
+
+        return getComputedStyle(th).maxWidth === "0px" &&
+          th.getBoundingClientRect().width + 0.5 < least
+          ? [
+              `${th.textContent ?? ""} (${th.getBoundingClientRect().width.toFixed(1)} wide, at least ${least}, set ${JSON.stringify(table?.columnWidths)})`,
+            ]
+          : [];
+      });
+
+      const widths = heads.map((th) => th.getBoundingClientRect().width);
+
+      const misaligned = [...body].flatMap((tr) =>
+        tr.getAttribute("part") === "row" &&
+        [...tr.children].some(
+          (td, index) =>
+            Math.abs(td.getBoundingClientRect().width - (widths[index] ?? 0)) >
+            1,
+        )
+          ? [tr.querySelector("td")?.textContent ?? ""]
+          : [],
+      );
+
       return JSON.stringify({
+        cut,
+        narrow,
+        misaligned,
         sort: table?.sort ?? "",
         descending: table?.descending ?? false,
         query: table?.query ?? "",
@@ -193,6 +342,19 @@ export default test<Step, null, { ui: typeof page }>({
     ...[0, 1, 2].map((heading) => step({ op: "fold", heading }, 2)),
     step({ op: "collapsed", collapsed: true }),
     step({ op: "collapsed", collapsed: false }),
+    ...[0, 1, 2].flatMap((column) => [
+      ...[-400, -60, 90, 240].map((by) => step({ op: "drag", column, by })),
+      ...(["ArrowLeft", "ArrowRight"] as const).flatMap((key) =>
+        [false, true].map((shift) => step({ op: "key", column, key, shift })),
+      ),
+      ...(["wider", "narrower", "fit", "reset"] as const).map((action) =>
+        step({ op: "menu", column, action }),
+      ),
+    ]),
+    // Widths from outside, such as a page's kept ones, even absurd ones
+    step({ op: "widths", widths: {} }),
+    step({ op: "widths", widths: { name: 1, kind: 2000 } }),
+    step({ op: "widths", widths: { n: 40, size: 90 } }),
   ],
   act(w, { ui }) {
     w.hosts.ui.send(ui);
@@ -201,6 +363,22 @@ export default test<Step, null, { ui: typeof page }>({
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
     if (snap === undefined) return;
+
+    assert(
+      snap.cut.length === 0,
+      "headings-whole",
+      `headings cut off or under their handle: ${snap.cut.join()}`,
+    );
+    assert(
+      snap.narrow.length === 0,
+      "columns-fit-headings",
+      `columns narrower than their heading: ${snap.narrow.join()}`,
+    );
+    assert(
+      snap.misaligned.length === 0,
+      "cells-under-headings",
+      `rows whose cells don't line up under the headings: ${snap.misaligned.join()}`,
+    );
 
     const query = snap.query.toLowerCase();
 
@@ -298,6 +476,7 @@ export async function mount(root: HTMLElement) {
   table.label = "Plants";
   table.rowKey = "name";
   table.search = "never";
+  table.resizable = true;
   table.columns = [
     { id: "name", header: "Name" },
     { id: "n", header: "Count", numeric: true },

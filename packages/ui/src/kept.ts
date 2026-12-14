@@ -21,6 +21,23 @@ export const isText = (value: Json | undefined): value is string =>
 export const textsOf = (value: Json | undefined) =>
   Array.isArray(value) ? value.filter(isText) : undefined;
 
+/** Whether a kept value is a finite number, boxed as `isText` is. */
+const isNumber = (value: Json | undefined): value is number =>
+  Object(value) instanceof Number && Number.isFinite(value);
+
+/**
+ * The sizes in a kept record, such as column widths by id, leaving out
+ * anything that isn't a number above 0.
+ */
+export const sizesOf = (value: Json | undefined) =>
+  isRecord(value)
+    ? Object.fromEntries(
+        Object.entries(value).flatMap(([key, size]) =>
+          isNumber(size) && size > 0 ? [[key, size]] : [],
+        ),
+      )
+    : undefined;
+
 /** What's kept under a key, if it's a record of view state at all. */
 export const keptAt = (key: string) => {
   const kept = getStorage().get(key);

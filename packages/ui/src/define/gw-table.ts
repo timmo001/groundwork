@@ -3,8 +3,10 @@
  *
  * @module
  */
+import "./gw-button.js";
 import "./gw-chip.js";
 import "./gw-input.js";
+import "./gw-popover.js";
 import "./gw-skeleton.js";
 import { GwTable } from "../gw-table.js";
 
