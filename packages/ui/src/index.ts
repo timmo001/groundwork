@@ -27,6 +27,8 @@ export * from "./on.js";
 
 export * from "./keys.js";
 
+export * from "./option-tree.js";
+
 export * from "./rank.js";
 
 export * from "./follow.js";

@@ -221,6 +221,34 @@ From seven options the list has a search field that ranks the options by how wel
 </gw-select>
 ```
 
+## Nested options
+
+An option in `options` can carry `children` to build a searchable tree picker, with branch connectors drawn automatically for nested rows and `chip` / `chipTone` for row status chips. Picking any nested child updates the trigger's label and icon, and `search="auto"` counts nested children too.
+
+<Demo id="select-tree" layout="stack">
+  <gw-select label="Target" search="always" value="kitchen-island" options='[{"value":"ground","label":"Ground floor","description":"2 areas","children":[{"value":"kitchen","label":"Kitchen","children":[{"value":"kitchen-island","label":"Island lights","chip":"on","chipTone":"success"},{"value":"kitchen-pendant","label":"Pendant light"}]},{"value":"hall","label":"Hall"}]},{"value":"upstairs","label":"First floor","children":[{"value":"office","label":"Office"}]}]'></gw-select>
+</Demo>
+
+```html
+<gw-select label="Target" search="always" value="kitchen-island" options='[
+  {
+    "value": "ground",
+    "label": "Ground floor",
+    "children": [
+      {
+        "value": "kitchen",
+        "label": "Kitchen",
+        "children": [
+          {"value": "kitchen-island", "label": "Island lights", "chip": "on", "chipTone": "success"},
+          {"value": "kitchen-pendant", "label": "Pendant light"}
+        ]
+      },
+      {"value": "hall", "label": "Hall"}
+    ]
+  }
+]'></gw-select>
+```
+
 ## Unavailable options
 
 A `disabled` option still shows but can't be picked. Give it a `description` saying why. Keyboard users still reach it to hear that.

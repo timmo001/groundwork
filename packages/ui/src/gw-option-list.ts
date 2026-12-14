@@ -7,9 +7,15 @@
  */
 import { noKeyboardQuery } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
+import type {} from "./gw-chip.js";
 import { listIndex } from "./keys.js";
+import {
+  buildOptionTree,
+  flattenOptions,
+  hasOptionChildren,
+} from "./option-tree.js";
 import { type Marks, rankOptions } from "./rank.js";
-import { base, createIcon } from "./styles.js";
+import { base, createIcon, type Tone } from "./styles.js";
 
 /** One choice in a select or command menu. */
 export interface OptionItem {
@@ -43,6 +49,12 @@ export interface OptionItem {
   readonly swatches?: readonly string[];
   /** One color shown as a dot before the label, such as a tag's color. */
   readonly swatch?: string;
+  /** A chip's text at the end of the row, such as a live status. */
+  readonly chip?: string;
+  /** The chip's tone. Defaults to `neutral`. */
+  readonly chipTone?: Tone;
+  /** Nested options shown under this option with tree connectors. */
+  readonly children?: readonly OptionItem[];
   /**
    * Shows the option but stops it being picked, such as one that isn't
    * available here. Say why in its `description`.
@@ -72,7 +84,46 @@ type Row =
       readonly kind: "option";
       readonly option: OptionItem;
       readonly index: number;
+      readonly depth: number;
+      readonly guides: readonly boolean[];
+      readonly end: boolean;
     };
+
+const svgNamespace = "http://www.w3.org/2000/svg";
+
+const createTreeSlot = (kind: "guide" | "branch" | "end" | "empty") => {
+  const slot = h("span", { class: "tree-slot" });
+
+  if (kind === "empty") return slot;
+
+  const svg = document.createElementNS(svgNamespace, "svg");
+
+  svg.setAttribute("viewBox", "0 0 24 48");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+
+  const line = (x1: number, y1: number, x2: number, y2: number) => {
+    const segment = document.createElementNS(svgNamespace, "line");
+
+    segment.setAttribute("x1", String(x1));
+    segment.setAttribute("y1", String(y1));
+    segment.setAttribute("x2", String(x2));
+    segment.setAttribute("y2", String(y2));
+    segment.setAttribute("vector-effect", "non-scaling-stroke");
+
+    return segment;
+  };
+
+  if (kind === "guide") {
+    svg.append(line(12, 0, 12, 48));
+  } else {
+    svg.append(line(12, 0, 12, kind === "end" ? 24 : 48), line(12, 24, 22, 24));
+  }
+
+  slot.append(svg);
+
+  return slot;
+};
 
 /** Whether an option contains the query anywhere, as `match="contains"` filters. */
 const contains = (option: OptionItem, query: string) =>
@@ -153,12 +204,14 @@ let lastList = 0;
  * @csspart search-input - The search field.
  * @csspart listbox - The scrolling list.
  * @csspart option - Each option.
+ * @csspart tree - The branch connector lines before a nested option.
  * @csspart option-icon - An option's icon.
  * @csspart swatch - An option's color dot.
  * @csspart label - An option's label.
  * @csspart group - Each group heading.
  * @csspart description - An option's second line.
  * @csspart match - Each run of letters a ranked search matched, in a label or description.
+ * @csspart chip - An option's chip, a `gw-chip`.
  * @csspart swatches - An option's row of swatches.
  * @csspart check - The tick on a chosen option.
  * @csspart none - The no matches line.
@@ -168,6 +221,11 @@ let lastList = 0;
  * @cssprop --gw-option-list-option-height - Each option's height in pixels, as a number. Defaults to `40`.
  * @cssprop --gw-option-list-described-height - An option with a description's height in pixels. Defaults to `52`.
  * @cssprop --gw-option-list-group-height - A group heading's height in pixels. Defaults to `32`.
+ * @cssprop --gw-option-list-tree-width - Width of each nesting level's branch connector. Defaults to `1.25rem`.
+ * @cssprop --gw-option-list-tree-color - Stroke color of nested tree connectors. Defaults to `--gw-color-border-quiet`.
+ * @cssprop --gw-option-list-tree-stroke - Stroke width of nested tree connectors. Defaults to `1.5px`.
+ * @cssprop --gw-option-list-tree-dash - Stroke dash pattern of nested tree connectors. Defaults to `none`.
+ * @cssprop --gw-option-list-chip-scale - Scales option chips, around 1 for medium. Defaults to `0.6`, xs.
  * @cssprop --gw-option-list-scrollbar-size - Its scrollbars' thickness. Defaults to `--gw-scrollbar-inner-size`, `0.25rem`.
  * @cssprop --gw-option-list-scrollbar-radius - Its scrollbar thumbs' corners. Defaults to `--gw-scrollbar-inner-radius`, the thickness, fully round.
  * @cssprop --gw-option-list-scrollbar-thumb - Its scrollbar thumbs' fill. Defaults to `--gw-scrollbar-inner-thumb`.
@@ -322,6 +380,44 @@ export class GwOptionList extends GwElement {
         [role="option"][aria-disabled="true"] {
           color: GrayText;
         }
+
+        .tree line {
+          stroke: GrayText;
+        }
+      }
+
+      .tree {
+        display: flex;
+        flex: none;
+        align-self: stretch;
+        margin-inline-end: calc(-1 * var(--gw-space-2));
+      }
+
+      .tree-slot {
+        width: var(--gw-option-list-tree-width, 1.25rem);
+        height: 100%;
+      }
+
+      .tree svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      :host(:dir(rtl)) .tree svg {
+        transform: scaleX(-1);
+      }
+
+      .tree line {
+        stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet));
+        stroke-width: var(--gw-option-list-tree-stroke, 1.5px);
+        stroke-dasharray: var(--gw-option-list-tree-dash, none);
+        stroke-linecap: square;
+      }
+
+      [role="option"] > gw-chip {
+        flex: none;
+        --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6);
       }
 
       [role="option"] > .icon {
@@ -440,6 +536,9 @@ export class GwOptionList extends GwElement {
 
   /** The groups it was last reset or narrowed to, as `#groupsKey` gives them. */
   #shownGroups = "";
+
+  /** Whether the current options carry any nested children. */
+  #hasTree = false;
 
   #frame = 0;
 
@@ -713,40 +812,99 @@ export class GwOptionList extends GwElement {
       group: height("group", groupHeight),
     };
 
-    if (this.match === "contains") {
-      this.#filtered =
-        query === ""
-          ? options
-          : options.filter((option) => contains(option, query));
-      this.#marks = [];
-    } else {
-      const ranked = rankOptions(options, query, {
-        ...(this.boost !== undefined && { boost: this.boost }),
-      });
-
-      this.#filtered = ranked.map(({ option }) => option);
-      this.#marks = ranked.map(({ marks }) => marks);
-    }
+    this.#hasTree = hasOptionChildren(options);
 
     const rows: Row[] = [];
     const tops: number[] = [];
     let top = listPadding;
     let group: string | undefined;
 
-    for (const [index, option] of this.#filtered.entries()) {
-      if (option.group !== undefined && option.group !== group) {
-        rows.push({ kind: "group", label: option.group });
-        tops.push(top);
-        top += this.#heights.group;
+    if (this.#hasTree) {
+      let marksByValue: ReadonlyMap<string, Marks> | undefined;
+      let keep: ((option: OptionItem) => boolean) | undefined;
+
+      if (query !== "") {
+        if (this.match === "contains") {
+          keep = (option) => contains(option, query);
+        } else {
+          const ranked = rankOptions(flattenOptions(options), query, {
+            ...(this.boost !== undefined && { boost: this.boost }),
+          });
+
+          marksByValue = new Map(
+            ranked.map(({ option, marks }) => [option.value, marks]),
+          );
+          keep = (option) => marksByValue?.has(option.value) === true;
+        }
       }
 
-      group = option.group;
-      rows.push({ kind: "option", option, index });
-      tops.push(top);
-      top +=
-        option.description === undefined
-          ? this.#heights.option
-          : this.#heights.described;
+      const treeRows = buildOptionTree(options, keep);
+
+      this.#filtered = treeRows.map(({ option }) => option);
+      this.#marks = treeRows.map(
+        ({ option }) => marksByValue?.get(option.value) ?? {},
+      );
+
+      for (const [index, entry] of treeRows.entries()) {
+        if (entry.group !== undefined && entry.group !== group) {
+          rows.push({ kind: "group", label: entry.group });
+          tops.push(top);
+          top += this.#heights.group;
+        }
+
+        group = entry.group;
+        rows.push({
+          kind: "option",
+          option: entry.option,
+          index,
+          depth: entry.depth,
+          guides: entry.guides,
+          end: entry.end,
+        });
+        tops.push(top);
+        top +=
+          entry.option.description === undefined
+            ? this.#heights.option
+            : this.#heights.described;
+      }
+    } else {
+      if (this.match === "contains") {
+        this.#filtered =
+          query === ""
+            ? options
+            : options.filter((option) => contains(option, query));
+        this.#marks = [];
+      } else {
+        const ranked = rankOptions(options, query, {
+          ...(this.boost !== undefined && { boost: this.boost }),
+        });
+
+        this.#filtered = ranked.map(({ option }) => option);
+        this.#marks = ranked.map(({ marks }) => marks);
+      }
+
+      for (const [index, option] of this.#filtered.entries()) {
+        if (option.group !== undefined && option.group !== group) {
+          rows.push({ kind: "group", label: option.group });
+          tops.push(top);
+          top += this.#heights.group;
+        }
+
+        group = option.group;
+        rows.push({
+          kind: "option",
+          option,
+          index,
+          depth: 0,
+          guides: [],
+          end: false,
+        });
+        tops.push(top);
+        top +=
+          option.description === undefined
+            ? this.#heights.option
+            : this.#heights.described;
+      }
     }
 
     this.#rows = rows;
@@ -861,8 +1019,29 @@ export class GwOptionList extends GwElement {
       return element;
     }
 
-    const { option, index } = row;
+    const { option, index, depth, guides, end } = row;
     const selected = this.#isChosen(option);
+
+    const tree =
+      depth === 0
+        ? null
+        : h(
+            "span",
+            { class: "tree", part: "tree", "aria-hidden": "true" },
+            ...guides.map((continues) =>
+              createTreeSlot(continues ? "guide" : "empty"),
+            ),
+            createTreeSlot(end ? "end" : "branch"),
+          );
+
+    const chip =
+      option.chip === undefined
+        ? null
+        : h(
+            "gw-chip",
+            { part: "chip", tone: option.chipTone ?? "neutral" },
+            option.chip,
+          );
 
     const element = h(
       "div",
@@ -874,10 +1053,12 @@ export class GwOptionList extends GwElement {
         "data-index": index,
         "aria-selected": selected ? "true" : "false",
         "aria-disabled": option.disabled === true ? "true" : null,
+        "aria-level": this.#hasTree ? depth + 1 : null,
         "aria-setsize": this.#filtered.length,
         "aria-posinset": index + 1,
         "data-active": index === this.#active,
       },
+      tree,
       option.icon === undefined
         ? null
         : createIcon(option.icon, { part: "option-icon" }),
@@ -898,6 +1079,7 @@ export class GwOptionList extends GwElement {
               ...marked(option.description, this.#marks[index]?.description),
             ),
       ),
+      chip,
       option.swatches === undefined
         ? null
         : h(

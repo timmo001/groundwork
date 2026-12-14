@@ -14,6 +14,7 @@ import { FieldInfo } from "./field-info.js";
 import { LightElement, fieldId } from "./fields.js";
 import type {} from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
+import { findOption, flattenOptions } from "./option-tree.js";
 import { Scrim } from "./scrim.js";
 import { createIcon, setIconPath } from "./styles.js";
 
@@ -435,11 +436,15 @@ export class GwSelect extends LightElement {
   /** What the trigger says: the choice, or with `multiple` the first and how many more. */
   #summary(options: readonly OptionItem[]) {
     if (!this.multiple) {
-      return options.find((option) => option.value === this.value);
+      return findOption(options, this.value);
     }
 
     const values = Array.isArray(this.values) ? this.values : [];
-    const chosen = options.filter((option) => values.includes(option.value));
+
+    const chosen = flattenOptions(options).filter((option) =>
+      values.includes(option.value),
+    );
+
     const [first] = chosen;
 
     if (first === undefined) return undefined;
@@ -511,7 +516,8 @@ export class GwSelect extends LightElement {
     list.focusSearch = this.focusSearch;
     list.search =
       this.search === "always" ||
-      (this.search !== "never" && options.length >= this.searchFrom);
+      (this.search !== "never" &&
+        flattenOptions(options).length >= this.searchFrom);
 
     this.#hint.textContent = this.hint;
     this.#hint.hidden = !this.hint;
