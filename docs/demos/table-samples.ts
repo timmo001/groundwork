@@ -99,7 +99,41 @@ const runs = {
     }),
 };
 
-const samples = { processes, runs } as const;
+const regions = ["north", "south", "east", "west"];
+
+const firmware = ["2.14.0", "2.14.1", "2.15.0-rc.2", "3.0.0"];
+
+const roles = ["Gateway", "Sensor hub", "Camera", "Thermostat", "Light bridge"];
+
+/** A device inventory, wide enough to scroll sideways and long enough to resize. */
+const devices = {
+  columns: [
+    { id: "name", header: "Device", wide: true },
+    { id: "identifier", header: "Hardware identifier" },
+    { id: "role", header: "Role" },
+    { id: "region", header: "Region" },
+    { id: "firmware", header: "Firmware version" },
+    { id: "address", header: "Network address" },
+    { id: "uptime", header: "Uptime (hours)", numeric: true },
+    { id: "signal", header: "Signal (dBm)", numeric: true },
+  ] satisfies TableColumn[],
+  page: (index: number): TableRow[] =>
+    index > 0
+      ? []
+      : Array.from({ length: 24 }, (_, at) => ({
+          id: at,
+          name: `${roles[at % roles.length]} ${Math.floor(at / roles.length) + 1}`,
+          identifier: `hw-${(at * 7919 + 100_003).toString(16)}-${(at * 104_729 + 65_537).toString(16)}-rev${(at % 4) + 1}`,
+          role: roles[at % roles.length] ?? "",
+          region: regions[(at * 3) % regions.length] ?? "",
+          firmware: firmware[(at * 5) % firmware.length] ?? "",
+          address: `10.${at % 4}.${(at * 13) % 250}.${(at * 29) % 250}`,
+          uptime: 12 + ((at * 977) % 4000),
+          signal: -35 - ((at * 11) % 50),
+        })),
+};
+
+const samples = { processes, runs, devices } as const;
 
 const isSample = (name: string): name is keyof typeof samples =>
   Object.hasOwn(samples, name);

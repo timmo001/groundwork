@@ -330,7 +330,11 @@ Rows of data that sort by a header press and search every column, built on TanSt
 | `more`, `more-rows`, `more-margin` | There are rows still to load after these. `more-rows` skeleton rows (`3`) follow the last, and as they come within `more-margin` pixels (`400`) of view it fires `more` |
 | `storage-key` | Keeps the sort, search and folded groups someone set in `localStorage` under this key, so the table comes back as they left it. Only what they changed is kept, so the other attributes still set the rest |
 | `row-key` | The row property that identifies each row, so it keeps its place across updates |
+| `resizable` | Puts a resize handle on each column's end edge in the heading row. A column can opt out with `resizable: false` in its definition |
+| `column-widths` | The widths someone set, by column id, in CSS pixels, as JSON or a property (`columnWidths`). Columns without one size to their content |
+| `scroll-edges` | Fades the table's edges where columns are out of view, and lets a mouse drag the heading row to scroll it sideways |
 | `label`, `search-label`, `empty-label`, `no-match-label` | Its name, and the text it shows, for an app in another language |
+| `resize-label`, `wider-label`, `narrower-label`, `fit-label`, `reset-width-label` | The resize handles' name, with `{column}` for the heading (`Resize {column}`), and the resize menu's buttons (`Wider`, `Narrower`, `Fit to content`, `Reset width`) |
 
 Grouped by day, with older pages loading as it scrolls. Each day's heading stays pinned under the header while its runs scroll past, and skeleton rows stand in for the next page until it comes in:
 
@@ -358,6 +362,27 @@ table.columns = [
 ];
 table.rows = jobs;
 ```
+
+### Resizing columns
+
+With `resizable`, each column's end edge in the heading row has a handle. Its line grows into view as the pointer comes over the headings, and always shows on a touch screen. Drag it to set the column's width live: a line runs down through the rows showing the edge, with the width, in pixels, beside it, and Esc puts the column back. A column given a width keeps it and the rest size to their content; when they don't fit, the table scrolls sideways. With `scroll-edges`, its edges fade where columns are out of view, and a mouse drag on the heading row scrolls it, as a touch screen's swipe does. A drag that starts on a resize handle resizes instead.
+
+<Demo id="table-resize" layout="stack">
+  <gw-table label="Devices" row-key="id" contained resizable scroll-edges search="never" data-sample="devices"></gw-table>
+</Demo>
+
+Dragging isn't the only way. Pressing a handle without dragging opens a menu with Wider, Narrower, Fit to content and Reset width, so every resize has a single-pointer alternative. A double click fits the column to its content, measuring the rows drawn. No column goes narrower than its whole heading, with room for the sort arrow and the handle. A column opts out with `resizable: false` in its definition.
+
+The widths are `column-widths`, by column id, in CSS pixels. The table fires `change` when someone sets one, so read `columnWidths` to keep them in the URL, or give it a `storage-key` to keep them in this browser with the sort and search.
+
+```ts
+table.columnWidths = { identifier: 280, firmware: 160 };
+table.addEventListener("change", () => save(table.columnWidths));
+```
+
+Each handle is a focusable `separator` named by `resize-label` (`Resize {column}`), and comes right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, and Enter or Space open the menu. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
+
+Style the handles through the `resize-handle` part, whose line is its `::after`, and the `resize-guide`, `resize-width`, `resize-menu`, `resize-wider`, `resize-narrower`, `resize-fit` and `resize-reset` parts. `--gw-table-resize-line` (the border color) and `--gw-table-resize-line-active` (the accent, under the pointer, focused or dragged, and for the guide) set the colors, and `--gw-table-edge-fade` (`2rem`) how far in the edges fade. The drag on the heading row is [`dragScroll`](/components/layout#drag-scrolling), which an app can use on its own scrollers.
 
 For rows a server pages through, set `more` while there are older pages, and append the next on `more`. It fires once per page, as the skeleton rows near view, and again only after `rows` changes; the table is `aria-busy` in between. A page too short to fill the view asks for the next at once.
 
@@ -531,3 +556,4 @@ Every attribute, slot, part, CSS property and event, from each element's docs.
 - Home Assistant: [Badge](https://contributors.home-assistant.io/design/components/badge/), [Alert](https://contributors.home-assistant.io/design/components/alert/), [Gauge](https://contributors.home-assistant.io/design/components/gauge/), [Expansion panel](https://contributors.home-assistant.io/design/components/expansion-panel/) · Code: [badge](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-badge.ts), [alert](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-alert.ts), [gauge](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-gauge.ts), [expansion panel](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-expansion-panel.ts)
 - Web Awesome: [Badge](https://webawesome.com/docs/components/badge), [Callout](https://webawesome.com/docs/components/callout), [Progress ring](https://webawesome.com/docs/components/progress-ring), [Details](https://webawesome.com/docs/components/details), [Copy button](https://webawesome.com/docs/components/copy-button), [QR code](https://webawesome.com/docs/components/qr-code) · Code: [badge](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/badge), [callout](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/callout), [progress ring](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/progress-ring), [details](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/details), [copy button](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/copy-button), [QR code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/qr-code)
 - Primer: [Label](https://primer.style/product/components/label/), [Banner](https://primer.style/product/components/banner/) · Code: [Label](https://github.com/primer/react/tree/main/packages/react/src/Label), [Banner](https://github.com/primer/react/tree/main/packages/react/src/Banner)
+- Column resizing: TanStack Table [Column sizing](https://tanstack.com/table/v8/docs/guide/column-sizing), MUI X Data Grid [Column dimensions](https://mui.com/x/react-data-grid/column-dimensions/), AG Grid [Column sizing](https://www.ag-grid.com/javascript-data-grid/column-sizing/), WAI-ARIA [Window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/)
