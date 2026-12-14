@@ -1,7 +1,7 @@
 /**
  * `gw-control-group`: controls that work together on one pill, such as a
  * day with its arrows or a zoom with its steps.
- * Docs: https://groundwork.timmo.dev/components/actions/#control-group
+ * Docs: https://groundwork.timmo.dev/components/control-group
  *
  * It's light DOM, like the fields: its children stay its own, so its styles,
  * adopted into the document or shadow root it sits in, reach their parts and

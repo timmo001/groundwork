@@ -48,7 +48,7 @@ const draggables: readonly Draggable[] = [
   // which still has its scrollbar. Only resizing needs a separate alternative.
   {
     name: "gw-table",
-    route: "/components/display",
+    route: "/components/table",
     alternative: "pressing a handle and then Wider widens the column",
     check: async (page) => {
       const table = page.locator("#demo-table-resize gw-table");
@@ -69,20 +69,20 @@ const draggables: readonly Draggable[] = [
   },
   {
     name: "gw-range",
-    route: "/components/inputs",
+    route: "/components/other-inputs",
     alternative: "a click on the track moves the thumb there",
     check: (page) => clickTrack(page, '#demo-range gw-range input[type="range"]', 0.9),
   },
   {
     name: "gw-volume",
-    route: "/components/inputs",
+    route: "/components/volume",
     alternative: "a click on its slider's track sets the volume there",
     check: (page) =>
       clickTrack(page, '#demo-volume gw-volume[mode="inline"] input[type="range"]', 0.1),
   },
   {
     name: "gw-row scroll",
-    route: "/components/layout",
+    route: "/components/stack-row-and-grid",
     alternative: "the › and ‹ buttons scroll it a view at a time",
     check: async (page) => {
       const row = page.locator("#demo-row-scroll gw-row[scroll]").first();
@@ -98,7 +98,7 @@ const draggables: readonly Draggable[] = [
   },
   {
     name: "gw-sortable",
-    route: "/components/inputs",
+    route: "/components/sortable-list",
     alternative: "none yet: the arrow keys move an item, which 2.5.7 doesn't count",
     issue: "https://github.com/timmo001/groundwork/issues/152",
   },

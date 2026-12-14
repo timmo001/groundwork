@@ -2,7 +2,7 @@
  * `on()`: listens for a `gw-` element's own events, typed from the
  * generated `GwEventMap`, so a handler gets `CustomEvent<{ value: string }>`
  * for `pick` with no cast.
- * Docs: https://groundwork.timmo.dev/components/#using-with-lit
+ * Docs: https://groundwork.timmo.dev/components/lit
  *
  * @module
  */

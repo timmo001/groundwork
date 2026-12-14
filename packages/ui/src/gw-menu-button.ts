@@ -1,6 +1,6 @@
 /**
  * `gw-menu-button`: a button that opens a menu of items and actions.
- * Docs: https://groundwork.timmo.dev/components/actions/#menu-button
+ * Docs: https://groundwork.timmo.dev/components/menu-button
  *
  * @module
  */

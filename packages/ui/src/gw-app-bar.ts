@@ -1,6 +1,6 @@
 /**
  * `gw-app-bar`: a header pinned to the top, floating once the page scrolls.
- * Docs: https://groundwork.timmo.dev/components/layout/#app-bar
+ * Docs: https://groundwork.timmo.dev/components/app-bar
  *
  * @module
  */

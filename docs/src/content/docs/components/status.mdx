@@ -1,0 +1,170 @@
+---
+title: Status
+description: Chips and dots for a state, badges for a reading, and alerts for a message in the page.
+---
+
+Small pieces that say how something is: a chip or a dot for a state, a badge for a reading with its icon, and an alert for a message the page shows. Each takes a `tone`, `neutral`, `accent`, `info`, `success`, `warning`, `danger` or `important`, from the theme's status roles. For a tone of your own, such as an [app tone](/themes/app-tones), set `--gw-tone`, `--gw-tone-fill` and `--gw-tone-border` instead.
+
+## Chip and dot
+
+<Demo id="chip">
+  <gw-chip>Idle</gw-chip>
+  <gw-chip tone="success"><gw-dot tone="success" slot="icon"></gw-dot>Online</gw-chip>
+  <gw-chip tone="warning" icon="M21,10.12H14.22L16.96,7.3C14.23,4.6 9.81,4.5 7.08,7.2C4.35,9.91 4.35,14.28 7.08,17C9.81,19.7 14.23,19.7 16.96,17C18.32,15.65 19,14.08 19,12.1H21C21,14.08 20.12,16.65 18.36,18.39C14.85,21.87 9.15,21.87 5.64,18.39C2.14,14.92 2.11,9.28 5.62,5.81C9.13,2.34 14.76,2.34 18.27,5.81L21,3V10.12Z">Updating</gw-chip>
+  <gw-chip tone="danger">Failed</gw-chip>
+  <gw-chip tone="info">Planned</gw-chip>
+  <gw-chip tone="important">Breaking</gw-chip>
+  <gw-chip swatch="#3178c6">TypeScript</gw-chip>
+  <gw-dot tone="success" label="Online" pulse></gw-dot>
+</Demo>
+
+A chip is a tinted label for a state, a tag or a count. Its `icon` takes SVG path data for an icon before its text, and `swatch` takes a CSS color for a small round dot in its place, such as a tag's own color; for anything else, use the `icon` slot. A dot is the state's color on its own, inside a chip or beside text, and `pulse` makes it breathe while something is live.
+
+```html
+<gw-chip tone="success"><gw-dot tone="success" slot="icon"></gw-dot>Online</gw-chip>
+<gw-chip swatch="#3178c6">TypeScript</gw-chip>
+<gw-dot tone="success" label="Online" pulse></gw-dot>
+```
+
+### Sizes and loading
+
+`size` runs from `xs` to `xl`, and `--gw-chip-scale` sets any size between. `loading` shows a skeleton for the text while it's not known yet, holding the chip's place.
+
+<Demo id="chip-sizes">
+  <gw-chip size="xs" tone="success">xs</gw-chip>
+  <gw-chip size="small" tone="success">Small</gw-chip>
+  <gw-chip tone="success">Medium</gw-chip>
+  <gw-chip size="large" tone="success">Large</gw-chip>
+  <gw-chip size="xl" tone="success">xl</gw-chip>
+  <gw-chip loading></gw-chip>
+</Demo>
+
+```html
+<gw-chip size="small" tone="success">Small</gw-chip>
+<gw-chip loading></gw-chip>
+```
+
+### Anatomy
+
+<Demo id="chip-anatomy" layout="stack">
+  <gw-anatomy>
+    <gw-chip tone="success"><gw-dot tone="success" slot="icon"></gw-dot>Online</gw-chip>
+  </gw-anatomy>
+</Demo>
+
+## Badge
+
+<Demo id="badge">
+  <gw-badge label="CPU" icon="M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z" tone="warning">71 °C</gw-badge>
+  <gw-badge icon="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z" tone="success" size="small">Resolved</gw-badge>
+  <gw-badge label="Server" icon="M4,1H20A1,1 0 0,1 21,2V6A1,1 0 0,1 20,7H4A1,1 0 0,1 3,6V2A1,1 0 0,1 4,1M4,9H20A1,1 0 0,1 21,10V14A1,1 0 0,1 20,15H4A1,1 0 0,1 3,14V10A1,1 0 0,1 4,9M4,17H20A1,1 0 0,1 21,18V22A1,1 0 0,1 20,23H4A1,1 0 0,1 3,22V18A1,1 0 0,1 4,17M9,5H10V3H9V5M9,13H10V11H9V13M9,21H10V19H9V21M5,3V5H7V3H5M5,11V13H7V11H5M5,19V21H7V19H5Z">homelab</gw-badge>
+</Demo>
+
+A pill with an icon, a value and an optional small `label` above it, for a reading such as a temperature or a host. The icon takes the tone's color, `accent` unless a `tone` is set.
+
+```html
+<gw-badge label="CPU" icon="M15 13V5…" tone="warning">71 °C</gw-badge>
+```
+
+### Sizes and loading
+
+`size` runs from `xs` to `xl`, and `--gw-badge-scale` sets any size between; `small` or `xs` fits a badge in a table row. `loading` shows a skeleton for the value, and for the icon when it has none, while the label stays.
+
+<Demo id="badge-sizes">
+  <gw-badge size="xs" tone="success" icon="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z">xs</gw-badge>
+  <gw-badge size="small" tone="success" icon="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z">Small</gw-badge>
+  <gw-badge tone="success" icon="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z">Medium</gw-badge>
+  <gw-badge size="large" tone="success" icon="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z">Large</gw-badge>
+  <gw-badge size="xl" tone="success" icon="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z">xl</gw-badge>
+  <gw-badge label="CPU" loading></gw-badge>
+</Demo>
+
+```html
+<gw-badge size="small" tone="success" icon="M21,7L9,19…">Small</gw-badge>
+<gw-badge label="CPU" loading></gw-badge>
+```
+
+### Anatomy
+
+<Demo id="badge-anatomy" layout="stack">
+  <gw-anatomy>
+    <gw-badge label="CPU" icon="M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z" tone="warning">71 °C</gw-badge>
+  </gw-anatomy>
+</Demo>
+
+## Alert
+
+<Demo id="alert" layout="stack">
+  <gw-alert heading="Update available">System Bridge 5.3.0 is ready to install.</gw-alert>
+  <gw-alert tone="success">Backup finished in 4 minutes.</gw-alert>
+  <gw-alert tone="warning" heading="Disk nearly full">Only 8 GB left on the system disk.</gw-alert>
+  <gw-alert tone="danger" heading="Connection lost" urgent>
+    <p>Can't reach the server.</p>
+    <gw-button slot="actions" size="small" appearance="filled">Retry</gw-button>
+  </gw-alert>
+</Demo>
+
+A message in the page, beside what it's about: an error to read or fix, a tip, or an outcome that needs more than the button that caused it. It's `info` unless a `tone` is set, with an optional `heading`, and buttons in `actions` sit beside the message. For app-wide state, use a [banner](/components/banner); for something that needs you later, a [notification](/components/notifications).
+
+```html
+<gw-alert tone="danger" heading="Connection lost" urgent>
+  <p>Can't reach the server.</p>
+  <gw-button slot="actions" size="small" appearance="filled">Retry</gw-button>
+</gw-alert>
+```
+
+### Your own icon
+
+Each tone draws its own icon. Slot one in `icon` to say more than the tone does, such as a calendar for a scheduled restart:
+
+<Demo id="alert-icon" layout="stack">
+  <gw-alert tone="info" heading="Restart scheduled">
+    <svg slot="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19,19H5V8H19M16,1V3H8V1H6V3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3H18V1M17,12H12V17H17V12Z"></path></svg>
+    The server restarts at 03:00 to finish its update.
+    <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Restart now</gw-button>
+  </gw-alert>
+</Demo>
+
+```html
+<gw-alert tone="info" heading="Restart scheduled">
+  <svg slot="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="…"></path></svg>
+  The server restarts at 03:00 to finish its update.
+  <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Restart now</gw-button>
+</gw-alert>
+```
+
+### Anatomy
+
+<Demo id="alert-anatomy" layout="stack">
+  <gw-anatomy scale="1">
+    <gw-alert heading="Update available">System Bridge 5.3.0 is ready to install.</gw-alert>
+  </gw-anatomy>
+</Demo>
+
+## Styling
+
+| Element | Parts | Properties |
+| --- | --- | --- |
+| `gw-chip` | `chip`, `icon`, `swatch` | `--gw-tone-fill`, `--gw-tone-border`, `--gw-chip-scale` |
+| `gw-dot` | | `--gw-tone`, `--gw-dot-size` (`0.5rem`) |
+| `gw-badge` | `badge`, `icon`, `label`, `value` | `--gw-tone`, `--gw-badge-scale` |
+| `gw-alert` | `alert`, `icon`, `body`, `heading` | `--gw-tone`, `--gw-tone-fill`, `--gw-tone-border` |
+
+Chips and badges also follow the theme's density through `--gw-control-scale`, as [Sizes and density](/components/styling#sizes-and-density) sets out.
+
+## Accessibility
+
+- **A dot on its own needs a `label`**, such as "Online"; beside text that says the same, leave it out. In forced colors, which drop its fill, it draws in the text color, so its tone's meaning has to be in its `label` or the text beside it.
+- **A chip's or badge's tone is never the only sign.** Say the state in its text, as Online or Failed do.
+- **An alert is announced** politely as a status, or at once with `urgent` for an error that needs attention now.
+- **Loading** chips and badges show skeletons that wait `--gw-motion-delay` before they fade in, so a quick load never flashes one; mark the region they're in `aria-busy`.
+
+## API reference
+
+<ElementApi tags={["gw-chip", "gw-dot", "gw-badge", "gw-alert"]} />
+
+## References
+
+- Home Assistant: [Badge](https://contributors.home-assistant.io/design/components/badge/), [Alert](https://contributors.home-assistant.io/design/components/alert/) · Code: [badge](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-badge.ts), [alert](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-alert.ts)
+- Web Awesome: [Badge](https://webawesome.com/docs/components/badge), [Callout](https://webawesome.com/docs/components/callout) · Code: [badge](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/badge), [callout](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/callout)
+- Primer: [Label](https://primer.style/product/components/label/), [Banner](https://primer.style/product/components/banner/) · Code: [Label](https://github.com/primer/react/tree/main/packages/react/src/Label), [Banner](https://github.com/primer/react/tree/main/packages/react/src/Banner)

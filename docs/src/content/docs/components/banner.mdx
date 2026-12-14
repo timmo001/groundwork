@@ -1,0 +1,168 @@
+---
+title: Banner
+description: A slim bar for app-wide state, with an install banner for the browser's offer to install a web app.
+---
+
+<Demo id="banner" layout="stack">
+  <gw-stack>
+    <gw-banner id="restart-banner" tone="warning" open>
+      <p>Restart to finish applying your changes.</p>
+      <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Restart</gw-button>
+    </gw-banner>
+    <gw-banner id="offline-banner" tone="danger" urgent>
+      <p>Connection lost. Trying again…</p>
+    </gw-banner>
+    <gw-row>
+      <gw-button variant="neutral" appearance="outlined" data-toggles="restart-banner" icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Toggle restart</gw-button>
+      <gw-button variant="neutral" appearance="outlined" data-toggles="offline-banner" icon="M2.28,3L1,4.27L2.47,5.74C2.04,6 1.61,6.29 1.2,6.6L3,9C3.53,8.6 4.08,8.25 4.66,7.93L6.89,10.16C6.15,10.5 5.44,10.91 4.8,11.4L6.6,13.8C7.38,13.22 8.26,12.77 9.2,12.47L11.53,14.8C10.5,15 9.5,15.4 8.6,16.2L12,20.8L13.89,18.28L19.73,24L21,22.72L2.28,3M12,3C9.85,3 7.8,3.38 5.9,4.07L8.29,6.47C9.5,6.16 10.72,6 12,6C15.38,6 18.5,7.11 21,9L22.8,6.6C19.79,4.34 16.06,3 12,3M12,9C11.62,9 11.25,9 10.88,9.05L14.07,12.25C15.29,12.53 16.43,13.07 17.4,13.8L19.2,11.4C17.2,9.89 14.7,9 12,9Z">Toggle connection lost</gw-button>
+    </gw-row>
+  </gw-stack>
+</Demo>
+
+A slim bar across the top of the app, above its content rather than over it, for app-wide state the person can keep working through: a restart is needed, the connection is lost, or a new version is ready. Set `open` to show it. Its height opens and closes smoothly, so the page below glides rather than jumps.
+
+```html
+<gw-banner tone="warning" open>
+  <p>Restart to finish applying your changes.</p>
+  <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Restart</gw-button>
+</gw-banner>
+<gw-banner tone="danger" urgent>
+  <p>Connection lost. Trying again…</p>
+</gw-banner>
+```
+
+Give it one action in the `actions` slot that opens what it's about, and leave it off when there's nothing to do, as with a lost connection that retries by itself.
+
+| Attribute | What it does |
+| --- | --- |
+| `tone` | Colors the bar, `info` by default |
+| `open` | Shows it |
+| `urgent` | Announces it at once, for a lost connection |
+
+## Tones and icons
+
+Pick `neutral`, `accent`, `info`, `success`, `warning`, `danger` or `important` for the tone. An icon in the `icon` slot sits before the message. Use `currentColor` so it follows the tone.
+
+<Demo id="banner-tones" layout="stack">
+  <gw-banner open>
+    <svg slot="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 4H18V2H16V4H8V2H6V4H5A2 2 0 0 0 3 6V20A2 2 0 0 0 5 22H19A2 2 0 0 0 21 20V6A2 2 0 0 0 19 4M19 20H5V9H19Z"></path></svg>
+    Maintenance starts at 03:00.
+  </gw-banner>
+  <gw-banner tone="success" open>
+    <svg slot="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 7L9 19L3.5 13.5L4.91 12.09L9 16.17L19.59 5.59Z"></path></svg>
+    Back online. Your changes are synced.
+  </gw-banner>
+</Demo>
+
+```html
+<gw-banner open>
+  <svg slot="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M…"></path>
+  </svg>
+  Maintenance starts at 03:00.
+</gw-banner>
+<gw-banner tone="success" open>
+  <svg slot="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M21 7L9 19L3.5 13.5L4.91 12.09L9 16.17L19.59 5.59Z"></path>
+  </svg>
+  Back online. Your changes are synced.
+</gw-banner>
+```
+
+## Anatomy
+
+<Demo id="banner-anatomy" layout="stack">
+  <gw-anatomy scale="1">
+    <gw-banner tone="warning" open>
+      <p>Restart to finish applying your changes.</p>
+    </gw-banner>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-banner tone="warning" open>
+  <p>Restart to finish applying your changes.</p>
+</gw-banner>
+```
+
+## Install banner
+
+<Demo id="install-banner" layout="stack">
+  <gw-stack>
+    <gw-install-banner storage-key="docs:install-banner-demo" data-sample></gw-install-banner>
+    <gw-row>
+      <gw-button variant="neutral" appearance="outlined" data-offers-install>Offer to install</gw-button>
+    </gw-row>
+  </gw-stack>
+</Demo>
+
+The offer to install the app, as a banner with Install and Not now. Give it `pwa`, the page's [`connectPwa`](/phones/pwa#page) result, and it opens while the browser has an install prompt to show, and closes once it's used or taken back. Only Chromium browsers offer one, so elsewhere it stays closed and people install from the browser's menu. In the demo, Offer to install stands in for the browser.
+
+```html
+<gw-install-banner storage-key="notes:install-dismissed"></gw-install-banner>
+```
+
+```ts
+const banner = document.querySelector("gw-install-banner");
+if (banner) banner.pwa = connectPwa(config);
+```
+
+Turning it down, with Not now or in the browser's own prompt, keeps it closed under `storage-key` in `localStorage`, so it doesn't ask again on the next visit. Keep an Install button on the app's Settings page too, shown while `pwa.canInstall()` is true, as the one place left to install from once the banner's turned down. A Devices page suits it as well, in an app that pairs.
+
+| Attribute | What it does |
+| --- | --- |
+| `storage-key` | The key the turn down is kept under. Defaults to `gw:install-dismissed`; give each app its own |
+| `held` | Keeps it closed while set, such as during a pairing |
+| `tone` | The banner's color, `info` by default |
+
+`install()` and `dismiss()` do what the buttons do, and `dismissed` says whether it's been turned down. It fires `install` with the prompt's `outcome` in `event.detail`, and `dismiss` when it's turned down.
+
+## Holding and changing the install banner
+
+Press Offer to install, then turn Hold offer on and off. `held` hides the offer without turning it down, so it can come back while the browser still has a prompt. The `icon` slot adds a picture and the default slot replaces `message`.
+
+<Demo id="banner-hold-install" layout="stack">
+  <gw-install-banner storage-key="docs:install-banner-hold" tone="accent" data-sample>
+    <svg slot="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 20H19V18H5ZM11 3V11H7L12 16L17 11H13V3Z"></path></svg>
+    <span>Keep Notes on your home screen.</span>
+  </gw-install-banner>
+  <gw-row>
+    <gw-button variant="neutral" appearance="outlined" data-offers-install>Offer to install</gw-button>
+    <gw-button variant="neutral" appearance="outlined" toggle data-holds-install>Hold offer</gw-button>
+  </gw-row>
+</Demo>
+
+```html
+<gw-install-banner storage-key="notes:install-dismissed" tone="accent">
+  <svg slot="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M5 20H19V18H5ZM11 3V11H7L12 16L17 11H13V3Z"></path>
+  </svg>
+  <span>Keep Notes on your home screen.</span>
+</gw-install-banner>
+<gw-button toggle appearance="outlined">Hold offer</gw-button>
+```
+
+```ts
+hold.addEventListener("click", () => {
+  banner.held = !banner.held;
+  hold.pressed = banner.held;
+});
+```
+
+## Styling
+
+`--gw-banner-height` sets the bar's least height (`2.5rem`), and `--gw-tone`, `--gw-tone-fill` and `--gw-tone-border` color it with a tone of the app's own. The bar is the `bar` part. Style the install banner through its `banner`, `install` and `dismiss` parts.
+
+## Accessibility and other languages
+
+A banner announces its message politely as a status, or at once as an alert with `urgent`. Say what's happening in the message so it still makes sense in forced colors or without the icon. Tab reaches the actions while the banner is open.
+
+| Install banner attribute | Default |
+| --- | --- |
+| `message` | Install this app to open it from your home screen. |
+| `install-label` | Install |
+| `dismiss-label` | Not now |
+
+## API reference
+
+<ElementApi tags={["gw-banner", "gw-install-banner"]} />

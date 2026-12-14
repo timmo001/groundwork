@@ -4,7 +4,7 @@
  * dragging something a drag already moves. Every listener on an element
  * shares one recognizer, and a swipe it takes never also clicks. Also
  * `dragCloses`, whether a drag that follows the finger closes when let go.
- * Docs: https://groundwork.timmo.dev/behavior/#touch
+ * Docs: https://groundwork.timmo.dev/interfaces/touch
  *
  * @module
  */

@@ -3,7 +3,7 @@
  * a `gw-button` pill or a `gw-card`, on to the link itself, keeping its keys
  * and button so Ctrl, Cmd, Shift and the middle button still open a new tab
  * or window, and a page's own router still leaves those clicks alone.
- * Docs: https://groundwork.timmo.dev/components/#helpers
+ * Docs: https://groundwork.timmo.dev/components/helpers
  *
  * @module
  */

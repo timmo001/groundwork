@@ -1,7 +1,7 @@
 /**
  * `gw-control-bar`: a bar of controls in three groups, laid out in the
  * fewest rows they fit, with the seldom used folding into More.
- * Docs: https://groundwork.timmo.dev/components/actions/#control-bar
+ * Docs: https://groundwork.timmo.dev/components/control-bar
  *
  * @module
  */

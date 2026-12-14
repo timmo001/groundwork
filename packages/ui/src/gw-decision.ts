@@ -1,7 +1,7 @@
 /**
  * `gw-decision`: one settled decision, with what was chosen, why, what it
  * costs and what was turned down.
- * Docs: https://groundwork.timmo.dev/components/display/#decision
+ * Docs: https://groundwork.timmo.dev/components/reports-and-plans#decision
  *
  * @module
  */

@@ -26,7 +26,7 @@ Pick the duration by how far a thing travels, not by how important it is: the fu
 Under `prefers-reduced-motion`, nothing moves, grows or shrinks, but a change that replaces what's on screen still crossfades, so it's seen:
 
 - **Every duration but the fade drops to 1ms**, so anything timed with them happens at once. A control's own change sits under the press that made it, so it's seen without motion.
-- **A change across the view crossfades in place** on `--gw-motion-fade`: [`withViewTransition()`](#across-the-view) keeps everything still and fades the old view out and the new one in, where it would have traveled or slid. A bar that leaves by itself, such as [controls over a picture](/behavior#controls-over-a-picture), fades rather than slides.
+- **A change across the view crossfades in place** on `--gw-motion-fade`: [`withViewTransition()`](#across-the-view) keeps everything still and fades the old view out and the new one in, where it would have traveled or slid. A bar that leaves by itself, such as [controls over a picture](/interfaces/controls-over-a-picture), fades rather than slides.
 - **An animation the tokens don't time**, such as a loop, needs its own `@media (prefers-reduced-motion: reduce)` rule, and turns into a still state there, such as a dim in place of a pulse, so what it showed is still there.
 - **A drag still follows the finger.** It's the person moving it, not an animation.
 
@@ -37,8 +37,8 @@ Opacity isn't motion: WCAG's Animation from Interactions counts what changes an 
 - **Changing place, size or container moves there.** A tile that becomes the only picture grows out of its place in the grid, and shrinks back into it when it's done. A picked pill slides to the new option.
 - **Arriving comes from somewhere, and leaving goes back there.** A popover or menu grows out of its button, a sheet slides in from its own edge, and a panel or bar docked to a side slides in from that side. Each leaves the way it came.
 - **A list makes room and closes its gaps.** An item that arrives comes from where it belongs, such as a notice from its corner, or fades in at its place in a list where nothing else moves; the items around it slide to make room, and slide together when one leaves.
-- **Fading is for content arriving in place**, where nothing moves: a page once it has loaded, a panel's body, a list's results. Wrap it in [`gw-fade-in`](/components/feedback#fading-in). A loading placeholder fades in too, after `--gw-motion-delay`, so a quick load never flashes one. Skeletons, spinners and the rings on loading buttons and menu buttons keep their space while they wait, so nothing around them moves; set the token to `0ms` on an element to show its placeholder at once. Switching theme or mode crossfades the page.
-- **Motion answers a person's action, never a resize.** A change someone makes, such as opening a bar's other rows or turning on a control that adds one, travels. A change from resizing the window or turning the device doesn't: the person is already watching the size change, and motion would trail behind their drag. A layout that fits itself to its width, such as a [control bar](/components/actions#control-bar) folding controls into More, or a [row](/components/layout#stack-row-and-grid) dropping its labels, snaps to its new shape.
+- **Fading is for content arriving in place**, where nothing moves: a page once it has loaded, a panel's body, a list's results. Wrap it in [`gw-fade-in`](/components/other-feedback#fading-in). A loading placeholder fades in too, after `--gw-motion-delay`, so a quick load never flashes one. Skeletons, spinners and the rings on loading buttons and menu buttons keep their space while they wait, so nothing around them moves; set the token to `0ms` on an element to show its placeholder at once. Switching theme or mode crossfades the page.
+- **Motion answers a person's action, never a resize.** A change someone makes, such as opening a bar's other rows or turning on a control that adds one, travels. A change from resizing the window or turning the device doesn't: the person is already watching the size change, and motion would trail behind their drag. A layout that fits itself to its width, such as a [control bar](/components/control-bar) folding controls into More, or a [row](/components/stack-row-and-grid) dropping its labels, snaps to its new shape.
 - **One press, one motion.** Two unrelated things never animate for the same press.
 - **A second press never waits.** A press during a motion starts the next one straight away, from where things are: a CSS transition turns around mid-way, and a new view transition skips the running one to its end and starts from there. Nobody waits for an animation to finish before they can act.
 - **A drag follows the finger.** Something dragged, such as a bar swiped away, moves with the finger with nothing easing it, then on release settles where it's going on `--gw-motion-easing`, or springs back. A release that's past half way, or that's moving fast, about 500px a second, goes on; otherwise it goes back.
@@ -110,7 +110,7 @@ const go = (to: number) =>
   });
 ```
 
-Types need a recent browser; where it has View Transitions but no types, the page fades through. Groundwork's own controls don't change pages themselves, so the app runs this from its router or from a [toggle](/components/actions#toggle)'s `change`.
+Types need a recent browser; where it has View Transitions but no types, the page fades through. Groundwork's own controls don't change pages themselves, so the app runs this from its router or from a [toggle](/components/button#toggle)'s `change`.
 
 A site of separate pages with no client router of its own gets the same with one rule. The browser runs a crossfade between same-origin pages, and `gw-page` works there too once the content has its name and class. A site whose router already runs view transitions, such as Astro's `ClientRouter`, leaves it out, or each page would animate twice:
 
@@ -136,7 +136,7 @@ animateLayout(grid, () => grid.prepend(tile));
 
 A list that draws its items anew on each change, rather than moving them, names each one with `key`, such as `{ key: (item) => item.getAttribute("data-key") }`; an item without a key, such as a spacer, stays put. `measureLayout()` is the same in two steps, for a change that happens in steps of its own: it measures, and returns what slides the items once the change has drawn.
 
-It works inside a shadow root, where a view transition's names can't reach, and in every browser: element-scoped view transitions would do this too, but only Chrome has them so far. The [table](/components/display#table) and [list](/components/display#list) slide their rows as they're sorted, searched, folded or new ones arrive, and toasts slide to make room for the next; a [notification](/components/feedback#notifications) opens out as it arrives and folds away when dismissed.
+It works inside a shadow root, where a view transition's names can't reach, and in every browser: element-scoped view transitions would do this too, but only Chrome has them so far. The [table](/components/table) and [list](/components/list) slide their rows as they're sorted, searched, folded or new ones arrive, and toasts slide to make room for the next; a [notification](/components/notifications) opens out as it arrives and folds away when dismissed.
 
 ### Drags
 

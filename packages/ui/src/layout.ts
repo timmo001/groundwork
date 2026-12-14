@@ -1,6 +1,6 @@
 /**
  * `gw-page`, `gw-stack`, `gw-row` and `gw-grid`: page width and spacing.
- * Docs: https://groundwork.timmo.dev/components/layout/#stack-row-and-grid
+ * Docs: https://groundwork.timmo.dev/components/stack-row-and-grid
  *
  * @module
  */

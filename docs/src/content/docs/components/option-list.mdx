@@ -1,0 +1,200 @@
+---
+title: Option list
+description: A searchable list for picking in place, with groups, multiple choices and ranked matches.
+---
+
+<Demo id="option-list" layout="stack">
+  <gw-option-list label="Time zone" search style="--gw-option-list-height: 14rem; max-width: 24rem" value="europe-london" data-sample="choices" options='[{"value":"europe-london","label":"London","description":"UTC+0","group":"Europe"},{"value":"europe-paris","label":"Paris","description":"UTC+1","group":"Europe"},{"value":"europe-helsinki","label":"Helsinki","description":"UTC+2","group":"Europe"},{"value":"america-new-york","label":"New York","description":"UTC−5","group":"Americas"},{"value":"america-chicago","label":"Chicago","description":"UTC−6","group":"Americas"},{"value":"america-los-angeles","label":"Los Angeles","description":"UTC−8","group":"Americas"},{"value":"asia-tokyo","label":"Tokyo","description":"UTC+9","group":"Asia"}]'></gw-option-list>
+</Demo>
+
+The searchable, windowed list inside the [select](/components/select) and the [command menu](/components/command-menu), on its own for a list that picks in place, such as a side panel of time zones, or inside a popover or panel of an app's own. Only the rows in view are rendered.
+
+```html
+<gw-option-list label="Time zone" search value="europe-london"
+  style="--gw-option-list-height: 14rem; max-width: 24rem" options='[
+    {"value":"europe-london","label":"London","description":"UTC+0","group":"Europe"},
+    {"value":"europe-paris","label":"Paris","description":"UTC+1","group":"Europe"},
+    {"value":"europe-helsinki","label":"Helsinki","description":"UTC+2","group":"Europe"},
+    {"value":"america-new-york","label":"New York","description":"UTC−5","group":"Americas"},
+    {"value":"america-chicago","label":"Chicago","description":"UTC−6","group":"Americas"},
+    {"value":"america-los-angeles","label":"Los Angeles","description":"UTC−8","group":"Americas"},
+    {"value":"asia-tokyo","label":"Tokyo","description":"UTC+9","group":"Asia"}
+  ]'></gw-option-list>
+```
+
+Type in the search field to rank the options by label, description, group, value and `keywords`, with the matched letters highlighted in the `match` part. [Ranking](#ranking) sets out how, with `weight`, `boost`, `pinned` options and the `search` event.
+
+The list fires `pick` with the option's value and leaves what happens next to the page, so set `value` (or `values` with `multiple`) back once the pick takes. Call `reset()` each time it's shown, to clear the search and select the current option.
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const list = document.querySelector("gw-option-list")!;
+
+on(list, "pick", (event) => {
+  list.value = event.detail.value;
+});
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `options` | The options, as for the [select](/components/select) |
+| `value` | The selected option, ticked and selected first |
+| `multiple`, `values` | Ticks every value in `values`, as JSON, and announces the list as multi-select |
+| `label` | The list's accessible name |
+| `search` | Shows a search field above the list |
+| `focus-search` | Whether `reset()` focuses the search field or the list: `auto` (the default) focuses the search field unless the device likely has no keyboard, such as a phone, so its on-screen keyboard waits for a tap; `always` or `never` |
+| `groups` | Shows only the options in these groups, as JSON, keeping `pinned` options and the search, and starts again from the top when it changes. Empty, the default, shows every group |
+
+## Icons, swatches and unavailable options
+
+`icon` takes SVG path data and `swatch` a color for a dot before the label. For a whole palette, use `swatches`. A `disabled` option stays in the list but can't be picked, so say why in its `description`.
+
+<Demo id="option-list-icons" layout="stack">
+  <gw-option-list label="Color scheme" search placeholder="Find a color scheme" data-sample="choices" value="system" options='[{"value":"system","label":"Use system colors","icon":"M21,16H3V4H21M21,2H3C1.89,2 1,2.89 1,4V16A2,2 0 0,0 3,18H10V20H8V22H16V20H14V18H21A2,2 0 0,0 23,16V4C23,2.89 22.1,2 21,2Z"},{"value":"lake","label":"Lake","swatch":"#3178c6"},{"value":"forest","label":"Forest","swatches":["#204539","#328465","#d8edc8"]},{"value":"custom","label":"Custom","description":"Create a palette first","disabled":true}]'></gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Color scheme" search placeholder="Find a color scheme" value="system" options='[
+  {"value":"system","label":"Use system colors","icon":"M…"},
+  {"value":"lake","label":"Lake","swatch":"#3178c6"},
+  {"value":"forest","label":"Forest","swatches":["#204539","#328465","#d8edc8"]},
+  {"value":"custom","label":"Custom","description":"Create a palette first","disabled":true}
+]'></gw-option-list>
+```
+
+## Multiple selection
+
+With `multiple`, keep the chosen values in `values`. On each `pick`, remove the value if it's already there, or add it if it isn't. A search can hide a picked row without losing the choice.
+
+<Demo id="option-list-multiple" layout="stack">
+  <gw-option-list label="Rooms" search placeholder="Find a room" data-sample="choices" multiple values='["hall","kitchen"]' options='[{"value":"hall","label":"Hall"},{"value":"kitchen","label":"Kitchen"},{"value":"office","label":"Office"}]'></gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Rooms" search placeholder="Find a room" multiple values='["hall","kitchen"]' options='[
+  {"value":"hall","label":"Hall"},
+  {"value":"kitchen","label":"Kitchen"},
+  {"value":"office","label":"Office"}
+]'></gw-option-list>
+```
+
+```ts
+on(list, "pick", ({ detail: { value } }) => {
+  list.values = list.values.includes(value)
+    ? list.values.filter((item) => item !== value)
+    : [...list.values, value];
+});
+```
+
+## Filtering by group
+
+Controls of the app's own, such as chips that set `groups`, go in the `filters` slot, between the search field and the list. The [command menu's chips](/components/command-menu#chips) are built this way. Here each toggle adds or removes a floor. Turn both off to see every room again.
+
+<Demo id="option-list-groups" layout="stack">
+  <gw-option-list label="Rooms by floor" search placeholder="Find a room" data-sample="choices" options='[{"value":"hall","label":"Hall","group":"Downstairs"},{"value":"kitchen","label":"Kitchen","group":"Downstairs"},{"value":"bedroom","label":"Bedroom","group":"Upstairs"},{"value":"office","label":"Office","group":"Upstairs"}]'>
+    <gw-row slot="filters">
+      <gw-button toggle size="small" appearance="outlined" data-group="Downstairs">Downstairs</gw-button>
+      <gw-button toggle size="small" appearance="outlined" data-group="Upstairs">Upstairs</gw-button>
+    </gw-row>
+  </gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Rooms by floor" search placeholder="Find a room" options='[
+  {"value":"hall","label":"Hall","group":"Downstairs"},
+  {"value":"kitchen","label":"Kitchen","group":"Downstairs"},
+  {"value":"bedroom","label":"Bedroom","group":"Upstairs"},
+  {"value":"office","label":"Office","group":"Upstairs"}
+]'>
+  <gw-row slot="filters">
+    <gw-button toggle size="small" appearance="outlined" data-group="Downstairs">Downstairs</gw-button>
+    <gw-button toggle size="small" appearance="outlined" data-group="Upstairs">Upstairs</gw-button>
+  </gw-row>
+</gw-option-list>
+```
+
+```ts
+for (const button of list.querySelectorAll("gw-button")) {
+  const group = button.dataset.group;
+  if (!group) continue;
+
+  button.addEventListener("click", () => {
+    button.pressed = !button.pressed;
+    list.groups = button.pressed
+      ? [...list.groups, group]
+      : list.groups.filter((name) => name !== group);
+  });
+}
+```
+
+## Ranking
+
+Every option list ranks what's typed: the [command menu](/components/command-menu), the [select](/components/select), the option list and the [filter](/components/filter). Try `reboot` to match a keyword, `rst` to match Restart by its letters, or `restart` to see the more heavily weighted service come first.
+
+<Demo id="option-list-ranking" layout="stack">
+  <gw-option-list label="Commands" search placeholder="Try reboot, rst or restart" data-sample="choices" options='[{"value":"computer","label":"Restart computer","keywords":["reboot"]},{"value":"service","label":"Restart service","weight":1.6},{"value":"inbox","label":"Inbox","keywords":["pull requests and issues waiting on me","review queue","watched repositories"]}]'></gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Commands" search placeholder="Try reboot, rst or restart" options='[
+  {"value":"computer","label":"Restart computer","keywords":["reboot"]},
+  {"value":"service","label":"Restart service","weight":1.6},
+  {"value":"inbox","label":"Inbox","keywords":["pull requests and issues waiting on me","review queue","watched repositories"]}
+]'></gw-option-list>
+```
+
+Each option gets one score, and the list shows the best first:
+
+```text
+score = match × field weight × option weight × recent picks
+```
+
+- **Match**, from 0 to 1, for each word of the search on its own, in any order, and every word has to match somewhere. It scores 1 for the whole text, 0.95 from its start, 0.9 from the start of a word (after a space or symbol, or at a camelCase hump), then 0.75 anywhere else, and up to 0.6 for the letters in order with others between, so `rst` finds Restart and `shp` finds Shepherd. Letters in order and matches mid-word only count in the label and value, so a long description doesn't match on scattered letters. A search of several words averages them.
+- **Field weight**: a match in the label counts 1, the description 0.7, `keywords` 0.5, the group 0.4 and the value 0.3. `rankOptions` takes others.
+- **Option weight**: each option's `weight`, 1 by default. An app weights what matters more where the person is, such as 1.6 for what the current page is about, 1.3 for a kind of thing that's looked for often, and 0.7 for one that's rarely the goal.
+- **Recent picks**: with `history-key` on the command menu, each command's picks raise it by up to half again. Each pick counts for half as much after 14 days, so a command used daily stays ahead of one used once a while ago. The picks are kept in `localStorage`, under `gw-command-history:` and the key. For a list of your own, set `list.boost` to a function that takes an option and returns a multiplier.
+
+Nothing is forced: every part multiplies, so a strongly weighted option can rank above a slightly better match, but a loose match needs a lot of weight to pass a clean one. Keep weights between about 0.5 and 2 for that balance.
+
+With an empty search the options keep the order they came in, so an app puts what it wants first: what the current page is about, then each group. Matches keep their groups, ordered by each group's best match, so a heading never shows twice. Every option in a grouped list needs a group.
+
+Write `keywords` as what an option is for, in the words someone would search with, such as "pull requests and issues waiting on me, review queue, watched repositories" for an inbox page. A search like `watched repositories` then finds every page and item about them, each in its own group. The matched letters show in the `match` part.
+
+A result an app works out from the search itself, such as the places a pasted link opens, goes in as a `pinned` option: it shows first whatever the search. The menu fires `search` with the text as it changes, so the app can add or drop its pinned options.
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+on(menu, "search", (event) => {
+  const link = linkOptions(event.detail.query); // the app's own, each with pinned: true
+  menu.options = [...link, ...everything];
+});
+```
+
+`match="contains"` turns ranking off for a list whose order means something, such as [months](/components/select#search-and-matching): it keeps the options in order and only hides those that don't contain the search.
+
+## Styling
+
+Rows have fixed heights, so the list knows where each sits without measuring. `--gw-option-list-option-height`, `--gw-option-list-described-height` and `--gw-option-list-group-height` set them in pixels, as plain numbers (`40`, `52` and `32`). `--gw-option-list-height` caps the list (`20rem`) and `--gw-option-list-search-height` sets the search row (`2.5rem`).
+
+Each option is the `option` part, with `option-icon`, `swatch`, `label`, `description`, `swatches` and `check` inside it. Use `match` for the letters a ranked search found, `group` for the headings and `listbox` for the scrolling list.
+
+## Accessibility and other languages
+
+Give the list a `label`. Move with the arrow keys, Home, End and Page Up or Down, and pick with Enter or a click. Home and End move the caret in the search field. In forced colors the active row takes an outline in the system's highlight color. Keep the meaning of a swatch in its label too.
+
+| Attribute | What it names | Default |
+| --- | --- | --- |
+| `placeholder` | The search placeholder | Search |
+| `no-match-label` | What the list says when the search matches nothing | No matches |
+
+## API reference
+
+<ElementApi tags={["gw-option-list"]} />
+
+## References
+
+- VS Code: [Quick Open](https://code.visualstudio.com/docs/getstarted/userinterface#_quick-open), [Command Palette](https://code.visualstudio.com/docs/getstarted/userinterface#_command-palette) · Code: [fuzzy scorer](https://github.com/microsoft/vscode/blob/main/src/vs/base/common/fuzzyScorer.ts), [commands quick access](https://github.com/microsoft/vscode/blob/main/src/vs/platform/quickinput/browser/commandsQuickAccess.ts)
+- cmdk: [Docs](https://cmdk.paco.me) · Code: [command score](https://github.com/pacocoursey/cmdk/blob/main/cmdk/src/command-score.ts)
+- Firefox: [Address bar ranking](https://firefox-source-docs.mozilla.org/browser/urlbar/ranking.html)

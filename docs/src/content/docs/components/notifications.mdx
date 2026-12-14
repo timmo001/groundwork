@@ -1,0 +1,195 @@
+---
+title: Notifications
+description: Cards for things to decide or know, with a notification center that keeps them until they're dealt with.
+---
+
+<Demo id="notifications" layout="stack">
+  <gw-notification-center>
+    <gw-notification heading="Update available" tone="accent" unread time="2 minutes ago" icon="M21,10.12H14.22L16.96,7.3C14.230,4.6 9.81,4.5 7.08,7.2C4.35,9.91 4.35,14.28 7.08,17C9.81,19.7 14.23,19.7 16.96,17C18.32,15.65 19,14.08 19,12.1H21C21,14.08 20.12,16.65 18.36,18.39C14.85,21.87 9.15,21.87 5.64,18.39C2.14,14.92 2.11,9.28 5.62,5.81C9.13,2.34 14.76,2.34 18.27,5.81L21,3V10.12M12.5,8V12.25L16,14.33L15.28,15.54L11,13V8H12.5Z">
+      <p>Version 2.4 is ready to install.</p>
+      <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Review update</gw-button>
+    </gw-notification>
+    <gw-notification heading="New device found" tone="info" unread time="1 hour ago" icon="M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z">
+      <p>A phone named Pixel wants to connect.</p>
+      <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Set up</gw-button>
+    </gw-notification>
+    <gw-notification heading="Backup finished" time="Yesterday" icon="M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z">
+      <p>Everything up to today is saved.</p>
+    </gw-notification>
+  </gw-notification-center>
+</Demo>
+
+Something new the person needs to decide or know, such as an update to review or a device to set up. It waits in the notification center until it's dealt with, rather than appearing and leaving like a [toast](/components/toast). Put the center on a page of its own, in a side panel, or in a popover from a bell button in the app bar, which shows how many are unread.
+
+```html
+<gw-notification-center>
+  <gw-notification heading="Update available" tone="accent" unread time="2 minutes ago" icon="M…">
+    <p>Version 2.4 is ready to install.</p>
+    <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Review update</gw-button>
+  </gw-notification>
+  <gw-notification heading="New device found" tone="info" unread time="1 hour ago" icon="M…">
+    <p>A phone named Pixel wants to connect.</p>
+    <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Set up</gw-button>
+  </gw-notification>
+  <gw-notification heading="Backup finished" time="Yesterday" icon="M…">
+    <p>Everything up to today is saved.</p>
+  </gw-notification>
+</gw-notification-center>
+```
+
+Each card's close button dismisses it: it fires `dismiss`, which you can cancel, then folds away so the list closes up without a jump. Clear all fires `clear` and dismisses every one. Once nothing's left the center says so.
+
+## Tones, unread and actions
+
+Each `gw-notification` has a heading, a line of text, when it happened and up to two actions. `unread` marks it with a stripe in its tone. Try Mark read to take the stripe off without dismissing the card.
+
+<Demo id="notifications-tones" layout="stack">
+  <gw-notification heading="Breaking changes" tone="warning" unread time="Today" icon="M1 21H23L12 2M13 18H11V16H13M13 14H11V10H13Z">
+    <p>Check the release notes before updating.</p>
+    <gw-button slot="actions" size="small" appearance="outlined" href="/changelog">Release notes</gw-button>
+    <gw-button slot="actions" size="small" variant="neutral" appearance="plain" data-marks-read>Mark read</gw-button>
+  </gw-notification>
+  <gw-notification heading="Update finished" tone="success" time="Yesterday" icon="M21 7L9 19L3.5 13.5L4.91 12.09L9 16.17L19.59 5.59Z">
+    <p>The app is up to date.</p>
+  </gw-notification>
+</Demo>
+
+```html
+<gw-notification heading="Breaking changes" tone="warning" unread time="Today" icon="M…">
+  <p>Check the release notes before updating.</p>
+  <gw-button slot="actions" size="small" appearance="outlined" href="/changelog">Release notes</gw-button>
+  <gw-button slot="actions" size="small" variant="neutral" appearance="plain">Mark read</gw-button>
+</gw-notification>
+<gw-notification heading="Update finished" tone="success" time="Yesterday" icon="M…">
+  <p>The app is up to date.</p>
+</gw-notification>
+```
+
+```ts
+markRead.addEventListener("click", () => {
+  notification.unread = false;
+  markRead.disabled = true;
+});
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `heading` | What happened, in a few words |
+| `icon` | SVG path data for its icon |
+| `tone` | Colors the icon and the unread stripe, `neutral` by default |
+| `time` | When it happened, as the app words it |
+| `unread` | Marks it as new |
+
+## Header actions and the empty state
+
+The center's header takes buttons of the app's own in its `actions` slot, before Clear all, such as Mark all read. Press Clear all to see what the `empty` slot puts in place of the built-in empty state.
+
+<Demo id="notifications-header" layout="stack">
+  <gw-notification-center heading="Inbox">
+    <gw-button slot="actions" size="small" variant="neutral" appearance="plain" data-marks-read>Mark all read</gw-button>
+    <gw-notification heading="New comment" tone="info" unread>Sam replied to your review.</gw-notification>
+    <gw-notification heading="Review ready" tone="accent" unread>The changes are ready to check.</gw-notification>
+    <gw-empty-state slot="empty" heading="Inbox clear">New reviews and replies will show up here.</gw-empty-state>
+  </gw-notification-center>
+</Demo>
+
+```html
+<gw-notification-center heading="Inbox">
+  <gw-button slot="actions" size="small" variant="neutral" appearance="plain">Mark all read</gw-button>
+  <gw-notification heading="New comment" tone="info" unread>Sam replied to your review.</gw-notification>
+  <gw-notification heading="Review ready" tone="accent" unread>The changes are ready to check.</gw-notification>
+  <gw-empty-state slot="empty" heading="Inbox clear">New reviews and replies will show up here.</gw-empty-state>
+</gw-notification-center>
+```
+
+```ts
+markAllRead.addEventListener("click", () => {
+  for (const item of center.querySelectorAll("gw-notification")) item.unread = false;
+  markAllRead.disabled = true;
+});
+```
+
+## In a popover from the app bar
+
+Put the bell in the [app bar's](/components/app-bar) `actions` slot and open the [popover](/components/popover) next to it. The app keeps the count in the button's name and its [chip](/components/status#chip-and-dot) in step. Dismiss a card, then close the popover to see the count change.
+
+<Demo id="notifications-popover" layout="stack">
+  <gw-app-bar style="position: relative">
+    <strong slot="brand">Projects</strong>
+    <gw-button slot="actions" variant="neutral" appearance="plain" data-opens="inbox-popover" label="Notifications, 2 unread" icon="M12 22A2 2 0 0 0 14 20H10A2 2 0 0 0 12 22M19 16V10A7 7 0 0 0 14 3.3V3A2 2 0 0 0 10 3V3.3A7 7 0 0 0 5 10V16L3 18V19H21V18Z"><gw-chip size="xs" tone="accent">2</gw-chip></gw-button>
+  </gw-app-bar>
+  <gw-popover id="inbox-popover" style="--gw-popover-width: 26rem">
+    <gw-notification-center data-sample="unread">
+      <gw-notification heading="New comment" tone="info" unread>Sam replied to your review.</gw-notification>
+      <gw-notification heading="Review ready" tone="accent" unread>The changes are ready to check.</gw-notification>
+    </gw-notification-center>
+  </gw-popover>
+</Demo>
+
+```html
+<gw-app-bar>
+  <strong slot="brand">Projects</strong>
+  <gw-button slot="actions" variant="neutral" appearance="plain" label="Notifications, 2 unread" icon="M…">
+    <gw-chip size="xs" tone="accent">2</gw-chip>
+  </gw-button>
+</gw-app-bar>
+<gw-popover style="--gw-popover-width: 26rem">
+  <gw-notification-center>
+    <gw-notification heading="New comment" tone="info" unread>Sam replied to your review.</gw-notification>
+    <gw-notification heading="Review ready" tone="accent" unread>The changes are ready to check.</gw-notification>
+  </gw-notification-center>
+</gw-popover>
+```
+
+```ts
+bell.addEventListener("click", () => popover.show(bell));
+const items = Array.from(center.querySelectorAll("gw-notification"));
+for (const item of items) {
+  item.addEventListener("dismiss", () => {
+    item.unread = false;
+    const unread = items.filter((entry) => entry.unread).length;
+    bell.label = `Notifications, ${unread} unread`;
+    count.textContent = String(unread);
+    if (unread === 0) count.remove();
+  });
+}
+```
+
+## Anatomy
+
+<Demo id="notification-anatomy" layout="stack">
+  <gw-anatomy scale="1">
+    <gw-notification heading="Backup finished" time="Yesterday">
+      <p>Everything up to today is saved.</p>
+    </gw-notification>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-notification heading="Backup finished" time="Yesterday">
+  <p>Everything up to today is saved.</p>
+</gw-notification>
+```
+
+## Styling
+
+| Element | Parts | Properties |
+| --- | --- | --- |
+| `gw-notification` | `card`, `icon`, `heading`, `body`, `time`, `actions`, `dismiss` | `--gw-tone` colors the icon and stripe. `--gw-notification-dismiss-scale` sizes the dismiss button (`0.6`) |
+| `gw-notification-center` | `header`, `heading`, `clear`, `list`, `empty` | `--gw-notification-center-gap` spaces the cards (`--gw-space-2`). `--gw-notification-center-clear-scale` sizes Clear all (`0.8`) |
+
+## Accessibility and other languages
+
+The center presents the cards as a list. Tab reaches the actions and dismiss buttons. Give each action a name that says what it opens. In forced colors the stripe can disappear, so include the unread count in the bell's name and say what's new in the text.
+
+| Attribute | Where | Default |
+| --- | --- | --- |
+| `dismiss-label` | Card's close button | Dismiss |
+| `heading` | Center's heading | Notifications |
+| `clear-label` | Center's clear button | Clear all |
+| `empty-heading` | Empty state's heading | You're all caught up |
+| `empty-text` | Line under it | New notifications show up here. |
+
+## API reference
+
+<ElementApi tags={["gw-notification", "gw-notification-center"]} />

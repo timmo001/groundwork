@@ -1,0 +1,125 @@
+---
+title: Loading
+description: Keep space for data as it loads, with a skeleton that only shows when the wait is long enough.
+---
+
+## Components that load
+
+<Demo id="loading-components" layout="stack">
+  <gw-grid style="--gw-grid-min: 16rem">
+    <gw-card heading="Living room" loading></gw-card>
+    <gw-card loading lines="2"></gw-card>
+  </gw-grid>
+  <gw-row>
+    <gw-badge label="CPU" loading></gw-badge>
+    <gw-badge loading></gw-badge>
+    <gw-chip loading></gw-chip>
+  </gw-row>
+  <gw-row>
+    <gw-gauge label="CPU" loading></gw-gauge>
+    <gw-gauge label="Memory" caption="52 of 64 GB" loading></gw-gauge>
+  </gw-row>
+  <gw-meter label="Disk" loading></gw-meter>
+  <gw-facts loading rows="3"></gw-facts>
+  <div>
+    <gw-setting-row heading="Wake on LAN" description="Turn the machine on over the network" loading></gw-setting-row>
+    <gw-setting-row loading></gw-setting-row>
+  </div>
+</Demo>
+
+Anything that loads data shows a skeleton shaped like what's coming, so the layout doesn't jump when it arrives. A [spinner](/components/other-feedback#spinner) is the last resort, for an action in progress such as a button that's saving, where there's no shape to stand in for.
+
+Set `loading` on a card, badge, chip, gauge, meter, facts or setting row. Whatever is already known, such as a heading or label, stays, and skeletons fill the rest. Each marks the part that's loading `aria-busy`.
+
+```html
+<gw-card heading="Living room" loading></gw-card>
+<gw-card loading lines="2"></gw-card>
+<gw-badge label="CPU" loading></gw-badge>
+<gw-chip loading></gw-chip>
+<gw-gauge label="Memory" caption="52 of 64 GB" loading></gw-gauge>
+<gw-meter label="Disk" loading></gw-meter>
+<gw-facts loading rows="3"></gw-facts>
+<gw-setting-row heading="Wake on LAN" description="Turn the machine on over the network" loading></gw-setting-row>
+```
+
+## Building your own skeleton
+
+For a layout of your own, build it from the shapes. The text and icon extend `gw-skeleton`, and the paragraph uses lines of `gw-skeleton-text`, so they share its color, pulse and reduced-motion handling.
+
+<Demo id="skeleton-shapes" layout="stack">
+  <gw-row>
+    <gw-skeleton-icon></gw-skeleton-icon>
+    <gw-skeleton-text style="--gw-skeleton-width: 10rem"></gw-skeleton-text>
+  </gw-row>
+  <gw-skeleton-lines lines="3"></gw-skeleton-lines>
+  <gw-skeleton style="height: 6rem"></gw-skeleton>
+</Demo>
+
+```html
+<gw-stack aria-busy="true">
+  <gw-row>
+    <gw-skeleton-icon></gw-skeleton-icon>
+    <gw-skeleton-text style="--gw-skeleton-width: 10rem"></gw-skeleton-text>
+  </gw-row>
+  <gw-skeleton-lines lines="3"></gw-skeleton-lines>
+  <gw-skeleton style="height: 6rem"></gw-skeleton>
+</gw-stack>
+```
+
+| Element | What it stands in for |
+| --- | --- |
+| `gw-skeleton` | Anything, sized in CSS, such as an image or chart. Set `--gw-skeleton-radius` to match |
+| `gw-skeleton-text` | A line of text, 1em tall so it follows the font size; width from `--gw-skeleton-width` |
+| `gw-skeleton-lines` | A paragraph of `lines` lines (3 by default), the last one shorter |
+| `gw-skeleton-icon` | An icon or avatar, sized by `--gw-icon-size` |
+
+## Waiting before it shows
+
+Every skeleton, spinner and loading ring waits `--gw-motion-delay` (500ms) before it fades in, holding its space the whole time. A load that finishes inside that never shows a placeholder, and one that takes longer eases in rather than popping. The two demos above set the delay to `0ms` so they show at once. Try both waits here with the usual delay.
+
+<Demo id="loading-delay" layout="stack">
+  <gw-row>
+    <gw-button data-load-time="150">Quick load (150ms)</gw-button>
+    <gw-button data-load-time="2000">Slow load (2s)</gw-button>
+  </gw-row>
+  <gw-card heading="Living room" lines="1" data-sample="delay">21 °C</gw-card>
+</Demo>
+
+```html
+<gw-button data-load-time="150">Quick load (150ms)</gw-button>
+<gw-button data-load-time="2000">Slow load (2s)</gw-button>
+<gw-card heading="Living room" lines="1">21 °C</gw-card>
+```
+
+```ts
+const card = document.querySelector("gw-card");
+for (const button of document.querySelectorAll("gw-button[data-load-time]")) {
+  button.addEventListener("click", () => {
+    if (!card || card.loading) return;
+    card.loading = true;
+    setTimeout(() => {
+      card.loading = false;
+    }, Number(button.getAttribute("data-load-time")));
+  });
+}
+```
+
+## Styling
+
+| Property | What it sets | Default |
+| --- | --- | --- |
+| `--gw-skeleton-color` | The fill | `--gw-color-fill-neutral-resting` |
+| `--gw-skeleton-radius` | The corners of a block or line | `--gw-radius-control` |
+| `--gw-skeleton-width` | A line of text | `8rem` |
+| `--gw-icon-size` | The diameter of the round icon | `1.25rem` |
+| `--gw-motion-delay` | The wait before the fade | `500ms` |
+
+Each line in `gw-skeleton-lines` is the `line` part.
+
+## Accessibility
+
+Skeletons are hidden from assistive technology, so mark the region they're in `aria-busy="true"`, as the components above do. Remove it when the content arrives. In forced colors the shapes use `GrayText`. Reduced motion shortens the fade but keeps the wait.
+
+## API reference
+
+<ElementApi tags={["gw-skeleton", "gw-skeleton-text", "gw-skeleton-lines", "gw-skeleton-icon"]} />

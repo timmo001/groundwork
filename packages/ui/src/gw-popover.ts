@@ -1,6 +1,6 @@
 /**
  * `gw-popover`: a small surface anchored to the button that opened it.
- * Docs: https://groundwork.timmo.dev/components/overlays/#popover
+ * Docs: https://groundwork.timmo.dev/components/popover
  *
  * @module
  */

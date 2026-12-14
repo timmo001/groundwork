@@ -1,7 +1,7 @@
 /**
  * `gw-copy`: a short value, such as a code, a link or a key, with a button
  * that copies it.
- * Docs: https://groundwork.timmo.dev/components/display/#copy
+ * Docs: https://groundwork.timmo.dev/components/other-display#copy
  *
  * @module
  */

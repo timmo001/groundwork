@@ -34,4 +34,4 @@ const client = await findByKey(
   against.
 
 The docs are at
-[groundwork.timmo.dev/behavior#client-keys](https://groundwork.timmo.dev/behavior#client-keys).
+[groundwork.timmo.dev/behavior/client-keys](https://groundwork.timmo.dev/behavior/client-keys).

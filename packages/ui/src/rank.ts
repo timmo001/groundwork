@@ -5,7 +5,7 @@
  * weight of the field it matched in, times the option's own `weight`, times
  * any boost, such as how recently it was picked. Abbreviations match in the
  * label and value, and words match from their start everywhere.
- * Docs: https://groundwork.timmo.dev/components/overlays/#ranking
+ * Docs: https://groundwork.timmo.dev/components/option-list#ranking
  *
  * @module
  */

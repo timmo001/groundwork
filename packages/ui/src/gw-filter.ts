@@ -1,6 +1,6 @@
 /**
  * `gw-filter`: one filter of a list, as options to tick, for a `gw-sheet`.
- * Docs: https://groundwork.timmo.dev/components/overlays/#filter
+ * Docs: https://groundwork.timmo.dev/components/filter
  *
  * @module
  */

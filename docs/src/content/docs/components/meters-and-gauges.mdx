@@ -1,0 +1,118 @@
+---
+title: Meters and gauges
+description: A bar or a dial for a reading in a range, with a caption and thresholds for warning and danger.
+---
+
+Use a meter to line up several readings and compare their bars, or a gauge to give one reading room on a dial.
+
+## Meter
+
+<Demo id="meter" layout="stack">
+  <gw-meter label="Memory" value="42"></gw-meter>
+  <gw-meter label="System disk" value="88" high="80" critical="95" display="880 of 1,000 GB"></gw-meter>
+  <gw-meter label="Battery" value="12" tone="danger"></gw-meter>
+</Demo>
+
+A bar for a value in a range, with `min` (0) and `max` (100). At or above `high` it turns warning and at or above `critical` danger, unless a [tone](/components/status) is set. `display` replaces the percentage shown beside the label.
+
+```html
+<gw-meter label="Memory" value="42"></gw-meter>
+<gw-meter label="System disk" value="88" high="80" critical="95" display="880 of 1,000 GB"></gw-meter>
+<gw-meter label="Battery" value="12" tone="danger"></gw-meter>
+```
+
+### Captions and thresholds
+
+`caption` adds a quiet line under the bar. With `inverted`, lower is worse: at or below `high` it turns warning, and at or below `critical` danger, for a battery.
+
+<Demo id="meter-caption" layout="stack">
+  <gw-meter label="/" value="64" high="80" critical="95" display="410 of 640 GB" caption="/dev/nvme0n1p2 · ext4"></gw-meter>
+  <gw-meter label="Battery" value="18" inverted high="20" critical="10" display="18%" caption="Discharging"></gw-meter>
+  <gw-meter label="Swap" display="-" caption="Not reported"></gw-meter>
+</Demo>
+
+```html
+<gw-meter label="/" value="64" high="80" critical="95" display="410 of 640 GB" caption="/dev/nvme0n1p2 · ext4"></gw-meter>
+<gw-meter label="Battery" value="18" inverted high="20" critical="10" display="18%" caption="Discharging"></gw-meter>
+<gw-meter label="Swap" display="-" caption="Not reported"></gw-meter>
+```
+
+The meter starts at 0. For an unknown reading, set the `value` property to `undefined` or `NaN` and leave `display` out. The meter shows `-` with an empty bar, and screen readers hear `unknown-label` instead. A `display` of your own replaces that text too.
+
+```ts
+meter.value = Number.NaN;
+```
+
+### Loading
+
+`loading` shows a pulsing bar and a skeleton for the value. A known label stays in place. Without one, a skeleton stands in for it too.
+
+<Demo id="meter-loading" layout="stack">
+  <gw-meter label="Memory" loading></gw-meter>
+  <gw-meter loading></gw-meter>
+</Demo>
+
+```html
+<gw-meter label="Memory" loading></gw-meter>
+<gw-meter loading></gw-meter>
+```
+
+## Gauge
+
+<Demo id="gauge">
+  <gw-gauge label="CPU" value="23"></gw-gauge>
+  <gw-gauge label="Memory" value="81" caption="52 of 64 GB"></gw-gauge>
+  <gw-gauge label="Temperature" value="94" unit="°C" warning="80" danger="90"></gw-gauge>
+  <gw-gauge label="Battery" value="12" inverted warning="25" danger="15"></gw-gauge>
+</Demo>
+
+A reading on a dial. The arc fills to `value` between `min` (0) and `max` (100) and glides when it changes. It turns warning at `warning` (75) and danger at `danger` (90). `inverted` makes lower readings worse, for a battery.
+
+```html
+<gw-gauge label="CPU" value="23"></gw-gauge>
+<gw-gauge label="Memory" value="81" caption="52 of 64 GB"></gw-gauge>
+<gw-gauge label="Temperature" value="94" unit="°C" warning="80" danger="90"></gw-gauge>
+<gw-gauge label="Battery" value="12" inverted warning="25" danger="15"></gw-gauge>
+```
+
+### A custom display, unknown and loading
+
+`display` replaces the number, `unit` (`%`) sits under it, and `caption` goes under the label. Leave out `value` for an unknown reading. While the reading is on its way, `loading` pulses the track and shows a skeleton in place of the number.
+
+<Demo id="gauge-display">
+  <gw-gauge label="Memory" value="12.5" max="16" display="12.5" unit="GB" warning="12" danger="15" caption="16 GB installed"></gw-gauge>
+  <gw-gauge label="Swap" unit="GB" caption="Not reported"></gw-gauge>
+  <gw-gauge label="CPU" loading></gw-gauge>
+</Demo>
+
+```html
+<gw-gauge label="Memory" value="12.5" max="16" display="12.5" unit="GB" warning="12" danger="15" caption="16 GB installed"></gw-gauge>
+<gw-gauge label="Swap" unit="GB" caption="Not reported"></gw-gauge>
+<gw-gauge label="CPU" loading></gw-gauge>
+```
+
+## Styling
+
+| Element | Parts | Properties |
+| --- | --- | --- |
+| `gw-meter` | `top`, `label`, `value`, `track`, `fill`, `caption` | `--gw-meter-height` sets the bar's height (`0.5rem`) |
+| `gw-gauge` | `dial`, `value`, `unit`, `label`, `caption` | `--gw-gauge-size` sets the dial's width (`8.5rem`), `--gw-gauge-color` overrides the arc's thresholds |
+
+## Accessibility and other languages
+
+Both readings have the `meter` role. In forced colors the fill and arc take the system's highlight color, and the dial has a gray track. Say what a warning means in the caption if someone needs to act on it.
+
+| Attribute | What it sets |
+| --- | --- |
+| `label` | What the meter or gauge measures, also its accessible name |
+| `unknown-label` | What screen readers hear with no reading (`Unknown`) |
+| `loading-label` | What screen readers hear while a gauge loads (`Loading`) |
+
+## API reference
+
+<ElementApi tags={["gw-meter", "gw-gauge"]} />
+
+## References
+
+- Home Assistant: [Gauge](https://contributors.home-assistant.io/design/components/gauge/) · Code: [gauge](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-gauge.ts)
+- Web Awesome: [Progress ring](https://webawesome.com/docs/components/progress-ring) · Code: [progress ring](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/progress-ring)

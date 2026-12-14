@@ -1,7 +1,7 @@
 /**
  * `gw-skeleton` and its text, lines and icon shapes: placeholders for what's
  * loading.
- * Docs: https://groundwork.timmo.dev/components/feedback/#loading
+ * Docs: https://groundwork.timmo.dev/components/loading
  *
  * @module
  */

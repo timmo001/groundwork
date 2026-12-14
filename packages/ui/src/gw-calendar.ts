@@ -1,7 +1,7 @@
 /**
  * `gw-calendar`: a month of days to pick one from, the grid inside the date
  * picker.
- * Docs: https://groundwork.timmo.dev/components/inputs/#calendar
+ * Docs: https://groundwork.timmo.dev/components/date-picker#calendar
  *
  * @module
  */

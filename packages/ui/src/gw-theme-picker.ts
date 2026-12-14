@@ -1,6 +1,6 @@
 /**
  * `gw-theme-picker`: the page's mode, theme and import, in place or in a popover.
- * Docs: https://groundwork.timmo.dev/components/actions/#theme-picker
+ * Docs: https://groundwork.timmo.dev/components/theme-picker
  *
  * @module
  */

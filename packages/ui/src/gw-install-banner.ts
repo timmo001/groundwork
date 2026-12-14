@@ -1,7 +1,7 @@
 /**
  * `gw-install-banner`: the offer to install a web app, as a `gw-banner`
  * with Install and Not now, until it's turned down once.
- * Docs: https://groundwork.timmo.dev/components/feedback/#install-banner
+ * Docs: https://groundwork.timmo.dev/components/banner#install-banner
  *
  * @module
  */

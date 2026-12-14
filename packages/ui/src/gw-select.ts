@@ -1,6 +1,6 @@
 /**
  * `gw-select`: a labeled picker with search, a bottom sheet on phones.
- * Docs: https://groundwork.timmo.dev/components/inputs/#select
+ * Docs: https://groundwork.timmo.dev/components/select
  *
  * @module
  */

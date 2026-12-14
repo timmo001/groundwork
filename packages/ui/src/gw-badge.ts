@@ -1,6 +1,6 @@
 /**
  * `gw-badge`: a pill with an icon, a value and an optional label.
- * Docs: https://groundwork.timmo.dev/components/display/#badge
+ * Docs: https://groundwork.timmo.dev/components/status#badge
  *
  * @module
  */

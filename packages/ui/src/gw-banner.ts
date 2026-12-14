@@ -1,6 +1,6 @@
 /**
  * `gw-banner`: a slim bar for app-wide state, such as a lost connection.
- * Docs: https://groundwork.timmo.dev/components/feedback/#banner
+ * Docs: https://groundwork.timmo.dev/components/banner
  *
  * @module
  */

@@ -1,0 +1,98 @@
+---
+title: Pairing
+description: A one-time code to pair another device, with a QR code, a Copy button, a countdown and the name of the device that paired.
+---
+
+<Demo id="pairing" layout="stack">
+  <gw-pairing data-sample></gw-pairing>
+  <gw-button data-pairs size="small" variant="neutral" appearance="plain">Use the code on a phone</gw-button>
+</Demo>
+
+The screen a service shows to pair a phone or another device, as [Pairing](/behavior/pairing) sets out. It shows the one-time code three ways at once: a QR code of the link, which a laptop's camera reads as well as a phone's, the code in large grouped text, and a Copy button for the link. A countdown says how long it works for. In the demo, press Use the code on a phone to stand in for the other device.
+
+```html
+<gw-pairing></gw-pairing>
+```
+
+## Connecting to a service
+
+Give it `make`, the app's call to its service for a new code, and `wait`, which resolves with the device's name once that code is used, such as by polling the service's list of devices. It makes the first code when it's shown. `make` answers with `{ code, link, expires }`, the shape of `PairingCode` in `@timmo001/groundwork-pwa/pairing`, so a service's answer passes straight through:
+
+```ts
+pairing.make = async () => {
+  const response = await fetch("api/pair/codes", { method: "POST" });
+
+  if (!response.ok) throw new Error("Couldn't make a code");
+
+  return response.json();
+};
+pairing.wait = (offer, signal) => devices.waitForNew(offer.code, signal);
+pairing.addEventListener("done", () => showDevices());
+```
+
+`refresh()` asks `make` for a new code. Pass the signal on to the call that waits for a device, so it can stop when the code expires or another replaces it.
+
+On the device that pairs, one field takes either a pasted link or a typed code. `parsePairingInput(text, service)` from `@timmo001/groundwork-pwa/pairing` reads both, ignoring case, spaces and dashes in a typed code.
+
+## Expiring and paired
+
+When the countdown runs out, the code is hidden, the screen says the code expired and fires `expired`. Make a new code brings another. Here each code lasts 15 seconds.
+
+<Demo id="pairing-states" layout="row">
+  <gw-pairing data-sample data-expires="15"></gw-pairing>
+  <gw-pairing device="Pixel 9"></gw-pairing>
+</Demo>
+
+```ts
+pairing.make = async () => ({
+  code: "4F9C82KD",
+  link: "https://kestrel.local/#pair=4F9C82KD",
+  expires: new Date(Date.now() + 15_000).toISOString(),
+});
+```
+
+```html
+<gw-pairing device="Pixel 9"></gw-pairing>
+```
+
+Once a device uses the code, `wait` resolves with its name and the screen fires `paired` with `detail.name`. The name shows in place of the code, with a Done button that fires `done`, for the app to go back to its list of devices.
+
+## A code set by hand
+
+Without `make`, set `code`, `link` and `expires` from the app, and `device` once it pairs. Here the QR code carries the link, but Copy takes just `4F9C82KD`, without the dashes that separate the pairs of characters on screen.
+
+<Demo id="pairing-code" layout="stack">
+  <gw-pairing code="4F9C82KD" link="https://kestrel.local/#pair=4F9C82KD" copies="code" group="2"></gw-pairing>
+</Demo>
+
+```html
+<gw-pairing code="4F9C82KD" link="https://kestrel.local/#pair=4F9C82KD" copies="code" group="2"></gw-pairing>
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `code`, `link`, `expires` | The code, the link that carries it, and when it stops working, as an ISO date or milliseconds. `make` sets them. Without a link the QR code shows the code itself. Without an expiry there's no countdown |
+| `device` | The name of the device that paired, which shows the paired state. Clearing it asks `make` for a new code |
+| `group` | How many characters each group of the shown code has (`4`, for `4F9C-82KD`). `0` shows it as given |
+| `copies` | What Copy copies when there's a link: `link` or `code` (`link`) |
+
+## Styling
+
+It's built from a [QR code](/components/other-display#qr-code), a [Copy](/components/other-display#copy), a [spinner](/components/other-feedback#spinner) and [buttons](/components/button). The `qr`, `copy`, `renew` and `done` parts sit beside the `instructions`, `countdown`, `status` and `paired-icon` parts. `--gw-pairing-qr-size` (`12rem`), `--gw-pairing-code-size` (`--gw-font-size-2xl`) and `--gw-pairing-width` (`24rem`) size it.
+
+## Accessibility and other languages
+
+The countdown is a `timer` that screen readers don't read out each second, and the expired, failed and paired messages are a status they announce.
+
+| Attribute | What it sets |
+| --- | --- |
+| `label`, `qr-label` | The code's and the QR code's accessible names (`Pairing code`, `QR code of the pairing link`) |
+| `instructions-label` | The line above the code (`Scan this with the other device's camera, or enter the code on it.`) |
+| `expires-label`, `expired-label` | The countdown (`Works once. Expires in {time}`) and the message when it ends (`This code expired.`) |
+| `renew-label`, `making-label`, `failed-label` | The button, progress and failure messages (`Make a new code`, `Making a code`, `Couldn't make a code.`) |
+| `paired-label`, `done-label` | The device and the button beside it (`Paired with {name}`, `Done`) |
+| `copy-link-label`, `copy-code-label`, `copied-label`, `copy-failed-label` | The Copy button's words (`Copy link`, `Copy code`, `Copied`, `Couldn't copy`) |
+
+## API reference
+
+<ElementApi tags={["gw-pairing"]} />

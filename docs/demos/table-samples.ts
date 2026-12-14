@@ -3,11 +3,12 @@
  * windowing, pinned group headings and loading more as it scrolls. A
  * `gw-table` with `data-sample` gets that sample's columns and first rows,
  * and with `data-pages` the demo frame stands in for a server, answering each
- * `more` with the next page after a moment.
+ * `more` with the next page after a moment. With `data-filter`, a `gw-filter`
+ * of that id narrows its rows.
  *
  * @module
  */
-import type { GwTable, TableColumn, TableRow } from "@timmo001/groundwork-ui";
+import { h, type GwTable, type TableColumn, type TableRow } from "@timmo001/groundwork-ui";
 import { Match } from "effect";
 
 /** How long a page takes to "load", so its skeleton rows show. */
@@ -133,7 +134,80 @@ const devices = {
         })),
 };
 
-const samples = { processes, runs, devices } as const;
+const hostRows = [
+  { name: "desktop", state: "Online", cpu: 12.4, memory: 18.2, address: "10.0.0.10" },
+  { name: "laptop", state: "Updating", cpu: 64.1, memory: 9.8, address: "10.0.0.11" },
+  { name: "server", state: "Online", cpu: 31.7, memory: 41.5, address: "10.0.0.2" },
+  { name: "nas", state: "Online", cpu: 4.2, memory: 6.1, address: "10.0.0.3" },
+  { name: "printer", state: "Offline", cpu: 0, memory: 0.1, address: "10.0.0.40" },
+  { name: "garage-pi", state: "Online", cpu: 22.9, memory: 0.6, address: "10.0.0.51" },
+];
+
+const stateTones = new Map([
+  ["Online", "success"],
+  ["Updating", "warning"],
+  ["Offline", "danger"],
+]);
+
+/** A few hosts, with cells drawn as a link and a chip. */
+const hosts = {
+  columns: [
+    {
+      id: "name",
+      header: "Host",
+      wide: true,
+      cell: (row) => h("a", { href: `#host-${String(row.name)}` }, String(row.name)),
+    },
+    {
+      id: "state",
+      header: "State",
+      cell: (row) =>
+        h(
+          "gw-chip",
+          { tone: stateTones.get(String(row.state)) ?? "neutral", size: "small" },
+          String(row.state),
+        ),
+    },
+    { id: "cpu", header: "CPU %", numeric: true },
+    { id: "memory", header: "Memory GB", numeric: true },
+    { id: "address", header: "Address", sortable: false, searchable: false },
+  ] satisfies TableColumn[],
+  page: (index: number): TableRow[] => (index > 0 ? [] : hostRows),
+};
+
+const levels = ["Info", "Info", "Info", "Warning", "Info", "Error"];
+
+const messages = [
+  "Started the sync",
+  "Copied 14 files",
+  "Skipped a file that hasn't changed",
+  "Retrying a slow request",
+  "Finished the sync",
+  "Lost the connection to the server",
+];
+
+/** A log, newest first, paged as a server would. */
+const log = {
+  columns: [
+    { id: "time", header: "Time" },
+    { id: "level", header: "Level" },
+    { id: "message", header: "Message", wide: true },
+  ] satisfies TableColumn[],
+  page: (index: number): TableRow[] =>
+    Array.from({ length: 25 }, (_, at) => {
+      const line = index * 25 + at;
+      const minutes = 12 * 60 - line * 3;
+
+      return {
+        id: line,
+        time: `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`,
+        level: levels[line % levels.length] ?? "",
+        message: messages[(line * 5) % messages.length] ?? "",
+      };
+    }),
+};
+
+const samples = { processes, runs, devices, hosts, log } as const;
 
 const isSample = (name: string): name is keyof typeof samples =>
   Object.hasOwn(samples, name);
@@ -159,6 +233,22 @@ export const fillSampleTables = (
     table.columns = sample.columns;
     table.rows = sample.page(page);
     table.more = page + 1 < pages;
+
+    // With data-filter naming a gw-filter, the frame stands in for the app,
+    // showing only the rows whose `data-column` value is ticked
+    const filter = [...root.querySelectorAll("gw-filter")].find(
+      (item) => item.id === table.dataset.filter,
+    );
+
+    filter?.addEventListener("change", () => {
+      const column = filter.dataset.column ?? "";
+      const all = sample.page(0);
+
+      table.rows =
+        filter.value.length === 0
+          ? all
+          : all.filter((row) => filter.value.includes(String(row[column])));
+    });
 
     table.addEventListener("more", () => {
       setTimeout(() => {

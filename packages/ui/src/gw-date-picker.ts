@@ -1,7 +1,7 @@
 /**
  * `gw-date-picker`: a labeled field that shows a day and opens a calendar to
  * pick another.
- * Docs: https://groundwork.timmo.dev/components/inputs/#date-picker
+ * Docs: https://groundwork.timmo.dev/components/date-picker
  *
  * @module
  */

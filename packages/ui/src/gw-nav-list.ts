@@ -1,7 +1,7 @@
 /**
  * `gw-nav-list`: a list of links down the side of a page, in groups under
  * headings, each with an icon and a count, folding open to their children.
- * Docs: https://groundwork.timmo.dev/components/layout/#nav-list
+ * Docs: https://groundwork.timmo.dev/components/nav-list
  *
  * @module
  */

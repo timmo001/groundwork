@@ -1,0 +1,80 @@
+---
+title: Nav list
+description: Links and buttons in groups that fold open, with icons, chips and counts.
+---
+
+<Demo id="nav-list" layout="stack">
+  <gw-nav-list label="Wiki" current="#wcag" style="max-width: 16rem" items='[{"label":"All pages","href":"#all","count":35},{"label":"Sent","href":"#sent","chip":"2 to file","chipTone":"accent"},{"label":"Sources","heading":true,"children":[{"label":"Specs","href":"#specs","count":3,"children":[{"label":"CSS alpha() relative color","href":"#alpha"},{"label":"WCAG 2.2","href":"#wcag","children":[{"label":"Summary","href":"#summary"},{"label":"Changes","href":"#changes"}]}]},{"label":"Tools","href":"#tools","count":15,"children":[{"label":"Alchemy","href":"#alchemy"}]}]},{"label":"Repositories","heading":true,"children":[{"label":"timmo001","href":"#owner","count":11}]}]'></gw-nav-list>
+</Demo>
+
+Links down the side of a page, on their own or in a [side layout](/components/side-layout). Set `items` as a property or as JSON. Each item has a `label`, and an `href`, an `icon`, a `count` at the end of its row and a `chip` with its `chipTone` when it needs them.
+
+```html
+<gw-nav-list label="Wiki" current="#wcag" style="max-width: 16rem" items='[
+  {"label":"All pages","href":"#all","count":35},
+  {"label":"Sent","href":"#sent","chip":"2 to file","chipTone":"accent"},
+  {"label":"Sources","heading":true,"children":[
+    {"label":"Specs","href":"#specs","count":3,"children":[
+      {"label":"CSS alpha() relative color","href":"#alpha"},
+      {"label":"WCAG 2.2","href":"#wcag","children":[
+        {"label":"Summary","href":"#summary"},
+        {"label":"Changes","href":"#changes"}
+      ]}
+    ]},
+    {"label":"Tools","href":"#tools","count":15,"children":[
+      {"label":"Alchemy","href":"#alchemy"}
+    ]}
+  ]},
+  {"label":"Repositories","heading":true,"children":[
+    {"label":"timmo001","href":"#owner","count":11}
+  ]}
+]'></gw-nav-list>
+```
+
+An item with `heading` is a heading over the items in its `children`, which never fold away as a group. Any other item with `children` gets a chevron that folds them open, and starts folded unless it has `open`. `current` takes the `value` of the page you're on, or its `href` if it has no `value`. It marks the link with `aria-current="page"` and opens that row and its parents, so the page's own headings can sit under it as an outline.
+
+## Icons, button rows and what it remembers
+
+Rows with an `href` are real links, so they can open in a new tab, crawlers can follow them, and they go through an app's own router like any other link. A row without one is a button. `icon` takes SVG path data. Press a label to see its `pick` value, or fold Saved with the chevron and reload the page.
+
+<Demo id="nav-list-buttons" layout="stack">
+  <gw-nav-list label="Library" storage-key="demo-nav-list-library" style="max-width: 16rem" items='[{"label":"All files","value":"all","icon":"M3 3H10L12 5H21V21H3Z"},{"label":"Saved","value":"saved","icon":"M5 3H19V21L12 17L5 21Z","open":true,"children":[{"label":"Articles","value":"articles"},{"label":"Videos","value":"videos"}]}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list label="Library" storage-key="demo-nav-list-library" style="max-width: 16rem" items='[
+  {"label":"All files","value":"all","icon":"M3 3H10L12 5H21V21H3Z"},
+  {"label":"Saved","value":"saved","icon":"M5 3H19V21L12 17L5 21Z","open":true,"children":[
+    {"label":"Articles","value":"articles"},
+    {"label":"Videos","value":"videos"}
+  ]}
+]'></gw-nav-list>
+```
+
+Links and buttons both fire `pick` with the item's `value` (its `href`, or else its `label`, if you left `value` out) and `href` in `detail`. Calling `preventDefault()` on `pick` stops the link.
+
+Folding or opening a row fires `toggle` with `value` and `open`. With `storage-key` the list keeps which rows someone folded or opened in this browser through the shared store. That choice wins over how `open` and `current` would start the row. Give each row a distinct `value` that stays the same when its label changes.
+
+## Styling
+
+| Part | What it is |
+| --- | --- |
+| `nav`, `list`, `heading` | The `<nav>`, each list and each heading over a group |
+| `row`, `current`, `toggle`, `link` | Each row, the current row, the chevron button and the link or button beside it |
+| `icon`, `label`, `chip`, `count` | The pieces of a row's link or button |
+
+`--gw-nav-list-row-height` sets a row's least height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, and `--gw-nav-list-chip-scale` the chips (`0.6`).
+
+## Accessibility and other languages
+
+`label` names the `<nav>` (`Navigation`). Up and Down, Home and End move between the rows that show. Right opens a row with children and Left folds it, the other way around on a right-to-left page. The chevron button takes the item's label and says whether the row is open through `aria-expanded`.
+
+A row's hit area grows to `--gw-target-min` on a touch screen. In forced colors the current row is drawn in `Highlight` with `HighlightText`.
+
+## API reference
+
+<ElementApi tags={["gw-nav-list"]} />
+
+## References
+
+- Primer: [NavList](https://primer.style/product/components/nav-list/) · Code: [NavList](https://github.com/primer/react/tree/main/packages/react/src/NavList)

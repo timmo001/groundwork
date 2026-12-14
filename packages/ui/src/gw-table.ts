@@ -1,7 +1,7 @@
 /**
  * `gw-table`: rows of data that sort and search, windowed so long lists stay
  * quick, on TanStack Table and TanStack Virtual.
- * Docs: https://groundwork.timmo.dev/components/display/#table
+ * Docs: https://groundwork.timmo.dev/components/table
  *
  * @module
  */

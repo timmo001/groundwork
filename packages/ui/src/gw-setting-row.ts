@@ -1,6 +1,6 @@
 /**
  * `gw-setting-row`: a setting's name and description beside its control.
- * Docs: https://groundwork.timmo.dev/components/inputs/#setting-row
+ * Docs: https://groundwork.timmo.dev/components/other-inputs#setting-row
  *
  * @module
  */

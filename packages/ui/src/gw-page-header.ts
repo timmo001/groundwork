@@ -1,6 +1,6 @@
 /**
  * `gw-page-header`: a page's title, icon, description and actions.
- * Docs: https://groundwork.timmo.dev/components/layout/#page-header-and-section-title
+ * Docs: https://groundwork.timmo.dev/components/page-header-and-section-title
  *
  * @module
  */

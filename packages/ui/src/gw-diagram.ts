@@ -1,7 +1,7 @@
 /**
  * `gw-diagram`: a flow or structure drawn from Mermaid source, or a small
  * one drawn as SVG from nodes and edges.
- * Docs: https://groundwork.timmo.dev/components/display/#diagram
+ * Docs: https://groundwork.timmo.dev/components/diagram
  *
  * @module
  */

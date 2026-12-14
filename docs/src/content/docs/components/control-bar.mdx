@@ -1,0 +1,103 @@
+---
+title: Control bar
+description: Three groups of controls that take the fewest rows they fit, with less used controls in a More menu when space is tight.
+---
+
+<Demo id="control-bar" layout="stack">
+  <div style={{ resize: "horizontal", overflow: "hidden", inlineSize: "100%", minInlineSize: "14rem", maxInlineSize: "100%" }}>
+    <gw-control-bar label="Player controls">
+      <gw-volume slot="start"></gw-volume>
+      <gw-button slot="start" variant="neutral" appearance="plain" labels="hide" icon="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z" data-overflow>Close the camera</gw-button>
+      <gw-button variant="neutral" appearance="plain" labels="hide" icon="M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z">Previous event</gw-button>
+      <gw-button variant="neutral" appearance="plain" labels="hide" icon="M14,19H18V5H14M6,19H10V5H6V19Z">Pause</gw-button>
+      <gw-button variant="neutral" appearance="plain" labels="hide" icon="M16,18H18V6H16M6,18L14.5,12L6,6V18Z">Next event</gw-button>
+      <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" toggle icon="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z" data-overflow>Show motion</gw-button>
+      <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" data-overflow>Download</gw-button>
+      <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" icon="M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z">Full screen</gw-button>
+    </gw-control-bar>
+  </div>
+</Demo>
+
+A bar of controls, such as a player's, in three groups: `start`, the middle (the default slot) and `end`. It takes the [fewest rows](/foundations/layout#fewest-rows-then-overflow) they fit, measuring them laid out in one row whenever it or a control changes size, so it never waits for something to overflow and never wraps unevenly. Drag the demo's corner to narrow it.
+
+```html
+<gw-control-bar label="Player controls">
+  <gw-volume slot="start"></gw-volume>
+  <gw-button slot="start" variant="neutral" appearance="plain" labels="hide" icon="M…" data-overflow>Close the camera</gw-button>
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M…">Previous event</gw-button>
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M…">Pause</gw-button>
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M…">Next event</gw-button>
+  <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" toggle icon="M…" data-overflow>Show motion</gw-button>
+  <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" icon="M…" data-overflow>Download</gw-button>
+  <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" icon="M…">Full screen</gw-button>
+</gw-control-bar>
+```
+
+1. **One row**, the middle group in the middle while the sides leave it room.
+2. **Tight**, still one row: controls marked `data-overflow` fold into a More menu at the end, and a [volume](/components/volume) gives up its slider for its button.
+3. **Two rows**: the middle group across the top, and the start and end under it at either side, tight too where that's what it takes.
+4. **Compact**: each group on a row of its own, middle first, as on a phone.
+
+Each item in More mirrors its control as it changes: its label, icon, whether it's disabled or hidden, and a toggle's `pressed`, as a checkbox. Choosing one clicks the control, or follows it when it's a link.
+
+A control with an `inlineWidth` and a `minInlineWidth` (or a `min-inline-size`) of its own, such as a volume or a [segmented control](/components/segmented-control) with `overflow`, counts as its full width for one row and its least for tight. `minInlineWidth` comes first, as a page's `* { min-width: 0 }` overrides a control's own `min-inline-size`.
+
+## Showing one row until it's opened
+
+`expandable` shows only the first row while the bar takes more than one, with a tab on its top edge that opens the rest. Leave room above the bar for the tab. [`overlayControls()`](/interfaces/controls-over-a-picture) sets `expandable` while the bar is over a picture.
+
+<Demo id="control-bar-expandable" layout="stack">
+  <div style="max-width: 16rem; padding-block-start: 3rem">
+    <gw-control-bar label="Playback" expandable>
+      <gw-button slot="start" variant="neutral" appearance="plain" toggle>Mute</gw-button>
+      <gw-button variant="neutral" appearance="outlined" labels="hide" icon="M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z">Previous</gw-button>
+      <gw-button>Play</gw-button>
+      <gw-button variant="neutral" appearance="outlined" labels="hide" icon="M16,18H18V6H16M6,18L14.5,12L6,6V18Z">Next</gw-button>
+      <gw-button slot="end" variant="neutral" appearance="plain" toggle>Captions</gw-button>
+    </gw-control-bar>
+  </div>
+</Demo>
+
+```html
+<div style="max-width: 16rem; padding-block-start: 3rem">
+  <gw-control-bar label="Playback" expandable>
+    <gw-button slot="start" variant="neutral" appearance="plain" toggle>Mute</gw-button>
+    <gw-button variant="neutral" appearance="outlined" labels="hide" icon="M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z">Previous</gw-button>
+    <gw-button>Play</gw-button>
+    <gw-button variant="neutral" appearance="outlined" labels="hide" icon="M16,18H18V6H16M6,18L14.5,12L6,6V18Z">Next</gw-button>
+    <gw-button slot="end" variant="neutral" appearance="plain" toggle>Captions</gw-button>
+  </gw-control-bar>
+</div>
+```
+
+`expanded` sets whether the rows past the first are open. The bar fires `toggle` when the tab changes it. Read `expanded` on the bar to see whether the extra rows are showing.
+
+## Styling
+
+The bar matches `:state(tight)`, `:state(split)` (two rows) or `:state(compact)` for an app's own styles. An app with a phone layout of its own sets it through the parts:
+
+| Part | What it is |
+| --- | --- |
+| `bar`, `start`, `middle`, `end` | The grid and its three groups |
+| `more`, `more-menu` | The More button, a `gw-menu-button`, and its menu surface |
+| `expand`, `expand-button` | The tab, a `gw-button`, and the button inside it |
+
+`--gw-control-bar-gap` sets the space between groups (`--gw-space-6`), `--gw-control-bar-group-gap` the space inside one (`--gw-space-2`) and `--gw-control-bar-row-gap` the space between rows (`--gw-space-2`), as [Grouping](/foundations/layout#grouping) sets out. Put a [divider](/components/other-layout#divider) with `orientation="vertical"` between two groups in one slot that act on different things.
+
+## Accessibility and other languages
+
+The bar is a group. Tab moves between controls. The tab that opens the extra rows is a button with `aria-expanded`. In [More](/components/menu-button), the arrow keys, Home and End move between items, and Esc closes the menu. Give each icon button text even with `labels="hide"`, so it has a name in the bar and in More.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | The bar's name, such as `Player controls` |
+| `more-label` | The More button's name and tooltip (`More`). `more-icon` sets its icon (three dots) |
+| `expand-label`, `collapse-label` | The tab's names (`More controls` and `Fewer controls`) |
+
+## API reference
+
+<ElementApi tags={["gw-control-bar"]} />
+
+## References
+
+- Home Assistant: Code: [buttons row](https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/components/hui-buttons-base.ts)

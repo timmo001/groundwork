@@ -1,0 +1,88 @@
+---
+title: Page header and section title
+description: A page's title, icon, description and actions, and a smaller heading between groups on the page.
+---
+
+<Demo id="page-header" layout="stack">
+  <gw-page-header heading="Desktop" description="Arch Linux, last seen just now" icon="M4,1H20A1,1 0 0,1 21,2V6A1,1 0 0,1 20,7H4A1,1 0 0,1 3,6V2A1,1 0 0,1 4,1M4,9H20A1,1 0 0,1 21,10V14A1,1 0 0,1 20,15H4A1,1 0 0,1 3,14V10A1,1 0 0,1 4,9M4,17H20A1,1 0 0,1 21,18V22A1,1 0 0,1 20,23H4A1,1 0 0,1 3,22V18A1,1 0 0,1 4,17M9,5H10V3H9V5M9,13H10V11H9V13M9,21H10V19H9V21M5,3V5H7V3H5M5,11V13H7V11H5M5,19V21H7V19H5Z">
+    <gw-button slot="start" variant="neutral" appearance="plain" labels="hide" icon="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z">Back to devices</gw-button>
+    <gw-button slot="actions">Connect</gw-button>
+  </gw-page-header>
+  <gw-section-title>Sensors<gw-button slot="actions" size="small" variant="neutral" appearance="outlined" icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Refresh</gw-button></gw-section-title>
+  <gw-page-header level="2" heading="Hyprland" description="Windows, workspaces and options" icon="M4,1H20A1,1 0 0,1 21,2V6A1,1 0 0,1 20,7H4A1,1 0 0,1 3,6V2A1,1 0 0,1 4,1M4,9H20A1,1 0 0,1 21,10V14A1,1 0 0,1 20,15H4A1,1 0 0,1 3,14V10A1,1 0 0,1 4,9M4,17H20A1,1 0 0,1 21,18V22A1,1 0 0,1 20,23H4A1,1 0 0,1 3,22V18A1,1 0 0,1 4,17Z"></gw-page-header>
+  <gw-page-header heading="Catch up" description="What changed since you last looked">
+    <gw-button slot="actions" variant="neutral" appearance="outlined">This week</gw-button>
+    <gw-button slot="actions" variant="neutral" appearance="outlined">Refresh</gw-button>
+    <gw-button slot="actions">Caught up</gw-button>
+  </gw-page-header>
+</Demo>
+
+The page header holds the page's `<h1>`, with an optional `icon` tile and `description`, its controls at the top right in the `actions` slot, and a back button or similar before the tile in the `start` slot. Set `level` for a part of a page that reads like a page of its own, such as a section shown only on some systems. From 2 the heading is that level and the header is smaller.
+
+```html
+<gw-page-header heading="Desktop" description="Arch Linux, last seen just now" icon="M…">
+  <gw-button slot="start" variant="neutral" appearance="plain" labels="hide" icon="M…">Back to devices</gw-button>
+  <gw-button slot="actions">Connect</gw-button>
+</gw-page-header>
+<gw-section-title>
+  Sensors
+  <gw-button slot="actions" size="small" variant="neutral" appearance="outlined" icon="M…">Refresh</gw-button>
+</gw-section-title>
+<gw-page-header level="2" heading="Hyprland" description="Windows, workspaces and options" icon="M…"></gw-page-header>
+<gw-page-header heading="Catch up" description="What changed since you last looked">
+  <gw-button slot="actions" variant="neutral" appearance="outlined">This week</gw-button>
+  <gw-button slot="actions" variant="neutral" appearance="outlined">Refresh</gw-button>
+  <gw-button slot="actions">Caught up</gw-button>
+</gw-page-header>
+```
+
+The title, with its tile and back button, keeps at least `--gw-page-header-title-min-size` (`16rem`) beside the actions. When the actions don't fit with that left, they move to a line of their own under it, and wrap there if they still don't fit. Narrow the window to watch the last header's actions move.
+
+## Keeping the actions beside the title
+
+`nowrap` keeps the actions beside the title instead, giving up their room first. Use it with a control that can shrink, such as a [theme picker](/components/theme-picker) that folds into a single button.
+
+<Demo id="page-header-nowrap" layout="stack">
+  <div style="max-width: 18rem">
+    <gw-page-header heading="Settings" nowrap>
+      <gw-theme-picker slot="actions"></gw-theme-picker>
+    </gw-page-header>
+  </div>
+</Demo>
+
+```html
+<div style="max-width: 18rem">
+  <gw-page-header heading="Settings" nowrap>
+    <gw-theme-picker slot="actions"></gw-theme-picker>
+  </gw-page-header>
+</div>
+```
+
+## Section title
+
+Use `gw-section-title` for a small heading between groups, like Sensors in the first demo on this page. Put the heading text in the default slot and any buttons at the end of the row in `actions`. For a heading that folds the group away, use a [section](/components/other-layout#section).
+
+```html
+<gw-section-title level="3">
+  Temperature
+  <gw-button slot="actions" size="small" variant="neutral" appearance="outlined">Refresh</gw-button>
+</gw-section-title>
+```
+
+## Styling
+
+| Element | Parts | What they style |
+| --- | --- | --- |
+| `gw-page-header` | `lead`, `start`, `tile`, `icon` | What stays together on the first line, the `start` wrapper, the icon tile and its icon |
+| `gw-page-header` | `titles`, `heading`, `description`, `actions` | The title block, each line of it and the controls' wrapper |
+| `gw-section-title` | `heading` | The heading text |
+
+`--gw-page-header-start-height` is the `start` slot's least height (`3rem`), so a back button centers on the heading's first line. `--gw-page-header-tile-size` sizes the tile (`3rem`, or `2.5rem` from level 2). `--gw-page-header-tile-color` sets the icon's color and `--gw-page-header-tile-background` the fill behind it.
+
+## Accessibility
+
+Pick `level` to match the page's heading order. A page header renders an `<h1>` through `<h6>`. A section title has `role="heading"` and `aria-level="2"` by default, the equivalent of an `<h2>`. Set `level` for another. Give a back button a name that says where it goes, even when `labels="hide"` shows only the arrow.
+
+## API reference
+
+<ElementApi tags={["gw-page-header", "gw-section-title"]} />

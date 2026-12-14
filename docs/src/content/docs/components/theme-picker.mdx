@@ -1,0 +1,214 @@
+---
+title: Theme picker
+description: Pick a theme and mode in an app bar, a popover or a settings page, with preview cards for a gallery.
+---
+
+<Demo id="theme-picker">
+  <gw-theme-picker theme="base" themes='[{"value":"base","label":"Base"},{"value":"glazing","label":"Glazing"},{"value":"survey","label":"Survey"}]'></gw-theme-picker>
+</Demo>
+
+The page's look, for an [app bar's](/components/app-bar) `actions` slot: the theme, the mode (auto, light, dark or Darker), an Import button for a theme file (a Groundwork theme's `.json` or an Omarchy `colors.toml`) and Reset. With fewer than two themes, such as a site with one theme of its own, the theme select hides until someone imports one.
+
+```html
+<gw-theme-picker theme="base" themes='[
+  {"value":"base","label":"Base"},
+  {"value":"glazing","label":"Glazing"},
+  {"value":"survey","label":"Survey"}
+]'></gw-theme-picker>
+```
+
+While there's room, the mode shows in place as icons and the theme as a select, with Import and Reset behind a more button. As the room runs out, the theme moves into that button's popover first, then the mode, until only a palette button is left. Narrow the window to watch it in the [page header](/components/page-header-and-section-title), which moves its actions under the title when they don't fit beside it, and keeps room for the title before them with `nowrap`.
+
+It only asks: it fires `mode`, `theme`, `import` (with the file's `text` and `name`) and `reset`, and the page applies them and sets `mode`, `theme` and `themes` back. Show an import's result, such as roles that miss their contrast target, in `status`. [`pageTheme`](/themes/using#on-a-page) does the applying and keeping:
+
+```ts
+import { customThemeId, pageTheme, themeChoices, themeOptions } from "@timmo001/groundwork-tokens/page";
+import { on } from "@timmo001/groundwork-ui";
+
+// The site's own theme first with no heading, then the other core themes,
+// then the optional ones by family
+const themes = themeChoices({ id: "base" });
+
+const page = pageTheme({ key: "my-site:theme", themes, defaultTheme: "base" });
+const picker = document.querySelector("gw-theme-picker")!;
+
+const render = () => {
+  const { mode, theme, only, custom } = page.state();
+  picker.mode = mode;
+  picker.theme = theme;
+  picker.scheme = only ?? "";
+  picker.themes = [
+    ...themeOptions(themes),
+    ...(custom === null ? [] : [{ value: customThemeId, label: custom, group: "Imported" }]),
+  ];
+};
+
+page.subscribe(render);
+render();
+on(picker, "mode", (event) => {
+  const { mode } = event.detail;
+  if (mode === "auto" || mode === "light" || mode === "dark" || mode === "darker") {
+    page.setMode(mode);
+  }
+});
+on(picker, "theme", (event) => page.setTheme(event.detail.id));
+on(picker, "reset", () => page.reset());
+on(picker, "import", async (event) => {
+  const result = await page.importTheme(event.detail.text);
+  picker.status = result.ok ? `Using ${result.name}` : result.error;
+});
+```
+
+## Mode button and inline controls
+
+`layout` sets how the picker shows. `cycle` is a single button showing the mode in use, which steps to the next mode on each press, with nothing popping up. It suits an app bar. `inline` lays the controls out in place, in one wrapping row with Reset and Import, for a footer or a settings page. The picker is the row's flex container, so set `justify-content` on it to align the row. `modes` picks which modes to offer and in what order, such as leaving Auto out:
+
+<Demo id="theme-picker-layouts" layout="stack">
+  <gw-theme-picker layout="cycle" modes="light dark darker" mode="dark" label="Mode"></gw-theme-picker>
+  <gw-theme-picker layout="inline" modes="light dark darker" mode="dark"></gw-theme-picker>
+</Demo>
+
+```html
+<gw-theme-picker layout="cycle" modes="light dark darker" mode="dark" label="Mode"></gw-theme-picker>
+<gw-theme-picker layout="inline" modes="light dark darker" mode="dark"></gw-theme-picker>
+```
+
+A site can use both, with a mode button in its app bar and the full controls in its footer. Wire each one to the same `pageTheme`, and set every picker's `mode` when its state changes so they stay in step:
+
+```html
+<gw-app-bar>
+  …
+  <gw-theme-picker slot="actions" layout="cycle" modes="light dark darker" label="Mode"></gw-theme-picker>
+</gw-app-bar>
+…
+<footer>
+  <gw-theme-picker layout="inline" modes="light dark darker" style="justify-content: center"></gw-theme-picker>
+</footer>
+```
+
+## Popover layout and its icon
+
+`layout="popover"` keeps everything behind the palette button from the start. `icon` swaps the palette for an icon of the app's own, as SVG path data. With `cycle`, it replaces Auto's icon.
+
+<Demo id="theme-picker-icon">
+  <gw-theme-picker layout="popover" icon="M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z" theme="base" themes='[{"value":"base","label":"Base"},{"value":"glazing","label":"Glazing"}]'></gw-theme-picker>
+</Demo>
+
+```html
+<gw-theme-picker layout="popover" icon="M…" theme="base" themes='[
+  {"value":"base","label":"Base"},
+  {"value":"glazing","label":"Glazing"}
+]'></gw-theme-picker>
+```
+
+## Single-scheme themes
+
+A theme that comes in one scheme only, such as Catppuccin Latte, sets `scheme` to it. The modes it doesn't have, including Auto, still show, but can't be picked, and `cycle` skips them. Leave `scheme` out for a theme with both.
+
+<Demo id="theme-picker-scheme">
+  <gw-theme-picker layout="inline" theme="catppuccin-latte" mode="light" scheme="light" themes='[{"value":"base","label":"Base","group":"Groundwork"},{"value":"catppuccin-latte","label":"Catppuccin Latte","group":"Catppuccin"},{"value":"catppuccin-mocha","label":"Catppuccin Mocha","group":"Catppuccin"}]'></gw-theme-picker>
+</Demo>
+
+```html
+<gw-theme-picker layout="inline" theme="catppuccin-latte" mode="light" scheme="light" themes='[
+  {"value":"base","label":"Base","group":"Groundwork"},
+  {"value":"catppuccin-latte","label":"Catppuccin Latte","group":"Catppuccin"},
+  {"value":"catppuccin-mocha","label":"Catppuccin Mocha","group":"Catppuccin"}
+]'></gw-theme-picker>
+```
+
+## Preview cards in the picker
+
+Add `gallery` to show the themes as preview cards, as the [theme gallery](#theme-gallery) does, rather than a select. With the default `layout="auto"`, the cards always open from the palette button, with the mode in place beside it while it fits. With `inline`, they take a row of their own under the controls.
+
+<Demo id="theme-picker-gallery">
+  <gw-theme-picker gallery theme="snag" themes='[{"value":"base","label":"Base"},{"value":"glazing","label":"Glazing"},{"value":"survey","label":"Survey"},{"value":"slate","label":"Slate"},{"value":"bridge","label":"Bridge"},{"value":"snag","label":"Snag"}]'></gw-theme-picker>
+</Demo>
+
+```html
+<gw-theme-picker gallery theme="snag" themes='[
+  {"value":"base","label":"Base"},
+  {"value":"glazing","label":"Glazing"},
+  {"value":"survey","label":"Survey"},
+  {"value":"slate","label":"Slate"},
+  {"value":"bridge","label":"Bridge"},
+  {"value":"snag","label":"Snag"}
+]'></gw-theme-picker>
+```
+
+## Hiding import or reset, and the status line
+
+`no-reset` and `no-import` leave Reset and Import out; with both, a picker whose mode and theme fit in place shows no ⋮ menu. Set `status` to tell someone how an import went. With `inline` the message shows in place, and with `auto` or `popover` it shows in the popover.
+
+<Demo id="theme-picker-status" layout="stack">
+  <gw-theme-picker no-import no-reset theme="base" themes='[{"value":"base","label":"Base"},{"value":"glazing","label":"Glazing"}]'></gw-theme-picker>
+  <gw-theme-picker layout="inline" no-reset status="Using the imported theme. Two text colors miss their contrast target."></gw-theme-picker>
+</Demo>
+
+```html
+<gw-theme-picker no-import no-reset theme="base" themes='[
+  {"value":"base","label":"Base"},
+  {"value":"glazing","label":"Glazing"}
+]'></gw-theme-picker>
+<gw-theme-picker layout="inline" no-reset status="Using the imported theme. Two text colors miss their contrast target."></gw-theme-picker>
+```
+
+## Theme gallery
+
+Cards that each show a small app in a theme's colors: a rail, a panel and the status tones. It's for a settings page, or the theme picker's popover with `gallery`. Picking one fires `theme` with its `id`, as the picker does, so it pairs with [`pageTheme`](/themes/using#on-a-page) the same way.
+
+<Demo id="theme-gallery" layout="stack">
+  <gw-theme-gallery theme="catppuccin-mocha" themes='[{"value":"base","label":"Base","group":"Groundwork"},{"value":"glazing","label":"Glazing","group":"Groundwork"},{"value":"survey","label":"Survey","group":"Groundwork"},{"value":"slate","label":"Slate","group":"Groundwork"},{"value":"bridge","label":"Bridge","group":"Groundwork"},{"value":"snag","label":"Snag","group":"Groundwork"},{"value":"catppuccin-latte","label":"Latte","group":"Catppuccin"},{"value":"catppuccin-frappe","label":"Frappé","group":"Catppuccin"},{"value":"catppuccin-macchiato","label":"Macchiato","group":"Catppuccin"},{"value":"catppuccin-mocha","label":"Mocha","group":"Catppuccin"},{"value":"tokyo-night","label":"Tokyo Night","group":"Tokyo Night"}]'></gw-theme-gallery>
+</Demo>
+
+```html
+<gw-theme-gallery theme="catppuccin-mocha" themes='[
+  {"value":"base","label":"Base","group":"Groundwork"},
+  {"value":"glazing","label":"Glazing","group":"Groundwork"},
+  {"value":"survey","label":"Survey","group":"Groundwork"},
+  {"value":"slate","label":"Slate","group":"Groundwork"},
+  {"value":"bridge","label":"Bridge","group":"Groundwork"},
+  {"value":"snag","label":"Snag","group":"Groundwork"},
+  {"value":"catppuccin-latte","label":"Latte","group":"Catppuccin"},
+  {"value":"catppuccin-frappe","label":"Frappé","group":"Catppuccin"},
+  {"value":"catppuccin-macchiato","label":"Macchiato","group":"Catppuccin"},
+  {"value":"catppuccin-mocha","label":"Mocha","group":"Catppuccin"},
+  {"value":"tokyo-night","label":"Tokyo Night","group":"Tokyo Night"}
+]'></gw-theme-gallery>
+```
+
+Give themes a `group` to keep a family together, such as a theme's light and dark variants. Themes with no group gather where the first of them comes: with no heading when that's first, so an app's own theme can lead, and under Other after a family, or `other-label` in another language. The previews draw in `mode` from the theme CSS already on the page, so a custom theme `pageTheme` imported shows too. Call `refresh()` after an import changes that CSS.
+
+| Attribute | Values on `gw-theme-gallery` |
+| --- | --- |
+| `theme` | The chosen theme's id |
+| `themes` | JSON: `[{ "value", "label", "group" }]`, or set the property |
+| `mode` | `auto`, `light`, `dark` or `darker`: the mode the previews show. Defaults to the mode around the gallery |
+| `label` | Names the group for assistive technology. Defaults to `Theme` |
+
+## Styling
+
+The picker is built from base elements, each a part: the `button` that opens it or cycles the modes (a `gw-button`), the `mode` control (a `gw-segmented`), the `theme` select (a `gw-select`), the `gallery`, the `reset` and `import` buttons, the `menu` of Reset and Import (a `gw-menu-button`) and the `popover`. `status` shows in the `status` part inside `controls`, and `actions` holds the buttons with `inline`. An app that wants only the mode control can take [`gw-segmented`](/components/segmented-control) alone and wire it to `pageTheme` itself.
+
+`--gw-theme-picker-gallery-width` sets the popover's width with `gallery` (`34rem`), and `--gw-theme-picker-gallery-height` how tall the gallery grows before it scrolls (`min(24rem, 50vh)`). The `--gw-theme-picker-scrollbar-*` properties style its [scrollbars](/components/styling#scrollbars).
+
+On `gw-theme-gallery`, set `--gw-theme-gallery-min` for wider or narrower cards, `--gw-theme-gallery-preview-height` for taller or shorter previews and `--gw-theme-gallery-check-size` for the tick on the chosen card, and style the `card`, `preview`, `name`, `check` and `group` parts.
+
+## Accessibility and other languages
+
+Enter or Space presses the mode button or opens the popover. The gallery is a `<fieldset>` of native radio buttons, so arrow keys move the choice, as they do in the mode control. The previews keep their theme's colors in forced colors, since they're pictures of it. A tick marks the chosen card. The status line has `role="status"`.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | The picker's button name, popover heading and select label (`Theme`), or the standalone gallery's name. With `cycle` the button also names the mode in use. |
+| `mode-label` | The mode control's name (`Mode`) |
+| `mode-labels` | The names by mode, as JSON, such as `{"auto":"Automatisch"}`. Defaults to Auto, Light, Dark and Darker. |
+| `unavailable-hint` | Why a mode can't be picked (`{mode} isn't available: this theme is {scheme} only`) |
+| `reset-label`, `import-label` | The buttons (`Reset`, `Import`) |
+| `import-file-label` | Import in the ⋮ menu (`Import a theme file`) |
+| `search-label`, `no-match-label` | The select's search placeholder (`Search`) and message when nothing matches (`No matches`) |
+| `other-label` | The gallery heading for themes without a family after a named group (`Other`) |
+
+## API reference
+
+<ElementApi tags={["gw-theme-picker", "gw-theme-gallery"]} />

@@ -1,0 +1,220 @@
+---
+title: Menu button
+description: A button that opens a menu of actions, choices or checkboxes, in a bottom sheet on a phone.
+---
+
+<Demo id="menu-button">
+  <gw-menu-button label="Power" icon="M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13" items='[{"value":"sleep","label":"Sleep"},{"value":"restart","label":"Restart","description":"Back in about a minute"},{"value":"shutdown","label":"Shut down"}]'></gw-menu-button>
+</Demo>
+
+Use `gw-menu-button` for related actions that share a button, such as Sleep, Restart and Shut down. Choosing one fires `select` with its `value`, closes the menu and puts focus back on the button.
+
+```html
+<gw-menu-button label="Power" icon="M…" items='[
+  {"value":"sleep","label":"Sleep"},
+  {"value":"restart","label":"Restart","description":"Back in about a minute"},
+  {"value":"shutdown","label":"Shut down"}
+]'></gw-menu-button>
+```
+
+The menu opens on the Popover API, in the top layer, and closes on Esc, a click outside, or Tab, which moves on from the button. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones), and `sheet-below` and `sheet-below-height` override where, which apps shouldn't need. Arrow keys, Home and End move between items and actions.
+
+## Anatomy
+
+The trigger is the button that opens the menu. These measurements come from the live trigger in the demo's theme.
+
+<Demo id="menu-button-anatomy" layout="stack">
+  <gw-anatomy target="[part=trigger]">
+    <gw-menu-button label="Power" items='[{"value":"sleep","label":"Sleep"}]'></gw-menu-button>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-menu-button label="Power" items='[{"value":"sleep","label":"Sleep"}]'></gw-menu-button>
+```
+
+## Appearance
+
+The trigger is a neutral fill with a border by default (`filled`). `outlined`, `plain` and `accent` draw it as a neutral [`gw-button`](/components/button) of that appearance, a pill, so it sits in a toolbar of buttons without a seam.
+
+<Demo id="menu-appearance">
+  <gw-button variant="neutral" appearance="outlined">Filters</gw-button>
+  <gw-menu-button appearance="outlined" label="Group" items='[{"value":"state","label":"State"}]'></gw-menu-button>
+  <gw-menu-button appearance="plain" label="Sort" items='[{"value":"last-seen","label":"Last seen"}]'></gw-menu-button>
+  <gw-menu-button appearance="accent" label="Add" items='[{"value":"note","label":"A note"}]'></gw-menu-button>
+  <gw-menu-button label="Power" items='[{"value":"sleep","label":"Sleep"}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-button variant="neutral" appearance="outlined">Filters</gw-button>
+<gw-menu-button appearance="outlined" label="Group" items='[{"value":"state","label":"State"}]'></gw-menu-button>
+<gw-menu-button appearance="plain" label="Sort" items='[{"value":"last-seen","label":"Last seen"}]'></gw-menu-button>
+<gw-menu-button appearance="accent" label="Add" items='[{"value":"note","label":"A note"}]'></gw-menu-button>
+<gw-menu-button label="Power" items='[{"value":"sleep","label":"Sleep"}]'></gw-menu-button>
+```
+
+## Sizes
+
+`size` scales the trigger from `xs` to `xl`, with `medium` the default. Set `--gw-menu-button-scale` for a size in between. The [menu's own size](#sizing-the-menu) is separate.
+
+<Demo id="menu-button-sizes">
+  <gw-menu-button size="xs" label="Extra small" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+  <gw-menu-button size="small" label="Small" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+  <gw-menu-button label="Medium" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+  <gw-menu-button size="large" label="Large" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+  <gw-menu-button size="xl" label="Extra large" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button size="small" label="Small" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+<gw-menu-button size="xl" label="Extra large" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+```
+
+## Icon-only trigger and item icons
+
+`icon` takes SVG path data for an icon before the trigger's label. With `labels="hide"` only the icon shows, without the chevron. Give each item its own `icon`, and a `description` to say more, such as why Remove is disabled.
+
+<Demo id="menu-button-icons">
+  <gw-menu-button label="More actions" labels="hide" icon="M12 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 17a2 2 0 1 0 0 4a2 2 0 1 0 0-4" items='[{"value":"export","label":"Export","icon":"M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z"},{"value":"remove","label":"Remove","icon":"M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z","disabled":true,"description":"Only the owner can remove this file"}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button label="More actions" labels="hide" icon="M…" items='[
+  {"value":"export","label":"Export","icon":"M…"},
+  {"value":"remove","label":"Remove","icon":"M…","disabled":true,"description":"Only the owner can remove this file"}
+]'></gw-menu-button>
+```
+
+Set `items` to `[{ "value", "label", "description", "icon", "disabled", "checked", "checkbox", "separator", "group" }]`, as JSON or as a property. They render inside the component, so a page's own button styles can't reach them.
+
+## Choices
+
+For a menu that picks a setting, such as a sort order, give every item `checked`. The picked one shows a tick and the rest keep its space, so the labels line up. `separator` draws a line above an item to start the next group, such as the direction after the sort keys.
+
+Set `active` when the setting is on, such as a grouping, to give the trigger an accent border, and `labels="auto"` to show only its icon below `labels-below` (`40rem`), as `gw-button` does. When the trigger shows the current choice, `heading` says what the menu is for, such as "Sort by": it names the menu, comes first in the trigger's accessible name and shows as its tooltip.
+
+<Demo id="menu-choices">
+  <gw-menu-button label="Last seen" heading="Sort by" labels="auto" icon="M19 17H22L18 21L14 17H17V3H19M2 17H12V19H2M6 5V7H2V5M2 11H9V13H2V11Z" items='[{"value":"last-seen","label":"Last seen","checked":true},{"value":"first-seen","label":"First seen","checked":false},{"value":"count","label":"Events","checked":false},{"value":"asc","label":"Ascending","checked":false,"separator":true},{"value":"desc","label":"Descending","checked":true}]'></gw-menu-button>
+  <gw-menu-button label="Host" heading="Group by" active icon="M3,3H21V7H3V3M4,8H20V21H4V8M9.5,11A0.5,0.5 0 0,0 9,11.5V13H15V11.5A0.5,0.5 0 0,0 14.5,11H9.5Z" items='[{"value":"","label":"Nothing","checked":false},{"value":"host","label":"Host","checked":true},{"value":"kind","label":"Kind","checked":false}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button label="Last seen" heading="Sort by" labels="auto" icon="M…" items='[
+  {"value":"last-seen","label":"Last seen","checked":true},
+  {"value":"first-seen","label":"First seen","checked":false},
+  {"value":"count","label":"Events","checked":false},
+  {"value":"asc","label":"Ascending","checked":false,"separator":true},
+  {"value":"desc","label":"Descending","checked":true}
+]'></gw-menu-button>
+<gw-menu-button label="Host" heading="Group by" active icon="M…" items='[
+  {"value":"","label":"Nothing","checked":false},
+  {"value":"host","label":"Host","checked":true},
+  {"value":"kind","label":"Kind","checked":false}
+]'></gw-menu-button>
+```
+
+## Checkboxes and groups
+
+For settings that each turn on or off, such as which columns to show, give items `checkbox` and `checked`. Choosing one fires `check` with its `value` and the state it should change to, and keeps the menu open so several can be changed in a row; set `items` again with the new `checked` to show it. `group` names the group an item is in: items in a row with the same group are listed under it as a heading, after a line.
+
+<Demo id="menu-checkboxes">
+  <gw-menu-button label="Export" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" items='[{"value":"cpu","label":"CPU","checkbox":true,"checked":true,"group":"Modules"},{"value":"memory","label":"Memory","checkbox":true,"checked":true,"group":"Modules"},{"value":"disks","label":"Disks","checkbox":true,"checked":false,"group":"Modules"},{"value":"csv","label":"CSV","group":"Download as"},{"value":"json","label":"JSON","group":"Download as"}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button label="Export" icon="M…" items='[
+  {"value":"cpu","label":"CPU","checkbox":true,"checked":true,"group":"Modules"},
+  {"value":"memory","label":"Memory","checkbox":true,"checked":true,"group":"Modules"},
+  {"value":"disks","label":"Disks","checkbox":true,"checked":false,"group":"Modules"},
+  {"value":"csv","label":"CSV","group":"Download as"},
+  {"value":"json","label":"JSON","group":"Download as"}
+]'></gw-menu-button>
+```
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+on(menu, "check", ({ detail: { value, checked } }) => {
+  menu.items = menu.items.map((item) => item.value === value ? { ...item, checked } : item);
+});
+```
+
+## Actions
+
+Contextual actions, such as "Add", go in `actions`, in the same shape. They stay below the items as the list scrolls, rather than sitting at the end of it, so they're found straight away, and there can be several. With no items, the menu says so (`empty`) above them.
+
+<Demo id="menu-actions">
+  <gw-menu-button label="Backup" items='[{"value":"daily","label":"Daily, 03:00"},{"value":"weekly","label":"Weekly, Sunday"},{"value":"before-update","label":"Before each update"}]' actions='[{"value":"add","label":"Add a schedule"},{"value":"import","label":"Import from a file"}]'></gw-menu-button>
+  <gw-menu-button label="Tags" empty="No tags yet" actions='[{"value":"add-tag","label":"Add a tag"}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button label="Backup" items='[
+  {"value":"daily","label":"Daily, 03:00"},
+  {"value":"weekly","label":"Weekly, Sunday"},
+  {"value":"before-update","label":"Before each update"}
+]' actions='[{"value":"add","label":"Add a schedule"},{"value":"import","label":"Import from a file"}]'></gw-menu-button>
+<gw-menu-button label="Tags" empty="No tags yet" actions='[{"value":"add-tag","label":"Add a tag"}]'></gw-menu-button>
+```
+
+## Loading
+
+Set `loading` while a chosen action runs: a spinning ring takes the icon's place and the trigger is disabled until it's done.
+
+<Demo id="menu-loading">
+  <gw-menu-button loading labels="hide" label="Actions" icon="M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z" items='[{"value":"kill","label":"End process"}]'></gw-menu-button>
+  <gw-menu-button loading label="Export" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" items='[{"value":"csv","label":"CSV"}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button loading labels="hide" label="Actions" icon="M…" items='[{"value":"kill","label":"End process"}]'></gw-menu-button>
+<gw-menu-button loading label="Export" icon="M…" items='[{"value":"csv","label":"CSV"}]'></gw-menu-button>
+```
+
+## Sizing the menu
+
+`--gw-menu-button-menu-width` is the menu's least width (`15rem`), `--gw-menu-button-menu-height` how tall it grows before its items scroll (`24rem`) and `--gw-menu-button-item-height` each item's least height (`2.5rem`), such as for a denser menu:
+
+<Demo id="menu-dense">
+  <gw-menu-button label="Sort" style="--gw-menu-button-menu-width: 10rem; --gw-menu-button-item-height: 2rem" items='[{"value":"name","label":"Name","checked":true},{"value":"size","label":"Size","checked":false},{"value":"date","label":"Date","checked":false}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button label="Sort" style="--gw-menu-button-menu-width: 10rem; --gw-menu-button-item-height: 2rem" items='[
+  {"value":"name","label":"Name","checked":true},
+  {"value":"size","label":"Size","checked":false},
+  {"value":"date","label":"Date","checked":false}
+]'></gw-menu-button>
+```
+
+## Styling
+
+The trigger is the `trigger` part, with `trigger-icon`, `trigger-label`, `chevron` and the loading `ring` inside it. In the menu, each item is the `item` part, with `item-icon`, `item-label`, `item-description`, the `tick` on a choice and the `checkbox` on a checkbox item, and `empty` is the line shown with no items.
+
+| Part | What it is |
+| --- | --- |
+| `menu`, `scrim` | The menu's surface and the clear layer that takes a click outside |
+| `items`, `actions` | The scrolling list and the actions pinned below it |
+| `group-heading`, `separator` | A group's heading and the line before an item |
+
+`--gw-control-scale` and `--gw-target-min` set the trigger's density and minimum hit area. `--gw-adaptive-sheet-width` and `--gw-adaptive-sheet-height` limit the bottom sheet to `40rem` by `85dvh`, and `--gw-menu-button-backdrop` colors the page behind it. The `--gw-menu-button-scrollbar-*` properties style the [scrollbars](/components/styling#scrollbars).
+
+## Accessibility and other languages
+
+Enter or Space opens the menu and focuses the first enabled item. Up and Down wrap around, Home and End go to the first and last items, and Page Up and Page Down jump eight at a time. Disabled items are skipped. Enter or Space picks an item. In forced colors, the focused item gets an outline in the system's highlight color.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | The trigger's text, kept as its name when only the icon shows |
+| `heading` | The menu's name and trigger's tooltip when the trigger shows a choice |
+| `empty` | What the menu says with no items (`Nothing here yet`) |
+
+## API reference
+
+<ElementApi tags={["gw-menu-button"]} />
+
+## References
+
+- Home Assistant: [Dropdown](https://contributors.home-assistant.io/design/components/dropdown/) · Code: [dropdown](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-dropdown.ts)
+- Web Awesome: [Dropdown](https://webawesome.com/docs/components/dropdown) · Code: [dropdown](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/dropdown)
+- Primer: [Action menu](https://primer.style/product/components/action-menu/) · Code: [ActionMenu](https://github.com/primer/react/tree/main/packages/react/src/ActionMenu)

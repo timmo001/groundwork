@@ -1,7 +1,7 @@
 /**
  * `gw-sortable`: a list someone puts in order, by dragging each item's
  * handle or moving it with the arrow keys.
- * Docs: https://groundwork.timmo.dev/components/inputs/#sortable-list
+ * Docs: https://groundwork.timmo.dev/components/sortable-list
  *
  * @module
  */

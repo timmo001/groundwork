@@ -1,6 +1,6 @@
 /**
  * `gw-divider`: a line between groups of controls or content.
- * Docs: https://groundwork.timmo.dev/components/layout/#divider
+ * Docs: https://groundwork.timmo.dev/components/other-layout#divider
  *
  * @module
  */

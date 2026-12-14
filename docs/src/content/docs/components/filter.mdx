@@ -1,0 +1,123 @@
+---
+title: Filter
+description: Narrow a list with checkboxes, counts and a search field, in a sheet or on the page.
+---
+
+<Demo id="filter">
+  <gw-button variant="neutral" appearance="outlined" data-opens="list-filters" icon="M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z">Filters</gw-button>
+  <gw-sheet id="list-filters" heading="Filters" style="--gw-filter-inset: var(--gw-space-4)">
+    <gw-filter label="State" options='[{"value":"regressed","label":"Regressed","description":"Fixed once, failing again","count":3},{"value":"new","label":"New","description":"Seen for the first time","count":12},{"value":"ongoing","label":"Ongoing","description":"Still happening","count":40},{"value":"quiet","label":"Quiet","description":"Not seen lately","count":7}]' value='["regressed","new","ongoing"]' default-value='["regressed","new","ongoing"]'></gw-filter>
+    <gw-filter label="Host" options='[{"value":"desktop","label":"desktop","count":38},{"value":"laptop","label":"laptop","count":17},{"value":"server","label":"server","count":7}]'></gw-filter>
+  </gw-sheet>
+</Demo>
+
+Stack filters in a [`gw-sheet`](/components/sheet) to narrow a list by state, where an item came from or both. Each header opens and closes its filter and counts the options showing. When the choice differs from the default, the count takes the accent color and a button clears the filter back to its default. Each option is a checkbox with an optional description and count.
+
+```html
+<gw-button id="open-filters" variant="neutral" appearance="outlined" icon="M…">Filters</gw-button>
+<gw-sheet id="list-filters" heading="Filters" style="--gw-filter-inset: var(--gw-space-4)">
+  <gw-filter label="State" value='["regressed","new","ongoing"]' default-value='["regressed","new","ongoing"]' options='[
+    {"value":"regressed","label":"Regressed","description":"Fixed once, failing again","count":3},
+    {"value":"new","label":"New","description":"Seen for the first time","count":12},
+    {"value":"ongoing","label":"Ongoing","description":"Still happening","count":40},
+    {"value":"quiet","label":"Quiet","description":"Not seen lately","count":7}
+  ]'></gw-filter>
+  <gw-filter label="Host" options='[
+    {"value":"desktop","label":"desktop","count":38},
+    {"value":"laptop","label":"laptop","count":17},
+    {"value":"server","label":"server","count":7}
+  ]'></gw-filter>
+</gw-sheet>
+```
+
+```ts
+import type { GwSheet } from "@timmo001/groundwork-ui";
+
+const sheet = document.querySelector<GwSheet>("#list-filters")!;
+document.querySelector("#open-filters")?.addEventListener("click", () => sheet.show());
+```
+
+An item shows when it has any ticked value. An empty `value` means the same as ticking everything, so the last ticked option can't be unticked. The filter fires `change` when the ticked options change and `toggle` when it opens or closes. Read `value` and `expanded`.
+
+| Attribute | What it does |
+| --- | --- |
+| `label`, `icon` | The filter's name, and icon path data before it |
+| `options` | The options, as JSON: `value`, `label`, and an optional `description` and `count` |
+| `value` | The ticked values, as JSON. Empty shows everything |
+| `default-value` | What clearing it goes back to, as JSON. Defaults to everything |
+| `expanded` | Whether the options show |
+| `search`, `search-from` | `auto` (the default), `always` or `never`, and how many options `auto` adds a search field from (`8`) |
+| `match` | `ranked` (the default) orders the search's matches by score, as [Ranking](/components/option-list#ranking) sets out; `contains` keeps the options in order |
+
+## On its own
+
+Stack filters on the page when there's room beside the list. Each starts open. Set the `expanded` property to `false` to fold one away, keeping its count in view.
+
+<Demo id="filter-standalone" layout="stack">
+  <div style="max-width: 24rem">
+    <gw-filter label="Room" icon="M12,3L2,12H5V20H19V12H22L12,3Z" expanded options='[{"value":"hall","label":"Hall","count":3},{"value":"kitchen","label":"Kitchen","count":5},{"value":"office","label":"Office","count":2}]'></gw-filter>
+    <gw-filter label="Device" icon="M21,16H3V4H21M21,2H3C1.89,2 1,2.89 1,4V16A2,2 0 0,0 3,18H10V20H8V22H16V20H14V18H21A2,2 0 0,0 23,16V4C23,2.89 22.1,2 21,2Z" data-sample="folded" value='["display"]' options='[{"value":"display","label":"Display","count":4},{"value":"speaker","label":"Speaker","count":6}]'></gw-filter>
+  </div>
+</Demo>
+
+```html
+<div style="max-width: 24rem">
+  <gw-filter label="Room" icon="M…" expanded options='[
+    {"value":"hall","label":"Hall","count":3},
+    {"value":"kitchen","label":"Kitchen","count":5},
+    {"value":"office","label":"Office","count":2}
+  ]'></gw-filter>
+  <gw-filter id="devices" label="Device" icon="M…" value='["display"]' options='[
+    {"value":"display","label":"Display","count":4},
+    {"value":"speaker","label":"Speaker","count":6}
+  ]'></gw-filter>
+</div>
+```
+
+```ts
+import type { GwFilter } from "@timmo001/groundwork-ui";
+
+const devices = document.querySelector<GwFilter>("#devices")!;
+devices.expanded = false;
+```
+
+## Search in long lists
+
+From 8 options the filter gets a search field. Try `room` to find the bedroom and living room. Searching narrows the choices on view without changing which ones are ticked.
+
+<Demo id="filter-search" layout="stack">
+  <gw-filter label="Room" search-label="Find a room" no-match-label="No rooms match" options='[{"value":"attic","label":"Attic"},{"value":"bedroom","label":"Bedroom"},{"value":"garage","label":"Garage"},{"value":"hall","label":"Hall"},{"value":"kitchen","label":"Kitchen"},{"value":"living","label":"Living room"},{"value":"office","label":"Office"},{"value":"porch","label":"Porch"}]'></gw-filter>
+</Demo>
+
+```html
+<gw-filter label="Room" search-label="Find a room" no-match-label="No rooms match" options='[
+  {"value":"attic","label":"Attic"},
+  {"value":"bedroom","label":"Bedroom"},
+  {"value":"garage","label":"Garage"},
+  {"value":"hall","label":"Hall"},
+  {"value":"kitchen","label":"Kitchen"},
+  {"value":"living","label":"Living room"},
+  {"value":"office","label":"Office"},
+  {"value":"porch","label":"Porch"}
+]'></gw-filter>
+```
+
+## Styling
+
+In a sheet, set `--gw-filter-inset` to the sheet's padding, so each filter's dividers run edge to edge. `--gw-filter-options-height` sets how tall the options grow before they scroll (`18rem`), and each option is the `option` part, with `checkbox`, `option-label`, `option-count` and `option-description` inside it.
+
+It's built from base elements: the search field is a [`gw-input`](/components/input), the `search` part, sized with `--gw-filter-search-scale` (`0.9`), and the count is a [`gw-chip`](/components/status#chip-and-dot), the `count` part, sized with `--gw-filter-count-scale` (`0.8`). `--gw-filter-header-height` (`2.75rem`), `--gw-filter-clear-size` (`2.25rem`) and `--gw-filter-checkbox-size` (`1.1rem`) size the header, its clear button and each checkbox.
+
+## Accessibility and other languages
+
+The header button announces whether the filter is expanded. Press Enter or Space to open it, Tab to a checkbox and Space to toggle it. The count shows how many choices are ticked out of the total, so it still reads in forced colors.
+
+| Attribute | What it names | Default |
+| --- | --- | --- |
+| `clear-label` | The clear button, before the filter's name | Clear |
+| `search-label` | The search field and its placeholder | Search |
+| `no-match-label` | What the filter says when the search matches nothing | No matches |
+
+## API reference
+
+<ElementApi tags={["gw-filter"]} />

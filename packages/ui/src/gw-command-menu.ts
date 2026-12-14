@@ -1,6 +1,6 @@
 /**
  * `gw-command-menu`: a searchable list of commands on Cmd+K or Ctrl+K.
- * Docs: https://groundwork.timmo.dev/components/overlays/#command-menu
+ * Docs: https://groundwork.timmo.dev/components/command-menu
  *
  * @module
  */

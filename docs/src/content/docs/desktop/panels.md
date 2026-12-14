@@ -28,7 +28,7 @@ A piece without one makes its own from its `foreground`. Muted text is the foreg
 
 ## Interface rules in a panel
 
-The [interface rules](/behavior#interfaces) hold in a panel too. In QML:
+The [interface rules](/interfaces) hold in a panel too. In QML:
 
 | Rule | In a panel |
 | --- | --- |

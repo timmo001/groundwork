@@ -1,48 +1,39 @@
 ---
 title: Overlays
-description: Anchored popovers for confirmations, renames and small forms, sheets from the edge, dialogs, menus on the Popover API, and key lists for help.
+description: Popovers, sheets, dialogs and the command menu, and the rules every overlay follows for closing, clicks outside, the keyboard and phones.
 ---
 
-## Popover
-
-Whatever a button asks or offers opens next to that button, not in the middle of the screen, so it stays tied to what was pressed. That covers a confirmation, a rename, a small form and a question that follows the action, such as asking to restart after a save: it opens from the Save button. On phones it's a [bottom sheet](#bottom-sheets-on-phones).
+<MovedSections />
 
 Only one overlay shows at a time. A popover, bottom sheet or dialog never opens another over itself: a follow-up question or a next step replaces its content as a new view, and anything bigger is a page.
 
-<Demo id="popover">
-  <gw-button variant="danger" data-opens="forget-device">Forget device</gw-button>
-  <gw-popover id="forget-device" confirm>
-    <p>Forget Living room speaker? It has to be paired again before it can connect.</p>
-    <gw-button slot="actions" size="small" variant="danger" value="forget">Forget</gw-button>
-  </gw-popover>
-  <gw-button variant="neutral" appearance="filled" data-opens="rename-section">Rename</gw-button>
-  <gw-popover id="rename-section" heading="Rename section">
-    <gw-input label="Name" value="Living room"></gw-input>
-    <gw-button slot="actions" size="small" value="save" data-needs-changes>Save</gw-button>
-  </gw-popover>
-  <gw-button data-opens="restart-after-save">Save settings</gw-button>
-  <gw-popover id="restart-after-save" heading="Restart now?">
-    <p>The new settings take effect after a restart.</p>
-    <gw-button slot="actions" size="small" value="restart">Restart</gw-button>
-  </gw-popover>
-</Demo>
+<PageCards
+  paths={[
+    "/components/popover",
+    "/components/sheet",
+    "/components/dialog",
+    "/components/command-menu",
+  ]}
+/>
 
-Keep a popover to one or two fields. A longer form is a view of its own, not a popover or a dialog stacked on the page.
+The rules below hold for every one of them, and for the menus and lists that open from a [menu button](/components/menu-button), a [select](/components/select) or a [date picker](/components/date-picker).
 
-| Attribute or method | What it does |
+## Popover, sheet or dialog
+
+Which overlay to use depends on how much it holds, not on how important it is.
+
+| It holds | Use |
 | --- | --- |
-| `show(anchor)` | Opens under `anchor`, or above it when there's no room below, lined up with the edge on the side of the screen with more room. `--gw-popover-gap` sets the space beside it and `--gw-popover-position-area` the side it opens on. Without an anchor it opens in the middle, which is only for something nothing on screen started |
-| `heading` | A heading. A confirmation that's only a question leaves it out, and the question is the message |
-| `confirm` | Makes it an `alertdialog`, for a question that needs an answer |
-| `close(value)` | Closes it; `returnValue` holds the value when it fires `close` |
-| `close-label` | The close button's name, for an app in another language. A dialog takes it too |
-| `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](#bottom-sheets-on-phones), which apps shouldn't need |
+| One small task tied to a button: a confirmation, a rename, or a few controls that set one thing, such as four sliders and a Reset | A [popover](/components/popover) by its button, which is a bottom sheet on a phone |
+| Enough to need sections, a list, or scrolling on a desktop window, such as filters with many options or a device's setup | A [sheet](/components/sheet) from the edge, `side="auto"` so it comes up from the bottom on a phone |
+| A decision that must be made before anything else | A [dialog](/components/dialog) |
+| More than one screenful, or a flow of several steps | A page |
 
-It's on the Popover API, in the top layer, so a scrolling parent never clips it. It has a close button in its corner, like a dialog, and the footer holds only the real actions, never a Cancel or Later that does what the close button does. Focus starts on the close button, so Enter never confirms by accident, and goes back to the button afterward. A popover opened to fill in a field, such as a custom value, puts `autofocus` on the field and focus starts there instead. It follows the button as the page scrolls, with CSS anchor positioning rather than script, and it's a [bottom sheet](#bottom-sheets-on-phones) on a narrow or short screen. Esc and a click outside close it the same way a [dialog](#closing) closes.
+The line between a popover and a sheet: a popover holds one task in a handful of controls, with no headings inside it, and never scrolls at its full height on a desktop window. Anything past that is a sheet, as a popover that scrolls or covers what it's about stops being a quick look.
 
 ## Closing
 
-Popovers and dialogs that hold edits close the same way, so a stray key or click never throws work away. Try it with Rename above: Save stays off until the name changes, and once it has, Esc asks first and a click outside does nothing.
+Popovers and dialogs that hold edits close the same way, so a stray key or click never throws work away. Try it with the popover's [Unsaved changes](/components/popover#unsaved-changes) demo: Save stays off until the name changes, and once it has, Esc asks first and a click outside does nothing.
 
 | While | Esc or the close button | A click outside or on the backdrop | Save |
 | --- | --- | --- | --- |
@@ -59,11 +50,13 @@ An `input` or `change` event from the content marks it changed, and `show()` cle
 | `data-needs-changes` | On an action, keeps it disabled until something changes |
 | `discard-question`, `keep-label`, `discard-label` | The question and its two buttons, for an app in another language. Default to "Discard your changes?", Keep editing and Discard |
 
+The close buttons in a sheet, popover and dialog are the `close` part, sized with `--gw-sheet-close-scale`, `--gw-popover-close-scale` and `--gw-dialog-close-scale` (small by default). `--gw-discard-scale` sizes the Keep editing and Discard buttons, and the view that asks is the `discard` part, with `discard-question`, `discard-actions`, `discard-keep` and `discard-confirm` inside it.
+
 ## Clicks outside
 
-A click or tap outside an open overlay only closes it. Nothing on the page beneath reacts until the overlay has gone, with no hover, focus or press, so the click that closes a sheet never also presses the button under it. That includes the button that opened it: a press on it while the overlay is open only closes the overlay, rather than closing it and opening it again. Focus stays in the overlay until it closes, as [The keyboard](#the-keyboard) sets out, then goes back to where it was. That holds for the [popover](#popover), [sheet](#sheet), the [menu button's](/components/actions#menu-button) menu, the [select's](/components/inputs#select) list, the [date picker's](/components/inputs#date-picker) calendar and the [app bar's](/components/layout#app-bar) nav menu, as it does for the modal [dialog](#dialog) and [command menu](#command-menu). No overlay lets a press through to what's beneath.
+A click or tap outside an open overlay only closes it. Nothing on the page beneath reacts until the overlay has gone, with no hover, focus or press, so the click that closes a sheet never also presses the button under it. That includes the button that opened it: a press on it while the overlay is open only closes the overlay, rather than closing it and opening it again. Focus stays in the overlay until it closes, as [The keyboard](#the-keyboard) sets out, then goes back to where it was. That holds for the [popover](/components/popover), [sheet](/components/sheet), the [menu button's](/components/menu-button) menu, the [select's](/components/select) list, the [date picker's](/components/date-picker) calendar and the [app bar's](/components/app-bar) nav menu, as it does for the modal [dialog](/components/dialog) and [command menu](/components/command-menu). No overlay lets a press through to what's beneath.
 
-Each lays a clear scrim over the page while it's open, under itself, and the scrim takes the click. Style it with the `scrim` part, or `.gw-scrim` in the select and date picker, which are in light DOM. The scrim also hears close requests where the browser has `CloseWatcher`, such as Chromium on Android, so the back gesture closes the overlay as it would a native one rather than leaving the page; a [popover](#popover) with changes asks first, as Esc does. An app's own popup does the same with `Scrim`, exported from `@timmo001/groundwork-ui`: put its element before the popup, show it just before the popup so the popup sits over it, and hide it once the popup closes.
+Each lays a clear scrim over the page while it's open, under itself, and the scrim takes the click. Style it with the `scrim` part, or `.gw-scrim` in the select and date picker, which are in light DOM. The scrim also hears close requests where the browser has `CloseWatcher`, such as Chromium on Android, so the back gesture closes the overlay as it would a native one rather than leaving the page; a [popover](/components/popover) with changes asks first, as Esc does. An app's own popup does the same with `Scrim`, exported from `@timmo001/groundwork-ui`: put its element before the popup, show it just before the popup so the popup sits over it, and hide it once the popup closes.
 
 ```ts
 import { Scrim } from "@timmo001/groundwork-ui";
@@ -74,14 +67,13 @@ popup.before(scrim.element);
 popup.addEventListener("toggle", (event) => {
   if (event.newState === "closed") scrim.hide();
 });
-
 ```
 
 ## The keyboard
 
-The keyboard is held the same way the pointer is. The [popover](#popover), [sheet](#sheet) and [date picker's](/components/inputs#date-picker) calendar are modal dialogs (`aria-modal="true"`): while one is open, Tab and Shift+Tab move only through what's in it, wrapping from the last control to the first and back, and Esc closes it. The page behind never takes the focus, so Esc always reaches the overlay. The [dialog](#dialog) and [command menu](#command-menu) get the same from the browser's modal `<dialog>`.
+The keyboard is held the same way the pointer is. The [popover](/components/popover), [sheet](/components/sheet) and [date picker's](/components/date-picker) calendar are modal dialogs (`aria-modal="true"`): while one is open, Tab and Shift+Tab move only through what's in it, wrapping from the last control to the first and back, and Esc closes it. The page behind never takes the focus, so Esc always reaches the overlay. The [dialog](/components/dialog) and [command menu](/components/command-menu) get the same from the browser's modal `<dialog>`.
 
-A menu and a list are not dialogs, so Tab leaves them instead, as menus and selects do everywhere: it closes the [menu button's](/components/actions#menu-button) menu or the [select's](/components/inputs#select) list, and the focus moves on from its button.
+A menu and a list are not dialogs, so Tab leaves them instead, as menus and selects do everywhere: it closes the [menu button's](/components/menu-button) menu or the [select's](/components/select) list, and the focus moves on from its button.
 
 An app's own modal popup keeps Tab inside it with `trapTab`, exported from `@timmo001/groundwork-ui`, called from the popup's `keydown` listener. It wraps at the ends and leaves every other key and Tab press alone. `tabbables(element)` lists what Tab stops on inside an element, through shadow roots and slots.
 
@@ -97,7 +89,7 @@ popup.addEventListener("keydown", (event) => {
 
 ## Full screen
 
-While an element is full screen, Chromium makes everything outside it inert, and that includes overlays in the top layer: a popover or sheet appended to `document.body` shows over the full-screen player, but nothing in it can be pressed or scrolled, and a press lands on the player beneath. The Fullscreen standard doesn't ask for this, and changing it is still open ([whatwg/html#10811](https://github.com/whatwg/html/issues/10811), [whatwg/fullscreen#197](https://github.com/whatwg/fullscreen/issues/197)). A modal [dialog](#dialog) is the one exception, since it takes over from the full-screen element while it's open.
+While an element is full screen, Chromium makes everything outside it inert, and that includes overlays in the top layer: a popover or sheet appended to `document.body` shows over the full-screen player, but nothing in it can be pressed or scrolled, and a press lands on the player beneath. The Fullscreen standard doesn't ask for this, and changing it is still open ([whatwg/html#10811](https://github.com/whatwg/html/issues/10811), [whatwg/fullscreen#197](https://github.com/whatwg/fullscreen/issues/197)). A modal [dialog](/components/dialog) is the one exception, since it takes over from the full-screen element while it's open.
 
 So put the overlays a full-screen element opens inside it, such as a player's sheets and popovers inside the player. Groundwork doesn't move them for you: moving an element closes its popover, runs its callbacks again and changes the styles it inherits. Shown outside the full-screen element, an overlay warns once in the console instead. An app that must keep one elsewhere can move it into `document.fullscreenElement` itself on `fullscreenchange`, while it's closed.
 
@@ -110,7 +102,7 @@ So put the overlays a full-screen element opens inside it, such as a player's sh
 
 ## Bottom sheets on phones
 
-Every overlay that opens over the page adapts to the screen by itself: anchored to its button or in the middle on a larger screen, and a bottom sheet on a narrow or short one. That covers the [popover](#popover), [dialog](#dialog), [command menu](#command-menu), the [menu button's](/components/actions#menu-button) menu, and the [select's](/components/inputs#select) list and [date picker's](/components/inputs#date-picker) calendar. A [sheet](#sheet) with `side="auto"` comes up from the bottom by the same rule. An app never chooses it per overlay.
+Every overlay that opens over the page adapts to the screen by itself: anchored to its button or in the middle on a larger screen, and a bottom sheet on a narrow or short one. That covers the [popover](/components/popover), [dialog](/components/dialog), [command menu](/components/command-menu), the [menu button's](/components/menu-button) menu, and the [select's](/components/select) list and [date picker's](/components/date-picker) calendar. A [sheet](/components/sheet) with `side="auto"` comes up from the bottom by the same rule. An app never chooses it per overlay.
 
 It's a sheet when the viewport is under 600px wide or under 500px tall. The height rule catches a phone on its side, such as 844 by 390, which is wider than 600px but too short for a popup by its button to be easy to use.
 
@@ -123,20 +115,7 @@ The sheet slides up from the bottom edge. It keeps clear of the safe area at the
 
 Each of them takes both attributes, but apps shouldn't need them: the defaults are the rule. Set both to `0` only for an overlay that must stay by its button at any size. An app's own popups follow the same rule with `opensAsSheet()` and the `sheetLayout` declarations, both exported from `@timmo001/groundwork-ui`.
 
-There's no separate adaptive dialog element, since the overlays already are one: a [dialog](#dialog) is a modal in the middle that becomes a sheet, and a popover opened without a button does the same for something lighter. The [sheet](#sheet) below is a different thing, a panel from an edge at any size.
-
-## Popover, sheet or dialog
-
-Which overlay to use depends on how much it holds, not on how important it is.
-
-| It holds | Use |
-| --- | --- |
-| One small task tied to a button: a confirmation, a rename, or a few controls that set one thing, such as four sliders and a Reset | A [popover](#popover) by its button, which is a bottom sheet on a phone |
-| Enough to need sections, a list, or scrolling on a desktop window, such as filters with many options or a device's setup | A [sheet](#sheet) from the edge, `side="auto"` so it comes up from the bottom on a phone |
-| A decision that must be made before anything else | A [dialog](#dialog) |
-| More than one screenful, or a flow of several steps | A page |
-
-The line between a popover and a sheet: a popover holds one task in a handful of controls, with no headings inside it, and never scrolls at its full height on a desktop window. Anything past that is a sheet, as a popover that scrolls or covers what it's about stops being a quick look.
+There's no separate adaptive dialog element, since the overlays already are one: a [dialog](/components/dialog) is a modal in the middle that becomes a sheet, and a popover opened without a button does the same for something lighter. The [sheet](/components/sheet) is a different thing, a panel from an edge at any size.
 
 ## Staying out of the way
 
@@ -147,239 +126,8 @@ An overlay over something a person is watching, such as a live picture they're a
 - **One at a time.** Only one overlay shows, and Esc closes the topmost one.
 - **Live controls aren't edits.** Sliders that apply at once, such as a picture's brightness, change nothing to save, so leaving them never asks to discard. A popover with `live` doesn't count them.
 
-## Sheet
-
-<Demo id="sheet">
-  <gw-button variant="neutral" appearance="outlined" data-opens="filters" icon="M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z">Filters</gw-button>
-  <gw-sheet id="filters" heading="Filters">
-    <gw-button slot="actions" size="small" variant="neutral" appearance="plain">Clear</gw-button>
-    <gw-checkbox label="Regressed" checked></gw-checkbox>
-    <gw-checkbox label="New" checked></gw-checkbox>
-    <gw-checkbox label="Ongoing" checked></gw-checkbox>
-    <gw-checkbox label="Quiet"></gw-checkbox>
-  </gw-sheet>
-</Demo>
-
-A panel of filters, settings or details that slides in from an edge over the page, so the list it changes stays in view beside it. With `side="auto"` it comes up from the bottom wherever popups open as [bottom sheets](#bottom-sheets-on-phones), under 600px wide or 500px tall, so a phone on its side gets one too, and from the start edge at full height everywhere else. It decides as it opens, and again if the window changes while it's open. `wide-side="end"` brings it from the end edge on a larger screen instead, such as for settings beside what they change. Its content scrolls under a header with a close button, the heading and an `actions` slot, such as Clear. The close button's chevron points the way it leaves.
-
-| Attribute or method | What it does |
-| --- | --- |
-| `heading` | The heading, which names it |
-| `side` | `auto` (the default), `start`, `end` or `bottom` |
-| `wide-side` | The edge `auto` comes from where it isn't a bottom sheet: `start` (the default) or `end` |
-| `sheet-below`, `sheet-below-height` | Override where `auto` comes up from the bottom, which apps shouldn't need |
-| `show()`, `close()`, `toggle()` | Opens or closes it; `toggle()` suits the button that opens it |
-| `open` | Whether it's open |
-| `close-label` | The close button's name, for an app in another language |
-
-It's on the Popover API, in the top layer. Esc, a click outside or the close button closes it, focus starts on the close button and goes back to where it was, and it fires `close`. Set `--gw-sheet-width` for the side edges and `--gw-sheet-height` for the bottom, and `--gw-sheet-background`, `--gw-sheet-border-color`, `--gw-sheet-radius`, `--gw-sheet-shadow` and `--gw-sheet-backdrop` for its look.
-
-The close buttons in a sheet, popover and dialog are the `close` part, sized with `--gw-sheet-close-scale`, `--gw-popover-close-scale` and `--gw-dialog-close-scale` (small by default). `--gw-discard-scale` sizes the Keep editing and Discard buttons, and the view that asks is the `discard` part, with `discard-question`, `discard-actions`, `discard-keep` and `discard-confirm` inside it.
-
-## Filter
-
-<Demo id="filter">
-  <gw-button variant="neutral" appearance="outlined" data-opens="list-filters" icon="M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z">Filters</gw-button>
-  <gw-sheet id="list-filters" heading="Filters" style="--gw-filter-inset: var(--gw-space-4)">
-    <gw-filter label="State" options='[{"value":"regressed","label":"Regressed","description":"Fixed once, failing again","count":3},{"value":"new","label":"New","description":"Seen for the first time","count":12},{"value":"ongoing","label":"Ongoing","description":"Still happening","count":40},{"value":"quiet","label":"Quiet","description":"Not seen lately","count":7}]' value='["regressed","new","ongoing"]' default-value='["regressed","new","ongoing"]'></gw-filter>
-    <gw-filter label="Host" options='[{"value":"desktop","label":"desktop","count":38},{"value":"laptop","label":"laptop","count":17},{"value":"server","label":"server","count":7}]'></gw-filter>
-  </gw-sheet>
-</Demo>
-
-One filter of a list, such as its state or where it came from, to stack in a `gw-sheet`. Its header opens and closes it and counts the options showing, in the accent while the filter narrows the list, with a button that clears it back to its default. Each option is a checkbox with an optional description and count. An item shows when it has any ticked value; ticking nothing, the same as ticking everything, shows it all, so the last ticked option can't be unticked. From 8 options it gets a search field.
-
-| Attribute | What it does |
-| --- | --- |
-| `label`, `icon` | The filter's name, and icon path data before it |
-| `options` | The options, as JSON: `value`, `label`, and an optional `description` and `count` |
-| `value` | The ticked values, as JSON. Empty shows everything |
-| `default-value` | What clearing it goes back to, as JSON. Defaults to everything |
-| `expanded` | Whether the options show |
-| `search`, `search-from` | `auto` (the default), `always` or `never`, and how many options `auto` adds a search field from (`8`) |
-| `match` | `ranked` (the default) orders the search's matches by score, as [Ranking](#ranking) sets out; `contains` keeps the options in order |
-| `clear-label`, `search-label`, `no-match-label` | The clear button's and search field's names, and what it says when the search matches nothing, for an app in another language |
-
-It fires `change` when the ticked options change and `toggle` when it opens or closes; read `value` and `expanded`. In a sheet, set `--gw-filter-inset` to the sheet's padding, so each filter's dividers run edge to edge. `--gw-filter-options-height` sets how tall the options grow before they scroll (`18rem`), and each option is the `option` part, with `checkbox`, `option-label`, `option-count` and `option-description` inside it.
-
-It's built from base elements: the search field is a [`gw-input`](/components/inputs#input), the `search` part, sized with `--gw-filter-search-scale` (`0.9`), and the count is a `gw-chip`, the `count` part, sized with `--gw-filter-count-scale`. `--gw-filter-header-height` (`2.75rem`), `--gw-filter-clear-size` (`2.25rem`) and `--gw-filter-checkbox-size` (`1.1rem`) size the header, its clear button and each checkbox.
-
-## Dialog
-
-<Demo id="dialog">
-  <gw-button variant="neutral" appearance="outlined" data-opens="signed-out" icon="M10,17V14H3V10H10V7L15,12L10,17M10,2H19A2,2 0 0,1 21,4V20A2,2 0 0,1 19,22H10A2,2 0 0,1 8,20V18H10V20H19V4H10V6H8V4A2,2 0 0,1 10,2Z">Expire the sign-in</gw-button>
-  <gw-dialog id="signed-out" heading="Signed out">
-    <p>Your sign-in expired. Sign in again to keep working; nothing you've done is lost.</p>
-    <gw-button slot="actions" value="sign-in">Sign in</gw-button>
-  </gw-dialog>
-</Demo>
-
-Only for something nothing on screen started that blocks the whole app until it's answered, such as an expired sign-in. App-wide state you can work through, such as a lost connection, a needed restart or a new version, is a slim bar instead, and anything a button starts is a [popover](#popover). The button in the demo stands in for the sign-in expiring.
-
-It's a native `<dialog>` opened as a modal, so focus moves into it and back when it closes, and the page behind can't be reached. On a narrow or short screen it's a [bottom sheet](#bottom-sheets-on-phones). The close button in its header is the only way to close it, with Esc and the backdrop, following the [closing rules](#closing). The footer holds only the real actions, never a second Close or Cancel: one action shows one button, two show both. Open it with `show()`. A button in the `actions` slot with a `value` closes it with that value, which is in `returnValue` when it fires `close`.
-
-## Menus
-
-The [menu button](/components/actions#menu-button) shows its menu on the Popover API, in the top layer, with contextual actions pinned below its items. On a narrow or short screen the menu is a [bottom sheet](#bottom-sheets-on-phones).
-
-## Command menu
-
-<Demo id="command-menu">
-  <gw-command-button menu="commands" label="Open commands" key-label="⌘ K" icon="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.730,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"></gw-command-button>
-  <gw-command-menu id="commands" shortcut="none" history-key="docs-demo" options='[{"value":"restart","label":"Restart","description":"Restart the service","group":"Service","icon":"M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"},{"value":"logs","label":"Show logs","group":"Service","keywords":["journal","output"],"icon":"M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M8,12H16V14H8V12M8,16H13V18H8V16Z"},{"value":"theme","label":"Change theme","group":"Appearance","keywords":["color","dark","light"],"icon":"M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"},{"value":"settings","label":"Open settings","group":"Appearance","icon":"M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"}]'></gw-command-menu>
-</Demo>
-
-In an app it opens on Cmd+K or Ctrl+K. This site's search already takes that shortcut, so the demo sets `shortcut="none"` and opens from its [jump button](#jump-button). The menu won't open on a shortcut another handler has taken, or over any open dialog. It shares the [select's](/components/inputs#select) list: type to search, best matches first, move with the arrow keys and pick with Enter. Try `rst` or `logs output`. Picking closes it and fires `pick` with the option's value. Esc or a click outside closes it. It's a [bottom sheet](#bottom-sheets-on-phones) on a narrow or short screen.
-
-| Attribute | What it does |
-| --- | --- |
-| `options` | The commands, as for the select |
-| `value` | The current command, such as the page you're on: marked, and selected a third of the way down the list each time the menu opens |
-| `label`, `placeholder`, `no-match-label` | The menu's name, the search field's placeholder, and what it says when the search matches nothing |
-| `shortcut` | `mod+` and the key that opens it with Cmd or Ctrl: `mod+k` (the default), another such as `mod+p`, or `none` to open it only with `show()` |
-| `history-key` | Remembers what's picked under this key, so commands picked often and lately rank higher. Empty, the default, remembers nothing |
-| `match` | `ranked` (the default) orders the search's matches by score, as [Ranking](#ranking) sets out; `contains` keeps the commands in their order |
-| `focus-search` | Whether opening it focuses the search field: `auto` (the default) does unless the device likely has no keyboard, such as a phone, where the list takes the focus and the on-screen keyboard waits for a tap on the field; `always` or `never` |
-| `move-hint`, `pick-hint`, `close-hint` | The footer's words after ↑ ↓, Enter and Esc, for an app in another language. Default to "to move", "to pick" and "to close" |
-| `pick-key`, `close-key` | The names the footer gives the keys that pick and close, for a keyboard in another language. Default to `Enter` and `Esc` |
-| `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](#bottom-sheets-on-phones), which apps shouldn't need |
-| `group-chips`, `chips`, `filter`, `chips-label`, `scroll-left-label`, `scroll-right-label` | Chips under the search field, as [Chips](#chips) sets out |
-
-`--gw-command-menu-height` caps its height (`70vh`) and `--gw-command-menu-sheet-list-height` the list's as a bottom sheet (`60vh`). The list is a [`gw-option-list`](/components/inputs#option-list), the `list` part, so its row heights and parts work here too. Each key hint is the `hint` part, with its keys the `key` part.
-
-### Chips
-
-<Demo id="command-chips">
-  <gw-command-button menu="chipped" label="Overview" key-label="⌘ K" icon="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"></gw-command-button>
-  <gw-command-menu id="chipped" shortcut="none" group-chips label="Go to" placeholder="Search pages, repositories and actions" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance"]},{"value":"repo-web","label":"web","description":"acme/web","group":"Repositories"},{"value":"repo-api","label":"api","description":"acme/api","group":"Repositories"},{"value":"repo-docs","label":"docs","description":"acme/docs","group":"Repositories"},{"value":"deploy","label":"Deploy web now","group":"Actions","keywords":["release","ship"]},{"value":"theme","label":"Change theme","group":"Actions","keywords":["color","dark","light"]}]'></gw-command-menu>
-</Demo>
-
-Once a menu holds many kinds of thing, chips under its search field narrow it to one kind: press Repositories and only repositories show, ranked by the search as before. Pressing the chip that's on, or another, shows every group again or that one instead. A press leaves the focus in the search field, so typing carries on; Tab reaches the chips from the keyboard, where Enter or Space presses one. Each is a toggle [button](/components/actions#button), announced as pressed or not. They sit in a [scrolling row](/components/layout#scroll-buttons), so when they don't fit it scrolls sideways with no scrollbar: a mouse drags it, touch swipes it, and a ‹ or › button fades in over each end while there's more that way, the chips fading out beside it. `scroll-left-label` and `scroll-right-label` name those buttons for an app in another language.
-
-`group-chips` gives a chip for each group, named after it, in the order the groups first come. For chips of the app's own, with icons, other words or several groups to a chip, set `chips`, which wins over `group-chips`:
-
-```ts
-menu.chips = [
-  { value: "pages", label: "Pages", icon: pagesIcon },
-  { value: "work", label: "Work", groups: ["Pull requests", "Issues"] },
-  { value: "actions", label: "Actions", icon: actionsIcon },
-];
-```
-
-A chip's `groups` default to the one named its `label`. A chip whose groups have no commands is left out, and the whole row when fewer than two are left. [Pinned](#ranking) commands show whatever the chip.
-
-Each time the menu opens it's on the chip `filter` names, or every group when it's empty, so an app can open it already narrowed, such as on its actions from a shortcut of its own. Pressing a chip fires `filter`, with the `value` of the chip that's now on in `detail`, or empty. `chips-label` names the row for assistive technology ("Show only").
-
-The row is the `chips` part, in the list's `filters` slot, the `gw-row` inside it the `chips-row` part, and each chip the `chip` part. `--gw-command-menu-chip-scale` sizes the chips and their scroll buttons, as `--gw-button-scale` does (`0.8`), and `--gw-command-menu-chips-gap` spaces them (`--gw-space-2`).
-
-### Ranking
-
-Every option list ranks what's typed: the command menu, the [select](/components/inputs#select), the [option list](/components/inputs#option-list) and the [filter](#filter). Each option gets one score, and the list shows the best first:
-
-```text
-score = match × field weight × option weight × recent picks
-```
-
-- **Match**, from 0 to 1, for each word of the search on its own, in any order, and every word has to match somewhere. It scores 1 for the whole text, 0.95 from its start, 0.9 from the start of a word (after a space or symbol, or at a camelCase hump), then 0.75 anywhere else, and up to 0.6 for the letters in order with others between, so `rst` finds Restart and `shp` finds Shepherd. Letters in order and matches mid-word only count in the label and value, so a long description doesn't match on scattered letters. A search of several words averages them.
-- **Field weight**: a match in the label counts 1, the description 0.7, `keywords` 0.5, the group 0.4 and the value 0.3. `rankOptions` takes others.
-- **Option weight**: each option's `weight`, 1 by default. An app weights what matters more where the person is, such as 1.6 for what the current page is about, 1.3 for a kind of thing that's looked for often, and 0.7 for one that's rarely the goal.
-- **Recent picks**: with `history-key`, each command's picks raise it by up to half again. Each pick counts for half as much after 14 days, so a command used daily stays ahead of one used once a while ago. The picks are kept in `localStorage`, under `gw-command-history:` and the key.
-
-Nothing is forced: every part multiplies, so a strongly weighted option can rank above a slightly better match, but a loose match needs a lot of weight to pass a clean one. Keep weights between about 0.5 and 2 for that balance.
-
-With an empty search the options keep the order they came in, so an app puts what it wants first: what the current page is about, then each group. Matches keep their groups, ordered by each group's best match, so a heading never shows twice. Every option in a grouped list needs a group.
-
-Write `keywords` as what an option is for, in the words someone would search with, such as "pull requests and issues waiting on me, review queue, watched repositories" for an inbox page. A search like `watched repositories` then finds every page and item about them, each in its own group. The matched letters show in the `match` part.
-
-A result an app works out from the search itself, such as the places a pasted link opens, goes in as a `pinned` option: it shows first whatever the search. The menu fires `search` with the text as it changes, so the app can add or drop its pinned options.
-
-```ts
-import { on } from "@timmo001/groundwork-ui";
-
-on(menu, "search", (event) => {
-  const link = linkOptions(event.detail.query); // the app's own, each with pinned: true
-  menu.options = [...link, ...everything];
-});
-```
-
-`match="contains"` turns ranking off for a list whose order means something, such as months: it keeps the options in order and only hides those that don't contain the search.
-
-### Jump button
-
-<Demo id="command-button">
-  <gw-command-button menu="jump" label="Overview" key-label="⌘ K" icon="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"><gw-chip size="xs" tone="danger">3</gw-chip></gw-command-button>
-  <gw-command-menu id="jump" shortcut="none" label="Go to" placeholder="Search pages" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance","theme"]}]'></gw-command-menu>
-</Demo>
-
-Once an app has more pages than its [app bar](/components/layout#app-bar) holds, its nav links can give way to a `gw-command-button` and the command menu: the button shows where you are, and the menu takes you anywhere, pages and the things in them alike. Put the button in the app bar's `actions` slot with `menu` set to the menu's id, and set its `label` and `icon` to the current page's. A chip in its slot carries what the links' counts did, such as how many things need you. It shows the menu's shortcut, `⌘ K` on Apple devices and `Ctrl K` elsewhere, except on a phone, which has no keyboard. `key-label` names it for a keyboard in another language.
-
-| Attribute | What it does |
-| --- | --- |
-| `menu` | The id of the `gw-command-menu` it opens, in the same document or shadow root. The `target` property takes the menu itself |
-| `label`, `icon` | What it shows, such as the current page's name and icon. `label` defaults to "Go to…" |
-| `key-label` | The shortcut it shows. Defaults to the menu's own |
-| `appearance`, `size` | The inner [button's](/components/actions#button), `outlined` and `medium` by default |
-| `no-chevron` | Leaves out the chevron at its end, which says it opens something |
-
-It's a `gw-button`, the `button` part, sized with `--gw-command-button-scale`, with its contents in one centered row, the `content` part, and the label, shortcut and chevron as the `label`, `key` and `chevron` parts.
-
-## Key list
-
-<Demo id="key-list">
-  <gw-key-list>
-    <h3>Player</h3>
-    <dl>
-      <dt><kbd>Space</kbd> <kbd>K</kbd></dt>
-      <dd>Pause or play</dd>
-      <dt><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt>
-      <dd>Back or forward a minute</dd>
-    </dl>
-    <h3>Page</h3>
-    <dl>
-      <dt><kbd>F</kbd></dt>
-      <dd>Full screen</dd>
-      <dt><kbd>?</kbd></dt>
-      <dd>This help</dd>
-    </dl>
-  </gw-key-list>
-</Demo>
-
-The keys or gestures a page answers and what each does, for its [help](/behavior#help), usually in a [popover](#popover) opened from a Help button and `?`. Put a heading before each group where there's more than one, then a `<dl>`: each `<dt>` the keys, every key in a `<kbd>`, and each `<dd>` what they do. The keys sit in a column of their own and what they do lines up beside them, across every group.
-
-`input` shows a list only where it applies: `input="touch"` for the gestures, where there's a touch screen (`touchQuery`), and `input="keys"` for the keys, everywhere but a touch screen with nothing that hovers, such as a phone (`noKeyboardQuery`). Without it the list always shows. A help with one of each shows both on a laptop with a touch screen, and only the gestures on a phone.
-
-```html
-<gw-popover heading="Controls">
-  <gw-key-list input="touch">
-    <dl>
-      <dt>Swipe up or down</dt>
-      <dd>Show or hide the controls</dd>
-    </dl>
-  </gw-key-list>
-  <gw-key-list input="keys">
-    <dl>
-      <dt><kbd>?</kbd></dt>
-      <dd>This help</dd>
-    </dl>
-  </gw-key-list>
-</gw-popover>
-```
-
-Like the fields, it's light DOM: its styles are adopted into the document or shadow root it sits in, in the components layer, so a page's own CSS wins.
-
-## API reference
-
-Every attribute, slot, part, CSS property and event, from each element's docs.
-
-<ElementApi tags={["gw-popover", "gw-sheet", "gw-filter", "gw-dialog", "gw-command-menu", "gw-command-button", "gw-key-list"]} />
-
 ## References
 
-- Home Assistant: [Adaptive dialog](https://contributors.home-assistant.io/design/components/adaptive-dialog/), [Dialog](https://contributors.home-assistant.io/design/components/dialog/) · Code: [adaptive dialog](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-adaptive-dialog.ts), [dialog](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-dialog.ts), [quick bar](https://github.com/home-assistant/frontend/blob/dev/src/dialogs/quick-bar/ha-quick-bar.ts)
-- Web Awesome: [Popover](https://webawesome.com/docs/components/popover), [Dialog](https://webawesome.com/docs/components/dialog), [Drawer](https://webawesome.com/docs/components/drawer) · Code: [popover](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/popover), [dialog](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/dialog), [drawer](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/drawer)
-- Primer: [Dialog](https://primer.style/product/components/dialog/) · [Code](https://github.com/primer/react/tree/main/packages/react/src/Dialog)
+- Home Assistant: [Adaptive dialog](https://contributors.home-assistant.io/design/components/adaptive-dialog/) · Code: [adaptive dialog](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-adaptive-dialog.ts)
 - Apple Human Interface Guidelines: [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)
-- Material Design 3: [Side sheets](https://m3.material.io/components/side-sheets/overview), [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview), [Dialogs](https://m3.material.io/components/dialogs/overview) · [Code](https://github.com/material-components/material-web/tree/main/dialog)
 - MDN: [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)
-- VS Code: [Quick Open](https://code.visualstudio.com/docs/getstarted/userinterface#_quick-open), [Command Palette](https://code.visualstudio.com/docs/getstarted/userinterface#_command-palette) · Code: [fuzzy scorer](https://github.com/microsoft/vscode/blob/main/src/vs/base/common/fuzzyScorer.ts), [commands quick access](https://github.com/microsoft/vscode/blob/main/src/vs/platform/quickinput/browser/commandsQuickAccess.ts)
-- cmdk: [Docs](https://cmdk.paco.me) · Code: [command score](https://github.com/pacocoursey/cmdk/blob/main/cmdk/src/command-score.ts)
-- Firefox: [Address bar ranking](https://firefox-source-docs.mozilla.org/browser/urlbar/ranking.html)

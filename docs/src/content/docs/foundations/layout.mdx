@@ -16,8 +16,8 @@ Things near each other read as one group, and things inside one boundary read as
 | Groups in one row, without one | `--gw-space-6` (24px) |
 | Rows of controls | `--gw-space-2` (8px), or more where they act on different things |
 
-- **A separator** is a 1px line in `--gw-color-border-quiet`, no taller than the controls beside it: a [divider](/components/layout#divider). It goes between two groups that act on different things, such as a camera's Home button and its presets, never between every control.
-- **One group, one boundary.** A set of controls that only means something together, such as zoom out, the zoom level and zoom in, is one [control group](/components/actions#control-group), whose sections draw their own separators.
+- **A separator** is a 1px line in `--gw-color-border-quiet`, no taller than the controls beside it: a [divider](/components/other-layout#divider). It goes between two groups that act on different things, such as a camera's Home button and its presets, never between every control.
+- **One group, one boundary.** A set of controls that only means something together, such as zoom out, the zoom level and zoom in, is one [control group](/components/control-group), whose sections draw their own separators.
 - **Sharing a row is the exception.** Controls for different things share a row only when there's no better place for them. Each group otherwise goes beside what it acts on.
 
 ## Fewest rows, then overflow
@@ -25,8 +25,8 @@ Things near each other read as one group, and things inside one boundary read as
 A bar of controls takes the fewest rows that fit. When it runs short of room it tightens first, in this order, and only takes another row once there's nothing left to tighten:
 
 1. **Labels go.** Buttons with an icon show only the icon (`labels="auto"`), keeping their name for assistive technology.
-2. **Seldom-used controls fold into More.** A More menu at the end of the bar lists them, in order. Each item mirrors its control's label, icon, disabled and pressed state, and choosing one presses the control, or follows it when it's a link. A [toggle](/components/actions#segmented-control) does the same with its own options through `overflow`.
-3. **Controls shrink to their button.** A control with more than one part, such as [volume](/components/inputs#volume), becomes the button that opens it.
+2. **Seldom-used controls fold into More.** A More menu at the end of the bar lists them, in order. Each item mirrors its control's label, icon, disabled and pressed state, and choosing one presses the control, or follows it when it's a link. A [toggle](/components/segmented-control) does the same with its own options through `overflow`.
+3. **Controls shrink to their button.** A control with more than one part, such as [volume](/components/volume), becomes the button that opens it.
 4. **Then two rows**, split between groups, never inside one, and as even as they can be. Rows never wrap unevenly, with one control left alone on a line.
 5. **Then the phone layout.**
 
@@ -34,7 +34,7 @@ The order matters: a control in a More menu is one press further away, a second 
 
 To measure, each control has two widths: the least it can be, as its `min-inline-size` and `minInlineWidth`, and the width it takes with everything showing, as `inlineWidth`. `minInlineWidth` is there to read where a page's own styles, such as `* { min-width: 0 }`, override the `min-inline-size`. A bar adds them up to decide what fits, rather than waiting for something to overflow.
 
-A [control bar](/components/actions#control-bar) does all of this for a bar in three groups, start, middle and end, with controls marked `data-overflow` folding into its More.
+A [control bar](/components/control-bar) does all of this for a bar in three groups, start, middle and end, with controls marked `data-overflow` folding into its More.
 
 ## Sizes that change the layout
 
@@ -52,7 +52,7 @@ A component that changes with the room it has, not the window, uses a container 
 
 A phone turned sideways has a short, wide screen, so the content gets all of it:
 
-- **Controls over the content.** A player's controls sit over its picture, as [Controls over a picture](/behavior#controls-over-a-picture) sets out, rather than taking rows from it.
+- **Controls over the content.** A player's controls sit over its picture, as [Controls over a picture](/interfaces/controls-over-a-picture) sets out, rather than taking rows from it.
 - **Smaller gaps.** Gaps drop to `--gw-space-2`, and rows of controls to one where they can.
 - **Clear of the edges.** Nothing that can be pressed goes in the rounded corners or the middle of a side, where the camera cutout sits. Keep an inline margin of `--gw-safe-inline` and a bottom margin of `--gw-safe-bottom`.
 

@@ -99,7 +99,7 @@ new ConfirmDialog(renderer, {
 
 `ReleaseNotesDialog` shows what's new after an update, from notes read with the `changelog` entry of `@timmo001/groundwork-tokens`. Each release shows its version and date, its summary, its highlights with their labels in their kind's color (New in the accent, Changed in the text color, Fixed in green, Removed in yellow, Security in red, and a label of the app's own muted), its breaking changes and its link. The body scrolls with the arrows and Page Up and Down, and Enter or Esc closes it. One release puts its version in the title, and several list theirs, with a line for the ones left out.
 
-It opens once after an update, when the app is idle on its first screen and never over a command given on the command line, as [Behavior](/behavior#whats-new) sets out. A menu entry opens it again. `readSeenVersion` and `keepSeenVersion` from `@timmo001/groundwork-tokens/changelog-seen` keep the version seen in a file under `$XDG_STATE_HOME/<app>/`:
+It opens once after an update, when the app is idle on its first screen and never over a command given on the command line, as [Behavior](/behavior/notifications#whats-new) sets out. A menu entry opens it again. `readSeenVersion` and `keepSeenVersion` from `@timmo001/groundwork-tokens/changelog-seen` keep the version seen in a file under `$XDG_STATE_HOME/<app>/`:
 
 ```ts
 import { githubReleases, whatsNew } from "@timmo001/groundwork-tokens/changelog";

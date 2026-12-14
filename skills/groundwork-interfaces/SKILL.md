@@ -13,9 +13,13 @@ The rules live in the docs, with their numbers and sources. Read each page fresh
 | `/foundations/spacing` (Touch targets) | Hit areas and the gap between them |
 | `/foundations/layout` | Grouping, the fewest rows, thresholds, a phone on its side, media fit, filling the window |
 | `/foundations/motion` | Durations, easing, reduced motion, moving things across the view, pages and tabs |
-| `/behavior` (Interfaces) | Respond first, modes, one press one thing, keys, touch, help, controls over a picture |
-| `/behavior` (Pairing) | Connecting a phone or another device: showing and entering a code, the device list, security |
+| `/interfaces/content` | View state, unsaved changes, folds, long content, refreshing, text |
+| `/interfaces/responding` | Respond first, loading, one press one thing, modes |
+| `/interfaces/keys`, `/interfaces/touch`, `/interfaces/help` | Shortcuts, gestures, and the help that lists them |
+| `/interfaces/controls-over-a-picture`, `/interfaces/zooming-a-picture`, `/interfaces/steering` | Players and pictures |
+| `/behavior/pairing` | Connecting a phone or another device: showing and entering a code, the device list, security |
 | `/components/overlays` | Popover, sheet or dialog, and staying out of the way |
+| `/components/<name>` | Each component's own page, with a demo for every way of using it |
 
 Use Groundwork's elements and helpers wherever one does the job, as each already follows these rules. Write an app's own only where none fits, and follow the same page.
 

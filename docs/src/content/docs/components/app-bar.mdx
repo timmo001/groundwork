@@ -1,0 +1,169 @@
+---
+title: App bar
+description: A header pinned to the top of the page, with a brand, navigation that folds into a menu and actions that stay in view.
+---
+
+<Demo id="app-bar" layout="stack">
+  <gw-app-bar style="position: relative">
+    <strong slot="brand">Groundwork</strong>
+    <gw-button variant="neutral" appearance="plain" href="#demo-app-bar">Components</gw-button>
+    <gw-button variant="neutral" appearance="plain" href="#demo-app-bar">Themes</gw-button>
+    <gw-theme-picker slot="actions"></gw-theme-picker>
+  </gw-app-bar>
+</Demo>
+
+A site or app header pinned to the top of the page: a brand in the `brand` slot, nav links in the default slot and icon buttons in `actions`. It runs the full width of the page with its content kept to `--gw-content-width`, or the [standard width](#lining-up-with-the-page) its `size` picks, and stays transparent until the page scrolls. Then it gets a blurred surface and a bottom border, and sets `floating`.
+
+```html
+<gw-app-bar>
+  <strong slot="brand">Groundwork</strong>
+  <gw-button variant="neutral" appearance="plain" href="/components">Components</gw-button>
+  <gw-button variant="neutral" appearance="plain" href="/themes">Themes</gw-button>
+  <gw-theme-picker slot="actions"></gw-theme-picker>
+</gw-app-bar>
+```
+
+## Nav and icon links
+
+Nav links and icon links in `actions` can be [buttons](/components/button) with a plain `<a>` inside, so the links are in the page's HTML, for crawlers and `rel="me"`. `aria-current="page"` marks the page you're on. In `actions`, the icon links come first and the [theme picker](/components/theme-picker) last, with its theme select before the mode.
+
+<Demo id="app-bar-links" layout="stack">
+  <gw-app-bar style="position: relative" menu-label="Main navigation">
+    <strong slot="brand">Timmo</strong>
+    <gw-button variant="neutral" appearance="plain"><a href="#nav-and-icon-links" aria-current="page">About</a></gw-button>
+    <gw-button variant="neutral" appearance="plain"><a href="#nav-and-icon-links">Projects</a></gw-button>
+    <gw-button variant="neutral" appearance="plain"><a href="#nav-and-icon-links">Stats</a></gw-button>
+    <gw-button slot="actions" variant="neutral" appearance="plain" labels="hide" icon="M12,2A10,10 0 0,0 2,12C2,16.42 4.87,20.17 8.84,21.5C9.34,21.58 9.5,21.27 9.5,21C9.5,20.77 9.5,20.14 9.5,19.31C6.73,19.91 6.14,17.97 6.14,17.97C5.68,16.81 5.03,16.5 5.03,16.5C4.12,15.88 5.1,15.9 5.1,15.9C6.1,15.97 6.63,16.93 6.63,16.93C7.5,18.45 8.97,18 9.54,17.76C9.63,17.11 9.89,16.67 10.17,16.42C7.95,16.17 5.62,15.31 5.62,11.5C5.62,10.39 6,9.5 6.65,8.79C6.55,8.54 6.2,7.5 6.75,6.15C6.75,6.15 7.59,5.88 9.5,7.17C10.29,6.95 11.15,6.84 12,6.84C12.85,6.84 13.71,6.95 14.5,7.17C16.41,5.88 17.25,6.15 17.25,6.15C17.8,7.5 17.45,8.54 17.35,8.79C18,9.5 18.38,10.39 18.38,11.5C18.38,15.32 16.04,16.16 13.81,16.41C14.17,16.72 14.5,17.33 14.5,18.26C14.5,19.6 14.5,20.68 14.5,21C14.5,21.27 14.66,21.59 15.17,21.5C19.14,20.16 22,16.42 22,12A10,10 0 0,0 12,2Z"><a href="https://github.com/timmo001" rel="me" target="_blank">GitHub profile</a></gw-button>
+    <gw-button slot="actions" variant="neutral" appearance="plain" labels="hide" icon="M20,8L12,13L4,8V6L12,11L20,6M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z"><a href="mailto:hello@example.com">Email</a></gw-button>
+    <gw-theme-picker slot="actions"></gw-theme-picker>
+  </gw-app-bar>
+</Demo>
+
+```html
+<gw-app-bar menu-label="Main navigation">
+  <strong slot="brand">Timmo</strong>
+  <gw-button variant="neutral" appearance="plain"><a href="/" aria-current="page">About</a></gw-button>
+  <gw-button variant="neutral" appearance="plain"><a href="/projects">Projects</a></gw-button>
+  <gw-button variant="neutral" appearance="plain"><a href="/stats">Stats</a></gw-button>
+  <gw-button slot="actions" variant="neutral" appearance="plain" labels="hide" icon="M…">
+    <a href="https://github.com/timmo001" rel="me" target="_blank">GitHub profile</a>
+  </gw-button>
+  <gw-button slot="actions" variant="neutral" appearance="plain" labels="hide" icon="M…">
+    <a href="mailto:hello@example.com">Email</a>
+  </gw-button>
+  <gw-theme-picker slot="actions"></gw-theme-picker>
+</gw-app-bar>
+```
+
+## Folding into a menu
+
+Below `menu-below`, a window width of 600px by default, the nav moves into a menu and the bar sets `collapsed`. The menu button leads, with the brand beside it. Raise `menu-below` when the nav and the actions need more room than a row has, so the actions stay in the bar while the nav folds away.
+
+Here `menu-below="9999"` shows the menu button even in a wide window. A bar with no nav links, only a brand and actions, has no menu button at any width.
+
+<Demo id="app-bar-menu" layout="stack">
+  <gw-app-bar menu-below="9999" style="position: relative; z-index: 51">
+    <strong slot="brand">Groundwork</strong>
+    <gw-button variant="neutral" appearance="plain" href="/components">Components</gw-button>
+    <gw-button variant="neutral" appearance="plain" href="/themes">Themes</gw-button>
+    <gw-theme-picker slot="actions" layout="popover"></gw-theme-picker>
+  </gw-app-bar>
+  <gw-app-bar menu-below="9999" style="position: relative; margin-block-start: 2rem">
+    <strong slot="brand">Groundwork</strong>
+    <gw-theme-picker slot="actions" layout="popover"></gw-theme-picker>
+  </gw-app-bar>
+</Demo>
+
+```html
+<gw-app-bar menu-below="9999">
+  <strong slot="brand">Groundwork</strong>
+  <gw-button variant="neutral" appearance="plain" href="/components">Components</gw-button>
+  <gw-button variant="neutral" appearance="plain" href="/themes">Themes</gw-button>
+  <gw-theme-picker slot="actions" layout="popover"></gw-theme-picker>
+</gw-app-bar>
+
+<gw-app-bar menu-below="9999">
+  <strong slot="brand">Groundwork</strong>
+  <gw-theme-picker slot="actions" layout="popover"></gw-theme-picker>
+</gw-app-bar>
+```
+
+The menu closes on Esc, a click outside or picking a link. `toggleMenu()` opens or closes it from code. Listen for `toggle` and read `menuOpen` (the `menu-open` attribute) to tell which.
+
+## With a hero
+
+For a page that opens with a hero, set `reveal-after` to a selector for it, such as `[data-hero]`. The bar then stays transparent and hides its brand until the hero scrolls out from under it, so the hero's large logo hands over to the bar's small one. A hidden brand takes no room: the nav starts at the edge, then slides over as the brand opens. `overlay` lays the bar over the top of the page instead of taking room, so the hero starts at the very top.
+
+Here the nav is too long to share a row with its icon links below 1024px:
+
+```html
+<gw-app-bar reveal-after="[data-hero]" overlay menu-below="1024">
+  <a slot="brand" href="/"><img src="/logo.svg" alt="Home" /></a>
+  <gw-button variant="neutral" appearance="plain">
+    <a href="/" aria-current="page">About</a>
+  </gw-button>
+  <gw-button variant="neutral" appearance="plain">
+    <a href="/projects">Projects</a>
+  </gw-button>
+  <div slot="actions">
+    <gw-button variant="neutral" appearance="plain" labels="hide" icon="…">
+      <a href="https://github.com/you" rel="me" target="_blank">GitHub</a>
+    </gw-button>
+  </div>
+  <gw-theme-picker slot="actions"></gw-theme-picker>
+</gw-app-bar>
+<header data-hero>…</header>
+```
+
+## Lining up with the page
+
+The bar keeps its content to `--gw-content-width`, with at least `--gw-space-3` either side. [`gw-page`](/components/stack-row-and-grid#page-width) uses the same box, so a page inside it lines up with the bar at every width.
+
+Both take a `size` for one of the standard widths. Give the bar and the page the same one so they line up:
+
+| `size` | Width | For |
+| --- | --- | --- |
+| `narrow` | `--gw-content-width-narrow`, 44rem | Forms and settings |
+| `default` | `--gw-content-width`, 90rem | Most pages |
+| `wide` | `--gw-content-width-wide`, 120rem | Tables and dashboards |
+| `full` | The whole window, less `--gw-space-3` either side | Boards and canvases |
+
+```html
+<gw-app-bar size="wide">…</gw-app-bar>
+<gw-page size="wide">…</gw-page>
+```
+
+A `size` sets `--gw-content-width` for its element. To pick any other width, set `--gw-content-width` yourself: on `:root` for the whole app, or on one bar or page. Set the `--gw-content-width-narrow` or `--gw-content-width-wide` tokens to change what those sizes mean:
+
+```html
+<style>
+  :root {
+    --gw-content-width: min(100rem, 100vw - 6rem);
+  }
+</style>
+<gw-app-bar>…</gw-app-bar>
+<gw-page>…</gw-page>
+```
+
+`gw-page` must span the page, as the bar does. For content outside it, give the element the same box: `width: min(100% - 2 * var(--gw-space-3), var(--gw-content-width))` with `margin-inline: auto`.
+
+## Styling
+
+| Part | What it is |
+| --- | --- |
+| `bar`, `brand`, `actions` | The bar and the wrappers around the brand and actions |
+| `nav`, `menu`, `scrim` | The nav links' container, which becomes the menu panel, the button that opens it and the clear layer that takes a click outside |
+
+`--gw-app-bar-height` sets the bar's least height (`3.5rem`) and `--gw-app-bar-menu-size` sizes the menu button (`2.5rem`). `--gw-app-bar-background`, `--gw-app-bar-border-color` and `--gw-app-bar-backdrop` set the surface, bottom border and backdrop filter while the bar floats or the menu is open. With reduced transparency the default surface is solid and the filter is off.
+
+## Accessibility and other languages
+
+| Attribute | Its words |
+| --- | --- |
+| `menu-label` | The menu button's accessible name (`Menu`) |
+
+The button says whether the menu is open through `aria-expanded`. Tab moves through the links and Esc closes the menu and returns focus to its button. `--gw-target-min` keeps the button's hit area large enough on touch screens. Give icon links text even with `labels="hide"`. In forced colors a `gw-button` link marked as current takes the system's highlight colors.
+
+## API reference
+
+<ElementApi tags={["gw-app-bar"]} />

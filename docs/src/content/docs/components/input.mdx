@@ -1,0 +1,164 @@
+---
+title: Input
+description: A labeled text field for forms and toolbars, with help, errors, units and a button to show a password.
+---
+
+<Demo id="input" layout="stack">
+  <gw-input label="Host" name="host" placeholder="192.168.1.20" hint="The address System Bridge listens on" info="Use the address of the machine running System Bridge on your network, such as 192.168.1.20 or desktop.local. Find it in System Bridge's settings, under Connection."></gw-input>
+  <gw-input label="Port" name="port" type="number" value="9170" error="Port 9170 is already in use"></gw-input>
+  <gw-input label="Token" name="token" type="password" autocomplete="current-password" monospace reveal></gw-input>
+</Demo>
+
+A native text field with its label, help and any error. It renders in light DOM, so password managers, `<label for>` and forms work as they do on any page. Use `hint` for a line everyone needs and `info` for longer help someone can open from the (i) button.
+
+```html
+<gw-input label="Host" name="host" placeholder="192.168.1.20"
+  hint="The address System Bridge listens on"
+  info="Use the address of the machine running System Bridge on your network, such as 192.168.1.20 or desktop.local. Find it in System Bridge's settings, under Connection."></gw-input>
+<gw-input label="Port" name="port" type="number" value="9170" error="Port 9170 is already in use"></gw-input>
+<gw-input label="Token" name="token" type="password" autocomplete="current-password" monospace reveal></gw-input>
+```
+
+## Anatomy
+
+The label sits above the native control, which draws the field's box. The icon, suffix and reveal button sit inside its edges.
+
+<Demo id="input-anatomy" layout="stack">
+  <gw-anatomy target="input" scale="1.5">
+    <gw-input label="Host" placeholder="192.168.1.20"></gw-input>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-input label="Host" placeholder="192.168.1.20"></gw-input>
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `label` | The visible label, linked to the input |
+| `type`, `name`, `value`, `placeholder`, `autocomplete`, `inputmode`, `min`, `max`, `step`, `maxlength` | Passed to the `<input>` |
+| `hint` | One line of help under it, linked with `aria-describedby` |
+| `info` | Longer help, opened from an (i) button by the label in a popover anchored to it |
+| `error` | An error under it; marks the input invalid and is announced |
+| `required`, `disabled` | Passed to the `<input>` |
+| `optional` | Adds "(optional)" after the label, for the few optional fields in a form that mostly requires them |
+| `multiline`, `rows` | A `<textarea>` instead, starting `rows` lines tall (3 by default) and growing by its corner |
+| `monospace` | The monospace font, with spellcheck off, for paths, commands and tokens |
+| `reveal` | On a password field, a button at the end that shows and hides what's typed |
+| `icon` | SVG path data for an icon inside the field, before the text |
+| `suffix` | Text inside the end of the field, after what's typed, such as a unit (`×`, `px`, `ms`). It's read after the field's name |
+| `label-hidden` | Keeps the label as the accessible name without showing it |
+
+## Sizes
+
+`size` runs from `xs` to `xl`. The default, `medium`, is 40px tall at the default density.
+
+<Demo id="input-sizes" layout="stack">
+  <gw-input label="Extra small" size="xs" value="Kitchen"></gw-input>
+  <gw-input label="Small" size="small" value="Kitchen"></gw-input>
+  <gw-input label="Medium" value="Kitchen"></gw-input>
+  <gw-input label="Large" size="large" value="Kitchen"></gw-input>
+  <gw-input label="Extra large" size="xl" value="Kitchen"></gw-input>
+</Demo>
+
+```html
+<gw-input label="Extra small" size="xs" value="Kitchen"></gw-input>
+<gw-input label="Small" size="small" value="Kitchen"></gw-input>
+<gw-input label="Medium" value="Kitchen"></gw-input>
+<gw-input label="Large" size="large" value="Kitchen"></gw-input>
+<gw-input label="Extra large" size="xl" value="Kitchen"></gw-input>
+```
+
+## Longer text
+
+`multiline` takes text that runs over lines. `optional` marks the one field a form doesn't need.
+
+<Demo id="input-multiline" layout="stack">
+  <gw-input label="Title" placeholder="Backup finished" required></gw-input>
+  <gw-input label="Message" multiline placeholder="All 3 folders were copied" required></gw-input>
+  <gw-input label="Command" monospace optional placeholder="/usr/bin/notify-send" hint="A program to run when it's clicked"></gw-input>
+</Demo>
+
+```html
+<gw-input label="Title" placeholder="Backup finished" required></gw-input>
+<gw-input label="Message" multiline placeholder="All 3 folders were copied" required></gw-input>
+<gw-input label="Command" monospace optional placeholder="/usr/bin/notify-send" hint="A program to run when it's clicked"></gw-input>
+```
+
+## In a form
+
+Put inputs and a [`gw-button type="submit"`](/components/button) in a `<form>`. Enter in either input submits the form, as it would with a native submit button, unless that button is `disabled` or `loading`.
+
+<Demo id="input-form" layout="stack">
+  <form method="dialog" style="display: grid; gap: var(--gw-space-3)">
+    <gw-input label="Host" name="host" placeholder="192.168.1.20"></gw-input>
+    <gw-input label="Port" name="port" type="number" value="9170"></gw-input>
+    <gw-button type="submit" style="justify-self: start">Connect</gw-button>
+  </form>
+</Demo>
+
+```html
+<form method="dialog" style="display: grid; gap: var(--gw-space-3)">
+  <gw-input label="Host" name="host" placeholder="192.168.1.20"></gw-input>
+  <gw-input label="Port" name="port" type="number" value="9170"></gw-input>
+  <gw-button type="submit" style="justify-self: start">Connect</gw-button>
+</form>
+```
+
+## In a toolbar
+
+A search in a toolbar says what it's for with its icon and placeholder, so `label-hidden` keeps the label for assistive technology without showing it, and `icon` puts a magnifier in the field.
+
+<Demo id="input-toolbar">
+  <gw-input label="Search issues" label-hidden type="search" placeholder="Search titles" icon="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"></gw-input>
+</Demo>
+
+```html
+<gw-input label="Search issues" label-hidden type="search" placeholder="Search titles" icon="M…"></gw-input>
+```
+
+## With a unit
+
+`suffix` puts a unit inside the end of the field, kept clear of what's typed.
+
+<Demo id="input-suffix" layout="stack">
+  <gw-input label="Playback speed" type="number" inputmode="decimal" min="0.1" max="32" step="0.1" value="1.5" suffix="×"></gw-input>
+  <gw-input label="Timeout" type="number" value="250" suffix="ms"></gw-input>
+</Demo>
+
+```html
+<gw-input label="Playback speed" type="number" inputmode="decimal" min="0.1" max="32" step="0.1" value="1.5" suffix="×"></gw-input>
+<gw-input label="Timeout" type="number" value="250" suffix="ms"></gw-input>
+```
+
+## Disabled and character limits
+
+`disabled` stops edits and leaves the field out of the form submission. Set `maxlength` on a text field or a `multiline` message and say how much fits in the hint.
+
+<Demo id="input-limits" layout="stack">
+  <gw-input label="Device ID" value="sensor-42" disabled hint="Assigned when the device connects"></gw-input>
+  <gw-input label="Display name" value="Kitchen" maxlength="12" hint="Up to 12 characters"></gw-input>
+</Demo>
+
+```html
+<gw-input label="Device ID" value="sensor-42" disabled hint="Assigned when the device connects"></gw-input>
+<gw-input label="Display name" value="Kitchen" maxlength="12" hint="Up to 12 characters"></gw-input>
+```
+
+## Styling
+
+Style the native `input` or `textarea` and the classes in [Restyling the fields](/components/inputs#restyling-the-fields). `--gw-field-scale` sets sizes between the steps, `--gw-control-scale` follows the theme's density and `--gw-field-info-size` sizes the (i) button (`1.5rem`).
+
+## Accessibility and other languages
+
+Give every field a `label`, even with `label-hidden`. The suffix, hint and error describe the field, so the unit and any error are still clear in forced colors. Tab reaches the help and reveal buttons, and Enter or Space presses them.
+
+| Attribute | What it names | Default |
+| --- | --- | --- |
+| `info-label` | The (i) button | About and the label |
+| `optional-label` | What `optional` adds | (optional) |
+| `reveal-label` | The password toggle, one name for both states when set | Show or Hide and the label |
+
+## API reference
+
+<ElementApi tags={["gw-input"]} />

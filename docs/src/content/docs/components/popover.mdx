@@ -1,0 +1,169 @@
+---
+title: Popover
+description: A confirmation, a rename or a small form next to the button that opened it.
+---
+
+<Demo id="popover">
+  <gw-button variant="danger" data-opens="forget-device">Forget device</gw-button>
+  <gw-popover id="forget-device" confirm>
+    <p>Forget Living room speaker? It has to be paired again before it can connect.</p>
+    <gw-button slot="actions" size="small" variant="danger" value="forget">Forget</gw-button>
+  </gw-popover>
+  <gw-button variant="neutral" appearance="filled" data-opens="rename-section">Rename</gw-button>
+  <gw-popover id="rename-section" heading="Rename section">
+    <gw-input label="Name" value="Living room"></gw-input>
+    <gw-button slot="actions" size="small" value="save" data-needs-changes>Save</gw-button>
+  </gw-popover>
+  <gw-button data-opens="restart-after-save">Save settings</gw-button>
+  <gw-popover id="restart-after-save" heading="Restart now?">
+    <p>The new settings take effect after a restart.</p>
+    <gw-button slot="actions" size="small" value="restart">Restart</gw-button>
+  </gw-popover>
+</Demo>
+
+Whatever a button asks or offers opens next to that button, not in the middle of the screen, so it stays tied to what was pressed. That covers a confirmation, a rename, a small form and a question that follows the action, such as asking to restart after a save: it opens from the Save button. On phones it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones).
+
+```html
+<gw-button variant="danger">Forget device</gw-button>
+<gw-popover confirm>
+  <p>Forget Living room speaker? It has to be paired again before it can connect.</p>
+  <gw-button slot="actions" size="small" variant="danger" value="forget">Forget</gw-button>
+</gw-popover>
+```
+
+```ts
+button.addEventListener("click", () => popover.show(button));
+popover.addEventListener("close", () => {
+  if (popover.returnValue === "forget") forgetDevice();
+});
+```
+
+Keep a popover to one or two fields. A longer form is a [view of its own](/components/overlays#popover-sheet-or-dialog), not a popover or a dialog stacked on the page. It has a close button in its corner, like a [dialog](/components/dialog), and the footer holds only the real actions, never a Cancel or Later that does what the close button does.
+
+| Attribute or method | What it does |
+| --- | --- |
+| `show(anchor)` | Opens under `anchor`, or above it when there's no room below, lined up with the edge on the side of the screen with more room |
+| `heading` | A heading. A confirmation that's only a question leaves it out, and the question is the message |
+| `confirm` | Makes it an `alertdialog`, for a question that needs an answer |
+| `close(value)` | Closes it. `returnValue` holds the value when it fires `close`. A button in `actions` with a `value` closes it with that value |
+| `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](/components/overlays#bottom-sheets-on-phones), which apps shouldn't need |
+
+## Unsaved changes
+
+When the popover opens to fill in a field, put `autofocus` on the field. Try changing the name, then press Esc. `data-needs-changes` keeps Save disabled until the first edit, and the [closing rules](/components/overlays#closing) protect the edit until you save or discard it.
+
+<Demo id="popover-unsaved">
+  <gw-button data-opens="rename-speaker">Rename speaker</gw-button>
+  <gw-popover id="rename-speaker" heading="Rename speaker">
+    <gw-input autofocus label="Name" value="Living room speaker"></gw-input>
+    <gw-button slot="actions" size="small" value="save" data-needs-changes>Save</gw-button>
+  </gw-popover>
+</Demo>
+
+```html
+<gw-popover heading="Rename speaker">
+  <gw-input autofocus label="Name" value="Living room speaker"></gw-input>
+  <gw-button slot="actions" size="small" value="save" data-needs-changes>Save</gw-button>
+</gw-popover>
+```
+
+`show()` clears `dirty`, not the field's value. Put the saved name back in the field each time you open it and only take the new name on Save.
+
+```ts
+rename.addEventListener("click", () => {
+  field.value = speaker.name;
+  popover.show(rename);
+});
+popover.addEventListener("close", () => {
+  if (popover.returnValue === "save") speaker.name = field.value;
+});
+```
+
+## Fitting its content and where it opens
+
+`fit` lets a wide control take the room it needs, from `--gw-popover-width` up to the window's width. `--gw-popover-position-area` sets the side it opens on. Here it tries above the button first. It's on the Popover API, in the top layer, so a scrolling parent never clips it. It follows the button as the page scrolls, with CSS anchor positioning rather than script.
+
+<Demo id="popover-fit">
+  <gw-button data-opens="export-format">Export</gw-button>
+  <gw-popover id="export-format" heading="Export as" fit style="--gw-popover-position-area: block-start span-inline-end">
+    <gw-button slot="actions" appearance="outlined" value="csv">Comma-separated values</gw-button>
+    <gw-button slot="actions" value="json">JSON with metadata</gw-button>
+  </gw-popover>
+  <gw-button variant="neutral" appearance="outlined" data-opens="download-ready" data-centered>Simulate a finished export</gw-button>
+  <gw-popover id="download-ready" heading="Export ready">
+    <p>Your files are ready to download.</p>
+    <gw-button slot="actions" value="download">Download</gw-button>
+  </gw-popover>
+</Demo>
+
+```html
+<gw-popover heading="Export as" fit style="--gw-popover-position-area: block-start span-inline-end">
+  <gw-button slot="actions" appearance="outlined" value="csv">Comma-separated values</gw-button>
+  <gw-button slot="actions" value="json">JSON with metadata</gw-button>
+</gw-popover>
+<gw-popover heading="Export ready">
+  <p>Your files are ready to download.</p>
+  <gw-button slot="actions" value="download">Download</gw-button>
+</gw-popover>
+```
+
+Without an anchor it opens in the middle, which is only for something nothing on screen started. The second button stands in for the export finishing. Both popovers become bottom sheets on a narrow or short screen.
+
+```ts
+exportButton.addEventListener("click", () => formats.show(exportButton));
+exportsReady.addEventListener("ready", () => download.show());
+```
+
+## Over live content
+
+Use `live` for controls that apply at once. Move a slider and press Esc: there's nothing to save, so it closes without asking to discard. A centered popover or bottom sheet also gets a [lighter backdrop](/components/overlays#staying-out-of-the-way).
+
+<Demo id="popover-live">
+  <gw-button data-opens="picture-levels">Picture settings</gw-button>
+  <gw-popover id="picture-levels" heading="Picture settings" live>
+    <gw-stack>
+      <gw-range label="Brightness" value="65" unit="%" readout></gw-range>
+      <gw-range label="Contrast" value="50" unit="%" readout></gw-range>
+    </gw-stack>
+  </gw-popover>
+</Demo>
+
+```html
+<gw-popover heading="Picture settings" live>
+  <gw-stack>
+    <gw-range label="Brightness" value="65" unit="%" readout></gw-range>
+    <gw-range label="Contrast" value="50" unit="%" readout></gw-range>
+  </gw-stack>
+</gw-popover>
+```
+
+## Styling
+
+| Part | Properties |
+| --- | --- |
+| `surface` | `--gw-popover-width` (`20rem`), `--gw-popover-padding`, `--gw-popover-background`, `--gw-popover-border-color`, `--gw-popover-radius`, `--gw-popover-shadow`, `--gw-popover-backdrop` |
+| `close` | `--gw-popover-close-scale` (`0.8`, small) |
+| `discard-keep`, `discard-confirm` | `--gw-discard-scale` (`0.8`, small) |
+
+`--gw-popover-gap` sets the space beside the button (`8px`), and `--gw-popover-position-area` defaults to `block-end span-inline-end`. The other parts are `scrim`, `header`, `heading`, `body` and `footer`. The `discard` view holds `discard-question` and `discard-actions`, with the two buttons inside.
+
+## Accessibility and other languages
+
+The heading names the popover, or the body does when there's no heading. Focus starts on the close button so Enter never confirms by accident, or on the field with `autofocus`. [Tab stays inside](/components/overlays#the-keyboard) and focus goes back to the button afterward. Esc and a [click outside](/components/overlays#clicks-outside) follow the same closing rules as a dialog. In forced colors a disabled Save button uses `GrayText`.
+
+| Attribute | Default |
+| --- | --- |
+| `close-label` | Close |
+| `discard-question` | Discard your changes? |
+| `keep-label` | Keep editing |
+| `discard-label` | Discard |
+
+## API reference
+
+<ElementApi tags={["gw-popover"]} />
+
+## References
+
+- Web Awesome: [Popover](https://webawesome.com/docs/components/popover) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/popover)
+- Apple Human Interface Guidelines: [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers)
+- MDN: [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)

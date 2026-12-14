@@ -1,0 +1,141 @@
+---
+title: Expansion panel
+description: A heading that opens and closes the content under it, with room for actions and a way to wait to draw the content.
+---
+
+<Demo id="expansion" layout="stack">
+  <gw-expansion heading="Network" description="Wake on LAN, interfaces and ports" open>
+    <gw-facts items='[{"label":"Interface","value":"enp5s0"},{"label":"Address","value":"192.168.1.20"}]'></gw-facts>
+  </gw-expansion>
+  <gw-expansion heading="Advanced" description="Logging and diagnostics">
+    <p>Log level, crash reports and the debug endpoint.</p>
+  </gw-expansion>
+  <gw-expansion heading="Backups" description="Nightly, kept for 30 days">
+    <gw-button slot="actions" size="xs" appearance="plain">Back up now</gw-button>
+    <p>The last backup finished at 03:12.</p>
+  </gw-expansion>
+</Demo>
+
+A heading that glides its content open and shut, on a native `<details>`, so find-in-page and the keyboard work as usual. Use it for details someone may want to skip. `description` adds a line under the heading, and `open` reflects the panel's state.
+
+```html
+<gw-expansion heading="Network" description="Wake on LAN, interfaces and ports" open>
+  <gw-facts items='[{"label":"Interface","value":"enp5s0"},{"label":"Address","value":"192.168.1.20"}]'></gw-facts>
+</gw-expansion>
+<gw-expansion heading="Advanced" description="Logging and diagnostics">
+  <p>Log level, crash reports and the debug endpoint.</p>
+</gw-expansion>
+<gw-expansion heading="Backups" description="Nightly, kept for 30 days">
+  <gw-button slot="actions" size="xs" appearance="plain">Back up now</gw-button>
+  <p>The last backup finished at 03:12.</p>
+</gw-expansion>
+```
+
+## Icon and actions in the summary
+
+Slot an icon in `icon`, and buttons in `actions` to keep them in the summary row, where pressing them doesn't open or close the panel. Try Back up now with the panel shut.
+
+<Demo id="expansion-panel-actions" layout="stack">
+  <gw-expansion heading="Backups" description="Nightly, kept for 30 days">
+    <svg slot="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3,3H21V7H3V3M4,8H20V21H4V8M9,11V13H15V11H9Z"></path></svg>
+    <gw-button slot="actions" size="xs" appearance="outlined" data-loads>Back up now</gw-button>
+    <p>The last backup finished at 03:12.</p>
+  </gw-expansion>
+</Demo>
+
+```html
+<gw-expansion heading="Backups" description="Nightly, kept for 30 days">
+  <svg slot="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M…"></path></svg>
+  <gw-button slot="actions" size="xs" appearance="outlined">Back up now</gw-button>
+  <p>The last backup finished at 03:12.</p>
+</gw-expansion>
+```
+
+## Drawing content when opened
+
+When the content costs something to build, such as a long list or a diff, set `draw` instead of slotting it. It's called with a container the first time the panel opens, a frame later, so the panel opens at once with skeleton lines and the content follows.
+
+<Demo id="expansion-panel-draw" layout="stack">
+  <gw-expansion heading="Changes to backup settings" data-sample="diff"></gw-expansion>
+</Demo>
+
+```html
+<gw-expansion heading="Changes to backup settings"></gw-expansion>
+```
+
+```ts
+import { h } from "@timmo001/groundwork-ui";
+
+expansion.draw = (target) => {
+  target.replaceChildren(
+    h("gw-code", {
+      label: "Backup settings",
+      diff: true,
+      content: "@@ -1,2 +1,2 @@\n schedule: nightly\n-keep: 7\n+keep: 30",
+    }),
+  );
+};
+```
+
+A new `draw` draws again while it's open, and waits while it's shut. The container sits in the light DOM, so the page's own styles reach what's drawn. With [Lit](/components/lit), render into the same container:
+
+```ts
+expansion.draw = (target) => render(changesTable(changes), target);
+```
+
+## Keeping whether it's open
+
+Give it a `storage-key` to keep whether it's open in this browser's `localStorage` once someone opens or shuts it. Until then, `open` sets how it starts. The panel fires `toggle` when it opens or closes. Here the description changes with it. Open the panel and reload the page to see it stay open.
+
+<Demo id="expansion-panel-storage" layout="stack">
+  <gw-expansion heading="Backups" description="Show schedule" storage-key="docs.backups.schedule" data-sample="saved">
+    <p>Every night at 03:00. Keep the last 30 backups.</p>
+  </gw-expansion>
+</Demo>
+
+```html
+<gw-expansion heading="Backups" description="Show schedule" storage-key="docs.backups.schedule">
+  <p>Every night at 03:00. Keep the last 30 backups.</p>
+</gw-expansion>
+```
+
+```ts
+expansion.addEventListener("toggle", () => {
+  expansion.description = expansion.open ? "Hide schedule" : "Show schedule";
+});
+```
+
+## Anatomy
+
+<Demo id="expansion-anatomy" layout="stack">
+  <gw-anatomy scale="1" target="[part=summary]">
+    <gw-expansion heading="Network" description="Wake on LAN, interfaces and ports"></gw-expansion>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-expansion heading="Network" description="Wake on LAN, interfaces and ports"></gw-expansion>
+```
+
+## Styling
+
+| Parts | Properties |
+| --- | --- |
+| `details` | `--gw-expansion-background`, `--gw-expansion-border-color`, `--gw-expansion-radius` |
+| `summary`, `heading`, `description`, `actions` | `--gw-expansion-summary-height` sets the summary row's least height (`3rem`) |
+| `toggle`, `chevron` | `--gw-expansion-toggle-size` sets the chevron's circle (`2rem`) |
+
+The `content` part wraps what's inside the panel.
+
+## Accessibility
+
+Give each panel a `heading` that makes sense while it's closed. Tab to the summary and press Enter or Space to open or close it. The actions are separate Tab stops. Find-in-page can reach content already in the panel. Content in `draw` doesn't exist until the first open.
+
+## API reference
+
+<ElementApi tags={["gw-expansion"]} />
+
+## References
+
+- Home Assistant: [Expansion panel](https://contributors.home-assistant.io/design/components/expansion-panel/) · Code: [expansion panel](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-expansion-panel.ts)
+- Web Awesome: [Details](https://webawesome.com/docs/components/details) · Code: [details](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/details)

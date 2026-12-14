@@ -1,0 +1,151 @@
+---
+title: Sheet
+description: A panel of filters, settings or details that slides in from an edge and keeps the page in view.
+---
+
+<Demo id="sheet">
+  <gw-button variant="neutral" appearance="outlined" data-opens="filters" icon="M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z">Filters</gw-button>
+  <gw-sheet id="filters" heading="Filters">
+    <gw-button slot="actions" size="small" variant="neutral" appearance="plain">Clear</gw-button>
+    <gw-checkbox label="Regressed" checked></gw-checkbox>
+    <gw-checkbox label="New" checked></gw-checkbox>
+    <gw-checkbox label="Ongoing" checked></gw-checkbox>
+    <gw-checkbox label="Quiet"></gw-checkbox>
+  </gw-sheet>
+</Demo>
+
+A panel of [filters](/components/filter), settings or details that slides in from an edge over the page, so the list it changes stays in view beside it. Its content scrolls under a header with a close button, the heading and an `actions` slot, such as Clear. The close button's chevron points the way it leaves.
+
+```html
+<gw-button variant="neutral" appearance="outlined" icon="M…">Filters</gw-button>
+<gw-sheet heading="Filters">
+  <gw-button slot="actions" size="small" variant="neutral" appearance="plain">Clear</gw-button>
+  <gw-checkbox label="Regressed" checked></gw-checkbox>
+  <gw-checkbox label="New" checked></gw-checkbox>
+  <gw-checkbox label="Ongoing" checked></gw-checkbox>
+  <gw-checkbox label="Quiet"></gw-checkbox>
+</gw-sheet>
+```
+
+```ts
+button.addEventListener("click", () => sheet.toggle());
+```
+
+| Attribute, property or method | What it does |
+| --- | --- |
+| `heading` | The heading, which names it |
+| `side` | `auto` (the default), `start`, `end` or `bottom` |
+| `wide-side` | The edge `auto` comes from where it isn't a bottom sheet: `start` (the default) or `end` |
+| `sheet-below`, `sheet-below-height` | Override where `auto` comes up from the bottom, which apps shouldn't need |
+| `show()`, `close()`, `toggle()` | Opens or closes it. `toggle()` suits the button that opens it |
+| `open` | Whether it's open, read only |
+
+## From each edge
+
+Set `side` to use the same edge at any screen size. `start` and `end` take the full height and follow the reading direction, so in a right-to-left layout the start is on the right. `bottom` slides up across the width of the screen.
+
+<Demo id="sheet-edges">
+  <gw-button data-opens="sheet-start">Start</gw-button>
+  <gw-sheet id="sheet-start" heading="Folders" side="start">
+    <gw-checkbox label="Inbox" checked></gw-checkbox>
+    <gw-checkbox label="Archive"></gw-checkbox>
+  </gw-sheet>
+  <gw-button data-opens="sheet-end">End</gw-button>
+  <gw-sheet id="sheet-end" heading="Details" side="end">
+    <gw-facts items='[{"label":"Folder","value":"Inbox"},{"label":"Messages","value":"12"}]'></gw-facts>
+  </gw-sheet>
+  <gw-button data-opens="sheet-bottom">Bottom</gw-button>
+  <gw-sheet id="sheet-bottom" heading="Show in the list" side="bottom">
+    <gw-checkbox label="Sender" checked></gw-checkbox>
+    <gw-checkbox label="Preview" checked></gw-checkbox>
+  </gw-sheet>
+</Demo>
+
+```html
+<gw-sheet heading="Folders" side="start">
+  <gw-checkbox label="Inbox" checked></gw-checkbox>
+  <gw-checkbox label="Archive"></gw-checkbox>
+</gw-sheet>
+<gw-sheet heading="Details" side="end">
+  <gw-facts items='[{"label":"Folder","value":"Inbox"},{"label":"Messages","value":"12"}]'></gw-facts>
+</gw-sheet>
+<gw-sheet heading="Show in the list" side="bottom">
+  <gw-checkbox label="Sender" checked></gw-checkbox>
+  <gw-checkbox label="Preview" checked></gw-checkbox>
+</gw-sheet>
+```
+
+## Choosing its side by the screen
+
+With `side="auto"` it comes up from the bottom wherever popups open as [bottom sheets](/components/overlays#bottom-sheets-on-phones), under 600px wide or 500px tall, so a phone on its side gets one too. Everywhere else it comes from the start edge at full height. `wide-side="end"` brings it from the end edge instead, such as for settings beside what they change. It decides as it opens, and again if the window changes while it's open. Try resizing the window with this sheet open.
+
+<Demo id="sheet-auto">
+  <gw-button data-opens="list-columns">Columns</gw-button>
+  <gw-sheet id="list-columns" heading="Columns" side="auto" wide-side="end">
+    <gw-checkbox label="Sender" checked></gw-checkbox>
+    <gw-checkbox label="Subject" checked></gw-checkbox>
+    <gw-checkbox label="Received" checked></gw-checkbox>
+    <gw-checkbox label="Size"></gw-checkbox>
+  </gw-sheet>
+</Demo>
+
+```html
+<gw-sheet heading="Columns" side="auto" wide-side="end">
+  <gw-checkbox label="Sender" checked></gw-checkbox>
+  <gw-checkbox label="Subject" checked></gw-checkbox>
+  <gw-checkbox label="Received" checked></gw-checkbox>
+  <gw-checkbox label="Size"></gw-checkbox>
+</gw-sheet>
+```
+
+## Over live content
+
+For settings beside a live picture, `live` [keeps the picture in view](/components/overlays#staying-out-of-the-way) by dimming the page by 15% instead of 40%. Apply each change as the slider moves, so there's no Save button.
+
+<Demo id="sheet-live">
+  <gw-button data-opens="picture-controls">Adjust picture</gw-button>
+  <gw-sheet id="picture-controls" heading="Picture" wide-side="end" live>
+    <gw-range label="Brightness" value="60" unit="%" readout></gw-range>
+    <gw-range label="Contrast" value="45" unit="%" readout></gw-range>
+    <gw-range label="Saturation" value="50" unit="%" readout></gw-range>
+    <gw-range label="Sharpness" value="35" unit="%" readout></gw-range>
+  </gw-sheet>
+</Demo>
+
+```html
+<gw-sheet heading="Picture" wide-side="end" live>
+  <gw-range label="Brightness" value="60" unit="%" readout></gw-range>
+  <gw-range label="Contrast" value="45" unit="%" readout></gw-range>
+  <gw-range label="Saturation" value="50" unit="%" readout></gw-range>
+  <gw-range label="Sharpness" value="35" unit="%" readout></gw-range>
+</gw-sheet>
+```
+
+In a [full-screen player](/components/overlays#full-screen), put the sheet inside the element that goes full screen.
+
+## Styling
+
+The parts are `surface`, `scrim`, `header`, `close`, `heading` and `body`.
+
+| Property | What it sets |
+| --- | --- |
+| `--gw-sheet-width` | Width from the start or end edge (`20rem`) |
+| `--gw-sheet-height` | Greatest height from the bottom (`85vh`) |
+| `--gw-sheet-background`, `--gw-sheet-border-color`, `--gw-sheet-shadow` | The surface, its open edge and its shadow |
+| `--gw-sheet-radius` | The top corners of a bottom sheet |
+| `--gw-sheet-backdrop` | The dimming over the page |
+| `--gw-sheet-close-scale` | Size of the `close` button (`0.8`, small) |
+
+## Accessibility and other languages
+
+The sheet uses the Popover API, in the top layer. Give it a `heading` for its accessible name and set `close-label` to the close button's name in the app's language (`Close` by default). Focus starts on the close button, and [Tab stays inside](/components/overlays#the-keyboard). Esc, a [click outside](/components/overlays#clicks-outside) or the close button closes it, focus goes back to where it was and it fires `close`. Keep the border on the open edge so the sheet stays distinct when forced colors remove its shadow.
+
+## API reference
+
+<ElementApi tags={["gw-sheet"]} />
+
+## References
+
+- Web Awesome: [Drawer](https://webawesome.com/docs/components/drawer) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/drawer)
+- Apple Human Interface Guidelines: [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)
+- Material Design 3: [Side sheets](https://m3.material.io/components/side-sheets/overview), [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview)

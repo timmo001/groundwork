@@ -1,0 +1,102 @@
+---
+title: Side layout
+description: A column beside a page's content that opens as a sheet on a narrow screen.
+---
+
+<Demo id="side-layout" layout="stack">
+  <gw-side-layout label="Wiki" style="--gw-side-layout-width: 14rem">
+    <gw-nav-list slot="side" label="Wiki" current="#wcag" items='[{"label":"All pages","href":"#all","count":35},{"label":"Log","href":"#log"},{"label":"Sources","heading":true,"children":[{"label":"Specs","href":"#specs","count":3,"children":[{"label":"CSS text-wrap","href":"#text-wrap"},{"label":"WCAG 2.2","href":"#wcag"}]},{"label":"Tools","href":"#tools","count":15}]}]'></gw-nav-list>
+    <gw-card heading="WCAG 2.2" description="Spec · checked 7 Dec">The Web Content Accessibility Guidelines 2.2, the W3C accessibility spec.</gw-card>
+  </gw-side-layout>
+</Demo>
+
+A column down the side of a page's content, such as the groups and pages of a knowledge base or the sections of a settings page. What goes down the side goes in the `side` slot, usually a [nav list](/components/nav-list), and the content in the default slot. The column sits on the start edge and keeps its place under the app bar as the page scrolls, scrolling on its own when it's taller than the window.
+
+```html
+<gw-side-layout label="Wiki" style="--gw-side-layout-width: 14rem">
+  <gw-nav-list slot="side" label="Wiki" current="#wcag" items='[
+    {"label":"All pages","href":"#all","count":35},
+    {"label":"Log","href":"#log"},
+    {"label":"Sources","heading":true,"children":[
+      {"label":"Specs","href":"#specs","count":3,"children":[
+        {"label":"CSS text-wrap","href":"#text-wrap"},
+        {"label":"WCAG 2.2","href":"#wcag"}
+      ]},
+      {"label":"Tools","href":"#tools","count":15}
+    ]}
+  ]'></gw-nav-list>
+  <gw-card heading="WCAG 2.2" description="Spec · checked 7 Dec">
+    The Web Content Accessibility Guidelines 2.2, the W3C accessibility spec.
+  </gw-card>
+</gw-side-layout>
+```
+
+Below `side-below`, `60rem` wide by default, the column leaves the page so the content gets the whole width, and a Browse button at the top of the content opens it as a [sheet](/components/sheet) from the same edge. Picking a link in the sheet closes it. The layout sets `narrow` while the column is a sheet. `side-below="0"` keeps the column at every width.
+
+## The end side and your own Browse button
+
+`side="end"` puts the column on the other edge. `no-browse` leaves the button out, for an app that puts its own beside the page's title and calls `toggleSide()`. Here `side-below="9999px"` lets you try the sheet even on a wide screen.
+
+<Demo id="side-layout-browse" layout="stack">
+  <gw-side-layout side="end" side-below="9999px" no-browse label="Settings">
+    <gw-nav-list slot="side" label="Settings" current="#appearance" items='[{"label":"Appearance","href":"#appearance"},{"label":"Notifications","href":"#notifications"}]'></gw-nav-list>
+    <gw-page-header heading="Appearance" level="2">
+      <gw-button slot="actions" data-sample="browse">Browse</gw-button>
+    </gw-page-header>
+  </gw-side-layout>
+</Demo>
+
+```html
+<gw-side-layout side="end" side-below="9999px" no-browse label="Settings">
+  <gw-nav-list slot="side" label="Settings" current="#appearance" items='[
+    {"label":"Appearance","href":"#appearance"},
+    {"label":"Notifications","href":"#notifications"}
+  ]'></gw-nav-list>
+  <gw-page-header heading="Appearance" level="2">
+    <gw-button slot="actions" id="browse">Browse</gw-button>
+  </gw-page-header>
+</gw-side-layout>
+```
+
+```ts
+const layout = document.querySelector("gw-side-layout");
+layout?.querySelector("#browse")?.addEventListener("click", () => layout.toggleSide());
+```
+
+Use `showSide()` to open the sheet and `closeSide()` to close it. The layout fires `side-toggle` when the sheet opens or closes. Read `sideOpen` to tell which. At a normal breakpoint, hide your button while the column is in view:
+
+```css
+gw-side-layout:not([narrow]) #browse {
+  display: none;
+}
+```
+
+## Styling
+
+`--gw-side-layout-width` sets the column's width (`16rem`), `--gw-side-layout-gap` the space beside it (`--gw-space-6`), and `--gw-side-layout-top` how far under the top of the window it stays, the app bar's height and `--gw-space-3` by default, plus the top safe area.
+
+| Part | What it is |
+| --- | --- |
+| `layout`, `side`, `content` | The grid, its side column and the content's wrapper |
+| `bar`, `browse` | The row above the content and its Browse button |
+| `sheet` | The `gw-sheet`, which takes its `--gw-sheet-*` properties through `::part(sheet)` |
+| `sheet-surface`, `sheet-header`, `sheet-close`, `sheet-heading`, `sheet-body` | The sheet's surface, header, close button, heading and body |
+
+## Accessibility and other languages
+
+The column is an `<aside>`. Opening the sheet focuses its close button. Tab stays in the sheet, and Esc closes it and returns focus to the control that opened it.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | The column's accessible name and the sheet's heading (`Browse`) |
+| `browse-label` | The button's text (`Browse`). `browse-icon` sets its icon, a window with a side panel by default |
+| `close-label` | The sheet's close button (`Close`) |
+
+## API reference
+
+<ElementApi tags={["gw-side-layout"]} />
+
+## References
+
+- Carbon: [UI shell left panel](https://carbondesignsystem.com/components/UI-shell-left-panel/usage/) · Code: [UIShell](https://github.com/carbon-design-system/carbon/tree/main/packages/react/src/components/UIShell)
+- Material 3: [Navigation drawer](https://m3.material.io/components/navigation-drawer/overview)

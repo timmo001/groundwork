@@ -40,7 +40,7 @@ A browser can refuse the tools, such as when a `Permissions-Policy: tools=()` he
 
 The theme editor on [Themes](/themes) registers them, so an agent in a browser with WebMCP can design or import a theme there while you watch. In Chrome, turn on `chrome://flags/#enable-webmcp-testing` to try it.
 
-A page on [`pageTheme`](/themes/#on-a-page) gets them without this: it registers them itself when the browser offers WebMCP, and keeps an agent's pick with the visitor's own.
+A page on [`pageTheme`](/themes/using#on-a-page) gets them without this: it registers them itself when the browser offers WebMCP, and keeps an agent's pick with the visitor's own.
 
 ## In the apps
 

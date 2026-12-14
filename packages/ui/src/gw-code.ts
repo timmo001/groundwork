@@ -1,7 +1,7 @@
 /**
  * `gw-code`: code or a diff in a read-only CodeMirror view, with a toolbar
  * to wrap its lines, find in it and copy it.
- * Docs: https://groundwork.timmo.dev/components/display/#code
+ * Docs: https://groundwork.timmo.dev/components/code
  *
  * @module
  */

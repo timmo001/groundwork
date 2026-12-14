@@ -4,7 +4,7 @@
  * with Shift or the scrollbar, so a press and drag on the surface scrolls it
  * too, and the click its release would fire is swallowed. `gw-row` uses it
  * for `scroll`, and `gw-table` for its heading row with `scroll-edges`.
- * Docs: https://groundwork.timmo.dev/components/layout/#scrolling-rows
+ * Docs: https://groundwork.timmo.dev/components/stack-row-and-grid#scrolling-rows
  *
  * @module
  */

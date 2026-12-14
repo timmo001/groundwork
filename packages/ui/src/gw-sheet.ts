@@ -1,6 +1,6 @@
 /**
  * `gw-sheet`: a panel that slides in from an edge of the screen.
- * Docs: https://groundwork.timmo.dev/components/overlays/#sheet
+ * Docs: https://groundwork.timmo.dev/components/sheet
  *
  * @module
  */

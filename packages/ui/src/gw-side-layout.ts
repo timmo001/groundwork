@@ -1,7 +1,7 @@
 /**
  * `gw-side-layout`: a column down the side of a page's content, such as a
  * knowledge base's groups and pages, that becomes a sheet on a phone.
- * Docs: https://groundwork.timmo.dev/components/layout/#side-layout
+ * Docs: https://groundwork.timmo.dev/components/side-layout
  *
  * @module
  */

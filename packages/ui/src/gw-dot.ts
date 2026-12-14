@@ -1,6 +1,6 @@
 /**
  * `gw-dot`: a small status dot.
- * Docs: https://groundwork.timmo.dev/components/display/#chip-and-dot
+ * Docs: https://groundwork.timmo.dev/components/status#chip-and-dot
  *
  * @module
  */

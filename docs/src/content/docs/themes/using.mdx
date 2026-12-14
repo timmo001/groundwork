@@ -1,0 +1,66 @@
+---
+title: Using a theme
+description: How to load a theme on a page, switch it at runtime and override its tokens.
+---
+
+On the web, load `themes.css` and set the theme and mode on any element:
+
+```html
+<body data-gw-theme="glazing" data-gw-mode="dark">
+```
+
+Leave `data-gw-mode` off to follow the system's light or dark setting. Darker is opt-in with `data-gw-mode="darker"`.
+
+Every theme and mode also follows the system's contrast setting: under `prefers-contrast: more`, its text and borders rise to the [more contrast](/foundations/color#more-contrast) targets, with nothing to set.
+
+`themes.css` holds every Groundwork theme. An app that offers only some builds its own from their files, which the package ships in `themes/`, so its page carries only those. One theme's CSS is about a tenth of the whole:
+
+```sh
+bun x groundwork-tokens build node_modules/@timmo001/groundwork-tokens/themes/glazing.json --out src/generated --targets css
+```
+
+See [Building every target](/themes/writing-a-theme#building-every-target) for the other targets.
+
+## On a page
+
+`pageTheme` from `@timmo001/groundwork-tokens/page` runs a page's theme and mode for it: it keeps the visitor's pick in local storage, sets the attributes on `<html>`, imports their own theme or an Omarchy `colors.toml` under the id `custom`, and registers the [theme tools](/agents#theme-tools) where the browser offers WebMCP. The solver and the tools load only when a custom theme or an agent needs them, so a page that only switches built-in themes stays small. Pair it with a [theme picker](/components/theme-picker).
+
+```ts
+import { pageTheme, themeChoices, themeOptions } from "@timmo001/groundwork-tokens/page";
+
+// The site's own theme first with no heading, then the other core themes,
+// then the optional ones by family
+const themes = themeChoices({ id: "base" });
+
+const page = pageTheme({
+  key: "my-site:theme",
+  themes,
+  defaultTheme: "base",
+  defaultMode: "dark",
+});
+
+picker.themes = themeOptions(themes);
+page.setMode("darker");
+const result = await page.importTheme(colorsToml);
+```
+
+`themeOptions` turns the choices into the picker's options, in the order given, grouped by family, with the rest under Groundwork; an empty family leaves a theme with no heading. `themeChoices` gives every theme in the order each Groundwork picker lists them: the app's own theme first with no heading, then Groundwork's core themes under Groundwork, then the optional ones under their families. Pass it a Groundwork theme as `{ id: "bridge" }`, which leaves the Groundwork group, or a choice of the app's own. A site with its own theme adds it to `themes` with its CSS on the page, and passes `documents` returning the full theme documents so an agent can pick it too. An app with theme documents and no built CSS passes them as `appThemes` instead: each is offered after `themes` under its own id, solved on load with the app's tones, and its CSS cached so the boot script applies a picked one before the first paint. `themeChoice(document)` gives a document's choice, for the picker's options. The visitor's imported theme keeps its own `custom` slot, apart from the app's.
+
+A theme with only one mode, such as Catppuccin Latte or Mocha, takes `mode: "light"` or `mode: "dark"` in its choice. While it's picked, the page stays in that scheme: picking Latte while the page is dark moves it to light, and dark, Darker and Auto can't be set until another theme is picked. `state().only` names that scheme, for the picker's `scheme`, which disables the other modes. `state().scheme` says which side is in use.
+
+`themeBootScript()` takes the same key and defaults and returns a script for an inline `<script>` in `<head>`. It applies the stored pick, and a custom theme's last solved CSS, before the first paint, so the page never flashes the default.
+
+Where the page is given the desktop's Omarchy theme, it's offered as one choice among the rest, and used only once the visitor picks it. The page always starts on `defaultTheme`.
+
+## Overriding tokens
+
+Every rule in `themes.css`, and the CSS `runtimeTheme` and `appTonesCss` return, is in the `groundwork.tokens` cascade layer. CSS outside a layer wins over a layer whatever its specificity, so an app changes a token by setting it:
+
+```css
+:root {
+  --gw-radius-panel: 4px;
+  --gw-space-4: 1.25rem;
+}
+```
+
+Set it on the element with `data-gw-theme` or one inside it. Each theme declares its tokens on that element, so a `:root` override only reaches them when the attribute is on `<html>`, as `pageTheme` puts it. An app that puts its own CSS in layers declares them after Groundwork's, such as `@layer groundwork.tokens, groundwork.components, app;`, so they still win. `layers` from `@timmo001/groundwork-tokens/runtime` has the names.

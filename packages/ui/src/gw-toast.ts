@@ -1,6 +1,6 @@
 /**
  * `gw-toaster`: brief, non-interactive toasts in the bottom end corner.
- * Docs: https://groundwork.timmo.dev/components/feedback/#toast
+ * Docs: https://groundwork.timmo.dev/components/toast
  *
  * @module
  */

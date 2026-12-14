@@ -2,7 +2,7 @@
  * `gw-pairing`: the screen a service shows to pair a phone or another
  * device, with its one-time code as a QR code, grouped text and a Copy
  * button, a countdown, a way to make a new code, and the paired state.
- * Docs: https://groundwork.timmo.dev/components/display/#pairing
+ * Docs: https://groundwork.timmo.dev/components/pairing
  *
  * @module
  */
@@ -79,7 +79,7 @@ const clock = (milliseconds: number) => {
 
 /**
  * The screen a service shows to pair a phone or another device, following
- * [Pairing](https://groundwork.timmo.dev/behavior#pairing). It shows the
+ * [Pairing](https://groundwork.timmo.dev/behavior/pairing). It shows the
  * one-time code three ways at once: a QR code of the link, which a laptop's
  * camera can scan as well as a phone's, the code in large grouped text, and
  * a Copy button for the link. A countdown says how long it works for.

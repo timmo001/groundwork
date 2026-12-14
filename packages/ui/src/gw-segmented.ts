@@ -1,6 +1,6 @@
 /**
  * `gw-segmented`: picks one of a few options, as a row of radio buttons.
- * Docs: https://groundwork.timmo.dev/components/actions/#segmented-control
+ * Docs: https://groundwork.timmo.dev/components/segmented-control
  *
  * @module
  */

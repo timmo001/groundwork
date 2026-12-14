@@ -38,7 +38,15 @@ const { theme = "base", layout = "row", id } = Astro.props;
   /* The loading demos show their placeholders at once rather than after the
      usual delay */
   #demo-loading-components,
-  #demo-skeleton-shapes {
+  #demo-skeleton-shapes,
+  #demo-chip-sizes,
+  #demo-badge-sizes,
+  #demo-card-loading,
+  #demo-meter-loading,
+  #demo-gauge-display,
+  #demo-facts-loading,
+  #demo-other-inputs-setting-row-sizes,
+  #demo-other-feedback-spinner-sizes {
     --gw-motion-delay: 0ms;
   }
 
@@ -59,6 +67,48 @@ const { theme = "base", layout = "row", id } = Astro.props;
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: stretch;
+  }
+
+  /* These samples fill their scroll frames. Shorter lists and tables in
+     apps don't need the full maximum height. Include the search fields. */
+  #demo-list :global(gw-list:not(:defined)) {
+    min-block-size: var(--gw-list-max-height);
+  }
+
+  #demo-table :global(gw-table:not(:defined)) {
+    min-block-size: calc(var(--gw-table-max-height, 70vh) + 3.75rem);
+  }
+
+  #demo-option-list :global(gw-option-list:not(:defined)) {
+    display: block;
+    min-block-size: calc(var(--gw-option-list-height) + 3rem + var(--gw-border-width));
+  }
+
+  /* Reserve the lines or rows in each example until the element draws them. */
+  #demo-code :global(gw-code:not(:defined)) {
+    min-block-size: 13.25rem;
+  }
+
+  #demo-nav-list :global(gw-nav-list:not(:defined)) {
+    min-block-size: 26rem;
+  }
+
+  #demo-notifications :global(gw-notification-center:not(:defined)) {
+    min-block-size: 28rem;
+  }
+
+  #demo-sortable :global(gw-sortable:not(:defined)) {
+    min-block-size: 15rem;
+  }
+
+  /* Mermaid and the pairing service finish after the elements upgrade. */
+  #demo-diagram :global(gw-diagram) {
+    min-block-size: 8rem;
+  }
+
+  #demo-pairing :global(gw-pairing) {
+    min-block-size: 25.5rem;
+    justify-content: center;
   }
 
   /* The page's prose spacing would push slotted list pairs apart */

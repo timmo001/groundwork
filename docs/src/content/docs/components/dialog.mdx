@@ -1,0 +1,113 @@
+---
+title: Dialog
+description: A modal for a decision that blocks the whole app, with a value for each action and a way back to unsaved edits.
+---
+
+<Demo id="dialog">
+  <gw-button variant="neutral" appearance="outlined" data-opens="signed-out" icon="M10,17V14H3V10H10V7L15,12L10,17M10,2H19A2,2 0 0,1 21,4V20A2,2 0 0,1 19,22H10A2,2 0 0,1 8,20V18H10V20H19V4H10V6H8V4A2,2 0 0,1 10,2Z">Expire the sign-in</gw-button>
+  <gw-dialog id="signed-out" heading="Signed out">
+    <p>Your sign-in expired. Sign in again to keep working; nothing you've done is lost.</p>
+    <gw-button slot="actions" value="sign-in">Sign in</gw-button>
+  </gw-dialog>
+</Demo>
+
+Only for something nothing on screen started that blocks the whole app until it's answered, such as an expired sign-in. App-wide state you can work through, such as a lost connection, a needed restart or a new version, is a [slim bar](/components/banner) instead, and anything a button starts is a [popover](/components/popover). The button in the demo stands in for the sign-in expiring.
+
+```html
+<gw-dialog heading="Signed out">
+  <p>Your sign-in expired. Sign in again to keep working; nothing you've done is lost.</p>
+  <gw-button slot="actions" value="sign-in">Sign in</gw-button>
+</gw-dialog>
+```
+
+```ts
+dialog.show();
+```
+
+It's a native `<dialog>` opened as a modal. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones). The close button in its header, Esc and the backdrop follow the [closing rules](/components/overlays#closing). The footer holds only the real actions, never a second Close or Cancel: one action shows one button, two show both.
+
+## Actions and what it returns
+
+A button in the `actions` slot with a `value` closes the dialog with that value. Read `returnValue` when it fires `close`. Try both choices, then close it without picking either. The corner of the demo shows the result each time.
+
+<Demo id="dialog-actions">
+  <gw-button data-opens="sync-conflict">Simulate a sync conflict</gw-button>
+  <gw-dialog id="sync-conflict" heading="Which copy should you keep?">
+    <p>This note changed on two devices. Choose a copy to keep before syncing resumes.</p>
+    <gw-button slot="actions" variant="neutral" appearance="outlined" value="local">Keep this copy</gw-button>
+    <gw-button slot="actions" value="remote">Use the other copy</gw-button>
+  </gw-dialog>
+</Demo>
+
+```html
+<gw-dialog heading="Which copy should you keep?">
+  <p>This note changed on two devices. Choose a copy to keep before syncing resumes.</p>
+  <gw-button slot="actions" variant="neutral" appearance="outlined" value="local">Keep this copy</gw-button>
+  <gw-button slot="actions" value="remote">Use the other copy</gw-button>
+</gw-dialog>
+```
+
+```ts
+dialog.addEventListener("close", () => {
+  if (dialog.returnValue === "local") keepThisCopy();
+  if (dialog.returnValue === "remote") useOtherCopy();
+});
+dialog.show();
+```
+
+`close(value)` does the same from code. Closing without a choice returns an empty string.
+
+## Unsaved changes
+
+`data-needs-changes` keeps Save disabled until you edit the field. Change the name, press Esc, then choose Keep editing. The [discard question](/components/overlays#closing) takes the place of the content in the same dialog, so you come back to the name you typed.
+
+<Demo id="dialog-unsaved">
+  <gw-button data-opens="name-conflict">Simulate a name conflict</gw-button>
+  <gw-dialog id="name-conflict" heading="Choose another name">
+    <p>A notebook named Projects already exists. Rename this one to finish importing it.</p>
+    <gw-input label="Notebook name" value="Projects"></gw-input>
+    <gw-button slot="actions" value="save" data-needs-changes>Save</gw-button>
+  </gw-dialog>
+</Demo>
+
+```html
+<gw-dialog heading="Choose another name">
+  <p>A notebook named Projects already exists. Rename this one to finish importing it.</p>
+  <gw-input label="Notebook name" value="Projects"></gw-input>
+  <gw-button slot="actions" value="save" data-needs-changes>Save</gw-button>
+</gw-dialog>
+```
+
+`show()` clears `dirty`. Set `dialog.dirty = true` for an edit made by script. The app supplies the starting value and saves it only when `returnValue` is `save`.
+
+## Styling
+
+| Part | Properties |
+| --- | --- |
+| `dialog` | `--gw-dialog-width` (at most `32rem` by default), `--gw-dialog-background`, `--gw-dialog-border-color`, `--gw-dialog-radius`, `--gw-dialog-shadow`, `--gw-dialog-backdrop` |
+| `close` | `--gw-dialog-close-scale` (`0.8`, small) |
+| `discard-keep`, `discard-confirm` | `--gw-discard-scale` (`0.8`, small) |
+
+The `header` holds `heading` and `close`, the `body` the content, and the `footer` the actions. The view that asks about edits is the `discard` part, with `discard-question`, `discard-actions`, `discard-keep` and `discard-confirm` inside it.
+
+## Accessibility and other languages
+
+Give the dialog a `heading` for its accessible name. Focus moves into it and back when it closes. The page behind can't be reached with [the keyboard](/components/overlays#the-keyboard) or a [click on the backdrop](/components/overlays#clicks-outside). Name the actions for what each does, so the choice is clear in forced colors too.
+
+| Attribute | Default |
+| --- | --- |
+| `close-label` | Close |
+| `discard-question` | Discard your changes? |
+| `keep-label` | Keep editing |
+| `discard-label` | Discard |
+
+## API reference
+
+<ElementApi tags={["gw-dialog"]} />
+
+## References
+
+- Home Assistant: [Dialog](https://contributors.home-assistant.io/design/components/dialog/) · [Code](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-dialog.ts)
+- Web Awesome: [Dialog](https://webawesome.com/docs/components/dialog) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/dialog)
+- Primer: [Dialog](https://primer.style/product/components/dialog/) · [Code](https://github.com/primer/react/tree/main/packages/react/src/Dialog)
+- Material Design 3: [Dialogs](https://m3.material.io/components/dialogs/overview) · [Code](https://github.com/material-components/material-web/tree/main/dialog)

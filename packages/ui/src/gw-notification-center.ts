@@ -1,6 +1,6 @@
 /**
  * `gw-notification-center`: where notifications wait until they're dealt with.
- * Docs: https://groundwork.timmo.dev/components/feedback/#notifications
+ * Docs: https://groundwork.timmo.dev/components/notifications
  *
  * @module
  */

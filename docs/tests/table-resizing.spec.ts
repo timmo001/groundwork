@@ -1,5 +1,5 @@
 /**
- * The resize handles on the Display page, including the states a screenshot
+ * The resize handles on the Table page, including the states a screenshot
  * of the whole page misses. Each run attaches the table at six points.
  *
  * @module
@@ -59,7 +59,7 @@ for (const hasTouch of [false, true]) {
 
     if (hasTouch) {
       test("A tap opens the resize menu without dismissing it", async ({ page }) => {
-        await page.goto("/components/display");
+        await page.goto("/components/table");
         await page.evaluate(() => document.fonts.ready);
 
         const table = page.locator("#demo-table-resize gw-table");
@@ -74,7 +74,7 @@ for (const hasTouch of [false, true]) {
       for (const dir of ["ltr", "rtl"] as const) {
         test(`Resize a column in ${mode} mode, ${dir}`, async ({ page }, info) => {
           await page.addInitScript((mode) => localStorage.setItem("blume-theme", mode), mode);
-          await page.goto("/components/display");
+          await page.goto("/components/table");
 
           const table = page.locator("#demo-table-resize gw-table[resizable][scroll-edges]");
           const handles = table.locator("[part=resize-handle]");

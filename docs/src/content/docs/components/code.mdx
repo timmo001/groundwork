@@ -1,0 +1,113 @@
+---
+title: Code
+description: A read-only view of code or a diff, with a toolbar to wrap long lines, find text and copy it.
+---
+
+<Demo id="code" layout="stack">
+  <gw-code diff wrap label="skills/release/SKILL.md" content={"@@ -4,3 +4,3 @@\n description: Release a package.\n-Run the release script by hand, then publish each package from its own directory once the tag is pushed.\n+Run `mise run release`, which bumps the shared version, tags the commit and publishes every package together.\n ## Steps"}></gw-code>
+</Demo>
+
+Code or a diff in a read-only view, built on [CodeMirror](https://codemirror.net/) and themed from the tokens. It scrolls up to `--gw-code-max-height` (`32rem`), so a long one never stretches the page. `diff` reads `content` as a unified diff: added and removed lines are tinted and hunk headers are quiet.
+
+```html
+<gw-code diff wrap label="skills/release/SKILL.md"></gw-code>
+```
+
+```ts
+code.content = [
+  "@@ -4,3 +4,3 @@",
+  " description: Release a package.",
+  "-Run the release script by hand, then publish each package from its own directory once the tag is pushed.",
+  "+Run `mise run release`, which bumps the shared version, tags the commit and publishes every package together.",
+  " ## Steps",
+].join("\n");
+```
+
+## Highlighting and line numbers
+
+`language="json"` highlights JSON and lets you fold it. `line-numbers` numbers the lines. Try folding the `swap` object beside line 4.
+
+<Demo id="code-json" layout="stack">
+  <gw-code language="json" line-numbers label="Memory" content={'{\n  "total": 34359738368,\n  "used": 12884901888,\n  "swap": {\n    "total": 8589934592,\n    "used": 0\n  },\n  "pressure": null,\n  "compressed": false\n}'}></gw-code>
+</Demo>
+
+```html
+<gw-code language="json" line-numbers label="Memory"></gw-code>
+```
+
+```ts
+code.content = JSON.stringify(memory, null, 2);
+```
+
+The `extensions` property takes CodeMirror extensions of the app's own, added after Groundwork's, such as another language, its highlighting or a gutter:
+
+```ts
+import { javascript } from "@codemirror/lang-javascript";
+
+code.extensions = [javascript()];
+```
+
+## Wrapping and keeping it
+
+`wrap` wraps long lines rather than scrolling sideways. With a `storage-key`, `wrap` sets how the view starts. Press Wrap and reload the page. The view keeps that choice in `localStorage` under this key. It fires `change` when someone turns wrapping on or off.
+
+<Demo id="code-wrap" layout="stack">
+  <gw-code label="Backup log" wrap storage-key="docs.backup-log.wrap" content="03:12:45  Backed up 2,418 photos from the camera roll to the archive, checked each copy and removed the oldest backup to keep the last 30 days."></gw-code>
+</Demo>
+
+```html
+<gw-code
+  label="Backup log"
+  wrap
+  storage-key="docs.backup-log.wrap"
+  content="03:12:45  Backed up 2,418 photos from the camera roll to the archive, checked each copy and removed the oldest backup to keep the last 30 days."
+></gw-code>
+```
+
+## Toolbar and your own actions
+
+Put your own buttons, such as Download, in the `actions` slot before the built-in tools. `tools` lists the tools to show, `wrap find copy` by default. Empty shows none. Without actions either, the whole toolbar hides.
+
+<Demo id="code-toolbar" layout="stack">
+  <gw-code label="Install the components" size="xs" content="bun add @timmo001/groundwork-ui">
+    <gw-button slot="actions" size="xs" appearance="outlined" href="/components/install">Install guide</gw-button>
+  </gw-code>
+  <gw-code label="Package name" tools="" content="@timmo001/groundwork-ui"></gw-code>
+</Demo>
+
+```html
+<gw-code label="Install the components" size="xs" content="bun add @timmo001/groundwork-ui">
+  <gw-button slot="actions" size="xs" appearance="outlined" href="/components/install">Install guide</gw-button>
+</gw-code>
+<gw-code label="Package name" tools="" content="@timmo001/groundwork-ui"></gw-code>
+```
+
+## Finding and filling the page
+
+Find searches the view, with match case, regex and whole word. Ctrl+F finds in it while it's focused. For a viewer that fills the page, `find-shortcut` takes Ctrl+F anywhere on the page while the view is shown. Set `--gw-code-height` and `--gw-code-max-height: none` to fill the available height.
+
+```html
+<gw-code label="Build log" find-shortcut style="--gw-code-height: 100%; --gw-code-max-height: none"></gw-code>
+```
+
+In a fold, draw it with the [expansion panel's `draw`](/components/expansion-panel#drawing-content-when-opened), so the view isn't built until someone opens it.
+
+## Styling
+
+The `tools` part is the toolbar. Its [buttons](/components/button) are the `wrap`, `find` and `copy` parts. `size` runs from `xs` to `xl` (`small` by default), and `--gw-code-tools-scale` sets any size in between. The `code` part is the view. `--gw-code-selection` colors selected text and `--gw-code-find-height` sets the find panel's field and button height (`1.875rem`).
+
+## Accessibility and other languages
+
+The view takes focus, so the keyboard can select text, and shows a focus ring inside its frame when focused.
+
+| Attribute | What it sets |
+| --- | --- |
+| `label` | The view's accessible name, such as the file's name |
+| `toolbar-label` | The toolbar's name (`Code`) |
+| `wrap-label`, `find-label`, `copy-label` | The tools' names (`Wrap`, `Find`, `Copy`) |
+| `copied-label`, `copy-failed-label` | What Copy says afterward (`Copied`, `Couldn't copy`) |
+| `phrases` | The find panel's words, as JSON keyed by CodeMirror's phrase, such as `{"next": "Weiter"}` |
+
+## API reference
+
+<ElementApi tags={["gw-code"]} />

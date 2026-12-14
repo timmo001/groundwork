@@ -1,6 +1,6 @@
 /**
  * `gw-expansion`: a heading that opens and closes the content under it.
- * Docs: https://groundwork.timmo.dev/components/display/#expansion-panel
+ * Docs: https://groundwork.timmo.dev/components/expansion-panel
  *
  * @module
  */

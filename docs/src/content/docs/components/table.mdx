@@ -1,0 +1,260 @@
+---
+title: Table
+description: Rows of data that sort, search, group, load more as they scroll and resize their columns, windowed so thousands stay quick.
+---
+
+<Demo id="table" layout="stack">
+  <gw-table label="Processes" sort="cpu" descending row-key="pid" contained data-sample="processes"></gw-table>
+</Demo>
+
+Rows of data that sort by a header press and search every column, built on TanStack Table. Only the rows on screen are drawn, by TanStack Virtual against the window's scroll, or the table's own frame with `contained`, so thousands of rows stay quick, and rows can be any height.
+
+```html
+<gw-table label="Processes" sort="cpu" descending row-key="pid" contained></gw-table>
+```
+
+## Columns and rows
+
+`columns` lists the columns and `rows` the rows. Each column has an `id`, which names the row property it reads, and a `header`. `numeric` lines a column's values up on the right, and `wide` gives it the room left over. `row-key` names the property that identifies each row, so a row keeps its place as the rows update.
+
+Both take JSON in HTML. Set them as properties in code to give a column functions: `value` reads what sorting and search use, and `cell` draws the cell as any node, such as a link or a chip. Here the host is a link and its state a chip, while sorting and search still use the plain values:
+
+<Demo id="table-cells" layout="stack">
+  <gw-table label="Hosts" row-key="name" search="never" data-sample="hosts"></gw-table>
+</Demo>
+
+```ts
+table.columns = [
+  { id: "name", header: "Host", wide: true, cell: (host) => link(host) },
+  { id: "state", header: "State", cell: (host) => stateChip(host.state) },
+  { id: "cpu", header: "CPU %", numeric: true },
+  { id: "memory", header: "Memory GB", numeric: true },
+  { id: "address", header: "Address", sortable: false, searchable: false },
+];
+table.rows = hosts;
+```
+
+| Column field | What it does |
+| --- | --- |
+| `id`, `header` | The row property it reads, and its heading |
+| `value` | What sorting and search read, when it's not the row property itself |
+| `cell` | Draws the cell as a node or text |
+| `numeric`, `wide` | Lines the values up on the right; takes the room left over |
+| `sortable`, `searchable` | `false` leaves it out of sorting or the search |
+| `pinned`, `resizable` | Keeps it in view while scrolling sideways; `false` keeps it from being resized |
+| `groupLabel` | Names a group from its value, when the rows are grouped by this column |
+
+With no rows, it says `empty-label` (`Nothing to show`).
+
+## Sorting
+
+A press on a heading sorts by that column, and another press turns the order around. `sort` sets the column it starts sorted by and `descending` starts it highest or latest first. A column with `sortable: false`, such as the address below, has no sort button.
+
+<Demo id="table-sort" layout="stack">
+  <gw-table label="Hosts by CPU" sort="cpu" descending row-key="name" search="never" data-sample="hosts"></gw-table>
+</Demo>
+
+```html
+<gw-table label="Hosts by CPU" sort="cpu" descending row-key="name"></gw-table>
+```
+
+It fires `change` when someone sorts; read `sort` and `descending`.
+
+## Searching
+
+From 8 rows, a search field above the table matches every column's text as someone types. `search="always"` gives a shorter table one too, and `never` leaves it out; `search-from` moves where `auto` starts. A column with `searchable: false` isn't matched, so searching for `10.0` below finds nothing, since only the address column holds it. `query` sets or reads the search text.
+
+<Demo id="table-search" layout="stack">
+  <gw-table label="Hosts" row-key="name" search="always" search-label="Search hosts" no-match-label="No hosts match" data-sample="hosts"></gw-table>
+</Demo>
+
+```html
+<gw-table label="Hosts" search="always" search-label="Search hosts" no-match-label="No hosts match"></gw-table>
+```
+
+The search field is a [`gw-input`](/components/input), the `search` part, so it looks and behaves as every field does. `--gw-table-search-scale` sizes it (`0.9`), and `--gw-table-search-width` and `--gw-table-search-max-width` set how wide it starts and grows (`14rem` and `24rem`).
+
+## Grouping
+
+`group` names the column whose values it groups the rows by. Each group gets a heading with its name and a chip counting its rows, which folds it away when pressed. That column doesn't show, since the headings name its values, and its `groupLabel` turns a value into a name, such as day `0` into Today.
+
+Grouped by day, with older pages loading as it scrolls. Each day's heading stays pinned under the header while its runs scroll past:
+
+<Demo id="table-grouped" layout="stack">
+  <gw-table label="Runs" group="day" row-key="id" search="always" search-label="Search runs" contained data-sample="runs" data-pages="6"></gw-table>
+</Demo>
+
+```ts
+table.group = "day";
+table.columns = [
+  { id: "state", header: "State" },
+  { id: "job", header: "Job" },
+  { id: "summary", header: "What it did", wide: true },
+  { id: "day", header: "Day", groupLabel: (day) => dayLabel(Number(day)) },
+];
+```
+
+`groups-collapsed` starts every group folded, for a long list, and `toggled-groups` lists the groups, by value, pressed from how they start, so a page can keep which are folded.
+
+## Toolbar and filters
+
+The `toolbar` slot sits beside the search field, for a page's own controls. A Filters button there can open a [popover](/components/popover) or [sheet](/components/sheet) of [filters](/components/filter), and the page shows only the rows they tick. Untick Offline here:
+
+<Demo id="table-filters" layout="stack">
+  <gw-table label="Hosts" row-key="name" search="always" search-label="Search hosts" data-sample="hosts" data-filter="table-filter-state">
+    <gw-button slot="toolbar" variant="neutral" appearance="outlined" data-opens="table-filters" icon="M6,13H18V11H6M3,6V8H21V6M10,18H14V16H10V18Z">Filters</gw-button>
+  </gw-table>
+  <gw-popover id="table-filters" heading="Filters">
+    <gw-filter id="table-filter-state" label="State" data-column="state" options='[{"value":"Online","label":"Online","count":4},{"value":"Updating","label":"Updating","count":1},{"value":"Offline","label":"Offline","count":1}]'></gw-filter>
+  </gw-popover>
+</Demo>
+
+```html
+<gw-table label="Hosts" search="always">
+  <gw-button slot="toolbar" variant="neutral" appearance="outlined" icon="…">Filters</gw-button>
+</gw-table>
+<gw-popover heading="Filters">
+  <gw-filter label="State" options="…"></gw-filter>
+</gw-popover>
+```
+
+```ts
+filter.addEventListener("change", () => {
+  table.rows = filter.value.length === 0 ? hosts : hosts.filter((host) => filter.value.includes(host.state));
+});
+```
+
+## Scrolling in a frame
+
+A table scrolls with the page by default. `contained` scrolls it inside its own frame instead, up to `--gw-table-max-height` (`70vh`), with the header kept in view, for a table in a card, a panel or a fold. Each group's heading stays pinned under the header while its rows scroll past.
+
+`--gw-table-min-height` sets the least height its frame takes, with no floor by default. The rows keep their own height and the space past the last one stays blank, so a table whose rows come in a few at a time doesn't jump as they arrive:
+
+<Demo id="table-frame" layout="stack">
+  <gw-table label="Hosts" row-key="name" search="never" contained style="--gw-table-min-height: 18rem; --gw-table-max-height: 18rem" data-sample="hosts"></gw-table>
+</Demo>
+
+```css
+/* About six rows of one line under the header */
+gw-table {
+  --gw-table-min-height: 18rem;
+  --gw-table-max-height: 18rem;
+}
+```
+
+A `contained` table draws its own scrollbar thumb over the rows, the `scrollbar-thumb` part, so the header and group headings run its full width; its track starts under them, and it can be dragged. It takes the same `--gw-table-scrollbar-*` and `--gw-scrollbar-inner-*` properties as every component's [scrollbars](/components/styling#scrollbars). Browsers without WebKit scrollbar styling, such as Firefox, keep their own thin scrollbar.
+
+## Loading more
+
+For rows a server pages through, set `more` while there are older pages, and append the next on `more`. `more-rows` skeleton rows (`3`) follow the last row, and as they come within `more-margin` pixels (`400`) of view it fires `more`. It fires once per page, and again only after `rows` changes; the table is `aria-busy` in between. A page too short to fill the view asks for the next at once. Scroll this log to load three more pages:
+
+<Demo id="table-more" layout="stack">
+  <gw-table label="Sync log" row-key="id" search="never" contained style="--gw-table-max-height: 20rem" data-sample="log" data-pages="4"></gw-table>
+</Demo>
+
+```ts
+table.more = true;
+table.addEventListener("more", async () => {
+  const page = await linesBefore(table.rows.at(-1));
+  table.rows = [...table.rows, ...page.rows];
+  table.more = page.more;
+});
+```
+
+## Keeping how it was left
+
+Give a table a `storage-key` to keep the sort, search, folded groups and column widths someone set in this browser, so it comes back as they left it. Only what they changed is kept, so the attributes still set the rest, and a new default reaches anyone who never changed it. Keys read `app:view:part`, as [View state](/interfaces/content#view-state) sets out.
+
+```html
+<gw-table label="Jobs" storage-key="upkeep:jobs:table"></gw-table>
+```
+
+To keep them in the URL instead, such as a search someone would share, read them on `change`: `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`.
+
+```ts
+table.addEventListener("change", () => {
+  const params = new URLSearchParams({ sort: table.sort, q: table.query });
+  history.replaceState(null, "", `?${params}`);
+});
+```
+
+## Resizing columns
+
+With `resizable`, each column's end edge in the heading row has a handle. Its line grows into view as the pointer comes over the headings, and always shows on a touch screen. Drag it to set the column's width live: a line runs down through the rows showing the edge, with the width, in pixels, beside it, and Esc puts the column back. A column given a width keeps it and the rest size to their content; when they don't fit, the table scrolls sideways. With `scroll-edges`, its edges fade where columns are out of view, and a mouse drag on the heading row scrolls it, as a touch screen's swipe does. A drag that starts on a resize handle resizes instead.
+
+<Demo id="table-resize" layout="stack">
+  <gw-table label="Devices" row-key="id" contained resizable scroll-edges search="never" data-sample="devices"></gw-table>
+</Demo>
+
+```html
+<gw-table label="Devices" contained resizable scroll-edges></gw-table>
+```
+
+Dragging isn't the only way. Pressing a handle without dragging opens a menu with Wider, Narrower and Fit to content, then, below a divider, Reset width and Reset all widths, so every resize has a single-pointer alternative. Each button has an icon, which is decorative: its name is its text. Reset all widths clears every column's width, and fires `change` like any other width. A double click fits the column to its content, measuring the rows drawn. No column goes narrower than its whole heading, with room for the sort arrow and the handle. A column opts out with `resizable: false` in its definition.
+
+The widths are `column-widths`, by column id, in CSS pixels. The table fires `change` when someone sets one, so read `columnWidths` to keep them in the URL, or give it a `storage-key` to keep them in this browser with the sort and search.
+
+```ts
+table.columnWidths = { identifier: 280, firmware: 160 };
+table.addEventListener("change", () => save(table.columnWidths));
+
+// Clear every width, as the menu's Reset all widths does
+table.columnWidths = {};
+```
+
+### Scroll buttons
+
+With a mouse or trackpad, hover over the headings or rows to see the `scroll-edges` buttons. A filled ‹ or › fades in at each end of the heading row where there's more to scroll. You can also Tab to a button to show it. Each press scrolls about one view, smoothly, or at once under reduced motion. At the end, the button fades out and passes keyboard focus to the other button.
+
+The buttons and edge fades replace the sideways scrollbar even when the pointer leaves the table. Firefox keeps its scrollbar on a `contained` table, since the same scrollbar scrolls it down. A touch screen swipes, so it keeps its scrollbar and gets no buttons. `no-scroll-buttons` leaves them out and brings the scrollbar back. The drag on the heading row is [`dragScroll`](/components/stack-row-and-grid#drag-scrolling), which an app can use on its own scrollers.
+
+### Pinning columns
+
+Set `pinned: true` on a column to keep it in view as the table scrolls sideways. Try scrolling past the hardware identifiers above: the device names stay put. Pinned columns come first, in the order you listed them, on the right in a right-to-left page. If they leave too little room to scroll, all columns scroll together until there's room again.
+
+```ts
+table.columns = [
+  { id: "name", header: "Device", wide: true, pinned: true },
+  { id: "identifier", header: "Hardware identifier" },
+  { id: "role", header: "Role" },
+];
+```
+
+Pinning works with or without `scroll-edges`. As you scroll, a line marks the end of the pinned columns, in `--gw-table-pinned-divider` (`--gw-color-border-normal`). With `scroll-edges`, the fade and scroll button start just past the line. You can still resize a pinned column with its handle or the keyboard.
+
+## Styling
+
+| Part | What it is |
+| --- | --- |
+| `toolbar`, `search` | The row with the search field and the `toolbar` slot, and the search field, a `gw-input` |
+| `table`, `header`, `sort`, `sort-icon` | The table, each heading cell, each heading's sort button and the sort arrow |
+| `row`, `cell`, `pinned-content` | Each row, each cell, and a pinned cell's contents |
+| `group`, `group-toggle`, `group-chevron`, `group-label`, `group-count` | A group's heading row and its pieces; the count is a `gw-chip` |
+| `none`, `skeleton-row`, `skeleton` | The empty or no-match text, and the rows standing in for rows still to load |
+| `scrollbar-thumb` | A `contained` table's scrollbar thumb |
+| `resize-handle`, `resize-guide`, `resize-width` | The handles, whose line is their `::after`, the line through the rows while resizing and its width |
+| `resize-menu`, `resize-wider`, `resize-narrower`, `resize-fit`, `resize-reset`, `resize-reset-all`, `resize-divider` | The menu a handle opens and its buttons |
+| `scroll-button`, `scroll-start`, `scroll-end` | The scroll buttons, with `scroll-edges` |
+
+`--gw-table-header-height` (`2.5rem`, or `--gw-target-min` where that's taller) and `--gw-table-sort-icon-size` (`0.875rem`) size the header row, and `--gw-table-count-scale` the group counts (`0.8`). `--gw-table-resize-line` and `--gw-table-resize-line-active` color the handles' lines, `--gw-table-edge-fade` (`2rem`) sets how far in the edges fade, and `--gw-table-scroll-button-scale` sizes the scroll buttons (`0.8`).
+
+## Accessibility and other languages
+
+It's a native table, so a screen reader moves through it by row and column and hears each heading. The heading it sorts by says which way, through `aria-sort`. Each resize handle is a focusable `separator` named by `resize-label` (`Resize {column}`), and comes right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, and Enter or Space open the menu. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | The table's name |
+| `search-label` | The search field's name and placeholder (`Search`) |
+| `empty-label`, `no-match-label` | With no rows (`Nothing to show`), and when the search matches none (`No rows match the search`) |
+| `scroll-left-label`, `scroll-right-label` | The scroll buttons (`Scroll left`, `Scroll right`) |
+| `resize-label` | Each handle, with `{column}` for its heading (`Resize {column}`) |
+| `wider-label`, `narrower-label`, `fit-label`, `reset-width-label`, `reset-all-label` | The resize menu's buttons |
+
+## API reference
+
+<ElementApi tags={["gw-table"]} />
+
+## References
+
+- Column resizing: TanStack Table [Column sizing](https://tanstack.com/table/v8/docs/guide/column-sizing), MUI X Data Grid [Column dimensions](https://mui.com/x/react-data-grid/column-dimensions/), AG Grid [Column sizing](https://www.ag-grid.com/javascript-data-grid/column-sizing/), WAI-ARIA [Window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/)

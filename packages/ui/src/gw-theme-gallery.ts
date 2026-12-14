@@ -1,6 +1,6 @@
 /**
  * `gw-theme-gallery`: picks a theme from cards that preview each one.
- * Docs: https://groundwork.timmo.dev/components/actions/#theme-gallery
+ * Docs: https://groundwork.timmo.dev/components/theme-picker#theme-gallery
  *
  * @module
  */

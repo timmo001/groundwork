@@ -1,6 +1,6 @@
 /**
  * `gw-dialog`: a modal on the native `<dialog>`, for what blocks the whole app.
- * Docs: https://groundwork.timmo.dev/components/overlays/#dialog
+ * Docs: https://groundwork.timmo.dev/components/dialog
  *
  * @module
  */

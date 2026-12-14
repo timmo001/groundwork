@@ -4,7 +4,7 @@
  * way, so nobody has to drag or swipe. `gw-row` uses it for `scroll`,
  * `gw-table` for `scroll-edges`, and an app attaches it to any other
  * scroller, such as a timeline's track.
- * Docs: https://groundwork.timmo.dev/components/layout/#scroll-buttons
+ * Docs: https://groundwork.timmo.dev/components/stack-row-and-grid#scroll-buttons
  *
  * @module
  */

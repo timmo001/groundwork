@@ -103,7 +103,7 @@ It bundles the worker with Vite, from the build's hashed files. Pass `environmen
 
 ## Page
 
-The page connects with `connectPwa` from `./view`. Offer the install with [`gw-install-banner`](/components/feedback#install-banner), and keep an Install button on the app's Settings page, the one place left to install from once the banner's turned down:
+The page connects with `connectPwa` from `./view`. Offer the install with [`gw-install-banner`](/components/banner#install-banner), and keep an Install button on the app's Settings page, the one place left to install from once the banner's turned down:
 
 ```ts
 import { connectPwa } from "@timmo001/groundwork-pwa/view";
@@ -258,7 +258,7 @@ The built files need the right cache headers too. `fileOptions(name)` gives a fi
 
 ## Push
 
-Pushes follow the [push contract](/behavior#push): the service keeps `push/vapid-key` and `push/subscriptions`, and sends a `PushPayload`. The worker shows them with `servePush`, beside `serveShell`:
+Pushes follow the [push contract](/behavior/notifications#push): the service keeps `push/vapid-key` and `push/subscriptions`, and sends a `PushPayload`. The worker shows them with `servePush`, beside `serveShell`:
 
 ```ts
 import { servePush, serveShell, type PushWorkerScope, type ShellWorkerScope } from "@timmo001/groundwork-pwa/worker";
@@ -293,6 +293,6 @@ if ((await pushState(registration)) === "default")
   button.onclick = async () => showState(await subscribePush(registration, service));
 ```
 
-`pushState` is `unsupported`, `default`, `denied` or `subscribed`. `subscribePush` asks, subscribes with the service's key, replacing a subscription made with another, and posts it with the same `client` the [pairing](/behavior#pairing) sent. `unsubscribePush` stops it here and at the service.
+`pushState` is `unsupported`, `default`, `denied` or `subscribed`. `subscribePush` asks, subscribes with the service's key, replacing a subscription made with another, and posts it with the same `client` the [pairing](/behavior/pairing) sent. `unsubscribePush` stops it here and at the service.
 
 The template's server keeps the routes in memory for the demo, and `POST push/test` sends every subscription a sample. A real service uses a Web Push library the same way, with its VAPID keys kept.

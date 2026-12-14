@@ -1,0 +1,154 @@
+---
+title: Command menu
+description: Search pages and actions from the keyboard or a jump button, with chips to narrow the search.
+---
+
+<Demo id="command-menu">
+  <gw-command-button menu="commands" label="Open commands" key-label="⌘ K" icon="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.730,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"></gw-command-button>
+  <gw-command-menu id="commands" shortcut="none" history-key="docs-demo" options='[{"value":"restart","label":"Restart","description":"Restart the service","group":"Service","icon":"M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"},{"value":"logs","label":"Show logs","group":"Service","keywords":["journal","output"],"icon":"M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M8,12H16V14H8V12M8,16H13V18H8V16Z"},{"value":"theme","label":"Change theme","group":"Appearance","keywords":["color","dark","light"],"icon":"M12,18V6A6,6 0 0,1 18,12A6,6 0 0,1 12,18M20,15.31L23.31,12L20,8.69V4H15.31L12,0.69L8.69,4H4V8.69L0.69,12L4,15.31V20H8.69L12,23.31L15.31,20H20V15.31Z"},{"value":"settings","label":"Open settings","group":"Appearance","icon":"M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"}]'></gw-command-menu>
+</Demo>
+
+In an app the command menu opens on Cmd+K or Ctrl+K. This site's search already takes that shortcut, so the demo sets `shortcut="none"` and opens from its [jump button](#jump-button). The menu won't open on a shortcut another handler has taken, or over an open dialog. It shares the [select's](/components/select) list: type to search, best matches first, move with the arrow keys and pick with Enter. Try `rst` or `logs output`.
+
+```html
+<gw-command-button menu="commands" label="Open commands" key-label="⌘ K" icon="M…"></gw-command-button>
+<gw-command-menu id="commands" shortcut="none" history-key="docs-demo" options='[
+  {"value":"restart","label":"Restart","description":"Restart the service","group":"Service","icon":"M…"},
+  {"value":"logs","label":"Show logs","group":"Service","keywords":["journal","output"],"icon":"M…"},
+  {"value":"theme","label":"Change theme","group":"Appearance","keywords":["color","dark","light"],"icon":"M…"},
+  {"value":"settings","label":"Open settings","group":"Appearance","icon":"M…"}
+]'></gw-command-menu>
+```
+
+Picking closes it and fires `pick` with the option's value in `event.detail.value`. Esc or a [click outside](/components/overlays#clicks-outside) closes it. It's a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a narrow or short screen.
+
+| Attribute | What it does |
+| --- | --- |
+| `options` | The commands, as for the select |
+| `value` | The current command, such as the page you're on. Each time the menu opens, it marks and selects that command, scrolling it a third of the way down the list when there's room |
+| `shortcut` | `mod+` and the key that opens it with Cmd or Ctrl: `mod+k` (the default), another such as `mod+p`, or `none` to open it only with `show()` |
+| `history-key` | Remembers what's picked under this key, so commands picked often and lately rank higher. Empty, the default, remembers nothing |
+| `match` | `ranked` (the default) orders the search's matches by score, as [Ranking](/components/option-list#ranking) sets out. `contains` keeps the commands in their order |
+| `focus-search` | `auto` (the default) focuses the search field unless the device likely has no keyboard, such as a phone, where the list takes focus and the on-screen keyboard waits for a tap on the field. Set `always` or `never` to choose |
+| `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](/components/overlays#bottom-sheets-on-phones), which apps shouldn't need |
+| `group-chips`, `chips`, `filter` | [Chips](#chips) under the search field and which one it opens on |
+
+## Chips
+
+<Demo id="command-chips">
+  <gw-command-button menu="chipped" label="Overview" key-label="⌘ K" icon="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"></gw-command-button>
+  <gw-command-menu id="chipped" shortcut="none" group-chips label="Go to" placeholder="Search pages, repositories and actions" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance"]},{"value":"repo-web","label":"web","description":"acme/web","group":"Repositories"},{"value":"repo-api","label":"api","description":"acme/api","group":"Repositories"},{"value":"repo-docs","label":"docs","description":"acme/docs","group":"Repositories"},{"value":"deploy","label":"Deploy web now","group":"Actions","keywords":["release","ship"]},{"value":"theme","label":"Change theme","group":"Actions","keywords":["color","dark","light"]}]'></gw-command-menu>
+</Demo>
+
+Once a menu holds many kinds of things, chips under its search field narrow it to one kind: press Repositories and only repositories show, ranked by the search as before. Press the chip that's on to show every group again, or another to switch groups. `group-chips` gives a chip for each group, named after it, in the order the groups first come.
+
+```html
+<gw-command-button menu="chipped" label="Overview" key-label="⌘ K" icon="M…"></gw-command-button>
+<gw-command-menu id="chipped" shortcut="none" group-chips label="Go to"
+  placeholder="Search pages, repositories and actions" value="overview" options='[
+    {"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},
+    {"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},
+    {"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance"]},
+    {"value":"repo-web","label":"web","description":"acme/web","group":"Repositories"},
+    {"value":"repo-api","label":"api","description":"acme/api","group":"Repositories"},
+    {"value":"repo-docs","label":"docs","description":"acme/docs","group":"Repositories"},
+    {"value":"deploy","label":"Deploy web now","group":"Actions","keywords":["release","ship"]},
+    {"value":"theme","label":"Change theme","group":"Actions","keywords":["color","dark","light"]}
+  ]'></gw-command-menu>
+```
+
+A press leaves the focus in the search field, so typing carries on. Tab reaches the chips from the keyboard, where Enter or Space presses one. Each is a toggle [button](/components/button), announced as pressed or not. They sit in a [scrolling row](/components/stack-row-and-grid#scroll-buttons), so when they don't fit it scrolls sideways with no scrollbar: a mouse drags it, touch swipes it, and a ‹ or › button fades in over each end while there's more that way, the chips fading out beside it.
+
+## Your own chips, and opening already narrowed
+
+For chips of the app's own, with icons, other words or several groups to a chip, set `chips`, which wins over `group-chips`. Here `filter="work"` opens the menu on Work, so you see both pull requests and issues. Pick another chip, close the menu and open it again to start back on Work.
+
+<Demo id="command-menu-custom-chips">
+  <gw-button data-opens="work-commands">Find work</gw-button>
+  <gw-command-menu id="work-commands" shortcut="none" label="Find work" filter="work" chips='[{"value":"pages","label":"Pages","icon":"M4 3H20V21H4ZM6 5V19H18V5ZM8 8H16V10H8ZM8 12H16V14H8Z"},{"value":"work","label":"Work","groups":["Pull requests","Issues"]},{"value":"actions","label":"Actions","icon":"M8 5V19L19 12Z"}]' options='[{"value":"overview","label":"Overview","group":"Pages"},{"value":"review","label":"Review the new sidebar","group":"Pull requests"},{"value":"search","label":"Search misses headings","group":"Issues"},{"value":"create","label":"Open an issue","group":"Actions"}]'></gw-command-menu>
+</Demo>
+
+```html
+<gw-command-menu id="work-commands" shortcut="none" label="Find work" filter="work" options='[
+  {"value":"overview","label":"Overview","group":"Pages"},
+  {"value":"review","label":"Review the new sidebar","group":"Pull requests"},
+  {"value":"search","label":"Search misses headings","group":"Issues"},
+  {"value":"create","label":"Open an issue","group":"Actions"}
+]'></gw-command-menu>
+```
+
+```ts
+menu.chips = [
+  { value: "pages", label: "Pages", icon: pagesIcon },
+  { value: "work", label: "Work", groups: ["Pull requests", "Issues"] },
+  { value: "actions", label: "Actions", icon: actionsIcon },
+];
+findWork.addEventListener("click", () => menu.show());
+```
+
+A chip's `groups` default to the one named its `label`. A chip whose groups have no commands is left out, and the whole row when fewer than two are left. [Pinned](/components/option-list#ranking) commands show whatever the chip.
+
+Each time the menu opens it's on the chip `filter` names, or every group when it's empty, so an app can open it already narrowed, such as on its actions from a shortcut of its own. Pressing a chip fires `filter`, with the `value` of the chip that's now on in `detail`, or empty.
+
+## Jump button
+
+<Demo id="command-button">
+  <gw-command-button menu="jump" label="Overview" key-label="⌘ K" icon="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"><gw-chip size="xs" tone="danger">3</gw-chip></gw-command-button>
+  <gw-command-menu id="jump" shortcut="none" label="Go to" placeholder="Search pages" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance","theme"]}]'></gw-command-menu>
+</Demo>
+
+Once an app has more pages than its [app bar](/components/app-bar) holds, its nav links can give way to a `gw-command-button` and the command menu: the button shows where you are, and the menu takes you anywhere, pages and the things in them alike. Put the button in the app bar's `actions` slot with `menu` set to the menu's id, and set its `label` and `icon` to the current page's. A chip in its slot carries what the links' counts did, such as how many things need you.
+
+```html
+<gw-command-button menu="jump" label="Overview" key-label="⌘ K" icon="M…">
+  <gw-chip size="xs" tone="danger">3</gw-chip>
+</gw-command-button>
+<gw-command-menu id="jump" shortcut="none" label="Go to" placeholder="Search pages" value="overview" options='[
+  {"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},
+  {"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},
+  {"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance","theme"]}
+]'></gw-command-menu>
+```
+
+It shows the menu's shortcut, `⌘ K` on Apple devices and `Ctrl K` elsewhere by default, except on a phone without a keyboard. `key-label` names it for a keyboard in another language.
+
+| Attribute | What it does |
+| --- | --- |
+| `menu` | The id of the `gw-command-menu` it opens, in the same document or shadow root. The `target` property takes the menu itself |
+| `label`, `icon` | What it shows, such as the current page's name and icon. `label` defaults to "Go to…" |
+| `key-label` | The shortcut it shows. Defaults to the menu's own |
+| `appearance`, `size` | The inner [button's](/components/button), `outlined` and `medium` by default |
+| `no-chevron` | Leaves out the chevron at its end, which says it opens something |
+
+## Styling
+
+`--gw-command-menu-height` caps the menu's height (`70vh`) and `--gw-command-menu-sheet-list-height` the list's as a bottom sheet (`60vh`). The list is a [`gw-option-list`](/components/option-list), the `list` part, so its row heights work here too. The surface is the `dialog` part. In the `footer`, each key hint is the `hint` part, with its keys the `key` part.
+
+The row is the `chips` part, in the list's `filters` slot, the `gw-row` inside it the `chips-row` part, and each chip the `chip` part. `--gw-command-menu-chip-scale` sizes the chips and their scroll buttons, as `--gw-button-scale` does (`0.8`), and `--gw-command-menu-chips-gap` spaces them (`--gw-space-2`).
+
+The jump button is a `gw-button`, the `button` part, sized with `--gw-command-button-scale`, with its contents in one centered row, the `content` part, and the label, shortcut and chevron as the `label`, `key` and `chevron` parts. `--gw-command-button-gap` sets the space between them.
+
+## Accessibility and other languages
+
+The native modal dialog keeps [the keyboard](/components/overlays#the-keyboard) inside the menu until it closes. In forced colors the active command gets a `Highlight` outline and the pressed chip uses the system's selection colors.
+
+| Attribute | What it names | Default |
+| --- | --- | --- |
+| `label` | Menu and search | Commands |
+| `placeholder` | Search prompt | Search commands |
+| `no-match-label` | An empty search result | No matches |
+| `chips-label` | Row of chips | Show only |
+| `scroll-left-label`, `scroll-right-label` | Buttons at the ends of the row | Scroll left, Scroll right |
+| `move-hint`, `pick-hint`, `close-hint` | Footer's words after ↑ ↓, Enter and Esc | to move, to pick, to close |
+| `pick-key`, `close-key` | Keys in the footer | Enter, Esc |
+| `key-label` | Jump button's shortcut | The menu's shortcut |
+
+## API reference
+
+<ElementApi tags={["gw-command-menu", "gw-command-button"]} />
+
+## References
+
+- Home Assistant: [Quick bar code](https://github.com/home-assistant/frontend/blob/dev/src/dialogs/quick-bar/ha-quick-bar.ts)
+- VS Code: [Quick Open](https://code.visualstudio.com/docs/getstarted/userinterface#_quick-open), [Command Palette](https://code.visualstudio.com/docs/getstarted/userinterface#_command-palette) · Code: [commands quick access](https://github.com/microsoft/vscode/blob/main/src/vs/platform/quickinput/browser/commandsQuickAccess.ts)
+- cmdk: [Docs](https://cmdk.paco.me)

@@ -19,7 +19,13 @@ import {
 } from "@timmo001/groundwork-ui";
 import { Predicate } from "effect";
 import { fillSampleActions } from "./action-samples.ts";
+import { fillSampleButtonFeedback } from "./actions-samples.ts";
+import { fillSampleExpansions } from "./display-samples.ts";
+import { fillSampleFeedback } from "./feedback-samples.ts";
+import { fillSampleInputs } from "./inputs-samples.ts";
 import { fillSampleInstallBanners } from "./install-samples.ts";
+import { fillSampleLayouts } from "./layout-samples.ts";
+import { fillSampleLists } from "./list-samples.ts";
 import { fillSamplePairings } from "./pairing-samples.ts";
 import { fillSampleTables } from "./table-samples.ts";
 
@@ -338,7 +344,13 @@ export class GwDemoFrame extends GwElement {
     });
     fillSamplePairings(this);
     fillSampleInstallBanners(this);
+    fillSampleFeedback(this);
     fillSampleActions(this);
+    fillSampleButtonFeedback(this);
+    fillSampleLayouts(this);
+    fillSampleExpansions(this);
+    fillSampleLists(this);
+    fillSampleInputs(this);
 
     this.#select.options = tokens.themes.map((theme) => ({
       value: theme.id,

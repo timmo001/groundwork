@@ -1,6 +1,6 @@
 /**
  * `gw-notification`: one notification card, in the center or by its entry.
- * Docs: https://groundwork.timmo.dev/components/feedback/#notifications
+ * Docs: https://groundwork.timmo.dev/components/notifications
  *
  * @module
  */

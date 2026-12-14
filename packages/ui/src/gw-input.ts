@@ -1,6 +1,6 @@
 /**
  * `gw-input`: a labeled native input in light DOM.
- * Docs: https://groundwork.timmo.dev/components/inputs/#input
+ * Docs: https://groundwork.timmo.dev/components/input
  *
  * @module
  */

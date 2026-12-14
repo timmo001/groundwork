@@ -27,3 +27,9 @@ gw-demo-frame.demo p {
 gw-demo-frame.demo :is(a, dt, strong, b, th) {
   color: inherit;
 }
+
+/* Let the key list style its keys in the components layer. Blume's unlayered
+   .prose kbd otherwise pairs the page's background with the demo's text. */
+gw-demo-frame.demo gw-key-list kbd {
+  all: revert-layer;
+}

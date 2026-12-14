@@ -1,6 +1,6 @@
 /**
  * `gw-chip`: a short status or category, tinted by its tone.
- * Docs: https://groundwork.timmo.dev/components/display/#chip-and-dot
+ * Docs: https://groundwork.timmo.dev/components/status#chip-and-dot
  *
  * @module
  */

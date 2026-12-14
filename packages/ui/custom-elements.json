@@ -52,7 +52,7 @@
             "text": "string"
           },
           "default": "\"(any-pointer: coarse)\"",
-          "description": "The media query for a touch screen, on its own or beside a mouse, where\nhelp lists the gestures.\nDocs: https://groundwork.timmo.dev/behavior/#help"
+          "description": "The media query for a touch screen, on its own or beside a mouse, where\nhelp lists the gestures.\nDocs: https://groundwork.timmo.dev/interfaces/help"
         },
         {
           "kind": "variable",
@@ -61,7 +61,7 @@
             "text": "string"
           },
           "default": "\"(any-pointer: coarse) and (any-hover: none)\"",
-          "description": "The media query for a touch screen with nothing that hovers, such as a\nphone or a tablet on its own, which likely has no keyboard. Help leaves\nthe keys out here.\nDocs: https://groundwork.timmo.dev/behavior/#help"
+          "description": "The media query for a touch screen with nothing that hovers, such as a\nphone or a tablet on its own, which likely has no keyboard. Help leaves\nthe keys out here.\nDocs: https://groundwork.timmo.dev/interfaces/help"
         },
         {
           "kind": "variable",
@@ -23394,7 +23394,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; min-width: 0; } :host([contained]) .scroller { max-height: var(--gw-list-max-height, 70vh); overflow-y: auto; } .item { padding-block-end: var(--gw-list-gap, var(--gw-space-2)); } /* A group's heading sits flat on the page's own surface, under the items raised on it */ .group { padding-block: var(--gw-space-3) var(--gw-space-2); } .group-toggle { display: flex; gap: var(--gw-space-2); align-items: center; width: 100%; padding: var(--gw-space-1) var(--gw-space-2); font: inherit; font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); text-align: start; cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1.35em; } .group-toggle gw-chip { --gw-chip-scale: var(--gw-list-count-scale, 0.8); } .group-toggle:hover { color: var(--gw-color-text-primary); background: var(--gw-color-fill-neutral-hovered); } .group-toggle:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .group-toggle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .group-toggle .icon { color: var(--gw-color-accent); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .group-toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } .none { padding: var(--gw-space-8) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } `, ]",
+              "default": "[ base, css` :host { display: block; min-width: 0; } :host([contained]) .scroller { max-height: var(--gw-list-max-height, 70vh); overflow-y: auto; } .scroller:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); border-radius: var(--gw-radius-control); } .item { padding-block-end: var(--gw-list-gap, var(--gw-space-2)); } /* A group's heading sits flat on the page's own surface, under the items raised on it */ .group { padding-block: var(--gw-space-3) var(--gw-space-2); } .group-toggle { display: flex; gap: var(--gw-space-2); align-items: center; width: 100%; padding: var(--gw-space-1) var(--gw-space-2); font: inherit; font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); text-align: start; cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1.35em; } .group-toggle gw-chip { --gw-chip-scale: var(--gw-list-count-scale, 0.8); } .group-toggle:hover { color: var(--gw-color-text-primary); background: var(--gw-color-fill-neutral-hovered); } .group-toggle:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .group-toggle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .group-toggle .icon { color: var(--gw-color-accent); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .group-toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } .none { padding: var(--gw-space-8) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -26090,7 +26090,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "The value. Defaults to 0. Leave it unset or `NaN` for an unknown value, shown as `-` with an empty bar.",
+              "description": "The value. Defaults to 0. Set the property to `NaN` or `undefined` for an unknown value, shown as `-` with an empty bar.",
               "name": "value"
             },
             {
@@ -29597,7 +29597,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The screen a service shows to pair a phone or another device, following\n[Pairing](https://groundwork.timmo.dev/behavior#pairing). It shows the\none-time code three ways at once: a QR code of the link, which a laptop's\ncamera can scan as well as a phone's, the code in large grouped text, and\na Copy button for the link. A countdown says how long it works for.\n\nGive it `make`, the app's function that asks the service for a code, and\nit makes the first when it's shown, and another when Make a new code is\npressed. Or set `code`, `link` and `expires` from the app. When the code\nruns out it's hidden, it says so and fires `expired`.\n\nGive it `wait` to hear when each code `make` makes is used, or set\n`device` to the device's name: it then shows that the device paired, in\nplace, with a Done button that fires `done`, for the app to go back to its\nlist of devices.",
+          "description": "The screen a service shows to pair a phone or another device, following\n[Pairing](https://groundwork.timmo.dev/behavior/pairing). It shows the\none-time code three ways at once: a QR code of the link, which a laptop's\ncamera can scan as well as a phone's, the code in large grouped text, and\na Copy button for the link. A countdown says how long it works for.\n\nGive it `make`, the app's function that asks the service for a code, and\nit makes the first when it's shown, and another when Make a new code is\npressed. Or set `code`, `link` and `expires` from the app. When the code\nruns out it's hidden, it says so and fires `expired`.\n\nGive it `wait` to hear when each code `make` makes is used, or set\n`device` to the device's name: it then shows that the device paired, in\nplace, with a Done button that fires `done`, for the app to go back to its\nlist of devices.",
           "name": "GwPairing",
           "cssProperties": [
             {

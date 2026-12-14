@@ -1,7 +1,7 @@
 /**
  * `gw-command-button`: the button that opens a command menu, showing where
  * you are and its shortcut, for an app whose navigation is the menu.
- * Docs: https://groundwork.timmo.dev/components/overlays/#jump-button
+ * Docs: https://groundwork.timmo.dev/components/command-menu#jump-button
  *
  * @module
  */

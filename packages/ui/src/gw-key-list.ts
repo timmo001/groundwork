@@ -1,7 +1,7 @@
 /**
  * `gw-key-list`: a list of keys or gestures and what each does, for a
  * page's help.
- * Docs: https://groundwork.timmo.dev/components/overlays/#key-list
+ * Docs: https://groundwork.timmo.dev/components/other-display#key-list
  *
  * @module
  */

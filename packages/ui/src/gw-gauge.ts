@@ -1,6 +1,6 @@
 /**
  * `gw-gauge`: a reading on a dial.
- * Docs: https://groundwork.timmo.dev/components/display/#gauge
+ * Docs: https://groundwork.timmo.dev/components/meters-and-gauges#gauge
  *
  * @module
  */

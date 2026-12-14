@@ -1,0 +1,90 @@
+---
+title: Control group
+description: Related buttons, menus, segmented controls and fields on one pill in a header or toolbar.
+---
+
+<Demo id="control-group">
+  <gw-control-group label="Day">
+    <gw-button variant="neutral" appearance="plain" labels="hide" icon="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z">Previous day</gw-button>
+    <gw-date-picker label="Day" label-hidden value="2026-11-14"></gw-date-picker>
+    <gw-button variant="neutral" appearance="plain" labels="hide" icon="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z">Next day</gw-button>
+  </gw-control-group>
+  <gw-control-group label="Zoom">
+    <gw-segmented label="Zoom" labels="hide" value="fit" options='[{"value":"fit","label":"Fit","icon":"M14,14H19V16H16V19H14V14M5,14H10V19H8V16H5V14M8,5H10V10H5V8H8V5M19,8V10H14V5H16V8H19Z"},{"value":"fill","label":"Fill","icon":"M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z"}]'></gw-segmented>
+    <gw-button variant="neutral" appearance="plain" labels="hide" icon="M19,13H5V11H19V13Z">Zoom out</gw-button>
+    <gw-button variant="neutral" appearance="plain">100%</gw-button>
+    <gw-button variant="neutral" appearance="plain" labels="hide" icon="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z">Zoom in</gw-button>
+  </gw-control-group>
+</Demo>
+
+Controls that work together on one pill, such as a day between its arrows or a picture's fit or fill beside its zoom steps. The track has the same surface and border as a [segmented control](/components/segmented-control)'s, and each control on it is a section, parted from the one before by a quiet line.
+
+```html
+<gw-control-group label="Day">
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M…">Previous day</gw-button>
+  <gw-date-picker label="Day" label-hidden value="2026-11-14"></gw-date-picker>
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M…">Next day</gw-button>
+</gw-control-group>
+<gw-control-group label="Zoom">
+  <gw-segmented label="Zoom" labels="hide" value="fit" options='[
+    {"value":"fit","label":"Fit","icon":"M…"},
+    {"value":"fill","label":"Fill","icon":"M…"}
+  ]'></gw-segmented>
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M…">Zoom out</gw-button>
+  <gw-button variant="neutral" appearance="plain">100%</gw-button>
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M…">Zoom in</gw-button>
+</gw-control-group>
+```
+
+The controls draw with no fill or outline of their own. A hovered or pressed one fills its whole section, square where it meets the next and rounded only at the pill's two ends, so it never floats inside the pill. Buttons and menu buttons keep their text color, a toggle that's on keeps its tint, and focus rings sit inside the section.
+
+## Grouping selects, menus and toggles
+
+The group takes `gw-button`, `gw-menu-button`, `gw-segmented`, `gw-select` and `gw-date-picker`. A segmented control loses its own track to the group's, and with `labels="hide"` its options are square, so the picked one is a circle. A [select](/components/select) or [date picker](/components/date-picker) needs `label-hidden` or `inline-label`, since a label above it would sit inside the pill.
+
+<Demo id="control-group-mixed">
+  <gw-control-group label="Map view">
+    <gw-select label="Map type" label-hidden value="road" options='[{"value":"road","label":"Road"},{"value":"terrain","label":"Terrain"}]'></gw-select>
+    <gw-button variant="neutral" appearance="plain" toggle pressed>Traffic</gw-button>
+    <gw-menu-button label="More" appearance="plain" labels="hide" icon="M12 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4" items='[{"label":"Center map","value":"center"},{"label":"Reset zoom","value":"reset"}]'></gw-menu-button>
+  </gw-control-group>
+</Demo>
+
+```html
+<gw-control-group label="Map view">
+  <gw-select label="Map type" label-hidden value="road" options='[
+    {"value":"road","label":"Road"},
+    {"value":"terrain","label":"Terrain"}
+  ]'></gw-select>
+  <gw-button variant="neutral" appearance="plain" toggle pressed>Traffic</gw-button>
+  <gw-menu-button label="More" appearance="plain" labels="hide" icon="M…" items='[
+    {"label":"Center map","value":"center"},
+    {"label":"Reset zoom","value":"reset"}
+  ]'></gw-menu-button>
+</gw-control-group>
+```
+
+Set `pressed` on the [toggle](/components/button#toggle) from the state it controls, here whether the map shows traffic. A hidden control leaves no line or gap behind, and the next one shown takes the rounded end.
+
+## Styling
+
+Like the fields, the group uses light DOM. Its styles are adopted into the document or shadow root it sits in, in the components layer, so a page's own CSS wins.
+
+| Property | What it sets |
+| --- | --- |
+| `--gw-control-group-background`, `--gw-control-group-border-color`, `--gw-control-group-radius` | The track's fill, border color and corners |
+| `--gw-control-group-hovered`, `--gw-control-group-pressed` | A section's fill under the pointer or while pressed |
+| `--gw-control-group-separator` | The lines between sections. Set it on a single control, such as to `transparent`, to change only the line before it |
+
+## Accessibility
+
+`label` names the group for assistive technology, such as `Zoom`. Each control keeps its own name and keyboard behavior. Tab moves between them, and the arrow keys move between a segmented control's options. A toggle announces whether it's pressed, and in forced colors a pressed one takes the system's `Highlight` and `HighlightText` colors.
+
+## API reference
+
+<ElementApi tags={["gw-control-group"]} />
+
+## References
+
+- Web Awesome: [Button group](https://webawesome.com/docs/components/button-group) · Code: [button group](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/button-group)
+- Primer: [Button group](https://primer.style/product/components/button-group/) · Code: [ButtonGroup](https://github.com/primer/react/tree/main/packages/react/src/ButtonGroup)

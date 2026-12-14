@@ -15,6 +15,7 @@ import FontSpecimen from "./components/font-specimen.astro";
 import HeaderSearch from "./components/header-search.astro";
 import HomeSample from "./components/home-sample.astro";
 import LabelSet from "./components/label-set.astro";
+import MovedSections from "./components/moved-sections.astro";
 import OwnLook from "./components/own-look.astro";
 import PageCards from "./components/page-cards.astro";
 import RepoKinds from "./components/repo-kinds.astro";
@@ -38,6 +39,7 @@ export default defineComponents({
     FontSpecimen,
     HomeSample,
     LabelSet,
+    MovedSections,
     OwnLook,
     PageCards,
     RepoKinds,

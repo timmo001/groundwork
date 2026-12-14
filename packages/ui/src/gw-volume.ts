@@ -1,7 +1,7 @@
 /**
  * `gw-volume`: a mute button and a volume slider that stay together, side by
  * side, sliding out, in a popover or as the mute alone.
- * Docs: https://groundwork.timmo.dev/components/inputs/#volume
+ * Docs: https://groundwork.timmo.dev/components/volume
  *
  * @module
  */

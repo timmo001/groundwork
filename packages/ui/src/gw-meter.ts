@@ -1,6 +1,6 @@
 /**
  * `gw-meter`: a labeled bar for a value in a range.
- * Docs: https://groundwork.timmo.dev/components/display/#meter
+ * Docs: https://groundwork.timmo.dev/components/meters-and-gauges#meter
  *
  * @module
  */
@@ -18,7 +18,7 @@ import { base, type Tone } from "./styles.js";
  * @summary A labeled bar for a value in a range.
  *
  * @attr {string} label - What it measures.
- * @attr {number} value - The value. Defaults to 0. Leave it unset or `NaN` for an unknown value, shown as `-` with an empty bar.
+ * @attr {number} value - The value. Defaults to 0. Set the property to `NaN` or `undefined` for an unknown value, shown as `-` with an empty bar.
  * @attr {number} min - The bottom of the range. Defaults to 0.
  * @attr {number} max - The top of the range. Defaults to 100.
  * @attr {number} high - Past this it turns warning.

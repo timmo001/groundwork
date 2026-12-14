@@ -37,7 +37,7 @@ export const sidewaysQuery = `(orientation: landscape) and (height < ${defaultSh
 /**
  * The media query for a touch screen, on its own or beside a mouse, where
  * help lists the gestures.
- * Docs: https://groundwork.timmo.dev/behavior/#help
+ * Docs: https://groundwork.timmo.dev/interfaces/help
  */
 export const touchQuery = "(any-pointer: coarse)";
 
@@ -45,7 +45,7 @@ export const touchQuery = "(any-pointer: coarse)";
  * The media query for a touch screen with nothing that hovers, such as a
  * phone or a tablet on its own, which likely has no keyboard. Help leaves
  * the keys out here.
- * Docs: https://groundwork.timmo.dev/behavior/#help
+ * Docs: https://groundwork.timmo.dev/interfaces/help
  */
 export const noKeyboardQuery = "(any-pointer: coarse) and (any-hover: none)";
 

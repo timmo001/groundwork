@@ -1,7 +1,7 @@
 /**
  * `gw-action-button`: a button that runs an action and shows how it went
  * where it was pressed.
- * Docs: https://groundwork.timmo.dev/components/actions/#action-button
+ * Docs: https://groundwork.timmo.dev/components/button#action-button
  *
  * @module
  */

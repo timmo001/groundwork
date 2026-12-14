@@ -40,7 +40,7 @@ Each hand-written source file opens with a short header saying what it is and, w
 ```ts
 /**
  * `gw-button`: the button, in every variant, appearance and size.
- * Docs: https://groundwork.timmo.dev/components/actions/#button
+ * Docs: https://groundwork.timmo.dev/components/button
  *
  * @module
  */

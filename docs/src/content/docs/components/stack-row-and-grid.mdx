@@ -1,0 +1,213 @@
+---
+title: Stack, row and grid
+description: Center a page, stack its content, line up controls in a wrapping or scrolling row and lay cards out in columns.
+---
+
+<Demo id="grid" layout="stack">
+  <gw-grid style="--gw-grid-min: 10rem">
+    <gw-card heading="CPU"><gw-meter label="Load" value="23"></gw-meter></gw-card>
+    <gw-card heading="Memory"><gw-meter label="Used" value="61"></gw-meter></gw-card>
+    <gw-card heading="Disk"><gw-meter label="Used" value="88" high="80"></gw-meter></gw-card>
+  </gw-grid>
+  <gw-row><gw-chip>One</gw-chip><gw-chip>Two</gw-chip><gw-chip>Three</gw-chip></gw-row>
+</Demo>
+
+Use a grid for cards that can share a line, a row for controls that keep their own widths and a stack to put one group below another. Each takes its children in the default slot.
+
+```html
+<gw-grid style="--gw-grid-min: 10rem">
+  <gw-card heading="CPU"><gw-meter label="Load" value="23"></gw-meter></gw-card>
+  <gw-card heading="Memory"><gw-meter label="Used" value="61"></gw-meter></gw-card>
+  <gw-card heading="Disk"><gw-meter label="Used" value="88" high="80"></gw-meter></gw-card>
+</gw-grid>
+<gw-row><gw-chip>One</gw-chip><gw-chip>Two</gw-chip><gw-chip>Three</gw-chip></gw-row>
+```
+
+| Element | What it does |
+| --- | --- |
+| `gw-page` | Centers a page's content at `--gw-content-width`, or the standard width `size` picks |
+| `gw-stack` | Stacks its children with the theme's gap |
+| `gw-row` | Lines its children up and wraps them; `nowrap` stops that, and `scroll` scrolls them sideways instead |
+| `gw-grid` | Fills columns at least `--gw-grid-min` (18rem) wide, and at most `max` of them |
+
+## Gaps
+
+`gap="s"` or `gap="l"` changes the gap of a stack, row or grid to `--gw-space-1` or `--gw-space-6`. Leave it out for the usual gap, `--gw-space-2` in a row and `--gw-space-3` in a stack or grid. Set `--gw-gap` for any other spacing.
+
+<Demo id="stack-row-and-grid-gaps" layout="stack">
+  <gw-stack gap="l">
+    <gw-row gap="s"><gw-chip>Small</gw-chip><gw-chip>gap</gw-chip></gw-row>
+    <gw-row gap="l"><gw-chip>Large</gw-chip><gw-chip>gap</gw-chip></gw-row>
+  </gw-stack>
+</Demo>
+
+```html
+<gw-stack gap="l">
+  <gw-row gap="s"><gw-chip>Small</gw-chip><gw-chip>gap</gw-chip></gw-row>
+  <gw-row gap="l"><gw-chip>Large</gw-chip><gw-chip>gap</gw-chip></gw-row>
+</gw-stack>
+```
+
+## Aligning the children
+
+`justify` sets where a stack's or row's children sit along it: `start`, `center`, `end` or `between`. `align` sets where they sit across it: `start`, `center`, `end` or `stretch`. A row's children are centered across it and a stack's stretch across it by default. `center` and `end` keep children from being cut off at the start when they overflow, so a stack with a fixed height and `justify="center"` puts short content in the middle and still shows the top of tall content.
+
+<Demo id="alignment" layout="stack">
+  <gw-row justify="center"><gw-chip>Centered</gw-chip><gw-chip>along</gw-chip><gw-chip>the row</gw-chip></gw-row>
+  <gw-row justify="between"><gw-chip>Start</gw-chip><gw-chip>End</gw-chip></gw-row>
+  <gw-stack justify="center" align="center" style="height: 8rem; border: 1px dashed var(--gw-color-border-normal); border-radius: var(--gw-radius-panel)">
+    <gw-chip>In the middle</gw-chip>
+  </gw-stack>
+</Demo>
+
+```html
+<gw-row justify="center"><gw-chip>Centered</gw-chip><gw-chip>along</gw-chip><gw-chip>the row</gw-chip></gw-row>
+<gw-row justify="between"><gw-chip>Start</gw-chip><gw-chip>End</gw-chip></gw-row>
+<gw-stack justify="center" align="center" style="height: 8rem; border: 1px dashed var(--gw-color-border-normal); border-radius: var(--gw-radius-panel)">
+  <gw-chip>In the middle</gw-chip>
+</gw-stack>
+```
+
+## Scrolling rows
+
+A row of choices that would wrap onto a second line on a phone, such as a camera's presets or a set of filter chips, scrolls sideways instead with `scroll`. Its children stay on one line at their own size. Touch scrolls it as usual, and a mouse drags it: once the pointer has moved a few pixels it's a drag, and letting go never clicks the child under it.
+
+`scroll="narrow"` wraps on a larger screen and scrolls only under 600px wide or 500px tall, the same rule that turns [popups into bottom sheets](/components/overlays#bottom-sheets-on-phones).
+
+<Demo id="row-scroll" layout="stack">
+  <gw-row scroll style="max-width: 20rem">
+    <gw-button size="small" variant="neutral" appearance="outlined">Home</gw-button>
+    <gw-button size="small" variant="neutral" appearance="outlined">Path</gw-button>
+    <gw-button size="small" variant="neutral" appearance="outlined">Slope</gw-button>
+    <gw-button size="small" variant="neutral" appearance="outlined">Gate</gw-button>
+    <gw-button size="small" variant="neutral" appearance="outlined">Driveway</gw-button>
+    <gw-button size="small" variant="neutral" appearance="outlined">Garden</gw-button>
+  </gw-row>
+  <gw-row scroll="narrow"><gw-chip>TypeScript</gw-chip><gw-chip>Web Components</gw-chip><gw-chip>Effect</gw-chip><gw-chip>Bun</gw-chip><gw-chip>Home Assistant</gw-chip></gw-row>
+</Demo>
+
+```html
+<gw-row scroll style="max-width: 20rem">
+  <gw-button size="small" variant="neutral" appearance="outlined">Home</gw-button>
+  <gw-button size="small" variant="neutral" appearance="outlined">Path</gw-button>
+  <gw-button size="small" variant="neutral" appearance="outlined">Slope</gw-button>
+  <gw-button size="small" variant="neutral" appearance="outlined">Gate</gw-button>
+  <gw-button size="small" variant="neutral" appearance="outlined">Driveway</gw-button>
+  <gw-button size="small" variant="neutral" appearance="outlined">Garden</gw-button>
+</gw-row>
+<gw-row scroll="narrow">
+  <gw-chip>TypeScript</gw-chip><gw-chip>Web Components</gw-chip><gw-chip>Effect</gw-chip>
+  <gw-chip>Bun</gw-chip><gw-chip>Home Assistant</gw-chip>
+</gw-row>
+```
+
+So nobody has to drag or swipe, a filled ‹ or › button fades in over each end while there's more to scroll that way, with the children fading out beside it, and fades out again at the end. Each press scrolls about one view, smoothly, or at once under reduced motion. `no-scroll-buttons` leaves the buttons out. The buttons and the fade stand in for a scrollbar, so the track hides its own. `gw-row::part(track)` with `scrollbar-width: thin` brings it back.
+
+## Scroll buttons
+
+The row's buttons work on any other horizontal scroller, such as a timeline's track. `scrollButtons(scroller, { start, end })` makes `start` scroll toward the inline start and `end` toward the inline end by about a view per press, and sets `hidden` on each while there's nothing more its way. It measures as the scroller scrolls, resizes or gains children, and as its items resize. A button that hides while focused hands focus to the other. Where the buttons sit, over the ends or beside the scroller, is up to the app.
+
+```ts
+import { scrollButtons } from "@timmo001/groundwork-ui";
+
+const buttons = scrollButtons(track, {
+  start: earlierButton,
+  end: laterButton,
+  // How far a press scrolls, 85% of the view by default
+  step: (track) => track.clientWidth / 2,
+  // To fade the ends or style the track as gw-row does
+  onChange: ({ moreStart, moreEnd }) => {
+    track.classList.toggle("more-earlier", moreStart);
+    track.classList.toggle("more-later", moreEnd);
+  },
+});
+
+// Measure again after a change it can't see, and stop when done
+buttons.update();
+buttons.stop();
+```
+
+`items` gives the elements whose size changes what overflows, when they aren't the scroller's own children, such as slotted ones. `scrollByView(scroller, "start" | "end")` scrolls about one view on its own, such as from a key, and `scrollEdges(scroller)` reads what's out of view at each end.
+
+`labelScrollButtons(host, start, end, { left, right })` names two `gw-button`s and gives each a chevron for the way it scrolls on screen, so in a right-to-left page the start button is the one that points and scrolls right. `left` and `right` default to "Scroll left" and "Scroll right". Call it again when `host`'s direction or the names change. `gw-row` and [`gw-table`](/components/table#scroll-buttons) label theirs with it.
+
+## Drag scrolling
+
+A mouse drag on a scroller is `dragScroll(surface, scroller, options)`, which `gw-row`'s `scroll` and [`gw-table`](/components/table#scroll-buttons)'s heading row with `scroll-edges` both use. Once the pointer has moved a few pixels it scrolls `scroller` sideways with it, and the click its release would fire is swallowed. `surface` takes the presses and can be the scroller itself or something inside it. Touch and pens scroll as usual, so only a mouse starts a drag.
+
+`canStart` says whether a press may begin a drag, such as only while the scroller overflows, or not on a control with its own drag. `onDragging` is told as a drag starts and ends, such as to show a grabbing cursor. The helper returns `pressing()`, true from a press until just after it ends so the focus a press gives a child doesn't scroll it out from under the pointer, and `stop()`.
+
+```ts
+import { dragScroll } from "@timmo001/groundwork-ui";
+
+const drag = dragScroll(track, track, {
+  canStart: () => track.scrollWidth > track.clientWidth,
+  onDragging: (dragging) => track.classList.toggle("grabbing", dragging),
+});
+
+// Stop when done
+drag.stop();
+```
+
+## Capping the columns
+
+On a wide screen a grid keeps adding columns. `max` (2 to 6) caps how many it shows, so the cards grow wider instead. Set `--gw-grid-max` for any other count. Narrow screens still drop to fewer columns at `--gw-grid-min`.
+
+<Demo id="grid-max" layout="stack">
+  <gw-grid max="3" style="--gw-grid-min: 8rem">
+    <gw-card heading="One">Up to three columns</gw-card>
+    <gw-card heading="Two">however wide</gw-card>
+    <gw-card heading="Three">the page gets</gw-card>
+    <gw-card heading="Four">This one wraps</gw-card>
+    <gw-card heading="Five">to a second row</gw-card>
+  </gw-grid>
+</Demo>
+
+```html
+<gw-grid max="3" style="--gw-grid-min: 8rem">
+  <gw-card heading="One">Up to three columns</gw-card>
+  <gw-card heading="Two">however wide</gw-card>
+  <gw-card heading="Three">the page gets</gw-card>
+  <gw-card heading="Four">This one wraps</gw-card>
+  <gw-card heading="Five">to a second row</gw-card>
+</gw-grid>
+```
+
+## Page width
+
+`gw-page` centers a column with `--gw-space-6` between its children and at least `--gw-space-3` on either side. Give it the [same size as the app bar](/components/app-bar#lining-up-with-the-page): `narrow` for forms, `default` for most pages, `wide` for dashboards or `full` for the window less the edge gap. `narrow` on its own is short for `size="narrow"`.
+
+```html
+<gw-page size="narrow">
+  <gw-page-header heading="Settings"></gw-page-header>
+  <gw-stack>…</gw-stack>
+</gw-page>
+```
+
+## Styling
+
+| Element | Parts | Properties |
+| --- | --- | --- |
+| `gw-page` | `page` | `--gw-content-width` (`90rem`) |
+| `gw-stack` | | `--gw-gap` |
+| `gw-row` | `track`, `scroll-button`, `scroll-start`, `scroll-end` | `--gw-gap`, `--gw-row-target-gap`, `--gw-row-fade`, `--gw-row-scroll-button-scale` |
+| `gw-grid` | | `--gw-gap`, `--gw-grid-min`, `--gw-grid-max` |
+
+The ends of a scrolling row fade `--gw-row-fade` (`1.5rem`) deep. The buttons are `gw-button`s, sized by `--gw-row-scroll-button-scale` (`1.1`, 44px). The `scroll-button` part styles both. The row has the `overflowing`, `more-start`, `more-end` and `dragging` custom states for an app's own styles, such as `gw-row:state(dragging)`.
+
+## Accessibility and other languages
+
+A child focused with Tab scrolls clear of the fade. Its focus ring has room around it, so the row's edge doesn't clip it. On a touch screen `--gw-row-target-gap` keeps small buttons' hit areas from overlapping, even with `gap="s"`. It defaults to `--gw-target-min` less `2rem`, the width of a small button, so the least gap is 12px on touch screens and zero with a mouse.
+
+| Attribute | Its words |
+| --- | --- |
+| `scroll-left-label` | The button that scrolls left (`Scroll left`) |
+| `scroll-right-label` | The button that scrolls right (`Scroll right`) |
+
+## API reference
+
+<ElementApi tags={["gw-page", "gw-stack", "gw-row", "gw-grid"]} />
+
+## References
+
+- Home Assistant: Code: [drag scroll controller](https://github.com/home-assistant/frontend/blob/dev/src/common/controllers/drag-scroll-controller.ts), [buttons row](https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/components/hui-buttons-base.ts), [weather forecast](https://github.com/home-assistant/frontend/blob/dev/src/dialogs/more-info/controls/more-info-weather.ts)

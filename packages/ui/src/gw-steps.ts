@@ -1,7 +1,7 @@
 /**
  * `gw-steps`: an ordered list of steps, each with a state shown as a dot and
  * as a word.
- * Docs: https://groundwork.timmo.dev/components/display/#steps
+ * Docs: https://groundwork.timmo.dev/components/reports-and-plans#steps
  *
  * @module
  */

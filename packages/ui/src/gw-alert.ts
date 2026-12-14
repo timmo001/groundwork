@@ -1,6 +1,6 @@
 /**
  * `gw-alert`: a message in the flow of the page.
- * Docs: https://groundwork.timmo.dev/components/display/#alert
+ * Docs: https://groundwork.timmo.dev/components/status#alert
  *
  * @module
  */

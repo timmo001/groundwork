@@ -1,0 +1,156 @@
+---
+title: Card
+description: A group of content with a heading, actions and a footer, or a link to more.
+---
+
+<Demo id="card" layout="stack">
+  <gw-card heading="Desktop">
+    <gw-button slot="actions" size="small" variant="neutral" appearance="outlined" icon="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z">Details</gw-button>
+    <gw-facts items='[{"label":"Uptime","value":"3 days, 4 hours"},{"label":"Version","value":"5.2.0"}]'></gw-facts>
+  </gw-card>
+  <gw-card heading="Open as a link" href="#demo-card">The whole card is the link.</gw-card>
+</Demo>
+
+A card groups content about one thing, such as a device and its readings. `heading` adds a header, with an `actions` slot beside it. `href` makes the whole card a link.
+
+```html
+<gw-card heading="Desktop">
+  <gw-button slot="actions" size="small" variant="neutral" appearance="outlined" icon="M…">Details</gw-button>
+  <gw-facts items='[{"label":"Uptime","value":"3 days, 4 hours"},{"label":"Version","value":"5.2.0"}]'></gw-facts>
+</gw-card>
+<gw-card heading="Open as a link" href="#demo-card">The whole card is the link.</gw-card>
+```
+
+## Description and footer
+
+`description` adds a quieter line under the heading. Content in the `footer` slot sits under a divider that runs to the card's edges, for a control that acts on the whole card.
+
+<Demo id="card-description" layout="stack">
+  <gw-card heading="Front camera" description="/dev/video0">
+    <gw-facts items='[{"label":"Resolution","value":"1920 × 1080"},{"label":"Format","value":"MJPEG"}]'></gw-facts>
+    <gw-row slot="footer"><gw-button size="small" variant="neutral" appearance="outlined">Take a snapshot</gw-button></gw-row>
+  </gw-card>
+</Demo>
+
+```html
+<gw-card heading="Front camera" description="/dev/video0">
+  <gw-facts items='[{"label":"Resolution","value":"1920 × 1080"},{"label":"Format","value":"MJPEG"}]'></gw-facts>
+  <gw-row slot="footer">
+    <gw-button size="small" variant="neutral" appearance="outlined">Take a snapshot</gw-button>
+  </gw-row>
+</gw-card>
+```
+
+## Icon
+
+`icon` puts an icon in the accent color before the heading, such as on a grid of cards that each open a section of the app. It takes SVG path data, so the app picks its own icon set.
+
+<Demo id="card-icon" layout="row">
+  <gw-card heading="Processes" description="806 running" href="#icon" icon="M3,3H21V7H3V3M4,8H20V21H4V8M9.5,11A0.5,0.5 0 0,0 9,11.5V13H15V11.5A0.5,0.5 0 0,0 14.5,11H9.5Z"></gw-card>
+  <gw-card heading="Disks" description="3 mounted" href="#icon" icon="M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M12,4A6,6 0 0,0 6,10C6,13.31 8.69,16 12.1,16L11.22,13.77C10.95,13.29 11.11,12.68 11.59,12.4L12.45,11.9C12.93,11.63 13.54,11.79 13.82,12.27L15.74,14.69C17.12,13.59 18,11.9 18,10A6,6 0 0,0 12,4M12,9A1,1 0 0,1 13,10A1,1 0 0,1 12,11A1,1 0 0,1 11,10A1,1 0 0,1 12,9Z"></gw-card>
+</Demo>
+
+```html
+<gw-card heading="Processes" description="806 running" href="/processes" icon="M…"></gw-card>
+<gw-card heading="Disks" description="3 mounted" href="/disks" icon="M…"></gw-card>
+```
+
+## Linking from the heading
+
+An `href` link lives in the card's shadow root, so it isn't in the page's HTML and can't take a `target` or `rel`. When it needs to be there, such as a project card opening its repository in a new tab, put an `<a>` in the `heading` slot instead. A click anywhere on the card follows it, except on another control inside, such as a button, and the card shows the link's hover and focus:
+
+<Demo id="card-heading-link" layout="stack">
+  <gw-card>
+    <a slot="heading" href="https://github.com/timmo001/groundwork" target="_blank" rel="noopener noreferrer">Groundwork</a>
+    One design and architecture system for every app, CLI, panel, terminal UI and agent.
+    <gw-row><gw-chip>TypeScript</gw-chip><gw-chip>Web Components</gw-chip></gw-row>
+  </gw-card>
+</Demo>
+
+```html
+<gw-card>
+  <a slot="heading" href="https://github.com/timmo001/groundwork" target="_blank" rel="noopener noreferrer">Groundwork</a>
+  One design and architecture system for every app, CLI, panel, terminal UI and agent.
+  <gw-row><gw-chip>TypeScript</gw-chip><gw-chip>Web Components</gw-chip></gw-row>
+</gw-card>
+```
+
+## Linking only the title
+
+`title-link` makes only the heading the link, from `href` or an `<a>` in the `heading` slot. Use it on a card whose content people read, select or act on, such as a dashboard tile, so a click on its numbers doesn't leave the page.
+
+<Demo id="card-title-link" layout="row">
+  <gw-card title-link heading="Processes" description="806 running" href="#linking-only-the-title">
+    <gw-facts items='[{"label":"Top","value":"firefox"},{"label":"CPU","value":"12%"}]'></gw-facts>
+  </gw-card>
+</Demo>
+
+```html
+<gw-card title-link heading="Processes" description="806 running" href="/processes">
+  <gw-facts items='[{"label":"Top","value":"firefox"},{"label":"CPU","value":"12%"}]'></gw-facts>
+</gw-card>
+```
+
+## Flush content
+
+`flush` drops the padding for a [table](/components/table) or image that fills the card. The card clips it to the rounded corners.
+
+<Demo id="card-flush" layout="stack">
+  <gw-card flush>
+    <gw-table label="Disk usage" columns='[{"id":"disk","header":"Disk","wide":true},{"id":"used","header":"Used","numeric":true}]' rows='[{"disk":"System","used":"88%"},{"disk":"Photos","used":"42%"}]'></gw-table>
+  </gw-card>
+</Demo>
+
+```html
+<gw-card flush>
+  <gw-table
+    label="Disk usage"
+    columns='[{"id":"disk","header":"Disk","wide":true},{"id":"used","header":"Used","numeric":true}]'
+    rows='[{"disk":"System","used":"88%"},{"disk":"Photos","used":"42%"}]'
+  ></gw-table>
+</gw-card>
+```
+
+## Loading
+
+`loading` shows skeleton lines in place of the content. A known heading stays put. Without one, the card shows a placeholder for it too. `lines` sets how many lines stand in for the body, three by default.
+
+<Demo id="card-loading" layout="stack">
+  <gw-card heading="Desktop" lines="2" loading></gw-card>
+  <gw-card loading></gw-card>
+</Demo>
+
+```html
+<gw-card heading="Desktop" lines="2" loading></gw-card>
+<gw-card loading></gw-card>
+```
+
+## Anatomy
+
+<Demo id="card-anatomy" layout="stack">
+  <gw-anatomy scale="1">
+    <gw-card heading="Desktop">Arch Linux, last seen just now</gw-card>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-card heading="Desktop">Arch Linux, last seen just now</gw-card>
+```
+
+## Styling
+
+Style the surface through the `card` part, the top row through `header`, `icon`, `heading` and `description`, and the rest through `body` and `footer`.
+
+| Property | What it sets |
+| --- | --- |
+| `--gw-card-padding`, `--gw-card-gap` | The space inside the card (`--gw-space-4`) and between its sections (`--gw-space-3`) |
+| `--gw-card-background`, `--gw-card-border-color` | The surface (`--gw-color-surface-raised`) and the border and footer divider (`--gw-color-border-normal`) |
+| `--gw-card-radius`, `--gw-card-shadow` | The corners (`--gw-radius-panel`) and shadow (`--gw-shadow-s`) |
+
+## Accessibility
+
+The heading is level 2 for assistive tech. Set `level="3"` on cards that sit under a section heading of their own. Tab to a link and press Enter to follow it. With `title-link`, the focus ring sits on the heading. A loading card marks its surface `aria-busy`.
+
+## API reference
+
+<ElementApi tags={["gw-card"]} />

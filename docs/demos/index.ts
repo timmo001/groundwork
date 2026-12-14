@@ -4,8 +4,6 @@
  *
  * @module
  */
-import { setMermaidLoader } from "@timmo001/groundwork-ui";
+import "./mermaid.ts";
 import "./gw-anatomy.ts";
 import "./gw-demo-frame.ts";
-
-setMermaidLoader(() => import("mermaid"));

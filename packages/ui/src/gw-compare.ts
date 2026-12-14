@@ -1,6 +1,6 @@
 /**
  * `gw-compare`: options, or a before and after, side by side.
- * Docs: https://groundwork.timmo.dev/components/display/#compare
+ * Docs: https://groundwork.timmo.dev/components/reports-and-plans#compare
  *
  * @module
  */

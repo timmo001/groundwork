@@ -1,6 +1,6 @@
 /**
  * `gw-section-title`: a heading for a section of a page.
- * Docs: https://groundwork.timmo.dev/components/layout/#page-header-and-section-title
+ * Docs: https://groundwork.timmo.dev/components/page-header-and-section-title
  *
  * @module
  */

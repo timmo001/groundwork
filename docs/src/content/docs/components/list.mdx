@@ -1,0 +1,118 @@
+---
+title: List
+description: A long list of cards, panels or anything the page draws, with foldable groups and room for items of any height.
+---
+
+<Demo id="list" layout="stack">
+  <gw-list label="Backups" contained estimate="96" style="--gw-list-max-height: 18rem" data-sample="cards"></gw-list>
+</Demo>
+
+A long list of anything the page draws itself, such as [cards](/components/card) or [expansion panels](/components/expansion-panel), where a [table's](/components/table) columns don't fit. TanStack Virtual draws just the items in and around the view, against the window's scroll or the list's own frame with `contained`. Items can be any height.
+
+```html
+<gw-list label="Backups" contained estimate="96" style="--gw-list-max-height: 18rem"></gw-list>
+```
+
+```ts
+import { h, type GwList } from "@timmo001/groundwork-ui";
+
+const backups = [
+  { id: "0-Photos", day: "Today", title: "Photos · Today, 06:00", detail: "Backed up 12 files. Kept for 30 days." },
+  { id: "0-Documents", day: "Today", title: "Documents · Today, 05:00", detail: "Backed up 13 files. Kept for 30 days." },
+  // Older backups follow
+];
+const list = document.querySelector<GwList<(typeof backups)[number]>>("gw-list");
+
+if (!list) throw new Error("Missing backup list");
+
+list.items = backups;
+list.keyOf = (backup) => backup.id;
+list.draw = (backup, target) => {
+  target.replaceChildren(h("gw-card", { heading: backup.title }, backup.detail));
+};
+```
+
+## Drawing items, keeping their state
+
+Set `items` and `draw` as properties. `draw(item, target)` draws an item into a container in the light DOM, so the page's own styles and components work in it, when it first scrolls into view and again when the item or `draw` changes.
+
+`keyOf` names each item, so it keeps its place and what was drawn across updates. Without it, the item's position is its key. Open a panel, scroll to the bottom and come back. The panel is still open.
+
+<Demo id="list-panels" layout="stack">
+  <gw-list label="Backup details" contained style="--gw-list-max-height: 18rem" data-sample="panels"></gw-list>
+</Demo>
+
+```html
+<gw-list label="Backup details" contained style="--gw-list-max-height: 18rem"></gw-list>
+```
+
+```ts
+list.items = backups;
+list.keyOf = (backup) => backup.id;
+list.draw = (backup, target) => {
+  target.replaceChildren(h("gw-expansion", { heading: backup.title }, backup.detail));
+};
+```
+
+## Grouping
+
+`groupOf` gathers the items under a heading for each value, in the order they first appear, with a chip counting each group. Headings sit flat on the page's own surface, under the items raised on it, and fold their items away when pressed. `groups-collapsed` starts them all folded. Press Today to see its backups.
+
+<Demo id="list-grouping" layout="stack">
+  <gw-list label="Backups by day" groups-collapsed contained style="--gw-list-max-height: 20rem" data-sample="days"></gw-list>
+</Demo>
+
+```html
+<gw-list label="Backups by day" groups-collapsed contained style="--gw-list-max-height: 20rem"></gw-list>
+```
+
+```ts
+// With the same items, keyOf and draw as the panels above
+list.groupOf = (backup) => backup.day;
+```
+
+`groupLabel` gives a group a name to show in place of its value, such as Today for a date. With [Lit](/components/lit), draw each panel into its container with `render`:
+
+```ts
+list.items = entries;
+list.keyOf = (entry) => entry.id;
+list.groupOf = (entry) => dayOf(entry.at);
+list.draw = (entry, target) => render(entryPanel(entry), target);
+```
+
+## Scrolling in a frame and keeping state
+
+`contained` scrolls inside the list's own frame, up to `--gw-list-max-height` (`70vh`). `estimate` is how tall an item is likely to be before it's measured, in pixels (`56`). Give the list a `storage-key` to keep the groups someone folded or opened in `localStorage` under this key.
+
+```html
+<gw-list label="Backups by day" contained estimate="60" storage-key="backups.days"></gw-list>
+```
+
+To keep the groups yourself, read `toggledGroups` on `change`. It's the groups, by value, pressed from how they start: the open groups with `groups-collapsed`, the closed ones without it. `toggled-groups` takes the same list as JSON.
+
+```ts
+list.toggledGroups = ["Yesterday"];
+list.addEventListener("change", () => saveGroups(list.toggledGroups));
+```
+
+## Styling
+
+| Parts | Properties |
+| --- | --- |
+| `list`, `item`, `none` | `--gw-list-max-height` and the space after each item, `--gw-list-gap` (`--gw-space-2`) |
+| `group`, `group-count` | `--gw-list-count-scale` sizes the count [chips](/components/status#chip-and-dot) (`0.8`) |
+
+The frame takes the `--gw-list-scrollbar-*` and `--gw-scrollbar-inner-*` properties in [Scrollbars](/components/styling#scrollbars).
+
+## Accessibility and other languages
+
+The items sit in a list. Tab to a group's button and press Enter or Space to fold or open it. The button reports whether it's expanded.
+
+| Attribute | What it sets |
+| --- | --- |
+| `label` | The list's accessible name |
+| `empty-label` | What it says with no items (`Nothing to show`) |
+
+## API reference
+
+<ElementApi tags={["gw-list"]} />

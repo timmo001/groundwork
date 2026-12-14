@@ -1,7 +1,7 @@
 /**
  * `gw-option-list`: the searchable, windowed list behind the select and the
  * command menu.
- * Docs: https://groundwork.timmo.dev/components/inputs/#option-list
+ * Docs: https://groundwork.timmo.dev/components/option-list
  *
  * @module
  */

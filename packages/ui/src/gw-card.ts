@@ -1,6 +1,6 @@
 /**
  * `gw-card`: a surface for one group of content.
- * Docs: https://groundwork.timmo.dev/components/display/#card
+ * Docs: https://groundwork.timmo.dev/components/card
  *
  * @module
  */

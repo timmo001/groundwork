@@ -1,0 +1,201 @@
+---
+title: Reports and plans
+description: Label and value pairs, the steps in a plan, options side by side and a record of a decision.
+---
+
+Use facts for what you know, steps for what's left to do, a comparison to weigh the options and a decision to record what you chose and why.
+
+## Facts
+
+<Demo id="facts" layout="stack">
+  <gw-facts items='[{"label":"Hostname","value":"desktop"},{"label":"Kernel","value":"7.2.8"},{"label":"Memory","value":"64 GB"},{"label":"Uptime","value":"3 days, 4 hours"}]'></gw-facts>
+</Demo>
+
+Label and value pairs as a description list. Set `items` to an array of `{ label, value }` pairs.
+
+```html
+<gw-facts items='[{"label":"Hostname","value":"desktop"},{"label":"Kernel","value":"7.2.8"},{"label":"Memory","value":"64 GB"},{"label":"Uptime","value":"3 days, 4 hours"}]'></gw-facts>
+```
+
+### Slotted markup
+
+When a value needs markup, such as chips or code, put `<dt>` and `<dd>` pairs inside instead. They join the same grid. `--gw-facts-label-width` is the labels' least width (`7rem`), so values line up across lists:
+
+<Demo id="facts-slotted" layout="stack">
+  <gw-facts style="--gw-facts-label-width: 5rem">
+    <dt>UUID</dt>
+    <dd><code>9ef69bc3-62f8-4d86-952d-5f498bbddf0f</code></dd>
+    <dt>Groups</dt>
+    <dd><gw-chip size="small">wheel</gw-chip> <gw-chip size="small">video</gw-chip></dd>
+  </gw-facts>
+</Demo>
+
+```html
+<gw-facts style="--gw-facts-label-width: 5rem">
+  <dt>UUID</dt>
+  <dd><code>9ef69bc3-62f8-4d86-952d-5f498bbddf0f</code></dd>
+  <dt>Groups</dt>
+  <dd><gw-chip size="small">wheel</gw-chip> <gw-chip size="small">video</gw-chip></dd>
+</gw-facts>
+```
+
+### Long labels
+
+A label grows to fit up to `--gw-facts-label-max-width` (half the width), then wraps, so a long label never squeezes its value. Raise it for lists whose labels matter more than their values:
+
+<Demo id="facts-long-labels" layout="stack">
+  <gw-facts items='[{"label":"/home/user/.local/state/backups/photos","value":"Nov 23, 02:35"},{"label":"/home/user/Documents","value":"Nov 23, 02:33"}]'></gw-facts>
+</Demo>
+
+```html
+<gw-facts items='[{"label":"/home/user/.local/state/backups/photos","value":"Nov 23, 02:35"},{"label":"/home/user/Documents","value":"Nov 23, 02:33"}]'></gw-facts>
+```
+
+### Loading
+
+`loading` keeps the labels already in `items` and shows skeletons for the values. `rows` sets how many pairs to show, four by default, or more if there are more labels. Here the first two labels are known and the third is still to come.
+
+<Demo id="facts-loading" layout="stack">
+  <gw-facts loading rows="3" items='[{"label":"Hostname","value":""},{"label":"Kernel","value":""}]'></gw-facts>
+</Demo>
+
+```html
+<gw-facts loading rows="3" items='[{"label":"Hostname","value":""},{"label":"Kernel","value":""}]'></gw-facts>
+```
+
+## Steps
+
+<Demo id="steps" layout="stack">
+  <gw-steps items='[{"label":"Read the issue","state":"done"},{"label":"Build the element","detail":"Docs page and examples next","state":"doing"},{"label":"Pick the release version","state":"needs-you"},{"label":"Publish","state":"todo"},{"label":"Port to the TUI","detail":"Moved to its own issue","state":"dropped"}]'></gw-steps>
+</Demo>
+
+An ordered list of steps with a state each. Set `items` to an array of `{ label, detail, state }`, where `state` is `done`, `doing`, `todo`, `needs-you` or `dropped`, and `detail` is optional. Each marker is a [dot](/components/status#chip-and-dot) in the state's tone (success, accent, neutral, warning, neutral), and a `doing` dot pulses. A step that was dropped has its title struck through.
+
+```ts
+steps.items = [
+  { label: "Read the issue", state: "done" },
+  { label: "Build the element", detail: "Docs page and examples next", state: "doing" },
+  { label: "Pick the release version", state: "needs-you" },
+  { label: "Publish", state: "todo" },
+  { label: "Port to the TUI", detail: "Moved to its own issue", state: "dropped" },
+];
+```
+
+### Slotted steps
+
+When a step needs markup, put `<li>` children inside instead. They take the list's spacing but no marker or state word, so write the state in them.
+
+<Demo id="steps-slotted" layout="stack">
+  <gw-steps>
+    <li><strong>Done:</strong> Read the <a href="/components/install">install guide</a>.</li>
+    <li><strong>In progress:</strong> Add a <code>gw-card</code> to the dashboard.</li>
+    <li><strong>To do:</strong> Check the <a href="/components/card#loading">loading state</a>.</li>
+  </gw-steps>
+</Demo>
+
+```html
+<gw-steps>
+  <li><strong>Done:</strong> Read the <a href="/components/install">install guide</a>.</li>
+  <li><strong>In progress:</strong> Add a <code>gw-card</code> to the dashboard.</li>
+  <li><strong>To do:</strong> Check the <a href="/components/card#loading">loading state</a>.</li>
+</gw-steps>
+```
+
+## Compare
+
+<Demo id="compare" layout="stack">
+  <gw-compare picked="Install script">
+    <div data-heading="Install script">Fast to try, and one command to update. It puts a binary in the user's home.</div>
+    <div data-heading="Package">Reviewed and signed, but it waits on each distribution to publish.</div>
+    <div data-heading="Container">Isolated and portable, but it needs a runtime on every machine.</div>
+  </gw-compare>
+</Demo>
+
+Options, or a before and after, side by side. Each child is a pane, headed by its `data-heading`. The panes sit in a row while each has room for `--gw-compare-pane-min` (`16rem`), then stack, so it reads on a phone. `picked` takes the heading of the option chosen, which gets a success [badge](/components/status#badge) with the `picked-label` word (`Picked`) as well as a heavier border, so it isn't told by color alone.
+
+```html
+<gw-compare picked="Install script">
+  <div data-heading="Install script">Fast to try, and one command to update. It puts a binary in the user's home.</div>
+  <div data-heading="Package">Reviewed and signed, but it waits on each distribution to publish.</div>
+  <div data-heading="Container">Isolated and portable, but it needs a runtime on every machine.</div>
+</gw-compare>
+```
+
+### Before and after
+
+With `mode="before-after"`, the first two panes are headed by `before-label` (`Before`) and `after-label` (`After`) instead of their `data-heading`.
+
+<Demo id="compare-before-after" layout="stack">
+  <gw-compare mode="before-after">
+    <gw-code content={"retries: 3\ntimeout: 30"} label="Before" tools=""></gw-code>
+    <gw-code content={"retries: 5\ntimeout: 10"} label="After" tools=""></gw-code>
+  </gw-compare>
+</Demo>
+
+```html
+<gw-compare mode="before-after">
+  <gw-code content="retries: 3&#10;timeout: 30" label="Before" tools=""></gw-code>
+  <gw-code content="retries: 5&#10;timeout: 10" label="After" tools=""></gw-code>
+</gw-compare>
+```
+
+## Decision
+
+<Demo id="decision" layout="stack">
+  <gw-decision heading="How do we publish the packages?" chosen="One release for every package" why="Consumers update them together, and a shared version makes a mismatch impossible." cost="A package with no changes still gets a new version." turned-down='[{"label":"Version each package alone","tradeoff":"Smaller releases, but consumers have to track which versions work together"},{"label":"Publish by hand","tradeoff":"No tooling, but it depends on someone remembering every step"}]'></gw-decision>
+</Demo>
+
+One settled decision, built on a [card](/components/card): the question as its `heading`, the choice (`chosen`) with a success [badge](/components/status#badge), then `why` and what it costs (`cost`). `turned-down` lists the other options as `{ label, tradeoff }` pairs.
+
+```html
+<gw-decision
+  heading="How do we publish the packages?"
+  chosen="One release for every package"
+  why="Consumers update them together, and a shared version makes a mismatch impossible."
+  cost="A package with no changes still gets a new version."
+  turned-down='[{"label":"Version each package alone","tradeoff":"Smaller releases, but consumers have to track which versions work together"},{"label":"Publish by hand","tradeoff":"No tooling, but it depends on someone remembering every step"}]'
+></gw-decision>
+```
+
+### A short decision
+
+A part with no text isn't drawn, so a decision can be as short as a heading and a choice. Content in the default slot goes under it, such as a link to the discussion.
+
+<Demo id="decision-short" layout="stack">
+  <gw-decision heading="How do we show disk usage?" chosen="A meter for each disk">
+    <a href="/components/meters-and-gauges#meter">See the disk meter</a>
+  </gw-decision>
+</Demo>
+
+```html
+<gw-decision heading="How do we show disk usage?" chosen="A meter for each disk">
+  <a href="/components/meters-and-gauges#meter">See the disk meter</a>
+</gw-decision>
+```
+
+## Styling
+
+| Element | Parts | Properties |
+| --- | --- | --- |
+| `gw-facts` | `list`, `label`, `value` | `--gw-facts-label-width`, `--gw-facts-label-max-width` |
+| `gw-steps` | `list`, `step`, `marker`, `title`, `label`, `detail` | `--gw-steps-gap`, `--gw-steps-marker-size` (`0.75rem`) |
+| `gw-compare` | `pane`, `heading`, `badge`, `content` | `--gw-compare-gap`, `--gw-compare-pane-min` |
+| `gw-decision` | `card`, `heading`, `chosen`, `badge`, `why`, `cost`, `turned-down` | The [card's own properties](/components/card#styling), such as `--gw-card-padding` and `--gw-card-background` |
+
+## Accessibility and other languages
+
+- **Facts** are a description list, marked `aria-busy` while loading.
+- **Steps** are an ordered list, so a screen reader hears each step's number, its title, its state and its detail. The state is written after the step, so it's never told by color alone. In forced colors, which drop the dots' fill, a `doing` dot gets a ring and a `todo` or `dropped` dot is hollow, and the word still says the rest.
+- **Compare** gives the picked pane a thick border in the highlight color in forced colors.
+- **Decision** lists the options turned down, so a screen reader announces how many there are. `level` sets the heading level for both decisions and comparison panes (3 by default).
+
+| Element | Attribute | What it sets |
+| --- | --- | --- |
+| Steps | `done-label`, `doing-label`, `todo-label` | The words for steps finished, in progress and not started (`Done`, `In progress`, `To do`) |
+| Steps | `needs-you-label`, `dropped-label` | A step waiting on the reader (`Needs you`) or one that won't happen (`Dropped`) |
+| Compare | `picked-label`, `before-label`, `after-label` | The badge and the two headings (`Picked`, `Before`, `After`) |
+| Decision | `chosen-label`, `turned-down-label`, `why-label`, `cost-label` | The badge and the labels for the other options, reason and cost (`Chosen`, `Turned down`, `Why`, `Cost`) |
+
+## API reference
+
+<ElementApi tags={["gw-facts", "gw-steps", "gw-compare", "gw-decision"]} />

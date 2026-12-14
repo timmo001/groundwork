@@ -107,7 +107,7 @@ It reads leniently, so a slip in one release never breaks what an app shows:
 - Highlight text past 120 characters is cut, and highlights past the fifth are dropped.
 - Notes without a summary paragraph, such as ones that open with a list, have an empty summary.
 
-[Behavior](/behavior#whats-new) sets out when an app shows what's new.
+[Behavior](/behavior/notifications#whats-new) sets out when an app shows what's new.
 
 ```ts
 import { githubReleases } from "@timmo001/groundwork-tokens/changelog";

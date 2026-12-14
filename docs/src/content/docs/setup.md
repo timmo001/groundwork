@@ -141,33 +141,33 @@ Copilot CLI has no repository-level permissions: approvals live in `~/.copilot/`
 
 ## 7. Agent surface
 
-Every system gets the [agent surface](/behavior#agents), from one command tree built on the [`cli-tool` template](https://github.com/timmo001/groundwork/tree/main/templates/cli-tool):
+Every system gets the [agent surface](/behavior/clis-and-agents#agents), from one command tree built on the [`cli-tool` template](https://github.com/timmo001/groundwork/tree/main/templates/cli-tool):
 
 - `<tool> agent tools --json` for Code Mode, `<tool> mcp` for MCP, and `--json` on every command that returns data.
 - A tool-owned skill in `skills/<tool>/SKILL.md`, telling an agent to use Code Mode first, then MCP, then the CLI.
-- The skill [published](/behavior#publishing-the-skill) on skills.sh and as a Claude Code marketplace, with an Agents page on the docs site.
+- The skill [published](/behavior/clis-and-agents#publishing-the-skill) on skills.sh and as a Claude Code marketplace, with an Agents page on the docs site.
 
 ## 8. Status and notifications
 
-One status source per system, read by the CLI, the bar and any panel, and notifications only for what needs you, as [Behavior](/behavior#status-and-notifications) sets out.
+One status source per system, read by the CLI, the bar and any panel, and notifications only for what needs you, as [Behavior](/behavior/notifications) sets out.
 
 ## 9. Theme
 
-Each app starts from one theme, as [Choosing an app's themes](/themes#choosing-an-apps-themes) sets out: a core theme, an [optional theme](/themes/optional), one from elsewhere, or the app's own, kept in the app rather than added to Groundwork's set. Its picker lists that theme first with no heading, then Groundwork's core themes under Groundwork, then the optional ones under their families, as `themeChoices` gives them. Users can bring [their own theme](/themes#your-own-theme) at runtime, offered beside the rest but never the default. The `groundwork-themes` skill walks an agent through it.
+Each app starts from one theme, as [Choosing an app's themes](/themes#choosing-an-apps-themes) sets out: a core theme, an [optional theme](/themes/optional), one from elsewhere, or the app's own, kept in the app rather than added to Groundwork's set. Its picker lists that theme first with no heading, then Groundwork's core themes under Groundwork, then the optional ones under their families, as `themeChoices` gives them. Users can bring [their own theme](/themes/your-own) at runtime, offered beside the rest but never the default. The `groundwork-themes` skill walks an agent through it.
 
 The owner picks the starting theme, which others the app offers, whether users can upload their own, and its [icon set](/foundations/iconography). These are the owner's choices, along with the fonts and the logo's colors, so an agent asks for each one rather than choosing.
 
 An app that can't switch themes yet, such as one with no UI or no `pageTheme`, plans this for later instead: an issue for choosing the themes on offer, uploads and the icon set, linked from the tracking issue, with the docs site on a single theme until then. Once the choices are made, switch everything that showed Base:
 
 - **Docs site:** import the default theme's docs-kit stylesheet in `theme.css` in place of Base's, then `all.css`. Pass the themes on offer to `HeaderSearch` so readers can pick, as the [docs-kit README](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit#readme) shows, and load each theme's fonts. docs-kit only has Groundwork's own themes, so a site for an app with its own theme renders that theme's stylesheet with `blumeThemeCss` from a site script that writes it into `theme.css`, with `runtimeTheme`'s token CSS beside it so the theme picker's controls have their surfaces, as the docs-kit README shows.
-- **App:** offer the same themes with [`pageTheme`](/themes#on-a-page) and a [theme picker](/components/actions/#theme-picker), including importing your own theme.
+- **App:** offer the same themes with [`pageTheme`](/themes/using#on-a-page) and a [theme picker](/components/theme-picker), including importing your own theme.
 - **Brand images:** set the default theme's background and accent in `scripts/brand-images.ts` and run `bun run brand`. Then upload the new social preview in the repository's settings, since GitHub doesn't read it from the repository.
 
 ## 10. Devices that connect
 
-Ask the owner: will a phone or another device connect to this? A service that a phone app, another computer or a second screen talks to pairs them, as [Pairing](/behavior#pairing) sets out, rather than having anyone type an address or a shared password:
+Ask the owner: will a phone or another device connect to this? A service that a phone app, another computer or a second screen talks to pairs them, as [Pairing](/behavior/pairing) sets out, rather than having anyone type an address or a shared password:
 
-- A pairing page on the service with [`gw-pairing`](/components/display#pairing), its routes from `@timmo001/groundwork-pwa/pairing`, and codes that work once, expire in minutes and lock out after repeated wrong ones.
+- A pairing page on the service with [`gw-pairing`](/components/pairing), its routes from `@timmo001/groundwork-pwa/pairing`, and codes that work once, expire in minutes and lock out after repeated wrong ones.
 - One key per device, stored hashed, and a list of devices with Remove, which ends that device's key.
 - One field on the device that takes the link or the code, read with `parsePairingInput`, and the camera scan where there is one.
 

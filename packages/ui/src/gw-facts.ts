@@ -1,6 +1,6 @@
 /**
  * `gw-facts`: label and value pairs, as a description list.
- * Docs: https://groundwork.timmo.dev/components/display/#facts
+ * Docs: https://groundwork.timmo.dev/components/reports-and-plans#facts
  *
  * @module
  */

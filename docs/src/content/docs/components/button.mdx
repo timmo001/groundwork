@@ -1,0 +1,371 @@
+---
+title: Button
+description: A button for an action, a toggle or a link, with a way to show progress and the result where it was pressed.
+---
+
+<Demo id="button">
+  <gw-button>Reboot</gw-button>
+  <gw-button variant="neutral" appearance="filled">Plan boot</gw-button>
+  <gw-button variant="neutral" appearance="plain">Cancel</gw-button>
+  <gw-button disabled>Unavailable</gw-button>
+</Demo>
+
+Use `gw-button` for an action such as Reboot. It renders a native `<button>`, or an `<a>` with `href`. For an action that takes a while and needs to say how it went, use an [action button](#action-button).
+
+```html
+<gw-button>Reboot</gw-button>
+<gw-button variant="neutral" appearance="filled">Plan boot</gw-button>
+<gw-button variant="neutral" appearance="plain">Cancel</gw-button>
+<gw-button disabled>Unavailable</gw-button>
+```
+
+## Anatomy
+
+Measured from the live button below, in the demo's theme: the height, width, padding, gap between icon and label, and radius, each with the token it comes from.
+
+<Demo id="button-anatomy" layout="stack">
+  <gw-anatomy>
+    <gw-button icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Restart</gw-button>
+  </gw-anatomy>
+</Demo>
+
+```html
+<gw-button icon="M…">Restart</gw-button>
+```
+
+## Variants and appearances
+
+`variant` picks the color and `appearance` how it's applied, from most to least important: accent (a solid fill, the default), filled (a soft tint), outlined (a stroke) or plain (text only). Every button is a pill. The six colors match the alert colors.
+
+<Demo id="button-appearance" layout="stack">
+  <gw-row>
+    <gw-button variant="brand" appearance="accent">Brand</gw-button>
+    <gw-button variant="neutral" appearance="accent">Neutral</gw-button>
+    <gw-button variant="info" appearance="accent">Info</gw-button>
+    <gw-button variant="success" appearance="accent">Success</gw-button>
+    <gw-button variant="warning" appearance="accent">Warning</gw-button>
+    <gw-button variant="danger" appearance="accent">Danger</gw-button>
+  </gw-row>
+  <gw-row>
+    <gw-button variant="brand" appearance="filled">Brand</gw-button>
+    <gw-button variant="neutral" appearance="filled">Neutral</gw-button>
+    <gw-button variant="info" appearance="filled">Info</gw-button>
+    <gw-button variant="success" appearance="filled">Success</gw-button>
+    <gw-button variant="warning" appearance="filled">Warning</gw-button>
+    <gw-button variant="danger" appearance="filled">Danger</gw-button>
+  </gw-row>
+  <gw-row>
+    <gw-button variant="brand" appearance="outlined">Brand</gw-button>
+    <gw-button variant="neutral" appearance="outlined">Neutral</gw-button>
+    <gw-button variant="info" appearance="outlined">Info</gw-button>
+    <gw-button variant="success" appearance="outlined">Success</gw-button>
+    <gw-button variant="warning" appearance="outlined">Warning</gw-button>
+    <gw-button variant="danger" appearance="outlined">Danger</gw-button>
+  </gw-row>
+  <gw-row>
+    <gw-button variant="brand" appearance="plain">Brand</gw-button>
+    <gw-button variant="neutral" appearance="plain">Neutral</gw-button>
+    <gw-button variant="info" appearance="plain">Info</gw-button>
+    <gw-button variant="success" appearance="plain">Success</gw-button>
+    <gw-button variant="warning" appearance="plain">Warning</gw-button>
+    <gw-button variant="danger" appearance="plain">Danger</gw-button>
+  </gw-row>
+</Demo>
+
+```html
+<gw-button variant="brand" appearance="accent">Brand</gw-button>
+<gw-button variant="neutral" appearance="filled">Neutral</gw-button>
+<gw-button variant="info" appearance="outlined">Info</gw-button>
+<gw-button variant="success" appearance="plain">Success</gw-button>
+```
+
+A screen pairs them by importance: one accent button for the main action, with quieter ones beside it.
+
+A row of buttons that would wrap onto a second line on a phone, such as presets or quick actions, goes in a [`gw-row` with `scroll`](/components/stack-row-and-grid), which scrolls sideways instead.
+
+<Demo id="button-pairs">
+  <gw-button variant="neutral" appearance="plain">Cancel</gw-button>
+  <gw-button variant="danger">Remove backup</gw-button>
+  <gw-button variant="info" appearance="outlined">Check for updates</gw-button>
+  <gw-button variant="success" appearance="filled">Mark resolved</gw-button>
+</Demo>
+
+```html
+<gw-button variant="neutral" appearance="plain">Cancel</gw-button>
+<gw-button variant="danger">Remove backup</gw-button>
+<gw-button variant="info" appearance="outlined">Check for updates</gw-button>
+<gw-button variant="success" appearance="filled">Mark resolved</gw-button>
+```
+
+## Sizes
+
+Sizes scale everything together, from `xs` to `xl`, and `--gw-button-scale` sets any size in between or beyond:
+
+<Demo id="button-sizes">
+  <gw-button size="xs">Extra small</gw-button>
+  <gw-button size="small" variant="neutral" appearance="filled">
+    <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" /></svg>
+    Export
+  </gw-button>
+  <gw-button>Medium</gw-button>
+  <gw-button size="large" appearance="outlined" href="#links">Open as a link</gw-button>
+  <gw-button size="xl">Extra large</gw-button>
+  <gw-button style="--gw-button-scale: 2" appearance="filled">Scale 2</gw-button>
+</Demo>
+
+```html
+<gw-button size="xs">Extra small</gw-button>
+<gw-button size="small" variant="neutral" appearance="filled">
+  <svg slot="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M…" /></svg>
+  Export
+</gw-button>
+<gw-button>Medium</gw-button>
+<gw-button size="large" appearance="outlined" href="#links">Open as a link</gw-button>
+<gw-button size="xl">Extra large</gw-button>
+<gw-button style="--gw-button-scale: 2" appearance="filled">Scale 2</gw-button>
+```
+
+## With an icon or swatch
+
+Icons are first class: most buttons have one, with text beside it. Set `icon` to SVG path data, such as one of `@mdi/js`'s, or put an icon in the `icon` slot. `swatch` draws a small round dot in its place, such as a language's own color.
+
+<Demo id="button-icons">
+  <gw-button icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Restart</gw-button>
+  <gw-button variant="neutral" appearance="filled" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z">Export</gw-button>
+  <gw-button variant="danger" appearance="outlined" icon="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z">Remove</gw-button>
+  <gw-button variant="neutral" appearance="plain" labels="hide" icon="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z">Settings</gw-button>
+  <gw-button appearance="filled" labels="auto" icon="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z">Add device</gw-button>
+  <gw-button variant="neutral" appearance="outlined" swatch="#3178c6">TypeScript</gw-button>
+</Demo>
+
+```html
+<gw-button icon="M…">Restart</gw-button>
+<gw-button variant="neutral" appearance="filled" icon="M…">Export</gw-button>
+<gw-button variant="danger" appearance="outlined" icon="M…">Remove</gw-button>
+<gw-button variant="neutral" appearance="outlined" swatch="#3178c6">TypeScript</gw-button>
+```
+
+## Icon only and responsive labels
+
+Where space is short, `labels="hide"` shows only the icon, and `labels="auto"` does so on narrow screens, below `labels-below` (`40rem` by default, any CSS length). The text stays as the button's accessible name and its tooltip. Narrow the window below `50rem` to see the second row change.
+
+<Demo id="button-labels" layout="stack">
+  <gw-row>
+    <gw-button labels="hide" icon="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z">Add device</gw-button>
+    <gw-button labels="hide" appearance="filled" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z">Export</gw-button>
+  </gw-row>
+  <gw-row>
+    <gw-button labels="auto" labels-below="50rem" icon="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z">Add device</gw-button>
+    <gw-button labels="auto" labels-below="50rem" appearance="filled" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z">Export</gw-button>
+  </gw-row>
+</Demo>
+
+```html
+<gw-row>
+  <gw-button labels="hide" icon="M…">Add device</gw-button>
+  <gw-button labels="hide" appearance="filled" icon="M…">Export</gw-button>
+</gw-row>
+<gw-row>
+  <gw-button labels="auto" labels-below="50rem" icon="M…">Add device</gw-button>
+  <gw-button labels="auto" labels-below="50rem" appearance="filled" icon="M…">Export</gw-button>
+</gw-row>
+```
+
+## Links
+
+An `href` link lives in the button's shadow root, so it isn't in the page's HTML. When the link has to be there, such as for `rel="me"`, a `target`, crawlers or `aria-current="page"`, put a plain `<a>` inside instead. The button styles it, a click anywhere on the pill follows it, and `aria-current` on it gets a current style:
+
+<Demo id="button-links">
+  <gw-button variant="neutral" appearance="plain"><a href="#links" aria-current="page">Home</a></gw-button>
+  <gw-button variant="neutral" appearance="plain"><a href="#links">Projects</a></gw-button>
+  <gw-button appearance="outlined"><a href="https://github.com/timmo001" rel="me" target="_blank">GitHub</a></gw-button>
+</Demo>
+
+```html
+<gw-button variant="neutral" appearance="plain"><a href="/" aria-current="page">Home</a></gw-button>
+<gw-button variant="neutral" appearance="plain"><a href="/projects">Projects</a></gw-button>
+<gw-button appearance="outlined"><a href="https://github.com/timmo001" rel="me" target="_blank">GitHub</a></gw-button>
+```
+
+## Toggle
+
+`toggle` makes a button that stays on or off, such as mute or shuffle, and `pressed` says which. Assistive technology announces it as pressed or not, and a pressed one keeps the hover tint, or a stronger one on `filled`. The button doesn't flip itself: set `pressed` from the state it controls, so it only changes once the change has happened. For a louder on state, such as a muted microphone, swap `variant` too. Press these to try it:
+
+<Demo id="button-toggle">
+  <gw-button toggle pressed variant="neutral" appearance="plain" labels="hide" icon="M14.83,13.41L13.42,14.82L16.55,17.95L14.5,20H20V14.5L17.96,16.54L14.83,13.41M14.5,4L16.54,6.04L4,18.59L5.41,20L17.96,7.46L20,9.5V4M10.59,9.17L5.41,4L4,5.41L9.17,10.58L10.59,9.17Z">Shuffle</gw-button>
+  <gw-button toggle variant="neutral" appearance="plain" labels="hide" icon="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z">Repeat</gw-button>
+  <gw-button toggle variant="neutral" appearance="filled" icon="M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z">Mute</gw-button>
+</Demo>
+
+```html
+<gw-button toggle pressed variant="neutral" appearance="plain" labels="hide" icon="M…">Shuffle</gw-button>
+<gw-button toggle variant="neutral" appearance="plain" labels="hide" icon="M…">Repeat</gw-button>
+<gw-button toggle variant="neutral" appearance="filled" icon="M…">Mute</gw-button>
+```
+
+```ts
+mute.addEventListener("click", () => {
+  player.muted = !player.muted;
+  mute.pressed = player.muted;
+});
+```
+
+## Loading
+
+While the work a button started runs, set `loading`. A spinning ring takes the icon's place, or sits over the text when there's no icon, so the button keeps its size, and clicks are ignored until it's done. The icon fades back after. Press these to try it:
+
+<Demo id="button-loading">
+  <gw-button data-loads icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Refresh</gw-button>
+  <gw-button data-loads variant="neutral" appearance="outlined" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z">Export</gw-button>
+  <gw-button data-loads appearance="filled">Save</gw-button>
+  <gw-button loading variant="neutral" appearance="filled" icon="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z">Adding</gw-button>
+</Demo>
+
+```html
+<gw-button icon="M…">Refresh</gw-button>
+<gw-button loading variant="neutral" appearance="filled" icon="M…">Adding</gw-button>
+```
+
+```ts
+refresh.addEventListener("click", async () => {
+  refresh.loading = true;
+  try {
+    await api.refresh();
+  } finally {
+    refresh.loading = false;
+  }
+});
+```
+
+## Pending
+
+For a press you can repeat while a device or server answers, such as a camera's zoom step, set `pending`. The button pulses and still takes presses. Try pressing Zoom in several times in a row.
+
+<Demo id="button-pending">
+  <gw-button data-sample="pending" icon="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z">Zoom in</gw-button>
+</Demo>
+
+```html
+<gw-button icon="M…">Zoom in</gw-button>
+```
+
+Give `waitFor()` the promise for each press. It sets `pending` until all the promises have settled, even if they finish out of order, and returns the promise you gave it.
+
+```ts
+zoom.addEventListener("click", () => {
+  zoom.waitFor(camera.zoomIn()).catch(showError);
+});
+```
+
+## Action button
+
+`gw-action-button` runs an action and shows how it went where it was pressed, so nothing needs a toast. Give it `action`, a function that returns a promise. While the promise waits, the button shows its loading ring and ignores presses. Once it resolves, the icon turns to a check and the text to `done-label` for two seconds, and a status announces it. When it rejects, the reason shows under the button as an alert until the next press. That's the error's `message`, or `failed-label` when the error doesn't give one. Press these to try it:
+
+<Demo id="action-button">
+  <gw-action-button data-sample="works" icon="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z">Restart</gw-action-button>
+  <gw-action-button data-sample="fails" variant="neutral" appearance="filled" icon="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z">Take a snapshot</gw-action-button>
+</Demo>
+
+```html
+<gw-action-button icon="M…">Restart</gw-action-button>
+<gw-action-button variant="neutral" appearance="filled" icon="M…">Take a snapshot</gw-action-button>
+```
+
+```ts
+const [restart, snapshot] = document.querySelectorAll("gw-action-button");
+
+restart.action = () => api.restart();
+snapshot.action = () => api.takeSnapshot();
+```
+
+It takes `gw-button`'s `variant`, `appearance`, `size`, `icon`, `labels`, `label` and `disabled`, and stays disabled until it has an `action`. `done` fires when it worked, and `run()` runs it from script, as a press does.
+
+## Gathering action errors elsewhere
+
+Where a page gathers what went wrong in one place, such as a [`gw-alert`](/components/status#alert) over several actions, set `quiet` to leave the reason out of the button and listen for `failed`, whose `detail.message` says why. Try Take a snapshot, then Restart. The next press clears the alert.
+
+<Demo id="button-action-errors" layout="stack">
+  <gw-alert data-action-errors hidden tone="danger" urgent></gw-alert>
+  <gw-row>
+    <gw-action-button quiet data-sample="works" done-label="Restarted" failed-label="Couldn't restart the camera">Restart</gw-action-button>
+    <gw-action-button quiet data-sample="fails" done-label="Saved" failed-label="Couldn't save the snapshot" variant="neutral" appearance="filled">Take a snapshot</gw-action-button>
+  </gw-row>
+</Demo>
+
+```html
+<gw-alert hidden tone="danger" urgent></gw-alert>
+<gw-row>
+  <gw-action-button quiet done-label="Restarted" failed-label="Couldn't restart the camera">Restart</gw-action-button>
+  <gw-action-button quiet done-label="Saved" failed-label="Couldn't save the snapshot" variant="neutral" appearance="filled">Take a snapshot</gw-action-button>
+</gw-row>
+```
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const message = document.querySelector("gw-alert")!;
+const [restart, snapshot] = document.querySelectorAll("gw-action-button");
+restart.action = () => api.restart();
+snapshot.action = () => api.takeSnapshot();
+
+for (const button of [restart, snapshot]) {
+  button.addEventListener("click", () => {
+    message.hidden = true;
+  });
+  on(button, "failed", (event) => {
+    message.textContent = event.detail.message;
+    message.hidden = false;
+  });
+}
+```
+
+## Styling
+
+Style the inner element with `::part(button)`, its text with `::part(text)` and the loading ring with `::part(ring)`. The `icon` and `swatch` parts are the icon and color dot. On an action button, `button` is the `gw-button` and `error` the message under it.
+
+| Property | What it sets |
+| --- | --- |
+| `--gw-button-scale` | The size, around `1` for medium |
+| `--gw-control-scale`, `--gw-target-min` | The theme's density and minimum hit area |
+| `--gw-button-tone`, `--gw-button-ink` | The variant's color and the text color when it differs |
+| `--gw-button-pending-opacity` | How far the pulse fades (`0.55`) |
+
+## Accessibility and other languages
+
+Enter or Space presses a button, and Enter follows a link. In forced colors, such as Windows' contrast themes, a pressed toggle and a link's current page take the system's highlight colors, since the tints that mark them are dropped. Under reduced motion a pending button stays dim instead of pulsing.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | An accessible name, when the text doesn't say enough. Give a slotted link its own name. |
+| `done-label` | What an action button shows and announces on success (`Done`) |
+| `failed-label` | The fallback when an action fails without an error message (`That didn't work`) |
+
+## API reference
+
+| Attribute | Values on `gw-button` |
+| --- | --- |
+| `variant` | `brand` (default), `neutral`, `info`, `success`, `warning` or `danger` |
+| `appearance` | `accent` (default), `filled`, `outlined` or `plain` |
+| `size` | `xs`, `small`, `medium` (default), `large` or `xl`; or set `--gw-button-scale` |
+| `type` | `button` (default), `submit` or `reset` |
+| `href` | Renders a link that looks the same |
+| `icon` | SVG path data for an icon before the text |
+| `swatch` | A CSS color, drawn as a small round dot in the icon's place, such as a language's own color |
+| `labels` | `show` (default), `hide` for the icon only, or `auto` to hide the text on narrow screens |
+| `labels-below` | The viewport width, as a CSS length, below which `auto` hides the text (`40rem`) |
+| `label` | An accessible name, when the text doesn't say enough |
+| `disabled` | Disables it |
+| `loading` | Shows a spinning ring in the icon's place and ignores clicks |
+| `pending` | Pulses while it waits and still takes presses |
+| `toggle` | Makes it a toggle button, announced as pressed or not |
+| `pressed` | Whether a toggle button is on |
+
+Every attribute, slot, part, CSS property and event, from each element's docs.
+
+<ElementApi tags={["gw-button", "gw-action-button"]} />
+
+## References
+
+- Home Assistant: [Button](https://contributors.home-assistant.io/design/components/button/) · Code: [button](https://github.com/home-assistant/frontend/blob/dev/src/components/ha-button.ts)
+- Web Awesome: [Button](https://webawesome.com/docs/components/button) · Code: [button](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/button)
+- Primer: [Button](https://primer.style/product/components/button/) · Code: [Button](https://github.com/primer/react/tree/main/packages/react/src/Button)

@@ -64,4 +64,4 @@ Each element is built on a native control, keeps its accessible name when its
 text or label hides, takes an attribute for every word it shows or announces,
 stops its motion under reduced motion, and draws state in system colors under
 forced colors. See
-[Accessibility](https://groundwork.timmo.dev/components#accessibility).
+[Accessibility](https://groundwork.timmo.dev/components/accessibility).

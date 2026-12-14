@@ -1,0 +1,118 @@
+---
+title: Volume
+description: A player's mute button and volume slider that stay together as the bar narrows.
+---
+
+<Demo id="volume" layout="stack">
+  <div style="display: flex; flex-wrap: wrap; gap: var(--gw-space-4); align-items: center">
+    <gw-volume mode="inline" value="60" mute-key="M"></gw-volume>
+    <gw-volume mode="expand" value="30"></gw-volume>
+    <gw-volume mode="popover" value="80"></gw-volume>
+    <gw-volume mode="mute" muted></gw-volume>
+  </div>
+</Demo>
+
+A player's mute button and volume slider as one control, a [`gw-button`](/components/button) and a [`gw-range`](/components/other-inputs#range), so the two never split when a bar gets tight. `value` runs 0 to 100, and `step` is how far an arrow key moves it (`5`). Muting keeps the value to come back to: the slider shows 0 while muted, and turning it up unmutes, as a speaker would. Pressing the button after the slider's been turned down to 0 brings back the last volume.
+
+```html
+<div style="display: flex; flex-wrap: wrap; gap: var(--gw-space-4); align-items: center">
+  <gw-volume mode="inline" value="60" mute-key="M"></gw-volume>
+  <gw-volume mode="expand" value="30"></gw-volume>
+  <gw-volume mode="popover" value="80"></gw-volume>
+  <gw-volume mode="mute" muted></gw-volume>
+</div>
+```
+
+`mode` sets the layout:
+
+- `inline`: the button and the slider side by side.
+- `expand`: the button alone, with the slider sliding out beside it on hover or keyboard focus.
+- `popover`: the button opens a popover holding the mute button and the slider, a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a phone. The slider takes focus, so the arrow keys turn it at once. The popover is [`live`](/components/overlays#staying-out-of-the-way), since the volume applies as it moves: closing it never asks to discard, and its backdrop dims the page by 15%.
+- `mute`: the button alone, for where the page can't set the volume. iOS and iPadOS leave the volume to the device's own buttons and ignore a media element's `volume`, and `canSetVolume()` checks for that.
+- `auto`, the default: `mute` where the volume can't be set, `inline` while there's room, and otherwise `expand` with a mouse or `popover` with touch.
+
+## Automatic layout
+
+Drag the bar's corner to narrow it. In `auto` it decides again as it or its container resizes, so a bar that tightens switches it rather than hiding the slider. In a flex row the slider gives up its width first, so let the volume shrink before the controls that shouldn't.
+
+<Demo id="volume-auto" layout="stack">
+  <div style="box-sizing: border-box; inline-size: 26rem; min-inline-size: 10rem; max-inline-size: 100%; padding: var(--gw-space-2) var(--gw-space-3); overflow: hidden; resize: horizontal; border: 1px dashed var(--gw-color-border-normal); border-radius: var(--gw-radius-panel)">
+    <div style="display: flex; gap: var(--gw-space-2); align-items: center">
+      <gw-button variant="neutral" appearance="plain" labels="hide" icon="M8,5.14V19.14L19,12.14L8,5.14Z" style="flex: none">Play</gw-button>
+      <gw-volume value="60" mute-key="M"></gw-volume>
+      <span style="flex: none; margin-inline-start: auto; font-variant-numeric: tabular-nums">0:42 / 3:15</span>
+    </div>
+  </div>
+</Demo>
+
+```html
+<div style="box-sizing: border-box; inline-size: 26rem; min-inline-size: 10rem; max-inline-size: 100%;
+  padding: var(--gw-space-2) var(--gw-space-3); overflow: hidden; resize: horizontal;
+  border: 1px dashed var(--gw-color-border-normal); border-radius: var(--gw-radius-panel)">
+  <div style="display: flex; gap: var(--gw-space-2); align-items: center">
+    <gw-button variant="neutral" appearance="plain" labels="hide" icon="M8,5.14V19.14L19,12.14L8,5.14Z" style="flex: none">Play</gw-button>
+    <gw-volume value="60" mute-key="M"></gw-volume>
+    <span style="flex: none; margin-inline-start: auto; font-variant-numeric: tabular-nums">0:42 / 3:15</span>
+  </div>
+</div>
+```
+
+`currentMode` is the mode it shows, and `:state(inline)`, `:state(expand)`, `:state(popover)` or `:state(mute)` matches it, for a layout that follows it. `inlineWidth` is its width inline, whatever it shows, and `minInlineWidth` its button's, for a bar that measures its controls before laying them out.
+
+## Sizes and disabled
+
+`size` sets the buttons' size from `xs` to `xl`, with `medium` the default. `disabled` stops both the mute button and the slider working while the level stays visible.
+
+<Demo id="volume-sizes" layout="stack">
+  <gw-volume mode="inline" label="Extra small" size="xs" value="60"></gw-volume>
+  <gw-volume mode="inline" label="Small" size="small" value="60"></gw-volume>
+  <gw-volume mode="inline" label="Medium" value="60"></gw-volume>
+  <gw-volume mode="inline" label="Large" size="large" value="60"></gw-volume>
+  <gw-volume mode="inline" label="Extra large" size="xl" value="60"></gw-volume>
+  <gw-volume mode="inline" label="Unavailable" value="60" disabled></gw-volume>
+</Demo>
+
+```html
+<gw-volume mode="inline" label="Small" size="small" value="60"></gw-volume>
+<gw-volume mode="inline" label="Unavailable" value="60" disabled></gw-volume>
+```
+
+## Wiring to a player
+
+The control fires `input` while the slider moves and `change` when it's let go. Read `value` and divide by 100 for the player's volume. `mute` carries the new state in `detail.muted`. A press that brings the volume back from 0 fires `input` and `change` too.
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const volume = document.querySelector("gw-volume")!;
+const video = document.querySelector("video")!;
+
+volume.value = video.volume * 100;
+volume.muted = video.muted;
+on(volume, "input", () => (video.volume = volume.value / 100));
+on(volume, "mute", (event) => (video.muted = event.detail.muted));
+```
+
+## Styling
+
+`--gw-volume-scale` sizes the buttons, `--gw-volume-slider-width` sets the slider's width beside the button (`6rem`), `--gw-volume-gap` the space on each side of it and `--gw-volume-popover-width` the popover's width (`16rem`). Its parts are the `button`, the `panel` around the slider, the `slider`, the `popover` and the `popover-mute` button.
+
+## Accessibility and other languages
+
+The icon follows the level: muted or 0, under 50, or 50 and up, so it doesn't rely on color. The mute button's name says what a press does. `mute-key` adds the app's own key after it, such as `Mute (M)`, which the tooltip shows too. The app handles the shortcut. Tab to the slider and use the arrow keys to adjust the level.
+
+| Attribute | What it names | Default |
+| --- | --- | --- |
+| `label` | The group, slider, popover trigger and popover heading | Volume |
+| `mute-label` | The button when a press mutes | Mute |
+| `unmute-label` | The button when a press unmutes | Unmute |
+| `close-label` | The popover's close button | Close |
+
+## API reference
+
+<ElementApi tags={["gw-volume"]} />
+
+## References
+
+- Media Chrome: [Mute button](https://www.media-chrome.org/docs/en/components/media-mute-button), [Volume range](https://www.media-chrome.org/docs/en/components/media-volume-range) · Code: [mute button](https://github.com/muxinc/media-chrome/blob/main/src/js/media-mute-button.ts), [volume range](https://github.com/muxinc/media-chrome/blob/main/src/js/media-volume-range.ts)
+- Vidstack: [Mute button](https://vidstack.io/docs/player/components/buttons/mute-button), [Volume slider](https://vidstack.io/docs/player/components/sliders/volume-slider) · Code: [mute button](https://github.com/vidstack/player/tree/main/packages/vidstack/src/components/ui/buttons/mute-button.ts), [volume slider](https://github.com/vidstack/player/blob/main/packages/vidstack/src/components/ui/sliders/volume-slider.ts)
