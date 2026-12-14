@@ -16,6 +16,10 @@
   "devDependencies": {
     "@anomaly/tear": "0.3.1",
     "@anomaly/tear-browser": "0.3.1",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "typescript-6": "npm:typescript@6.0.3"
+  },
+  "patchedDependencies": {
+    "@anomaly/tear@0.3.1": "patches/@anomaly%2Ftear@0.3.1.patch"
   }
 }

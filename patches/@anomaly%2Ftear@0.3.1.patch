@@ -1,0 +1,14 @@
+diff --git a/dist/mbt/ast-split.js b/dist/mbt/ast-split.js
+index 8fb7771ab0bf5d8d9ac1590cd18c54a44103180b..d509aeb8538bd1eb4ffedd1b0359b798196eeb7e 100644
+--- a/dist/mbt/ast-split.js
++++ b/dist/mbt/ast-split.js
+@@ -16,7 +16,8 @@
+ import { statSync } from "node:fs";
+ import { dirname, join, resolve } from "node:path";
+ import { pathToFileURL } from "node:url";
+-import ts from "typescript";
++// TypeScript 7 has no compiler API in JavaScript, so the splitter loads 6
++import ts from "typescript-6";
+ /** Tear packages that never run in the browser page. */
+ const TEAR_PACKAGES = [
+     "@anomaly/tear",
