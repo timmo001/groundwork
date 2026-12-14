@@ -596,6 +596,23 @@ const preUpgrade = {
     "padding-inline-start":
       "calc(var(--gw-space-4) + var(--gw-space-2) + 1.125rem + 1px)",
   },
+  // Icon-only buttons are square. Their labels would wrap a bar onto extra
+  // rows before the icons arrive. The line height follows the size preset.
+  'gw-button[labels="hide"]:is([icon],[swatch])': {
+    "inline-size": "1lh",
+    "padding-inline": "0",
+    "font-size": "0",
+  },
+  "gw-control-bar": {
+    display: "flex",
+    gap: "var(--gw-control-bar-group-gap, var(--gw-space-2))",
+    "align-items": "center",
+  },
+  "gw-control-group": {
+    display: "inline-flex",
+    "vertical-align": "middle",
+    border: "max(var(--gw-border-width), 1px) solid transparent",
+  },
   'gw-button:not(:defined) > [slot="icon"]': {
     "inline-size": "1.125rem",
     "block-size": "1.125rem",
@@ -622,17 +639,21 @@ const preUpgrade = {
     display: "inline-flex",
     "min-block-size": "1.25rem",
   },
-  "gw-input, gw-select": {
+  "gw-input, gw-select, gw-date-picker": {
     display: "flex",
     "min-block-size": `calc(2rem + ${dense(2.5)})`,
   },
-  "gw-input:is([hint], [error]), gw-select:is([hint], [error])": {
-    "min-block-size": `calc(3.75rem + ${dense(2.5)})`,
+  "gw-input:is([hint],[error]), gw-select:is([hint],[error]), gw-date-picker[hint]":
+    {
+      "min-block-size": `calc(3.75rem + ${dense(2.5)})`,
+    },
+  "gw-select:is([label-hidden],[inline-label]), gw-date-picker:is([label-hidden],[inline-label])":
+    {
+      "min-block-size": dense(2.5),
+    },
+  "gw-select[inline-label], gw-date-picker[inline-label]": {
+    display: "inline-flex",
   },
-  "gw-select:is([label-hidden], [inline-label])": {
-    "min-block-size": dense(2.5),
-  },
-  "gw-select[inline-label]": { display: "inline-flex" },
   "gw-checkbox, gw-switch": { display: "flex", "min-block-size": "1.5rem" },
   "gw-stack": {
     display: "flex",
@@ -1274,7 +1295,7 @@ export const optionalPage = (themes: readonly ResolvedTheme[]) => {
     "",
     "Catppuccin's flavors are one mode each, so an app in one stays in its scheme. GitHub's and Home Assistant's cover both light and dark, and so do Tokyo Night's, each taking Day as its light side. Each is mapped straight onto the roles rather than solved, so it looks the way the palette's authors intended. They take Base's style, apart from Home Assistant, which brings its own: Roboto, rounded cards and pill controls. The [contrast report](/themes/contrast) shows where a palette sits below the core targets.",
     "",
-    "Home Assistant is also a host: a dashboard card follows the theme the dashboard runs, through `homeAssistantHost`, and falls back to this theme where there's none, as [Home Assistant cards](/themes#home-assistant-cards) shows.",
+    "Home Assistant is also a host: a dashboard card follows the theme the dashboard runs, through `homeAssistantHost`, and falls back to this theme where there's none, as [Home Assistant cards](/themes/your-own#home-assistant-cards) shows.",
     "",
     ...families.flatMap((family) => [
       `## ${family}`,

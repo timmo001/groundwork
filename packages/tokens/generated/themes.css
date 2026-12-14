@@ -329,6 +329,24 @@
     padding-inline-start: calc(var(--gw-space-4) + var(--gw-space-2) + 1.125rem + 1px);
   }
 
+  gw-button[labels="hide"]:is([icon],[swatch]):not(:defined) {
+    inline-size: 1lh;
+    padding-inline: 0;
+    font-size: 0;
+  }
+
+  gw-control-bar:not(:defined) {
+    display: flex;
+    gap: var(--gw-control-bar-group-gap, var(--gw-space-2));
+    align-items: center;
+  }
+
+  gw-control-group:not(:defined) {
+    display: inline-flex;
+    vertical-align: middle;
+    border: max(var(--gw-border-width), 1px) solid transparent;
+  }
+
   gw-button:not(:defined) > [slot="icon"] {
     inline-size: 1.125rem;
     block-size: 1.125rem;
@@ -407,24 +425,25 @@
   }
 
   gw-input:not(:defined),
-  gw-select:not(:defined) {
+  gw-select:not(:defined),
+  gw-date-picker:not(:defined) {
     display: flex;
     min-block-size: calc(2rem + calc(2.5rem * var(--gw-control-scale, 1)));
   }
 
-  gw-input:is([hint]:not(:defined),
-  [error]):not(:defined),
-  gw-select:is([hint]:not(:defined),
-  [error]):not(:defined) {
+  gw-input:is([hint],[error]):not(:defined),
+  gw-select:is([hint],[error]):not(:defined),
+  gw-date-picker[hint]:not(:defined) {
     min-block-size: calc(3.75rem + calc(2.5rem * var(--gw-control-scale, 1)));
   }
 
-  gw-select:is([label-hidden]:not(:defined),
-  [inline-label]):not(:defined) {
+  gw-select:is([label-hidden],[inline-label]):not(:defined),
+  gw-date-picker:is([label-hidden],[inline-label]):not(:defined) {
     min-block-size: calc(2.5rem * var(--gw-control-scale, 1));
   }
 
-  gw-select[inline-label]:not(:defined) {
+  gw-select[inline-label]:not(:defined),
+  gw-date-picker[inline-label]:not(:defined) {
     display: inline-flex;
   }
 
