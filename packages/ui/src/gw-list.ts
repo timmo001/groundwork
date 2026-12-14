@@ -2,7 +2,7 @@
  * `gw-list`: a long list of anything the page draws, such as cards or
  * expansion panels, windowed with TanStack Virtual so only the items on
  * screen exist, with optional foldable groups.
- * Docs: https://groundwork.timmo.dev/components/display/#list
+ * Docs: https://groundwork.timmo.dev/components/list
  *
  * @module
  */
@@ -130,6 +130,12 @@ export class GwList<T extends object = object> extends GwElement {
       :host([contained]) .scroller {
         max-height: var(--gw-list-max-height, 70vh);
         overflow-y: auto;
+      }
+
+      .scroller:focus-visible {
+        outline: var(--gw-focus-width) solid var(--gw-color-focus);
+        outline-offset: var(--gw-focus-offset);
+        border-radius: var(--gw-radius-control);
       }
 
       .item {
@@ -386,7 +392,9 @@ export class GwList<T extends object = object> extends GwElement {
       existing ??
       h(
         "div",
-        { class: "group", part: "group" },
+        // A list item too, so a list whose groups are all folded still
+        // holds the items a list needs
+        { class: "group", part: "group", role: "listitem" },
         h(
           "button",
           { type: "button", class: "group-toggle" },
@@ -611,6 +619,9 @@ export class GwList<T extends object = object> extends GwElement {
     }
 
     setAttribute(this.#body, "aria-label", this.label || null);
+    // A frame of its own scrolls from the keyboard too, even when nothing
+    // drawn in it takes the focus, such as a list of plain cards
+    setAttribute(this.#scroller, "tabindex", this.contained ? 0 : null);
     this.#none.hidden = this.items.length > 0;
     this.#none.textContent = this.emptyLabel;
     this.#render();

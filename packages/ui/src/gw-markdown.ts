@@ -3,7 +3,7 @@
  * rendered from markdown with GitHub's extensions, safely and in the
  * theme's type. Parsed with micromark, which escapes HTML and drops unsafe
  * links by default.
- * Docs: https://groundwork.timmo.dev/components/display/#markdown
+ * Docs: https://groundwork.timmo.dev/components/other-display#markdown
  *
  * @module
  */
@@ -42,6 +42,15 @@ const toBlocks = (markdown: string) => {
       link.setAttribute("target", "_blank");
       link.setAttribute("rel", "noopener noreferrer");
     }
+  }
+
+  // A task's checkbox is named by its task, so it's read as more than "checkbox"
+  for (const box of template.content.querySelectorAll(
+    'li > input[type="checkbox"]',
+  )) {
+    const task = box.parentElement?.textContent?.trim() ?? "";
+
+    if (task !== "") box.setAttribute("aria-label", task);
   }
 
   return [...template.content.childNodes];
