@@ -43,8 +43,30 @@ const clickTrack = async (page: Page, selector: string, at: number) => {
 };
 
 const draggables: readonly Draggable[] = [
-  // A contained gw-table's own scrollbar thumb isn't listed: it stands in for
-  // the browser's scrollbar, which 2.5.7 doesn't cover
+  // The table's vertical thumb stands in for the browser's scrollbar.
+  // Dragging the headings adds a shortcut to native horizontal scrolling,
+  // which still has its scrollbar. Only resizing needs a separate alternative.
+  {
+    name: "gw-table",
+    route: "/components/display",
+    alternative: "pressing a handle and then Wider widens the column",
+    check: async (page) => {
+      const table = page.locator("#demo-table-resize gw-table");
+      const heading = table.getByRole("columnheader").first();
+      const width = () => heading.evaluate((cell) => cell.getBoundingClientRect().width);
+
+      await heading.locator("[part=resize-handle]").click();
+
+      const wider = table.getByRole("button", { name: "Wider", exact: true });
+
+      await expect(wider).toBeVisible({ timeout: 15_000 });
+
+      const before = await width();
+
+      await wider.click();
+      await expect.poll(width).toBeGreaterThan(before);
+    },
+  },
   {
     name: "gw-range",
     route: "/components/inputs",
