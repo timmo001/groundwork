@@ -212,8 +212,18 @@ for (const hasTouch of [false, true]) {
             return element.scrollLeft;
           });
 
+          // Scrolling must move the other columns without losing the device
+          // name or leaving its heading behind, even after a resize.
+          const device = table.locator("[part=row]").first().getByRole("cell").first();
+          const x = (item: Locator) => item.evaluate((cell) => cell.getBoundingClientRect().x);
+          const start = await x(device);
+          const identifier = await x(heading);
+
           await drag(heading, -end * 60, false);
           expect(await scroller.evaluate((element) => element.scrollLeft)).not.toBe(left);
+          expect(await x(heading)).not.toBe(identifier);
+          expect(await x(device)).toBeCloseTo(start);
+          expect(await x(headings.first())).toBeCloseTo(start);
         });
       }
     }

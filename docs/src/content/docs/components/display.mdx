@@ -319,7 +319,7 @@ Rows of data that sort by a header press and search every column, built on TanSt
 
 | Attribute | What it does |
 | --- | --- |
-| `columns` | The columns: `id`, `header`, and `numeric`, `wide`, `sortable` or `searchable` |
+| `columns` | The columns: `id`, `header`, and options such as `numeric`, `wide`, `sortable`, `searchable`, `resizable` and `pinned` |
 | `rows` | The rows. A column reads the row property its `id` names |
 | `sort`, `descending` | The column it sorts by, and whether highest or latest comes first |
 | `query`, `search`, `search-from` | The search text, whether there's a search field (`auto`, `always` or `never`), and how many rows `auto` adds one from (`8`) |
@@ -370,6 +370,18 @@ table.rows = jobs;
 With `resizable`, each column's end edge in the heading row has a handle. Its line grows into view as the pointer comes over the headings, and always shows on a touch screen. Drag it to set the column's width live: a line runs down through the rows showing the edge, with the width, in pixels, beside it, and Esc puts the column back. A column given a width keeps it and the rest size to their content; when they don't fit, the table scrolls sideways. With `scroll-edges`, its edges fade where columns are out of view, and a mouse drag on the heading row scrolls it, as a touch screen's swipe does. A drag that starts on a resize handle resizes instead.
 
 With a mouse or trackpad, `scroll-edges` also puts a filled ‹ or › button over each end of the heading row, fading in while there's more to scroll that way and out again at the end, so nobody has to find a scrollbar or drag. Each press scrolls about one view, smoothly, or at once under reduced motion. The buttons and the fade stand in for the sideways scrollbar, so it hides while they show; Firefox keeps its own on a `contained` table, since the same scrollbar scrolls it down. A touch screen swipes, so it keeps its scrollbar and gets no buttons. They're 32px `gw-button`s, so they sit inside the heading row, named "Scroll left" and "Scroll right", which `scroll-left-label` and `scroll-right-label` translate. `--gw-table-scroll-button-scale` sizes them (`0.8`), the `scroll-button`, `scroll-start` and `scroll-end` parts style them, and `no-scroll-buttons` leaves them out and brings the scrollbar back. They're the same buttons as a [scrolling row's](/components/layout#scrolling-rows).
+
+Set `pinned: true` on a column to keep it in view as the table scrolls sideways. Try scrolling past the hardware identifiers below: the device names stay put. Pinned columns come first, in the order you listed them, on the right in a right-to-left page. If they leave too little room to scroll, all columns scroll together until there's room again.
+
+```ts
+table.columns = [
+  { id: "name", header: "Device", wide: true, pinned: true },
+  { id: "identifier", header: "Hardware identifier" },
+  { id: "role", header: "Role" },
+];
+```
+
+Pinning works with or without `scroll-edges`. As you scroll, a line marks the end of the pinned columns. Set `--gw-table-pinned-divider` to change its color (default `--gw-color-border-normal`, `CanvasText` in forced colors). With `scroll-edges`, the fade and scroll button start just past the line. You can still resize a pinned column with its handle or the keyboard. Style the contents of its cells through the `pinned-content` part.
 
 <Demo id="table-resize" layout="stack">
   <gw-table label="Devices" row-key="id" contained resizable scroll-edges search="never" data-sample="devices"></gw-table>

@@ -108,7 +108,7 @@ const roles = ["Gateway", "Sensor hub", "Camera", "Thermostat", "Light bridge"];
 /** A device inventory, wide enough to scroll sideways and long enough to resize. */
 const devices = {
   columns: [
-    { id: "name", header: "Device", wide: true },
+    { id: "name", header: "Device", wide: true, pinned: true },
     { id: "identifier", header: "Hardware identifier" },
     { id: "role", header: "Role" },
     { id: "region", header: "Region" },

@@ -78,11 +78,22 @@ export interface TableColumn<T = TableRow> {
   readonly numeric?: boolean;
   /** Lets the cell wrap and take the spare width, for long text. */
   readonly wide?: boolean;
+  /** Keeps the column at the inline start as the table scrolls sideways. */
+  readonly pinned?: boolean;
   /** A group's name from its value, when `group` names this column. Defaults to the value. */
   readonly groupLabel?: (value: TableValue) => string;
   /** Whether a `resizable` table lets someone resize it. Defaults to `true`. */
   readonly resizable?: boolean;
 }
+
+const cellClass = (column: TableColumn) =>
+  [
+    column.numeric ? "numeric" : "",
+    column.wide ? "wide" : "",
+    column.pinned ? "pinned" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 /** Column widths someone set, in CSS pixels, by column id. */
 export type TableColumnWidths = Readonly<Record<string, number>>;
@@ -244,6 +255,12 @@ type Shown =
  * what's left; when they don't fit, the table scrolls sideways. The widths
  * are `column-widths`, fire `change`, and are kept with `storage-key`.
  *
+ * Columns with `pinned: true` come first, in their original order. Their
+ * headings and cells stay at the inline start as the rest scroll past. A
+ * divider marks their end, where the start fade and scroll button appear
+ * with `scroll-edges`. If the pinned columns leave too little room to scroll,
+ * all columns scroll together until there's room again.
+ *
  * `scroll-edges` makes a table that's wider than its frame easier to scroll
  * sideways: its edges fade where columns are out of view, and a mouse drag
  * on the heading row scrolls it, as a touch screen's swipe does. With a
@@ -298,6 +315,7 @@ type Shown =
  * @csspart sort-icon - The arrow on the column it sorts by.
  * @csspart row - Each row.
  * @csspart cell - Each cell.
+ * @csspart pinned-content - The contents of a pinned data cell, clipped when the column has a set width.
  * @csspart group - Each group's heading row.
  * @csspart group-toggle - The button that folds a group.
  * @csspart group-chevron - The chevron that turns as a group folds.
@@ -338,6 +356,7 @@ type Shown =
  * @cssprop --gw-table-resize-line - A resize handle's line. Defaults to `--gw-color-border-loud`.
  * @cssprop --gw-table-resize-line-active - The line under the pointer, focused or dragged, and the guide through the rows. Defaults to `--gw-color-accent`.
  * @cssprop --gw-table-edge-fade - How far in from an edge `scroll-edges` fades. Defaults to `2rem`.
+ * @cssprop --gw-table-pinned-divider - The line after the pinned columns while scrolled. Defaults to `--gw-color-border-normal`.
  * @cssprop --gw-table-scroll-button-scale - The scroll buttons' size, as `--gw-button-scale`. Defaults to `0.8`, 32px, to sit inside the heading row.
  *
  * @fires {Event} change - When the sort, search, folded groups or column widths change. Read `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`.
@@ -490,6 +509,10 @@ export class GwTable extends GwElement {
         position: sticky;
         top: 0;
         z-index: 1;
+      }
+
+      :host([contained]) thead th,
+      .pinning th.pinned {
         background:
           linear-gradient(
             var(--gw-color-surface-lower, transparent),
@@ -509,6 +532,86 @@ export class GwTable extends GwElement {
 
       tbody tr:not(.group) {
         isolation: isolate;
+      }
+
+      /* Keep each handle in its heading's stacking context, under the pinned
+         headings. The body already isolates each row from the group headings. */
+      .pinning th {
+        isolation: isolate;
+      }
+
+      .pinning thead th.pinned,
+      .pinning tbody td.pinned {
+        position: sticky;
+        inset-inline-start: var(--_gw-table-offset);
+        z-index: 2;
+      }
+
+      .pinning tr:has(> td.pinned) {
+        background: var(--gw-color-surface-raised);
+      }
+
+      .pinning td.pinned {
+        background: inherit;
+      }
+
+      /* Fade only the cells that scroll past. A mask across the whole frame
+         here would cut a stripe out of each group heading. */
+      :host([scroll-edges]:state(more-start))
+        .pinning
+        .pinned:not(:has(+ .pinned))::after {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 100%;
+        width: var(--gw-table-edge-fade, 2rem);
+        content: "";
+        pointer-events: none;
+        background: inherit;
+        mask-image: linear-gradient(to right, #000, transparent);
+      }
+
+      :host([scroll-edges]:state(more-start):dir(rtl))
+        .pinning
+        .pinned:not(:has(+ .pinned))::after {
+        mask-image: linear-gradient(to left, #000, transparent);
+      }
+
+      :host(:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::before {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        content: "";
+        pointer-events: none;
+        border-inline-end: var(--gw-border-width) solid
+          var(--gw-table-pinned-divider, var(--gw-color-border-normal));
+      }
+
+      @media (forced-colors: active) {
+        .pinning {
+          --gw-table-pinned-divider: CanvasText;
+        }
+      }
+
+      .pinning .scroller {
+        --_gw-table-fade-start: 0px;
+        scroll-padding-inline-start: var(--_gw-table-pinned);
+      }
+
+      /* A group spans the table. Keep its label and count in the viewport
+         even when its cell is pinned vertically under the header. */
+      .pinning .group-toggle {
+        position: sticky;
+        inset-inline-start: 0;
+        max-width: var(--_gw-table-view);
+        padding-inline-end: max(
+          var(--gw-space-3),
+          var(--_gw-table-fade-end, 0px)
+        );
+      }
+
+      .pinning .group-toggle span {
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       /* A group's heading stays pinned under the header while its rows
@@ -931,7 +1034,9 @@ export class GwTable extends GwElement {
       }
 
       .scroll-start {
-        inset-inline-start: var(--gw-space-1);
+        inset-inline-start: calc(
+          var(--_gw-table-pinned, 0px) + var(--gw-space-1)
+        );
       }
 
       .scroll-end {
@@ -1044,6 +1149,9 @@ export class GwTable extends GwElement {
 
   /** Each drawn column's heading cell, by column id. */
   #headCells = new Map<string, HTMLTableCellElement>();
+
+  #pinnedHeads: HTMLTableCellElement[] = [];
+  #pinnedWidth = 0;
 
   /** The width a column is being dragged to, until the drag ends. */
   #live: { readonly id: string; readonly width: number } | undefined;
@@ -1165,6 +1273,7 @@ export class GwTable extends GwElement {
    * step with the frame's and the table's size.
    */
   readonly #sizes = new ResizeObserver(() => {
+    this.#placePins();
     // On the frame, so the scroll buttons over the heading row read it too
     this.#frame.style.setProperty(
       "--_gw-table-head",
@@ -1174,6 +1283,33 @@ export class GwTable extends GwElement {
 
     if (this.resizable) this.#labelHandles();
   });
+
+  /** Use the widths the browser gave the columns, including any spare space. */
+  #placePins() {
+    if (!this.#pinnedHeads.length && !this.#pinnedWidth) return;
+
+    const view = this.#scroller.clientWidth;
+
+    const widths = this.#pinnedHeads.map(
+      (head) => head.getBoundingClientRect().width,
+    );
+
+    let start = 0;
+
+    for (const [index, width] of widths.entries()) {
+      this.#frame.style.setProperty(`--_gw-table-pin-${index}`, `${start}px`);
+      start += width;
+    }
+
+    // Leave room to use both scroll buttons and reach the columns between them.
+    this.#pinnedWidth = view - start >= 96 ? start : 0;
+    this.#frame.classList.toggle("pinning", this.#pinnedWidth > 0);
+    this.#frame.style.setProperty("--_gw-table-view", `${view}px`);
+    this.#frame.style.setProperty(
+      "--_gw-table-pinned",
+      `${this.#pinnedWidth}px`,
+    );
+  }
 
   /**
    * Sizes the thumb to the share of the rows in view and moves it with the
@@ -1349,6 +1485,9 @@ export class GwTable extends GwElement {
     this.#sizes.observe(this.#head);
     this.#sizes.observe(this.#scroller);
     this.#sizes.observe(this.#table);
+
+    for (const head of this.#pinnedHeads) this.#sizes.observe(head);
+
     this.#watchEnd();
     this.#watchEdges();
   }
@@ -1368,20 +1507,20 @@ export class GwTable extends GwElement {
   }
 
   /**
-   * With `scroll-edges`, watches what's out of view at each side, for the
-   * fades and the heading row's drag. Most tables never scroll sideways, so
-   * only those that ask for it are watched.
+   * Watches what's out of view for the pinned divider and `scroll-edges`.
    */
   #watchEdges() {
     this.#stopEdges();
 
-    if (!this.scrollEdges || !this.isConnected) return;
+    if ((!this.scrollEdges && !this.#pinnedHeads.length) || !this.isConnected)
+      return;
 
     this.#labelScrollButtons();
     this.#edges = scrollButtons(this.#scroller, {
       start: this.#scrollStart,
       end: this.#scrollEnd,
       items: () => [this.#table],
+      step: (scroller) => (scroller.clientWidth - this.#pinnedWidth) * 0.85,
       onChange: (edges) => {
         // The page's direction can change while it's open, so the buttons
         // follow it whenever they might show
@@ -1491,12 +1630,7 @@ export class GwTable extends GwElement {
               h(
                 "td",
                 {
-                  class: [
-                    column.numeric ? "numeric" : "",
-                    column.wide ? "wide" : "",
-                  ]
-                    .join(" ")
-                    .trim(),
+                  class: cellClass(column),
                 },
                 h("gw-skeleton-text", { part: "skeleton" }),
               ),
@@ -1675,14 +1809,23 @@ export class GwTable extends GwElement {
     this.#change({ sort: this.sort, descending: this.descending });
   }
 
-  /** The columns it draws: all but the one it groups by, which each heading names. */
+  /** Leave out the grouping column and keep the same order within each set. */
   #drawn() {
-    return this.columns.filter((column) => column.id !== this.group);
+    const drawn = this.columns.filter((column) => column.id !== this.group);
+
+    if (!drawn.some((column) => column.pinned)) return drawn;
+
+    return [
+      ...drawn.filter((column) => column.pinned),
+      ...drawn.filter((column) => !column.pinned),
+    ];
   }
 
   #renderHead() {
     const drawn = this.#drawn();
 
+    for (const head of this.#pinnedHeads) this.#sizes.unobserve(head);
+    this.#pinnedHeads = [];
     this.#headCells = new Map();
     this.#cols.replaceChildren(...drawn.map(() => h("col")));
     this.#head.replaceChildren(
@@ -1693,7 +1836,7 @@ export class GwTable extends GwElement {
           const sorted = this.sort === column.id;
 
           const th = h("th", {
-            class: column.numeric ? "numeric" : "",
+            class: cellClass(column),
             part: "header",
             "aria-sort": sorted
               ? this.descending
@@ -1705,6 +1848,11 @@ export class GwTable extends GwElement {
           const label = h("span", { class: "label" }, column.header);
 
           this.#headCells.set(column.id, th);
+
+          if (column.pinned) {
+            this.#pinnedHeads.push(th);
+            this.#sizes.observe(th);
+          }
 
           if (column.sortable === false) {
             th.append(label);
@@ -1786,6 +1934,12 @@ export class GwTable extends GwElement {
       const set = widths[column.id];
       const nth = `:nth-child(${index + 1})`;
 
+      if (column.pinned) {
+        rules.push(
+          `.pinned${nth} { --_gw-table-offset: var(--_gw-table-pin-${index}); }`,
+        );
+      }
+
       // A number's cells end where its heading does, clear of the handle
       if (this.resizable && column.numeric && column.resizable !== false) {
         rules.push(
@@ -1802,17 +1956,21 @@ export class GwTable extends GwElement {
 
       if (width === undefined) continue;
 
-      // The heading's least width holds it when the widths add up to more
-      // than the frame, so the table scrolls rather than squeezing it
+      const cells = `tbody tr:not(.group, .spacer) > td${nth}`;
+
+      // The heading holds the column's width. Clip inside a pinned cell so
+      // the fade can extend past its edge.
       rules.push(
         `thead th${nth} { max-width: 0; min-width: ${width}px; }`,
-        `tbody tr:not(.group, .spacer) > td${nth} { width: auto; max-width: 0; overflow: hidden; text-overflow: ellipsis; }`,
+        `${cells} { width: auto; max-width: 0; }`,
+        `${cells}${column.pinned ? " > .pinned-content" : ""} { overflow: hidden; text-overflow: ellipsis; }`,
       );
     }
 
     this.#sized.replaceSync(
       `@layer ${componentsLayer} {\n${rules.join("\n")}\n}`,
     );
+    this.#placePins();
     this.#labelHandles();
   }
 
@@ -2323,12 +2481,16 @@ export class GwTable extends GwElement {
         h(
           "td",
           {
-            class: [column.numeric ? "numeric" : "", column.wide ? "wide" : ""]
-              .join(" ")
-              .trim(),
+            class: cellClass(column),
             part: "cell",
           },
-          cell,
+          column.pinned
+            ? h(
+                "div",
+                { class: "pinned-content", part: "pinned-content" },
+                cell,
+              )
+            : cell,
         ),
       );
     }
@@ -2424,7 +2586,12 @@ export class GwTable extends GwElement {
       this.#applyWidths();
     }
 
-    if (changed.has("scrollEdges")) this.#watchEdges();
+    if (
+      changed.has("scrollEdges") ||
+      changed.has("columns") ||
+      changed.has("group")
+    )
+      this.#watchEdges();
     else if (changed.has("scrollLeftLabel") || changed.has("scrollRightLabel"))
       this.#labelScrollButtons();
 
