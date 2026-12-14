@@ -1,5 +1,5 @@
 /**
- * `gw-table`'s scroll buttons on the Display page: with a mouse they scroll a
+ * `gw-table`'s scroll buttons on the Table page: with a mouse they scroll a
  * table that's too wide and stand in for its sideways scrollbar, and a touch
  * screen swipes instead, so it gets none.
  *
@@ -12,7 +12,7 @@ const frame = (page: Page) =>
 
 /** The resize demo's table, narrowed so its columns don't fit. */
 const narrowTable = async (page: Page, dir: "ltr" | "rtl") => {
-  await page.goto("/components/display");
+  await page.goto("/components/table");
   await page.evaluate(() => document.fonts.ready);
 
   const table = page.locator("#demo-table-resize gw-table[scroll-edges]");
