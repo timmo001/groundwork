@@ -4,6 +4,7 @@
  *
  * @module
  */
+import { type DragScroll, dragScroll } from "./drag-scroll.js";
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-button.js";
 import { type ScrollButtons, scrollButtons } from "./scroll-buttons.js";
@@ -391,18 +392,15 @@ export class GwRow extends GwElement {
 
   #buttons: ScrollButtons | undefined;
 
-  #drag:
-    | { readonly id: number; readonly x: number; readonly left: number }
-    | undefined;
-
-  #dragging = false;
-
-  // Set from a press until just after it ends, so focus a click gives a
-  // child doesn't scroll it, moving it out from under the pointer
-  #pressing = false;
-
-  // Set when a drag ends, until the click its release fires is swallowed
-  #dragged = false;
+  // A mouse drags the row while it overflows, but not from its buttons
+  readonly #drag: DragScroll = dragScroll(this, this.#track, {
+    canStart: (event) =>
+      this.#internals.states.has("overflowing") &&
+      !event
+        .composedPath()
+        .some((target) => target === this.#start || target === this.#end),
+    onDragging: (dragging) => this.#setState("dragging", dragging),
+  });
 
   constructor() {
     super();
@@ -410,12 +408,6 @@ export class GwRow extends GwElement {
     this.noScrollButtons = false;
     this.scrollLeftLabel = undefined;
     this.scrollRightLabel = undefined;
-    this.addEventListener("pointerdown", this.#onPointerDown);
-    this.addEventListener("pointermove", this.#onPointerMove);
-    this.addEventListener("pointerup", this.#onPointerEnd);
-    this.addEventListener("pointercancel", this.#onPointerEnd);
-    this.addEventListener("lostpointercapture", this.#onPointerEnd);
-    this.addEventListener("click", this.#onClick, { capture: true });
     this.addEventListener("dragstart", this.#onDragStart);
     this.addEventListener("focusin", this.#onFocusIn);
   }
@@ -511,82 +503,15 @@ export class GwRow extends GwElement {
     else this.#internals.states.delete(name);
   }
 
-  readonly #onPointerDown = (event: PointerEvent) => {
-    this.#pressing = true;
-    this.#dragged = false;
-
-    if (
-      event.pointerType !== "mouse" ||
-      event.button !== 0 ||
-      !this.#internals.states.has("overflowing") ||
-      event
-        .composedPath()
-        .some((target) => target === this.#start || target === this.#end)
-    )
-      return;
-
-    this.#drag = {
-      id: event.pointerId,
-      x: event.clientX,
-      left: this.#track.scrollLeft,
-    };
-  };
-
-  readonly #onPointerMove = (event: PointerEvent) => {
-    const drag = this.#drag;
-
-    if (drag === undefined || event.pointerId !== drag.id) return;
-
-    const moved = event.clientX - drag.x;
-
-    // A small wobble while pressing a child is still a click
-    if (!this.#dragging) {
-      if (Math.abs(moved) < 4) return;
-
-      this.#dragging = true;
-      this.setPointerCapture(drag.id);
-      this.#setState("dragging", true);
-    }
-
-    this.#track.scrollLeft = drag.left - moved;
-  };
-
-  readonly #onPointerEnd = (event: PointerEvent) => {
-    setTimeout(() => {
-      this.#pressing = false;
-    });
-
-    if (this.#drag?.id !== event.pointerId) return;
-
-    this.#drag = undefined;
-
-    if (!this.#dragging) return;
-
-    this.#dragging = false;
-    this.#dragged = true;
-    this.#setState("dragging", false);
-
-    // The click, if any, comes in the same task as the release
-    setTimeout(() => {
-      this.#dragged = false;
-    });
-  };
-
-  readonly #onClick = (event: MouseEvent) => {
-    if (!this.#dragged) return;
-
-    this.#dragged = false;
-    event.preventDefault();
-    event.stopPropagation();
-  };
-
   // A link or image would start a native drag instead of scrolling
   readonly #onDragStart = (event: DragEvent) => {
     if (this.#internals.states.has("overflowing")) event.preventDefault();
   };
 
   readonly #onFocusIn = (event: FocusEvent) => {
-    if (this.#pressing || !this.#internals.states.has("overflowing")) return;
+    // Focus a press gives a child doesn't scroll it from under the pointer
+    if (this.#drag.pressing() || !this.#internals.states.has("overflowing"))
+      return;
 
     const target = event.target;
 

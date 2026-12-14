@@ -47,6 +47,8 @@ export * from "./steer.js";
 
 export * from "./scroll-buttons.js";
 
+export * from "./drag-scroll.js";
+
 export * from "./scrim.js";
 
 export * from "./focus-trap.js";
