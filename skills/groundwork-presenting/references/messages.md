@@ -92,6 +92,23 @@ The settings page is on the new layout, and the old page is gone.
 | app | 9 | +310 / -120 |
 
 <details>
+<summary>Recap</summary>
+
+You asked for the settings page on the new layout, keeping today's
+shortcuts, with the old page gone once it's done.
+
+</details>
+
+<details>
+<summary>What changed</summary>
+
+- **New layout:** `src/pages/settings.ts` uses the two-column frame and keeps all existing keyboard shortcuts.
+- **Removed:** deleted `src/pages/settings-legacy.ts` and its route in `src/router.ts`.
+- **Not changed:** account billing stays on its own page.
+
+</details>
+
+<details>
 <summary>Checks</summary>
 
 - Lint, types and tests pass
@@ -102,7 +119,7 @@ The settings page is on the new layout, and the old page is gone.
 Approve commits and pushes to `main`.
 ```
 
-On the main branch or a branch with an open pull request, add the box from `questions.md` under it. The guide itself:
+Include a **Recap** fold (what was asked for) and a **What changed** fold (what was built or edited and where it lives, plus anything left out), so the reader can see what changed and where without opening the diff first. On the main branch or a branch with an open pull request, add the box from `questions.md` under it. The guide itself:
 
 - `intent` says what was asked, in the asker's words where they fit.
 - The first chapter is the part worth reading; glue and config come last, together.

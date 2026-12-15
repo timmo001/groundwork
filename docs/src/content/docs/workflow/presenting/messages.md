@@ -130,6 +130,23 @@ The settings page is on the new layout, and the old page is gone.
 | app | 9 | +310 / -120 |
 
 <details>
+<summary>Recap</summary>
+
+You asked for the settings page on the new layout, keeping today's
+shortcuts, with the old page gone once it's done.
+
+</details>
+
+<details>
+<summary>What changed</summary>
+
+- **New layout:** `src/pages/settings.ts` uses the two-column frame and keeps all existing keyboard shortcuts.
+- **Removed:** deleted `src/pages/settings-legacy.ts` and its route in `src/router.ts`.
+- **Not changed:** account billing stays on its own page.
+
+</details>
+
+<details>
 <summary>Checks</summary>
 
 - Lint, types and tests pass
@@ -139,6 +156,8 @@ The settings page is on the new layout, and the old page is gone.
 
 Approve commits and pushes to `main`.
 ```
+
+Include a **Recap** fold and a **What changed** fold (what was built or edited and where it lives, plus anything left out), so the reader does not have to open the diff just to know what was done.
 
 ### Decision
 
