@@ -22,6 +22,11 @@
       "description": "@astrojs/cloudflare 15 no longer writes dist/server/wrangler.json, which Blume 2.3.0 (peer ^14) and docs-kit's blumeWorker need, so the docs deploy fails. Hold until Blume supports 15.",
       "matchPackageNames": ["@astrojs/cloudflare"],
       "allowedVersions": "<15"
+    },
+    {
+      "description": "typescript-6 is TypeScript 6 on purpose: tear's browser suites need its compiler API, which TypeScript 7 lacks (patches/@anomaly%2Ftear@0.3.1.patch)",
+      "matchDepNames": ["typescript-6"],
+      "allowedVersions": "<7"
     }
   ]
 }
