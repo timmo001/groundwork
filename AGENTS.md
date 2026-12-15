@@ -16,6 +16,10 @@ its default, never one locked for every app. Follow
 - Use mise-pinned tools and Bun. Keep `bun.lock` in sync with the workspace's
   `package.json` files, and pin dependencies to exact versions.
 - Use `mise run format` and `mise run check` for validation.
+- Run only the tests a change touches, with `mise run test:unit`, `test:tear`,
+  `test:browser` or `test:docs` and the names to run after it. Test files
+  register by name through `scripts/test.ts`; see
+  [Testing](docs/src/content/docs/workflow/testing.mdx) before adding one.
 - Put each package under `packages/<name>/`.
 - Use lowercase filenames, with kebab-case for multiword names.
 - Open each hand-written source file with a short header comment saying what

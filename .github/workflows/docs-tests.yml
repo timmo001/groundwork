@@ -1,0 +1,43 @@
+---
+# Runs the docs site's Playwright specs (accessibility, target size, table
+# behavior, stability and the screenshots in every theme) against a fresh
+# isolated build, when the site or what it shows changes.
+name: Docs tests
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/docs-tests.yml
+      - bun.lock
+      - docs/**
+      - mise.toml
+      - package.json
+      - packages/**
+      - scripts/test.ts
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/docs-tests.yml
+      - bun.lock
+      - docs/**
+      - mise.toml
+      - package.json
+      - packages/**
+      - scripts/test.ts
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  specs:
+    uses: timmo001/workflows/.github/workflows/run-mise-task.yml@ec83ce0c29daba5e0b7beac14cf27ec2f2b814ec # 20261215.0
+    with:
+      name: Docs specs
+      task: test:docs
+      timeout-minutes: 45

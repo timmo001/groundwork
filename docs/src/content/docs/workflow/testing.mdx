@@ -1,0 +1,74 @@
+---
+title: Testing
+description: Where Groundwork's tests live, how the test tasks are named, how to run one area or one suite and how to replay a failure.
+search:
+  keywords:
+    - mise run test
+    - test:unit
+    - test:tear
+    - test:browser
+    - test:docs
+    - tear
+    - replay token
+    - Playwright
+    - property tests
+---
+
+Tests sit beside what they test, and each area has its own mise task. A small change runs only the area it touches; the aggregates run everything in parallel.
+
+## Layout
+
+| Area                              | Where it lives                                                                                                             | Task           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Unit and property tests           | `packages/<package>/src/*.test.ts`, with `*.property.test.ts` for [tear](https://github.com/anomalyco/tear) property tests | `test:unit`    |
+| Model tests                       | `packages/<package>/src/*.tear.ts`                                                                                         | `test:tear`    |
+| Browser suites, one per component | `packages/<package>/tear/<component>.tear.tsx`                                                                             | `test:browser` |
+| Docs site checks                  | `docs/tests/<spec>.spec.ts` (Playwright)                                                                                   | `test:docs`    |
+
+A property test runs in the unit area because it runs under `bun test`. A model test drives a real object through seeded sequences of actions. A browser suite does the same to a component in headless Chromium.
+
+## Run one area
+
+Each task takes the names to run, then any flags for the tool underneath.
+
+```sh
+mise run test:unit tokens ui             # two packages
+mise run test:tear changelog-seen        # one model test
+mise run test:browser dialog             # one component
+mise run test:docs table-resizing        # one Playwright spec
+```
+
+Names come from the files: the package folder for `test:unit`, the file name without `.tear.ts` or `.tear.tsx` for the tear areas, and the file name without `.spec.ts` for `test:docs`. Add `--list` to print them, such as `bun scripts/test.ts browser --list`. An unknown name prints what's available.
+
+`scripts/test.ts` finds the files, so a new test file registers itself and there's no list to edit. Two tear files in one area can't share a name.
+
+## Run everything
+
+| Task           | Runs                                                                    |
+| -------------- | ----------------------------------------------------------------------- |
+| `test`         | `test:unit` and `test:tear` in parallel. `check` includes it.           |
+| `test:browser` | Every browser suite, four at a time. Set `GW_TEST_JOBS` to change that. |
+| `test:docs`    | Builds the site, then every Playwright spec in one run.                 |
+
+`test:browser` installs Chromium's headless shell first, and `test:docs` builds the site and installs Chromium, so neither needs setting up by hand. Browser suites are slow, so they stay out of `test` and run in their own CI workflow when components or tokens change.
+
+## Replay a failure
+
+A failing tear run prints a replay token (`tpbt1_...` for a model test, `tpbt2_...` for a property). Pass it back to the suite that found it.
+
+```sh
+mise run test:tear changelog-seen --replay tpbt1_...
+mise run test:browser select --replay tpbt1_...
+```
+
+Other flags reach the tool the same way: `--runs 20` for a quick pass, `--seed` to repeat a search, `-t <pattern>` to `bun test` and `--grep <text>` to Playwright. Without `--runs`, a model test or browser suite runs 100 times, and `changelog-seen` and `storage` 200. Change those in `scripts/test.ts`.
+
+## Why it's split
+
+One task that runs every test makes a one-line fix wait for the slowest suite, and hides which area failed. Split tasks let you run the area you changed, let CI run areas as separate jobs, and let an agent rerun one failing suite with its token. The aggregates keep the full run one command.
+
+Tear runs draw fresh seeds each time, so the test tasks don't declare `sources` to skip an unchanged run: a second run is new coverage.
+
+## Use it in another repository
+
+Copy `scripts/test.ts` and its `test:*` tasks from Groundwork's `mise.toml`, drop the areas the repository doesn't have and keep the names. Give each area a workflow with `paths:` for its folder, as [Setup](/setup#4-ci) says. `mise run setup:check` flags a repository whose `test` task runs everything in one go, with the `tests-split` [check](/workflow/conventions#checking-a-repository-against-setup).
