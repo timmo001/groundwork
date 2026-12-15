@@ -79,4 +79,4 @@ The docs run three Playwright checks:
 | --- | --- |
 | Accessible names, contrast and other axe rules | Every docs page in light, dark and darker modes for each core theme. Violations fail the test |
 | Target size | Every page in the base theme with a fine pointer. Controls need a 24 by 24 CSS pixel target or enough space around them |
-| Dragging | Examples need a way to perform the same action with a single pointer without dragging. The [sortable list](/components/sortable-list) supports arrow keys but still lacks that pointer alternative, so its check is marked as a known gap |
+| Dragging | Examples need a way to perform the same action with a single pointer without dragging, such as the [sortable list](/components/sortable-list)'s menu of moves on each handle. Each check presses that way once and expects the result a drag gives |

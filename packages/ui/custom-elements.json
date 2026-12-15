@@ -38786,7 +38786,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A list someone puts in order. Each item has a handle: drag it with a\nmouse, pen or finger, or focus it and move the item with the arrow keys,\nHome and End. The other items make way as it passes, and each move by key\nis announced. It fires `change` once an item lands somewhere new, with\n`items` in the new order.\n\nItems take a label, and optionally a description and an icon. Content of\nthe page's own, such as a chip or a button, goes at the end of an item in\nthe slot named `end-` and its value.",
+          "description": "A list someone puts in order. Each item has a handle: drag it with a\nmouse, pen or finger, or focus it and move the item with the arrow keys,\nHome and End. A press on a handle without a drag, or Enter or Space on it,\nopens a menu with Move up, Move down, Move to top and Move to bottom, so\none tap or click moves an item too. The other items make way as it passes,\nand each move by key or from the menu is announced. It fires `change` once\nan item lands somewhere new, with `items` in the new order.\n\nItems take a label, and optionally a description and an icon. Content of\nthe page's own, such as a chip or a button, goes at the end of an item in\nthe slot named `end-` and its value.",
           "name": "GwSortable",
           "cssProperties": [
             {
@@ -38838,6 +38838,26 @@
             {
               "description": "What it says with no items.",
               "name": "none"
+            },
+            {
+              "description": "The menu a press on a handle opens, a `gw-popover` headed with the item's label.",
+              "name": "move-menu"
+            },
+            {
+              "description": "Its Move up button, a `gw-button`.",
+              "name": "move-up"
+            },
+            {
+              "description": "Its Move down button, a `gw-button`.",
+              "name": "move-down"
+            },
+            {
+              "description": "Its Move to top button, a `gw-button`.",
+              "name": "move-to-top"
+            },
+            {
+              "description": "Its Move to bottom button, a `gw-button`.",
+              "name": "move-to-bottom"
             }
           ],
           "slots": [
@@ -38854,7 +38874,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ label: {}, items: { type: \"json\" }, disabled: { type: \"boolean\", reflect: true }, handleIcon: { attribute: \"handle-icon\" }, handleLabel: { attribute: \"handle-label\" }, movedLabel: { attribute: \"moved-label\" }, emptyLabel: { attribute: \"empty-label\" }, }",
+              "default": "{ label: {}, items: { type: \"json\" }, disabled: { type: \"boolean\", reflect: true }, handleIcon: { attribute: \"handle-icon\" }, handleLabel: { attribute: \"handle-label\" }, movedLabel: { attribute: \"moved-label\" }, moveUpLabel: { attribute: \"move-up-label\" }, moveDownLabel: { attribute: \"move-down-label\" }, moveToTopLabel: { attribute: \"move-to-top-label\" }, moveToBottomLabel: { attribute: \"move-to-bottom-label\" }, emptyLabel: { attribute: \"empty-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -38867,7 +38887,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; } ol { position: relative; display: flex; flex-direction: column; gap: var(--gw-sortable-gap, var(--gw-space-2)); padding: 0; margin: 0; list-style: none; } li { position: relative; display: flex; gap: var(--gw-space-3); align-items: center; padding: var(--gw-space-1) var(--gw-space-3) var(--gw-space-1) var(--gw-space-1); font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: var( --gw-sortable-item-background, var(--gw-color-surface-raised) ); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-sortable-item-radius, var(--gw-radius-control)); } /* Making way for the item being dragged, from where it was */ li.settling { transition: translate var(--gw-motion-normal) var(--gw-motion-easing); } li.dragging { z-index: 1; box-shadow: var(--gw-sortable-dragging-shadow, var(--gw-shadow-m)); } .handle { --gw-button-scale: var(--gw-sortable-handle-scale, 0.8); cursor: grab; touch-action: none; } li.dragging .handle { cursor: grabbing; } :host([disabled]) .handle { cursor: not-allowed; } li > .icon { color: var(--gw-color-text-primary); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .none { padding: var(--gw-space-6) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* Forced colors drop the shadow, so the dragged item takes an outline in the system's selection color instead */ @media (forced-colors: active) { li.dragging { outline: var(--gw-focus-width) solid Highlight; } } `, ]",
+              "default": "[ base, css` :host { display: block; } ol { position: relative; display: flex; flex-direction: column; gap: var(--gw-sortable-gap, var(--gw-space-2)); padding: 0; margin: 0; list-style: none; } li { position: relative; display: flex; gap: var(--gw-space-3); align-items: center; padding: var(--gw-space-1) var(--gw-space-3) var(--gw-space-1) var(--gw-space-1); font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: var( --gw-sortable-item-background, var(--gw-color-surface-raised) ); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-sortable-item-radius, var(--gw-radius-control)); } /* Making way for the item being dragged, from where it was */ li.settling { transition: translate var(--gw-motion-normal) var(--gw-motion-easing); } li.dragging { z-index: 1; box-shadow: var(--gw-sortable-dragging-shadow, var(--gw-shadow-m)); } .handle { --gw-button-scale: var(--gw-sortable-handle-scale, 0.8); cursor: grab; touch-action: none; } li.dragging .handle { cursor: grabbing; } :host([disabled]) .handle { cursor: not-allowed; } li > .icon { color: var(--gw-color-text-primary); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .none { padding: var(--gw-space-6) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .moves { display: flex; flex-direction: column; gap: var(--gw-space-1); } .moves gw-button { justify-content: start; } /* Forced colors drop the shadow, so the dragged item takes an outline in the system's selection color instead */ @media (forced-colors: active) { li.dragging { outline: var(--gw-focus-width) solid Highlight; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -38923,6 +38943,38 @@
             },
             {
               "kind": "field",
+              "name": "moveUpLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Move up\""
+            },
+            {
+              "kind": "field",
+              "name": "moveDownLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Move down\""
+            },
+            {
+              "kind": "field",
+              "name": "moveToTopLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Move to top\""
+            },
+            {
+              "kind": "field",
+              "name": "moveToBottomLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Move to bottom\""
+            },
+            {
+              "kind": "field",
               "name": "emptyLabel",
               "type": {
                 "text": "string"
@@ -38962,6 +39014,40 @@
               "type": {
                 "text": "Drag | undefined"
               }
+            },
+            {
+              "kind": "field",
+              "name": "#pressed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "A handle pressed and let go without a drag, until its click opens the menu."
+            },
+            {
+              "kind": "field",
+              "name": "#moves",
+              "privacy": "private",
+              "readonly": true,
+              "default": "{ \"move-up\": this.#moveButton(\"move-up\", upIcon), \"move-down\": this.#moveButton(\"move-down\", downIcon), \"move-to-top\": this.#moveButton(\"move-to-top\", topIcon), \"move-to-bottom\": this.#moveButton(\"move-to-bottom\", bottomIcon), } satisfies Record<Move, GwButton>"
+            },
+            {
+              "kind": "field",
+              "name": "#menu",
+              "privacy": "private",
+              "type": {
+                "text": "GwPopover"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#menuValue",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The item the menu is open for."
             },
             {
               "kind": "method",
@@ -39040,6 +39126,113 @@
             },
             {
               "kind": "method",
+              "name": "#move",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "to",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Moves an item to `index`, tells the page and announces where it went.\nReturns whether it moved."
+            },
+            {
+              "kind": "method",
+              "name": "#moveButton",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "part",
+                  "type": {
+                    "text": "Move"
+                  }
+                },
+                {
+                  "name": "icon",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#target",
+              "static": true,
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "move",
+                  "type": {
+                    "text": "Move"
+                  }
+                },
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "count",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Where a move from the menu takes the item at `index` of `count`."
+            },
+            {
+              "kind": "method",
+              "name": "#labelMoves",
+              "privacy": "private",
+              "description": "Disables the moves that would leave the menu's item where it is."
+            },
+            {
+              "kind": "method",
+              "name": "#openMenu",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Opens the menu of moves beside an item's handle."
+            },
+            {
+              "kind": "method",
+              "name": "#menuMove",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "move",
+                  "type": {
+                    "text": "Move"
+                  }
+                }
+              ],
+              "description": "Move up and Move down keep the menu open to press again, as the arrow\nkeys would; Move to top and Move to bottom close it, and the focus goes\nback to the item's handle."
+            },
+            {
+              "kind": "field",
+              "name": "#onClick",
+              "privacy": "private",
+              "readonly": true,
+              "description": "A press on a handle that didn't drag opens the menu on its click, as do\nEnter, Space and assistive technology, whose clicks come without a press."
+            },
+            {
+              "kind": "method",
               "name": "#grab",
               "privacy": "private",
               "parameters": [
@@ -39074,7 +39267,16 @@
             {
               "kind": "method",
               "name": "#drop",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "released",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Lets go of the dragged row; `released` for a pointer let go rather than cancelled."
             },
             {
               "kind": "method",
@@ -39449,8 +39651,36 @@
               "type": {
                 "text": "string"
               },
-              "description": "What's announced after a move by key, with `{label}`, `{position}` and `{count}`. Defaults to `{label}, {position} of {count}`.",
+              "description": "What's announced after a move by key or from the menu, with `{label}`, `{position}` and `{count}`. Defaults to `{label}, {position} of {count}`.",
               "name": "moved-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's Move up button. Defaults to `Move up`.",
+              "name": "move-up-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's Move down button. Defaults to `Move down`.",
+              "name": "move-down-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's Move to top button. Defaults to `Move to top`.",
+              "name": "move-to-top-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's Move to bottom button. Defaults to `Move to bottom`.",
+              "name": "move-to-bottom-label"
             },
             {
               "type": {
@@ -39466,7 +39696,7 @@
           },
           "tagName": "gw-sortable",
           "customElement": true,
-          "summary": "A list put in order by dragging, or with the arrow keys."
+          "summary": "A list put in order by dragging, a menu of moves, or the arrow keys."
         },
         {
           "kind": "variable",

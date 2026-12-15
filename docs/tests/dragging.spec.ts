@@ -99,8 +99,23 @@ const draggables: readonly Draggable[] = [
   {
     name: "gw-sortable",
     route: "/components/sortable-list",
-    alternative: "none yet: the arrow keys move an item, which 2.5.7 doesn't count",
-    issue: "https://github.com/timmo001/groundwork/issues/152",
+    alternative: "pressing a handle and then Move down moves its item down one place",
+    check: async (page) => {
+      const list = page.locator("#demo-sortable gw-sortable");
+
+      const firstTwo = async () =>
+        (await list.locator("[part=label]").allTextContents()).slice(0, 2);
+
+      const [first, second] = await firstTwo();
+
+      await list.getByRole("button", { name: `Move ${first}`, exact: true }).click();
+
+      const down = list.getByRole("button", { name: "Move down", exact: true });
+
+      await expect(down).toBeVisible({ timeout: 15_000 });
+      await down.click();
+      await expect.poll(firstTwo).toEqual([second, first]);
+    },
   },
 ];
 

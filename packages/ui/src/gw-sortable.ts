@@ -1,12 +1,13 @@
 /**
  * `gw-sortable`: a list someone puts in order, by dragging each item's
- * handle or moving it with the arrow keys.
+ * handle, pressing it for a menu of moves, or moving it with the arrow keys.
  * Docs: https://groundwork.timmo.dev/components/sortable-list
  *
  * @module
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type { GwButton } from "./gw-button.js";
+import type { GwPopover } from "./gw-popover.js";
 import { base, createIcon, setIconPath } from "./styles.js";
 
 export interface SortableItem {
@@ -21,6 +22,32 @@ export interface SortableItem {
 // MDI's drag-vertical
 const handleIcon =
   "M9,3H11V5H9V3M13,3H15V5H13V3M9,7H11V9H9V7M13,7H15V9H13V7M9,11H11V13H9V11M13,11H15V13H13V11M9,15H11V17H9V15M13,15H15V17H13V15M9,19H11V21H9V19M13,19H15V21H13V19Z";
+
+// MDI's arrow-up, arrow-down, arrow-collapse-up and arrow-collapse-down
+const upIcon =
+  "M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z";
+
+const downIcon =
+  "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z";
+
+const topIcon =
+  "M4.08,11.92L12,4L19.92,11.92L18.5,13.33L13,7.83V22H11V7.83L5.5,13.33L4.08,11.92M12,4H22V2H2V4H12Z";
+
+const bottomIcon =
+  "M19.92,12.08L12,20L4.08,12.08L5.5,10.67L11,16.17V2H13V16.17L18.5,10.66L19.92,12.08M12,20H2V22H22V20H12Z";
+
+/** How far the pointer moves on a handle before a press becomes a drag. */
+const dragSlop = 4;
+
+/** The moves the menu offers, each its button's part. */
+const moves = [
+  "move-up",
+  "move-down",
+  "move-to-top",
+  "move-to-bottom",
+] as const;
+
+type Move = (typeof moves)[number];
 
 /** Fills `{name}` placeholders in a label from `values`. */
 const fill = (template: string, values: Readonly<Record<string, string>>) =>
@@ -44,28 +71,39 @@ interface Drag {
   readonly pointer: number;
   /** How far down the row the pointer took hold. */
   readonly grip: number;
+  /** Where the pointer took hold, to tell a press from a drag. */
+  readonly x: number;
+  readonly y: number;
+  /** Whether it went past `dragSlop`; a press that didn't opens the menu. */
+  moved: boolean;
 }
 
 /**
  * A list someone puts in order. Each item has a handle: drag it with a
  * mouse, pen or finger, or focus it and move the item with the arrow keys,
- * Home and End. The other items make way as it passes, and each move by key
- * is announced. It fires `change` once an item lands somewhere new, with
- * `items` in the new order.
+ * Home and End. A press on a handle without a drag, or Enter or Space on it,
+ * opens a menu with Move up, Move down, Move to top and Move to bottom, so
+ * one tap or click moves an item too. The other items make way as it passes,
+ * and each move by key or from the menu is announced. It fires `change` once
+ * an item lands somewhere new, with `items` in the new order.
  *
  * Items take a label, and optionally a description and an icon. Content of
  * the page's own, such as a chip or a button, goes at the end of an item in
  * the slot named `end-` and its value.
  *
  * @element gw-sortable
- * @summary A list put in order by dragging, or with the arrow keys.
+ * @summary A list put in order by dragging, a menu of moves, or the arrow keys.
  *
  * @attr {string} label - The list's accessible name.
  * @attr {SortableItem[]} items - The items, in order, as JSON.
  * @attr {boolean} disabled - Stops the items moving.
  * @attr {string} handle-icon - SVG path data for the handles' icon. Defaults to a grip.
  * @attr {string} handle-label - Each handle's name, with `{label}` for its item's. Defaults to `Move {label}`.
- * @attr {string} moved-label - What's announced after a move by key, with `{label}`, `{position}` and `{count}`. Defaults to `{label}, {position} of {count}`.
+ * @attr {string} moved-label - What's announced after a move by key or from the menu, with `{label}`, `{position}` and `{count}`. Defaults to `{label}, {position} of {count}`.
+ * @attr {string} move-up-label - The menu's Move up button. Defaults to `Move up`.
+ * @attr {string} move-down-label - The menu's Move down button. Defaults to `Move down`.
+ * @attr {string} move-to-top-label - The menu's Move to top button. Defaults to `Move to top`.
+ * @attr {string} move-to-bottom-label - The menu's Move to bottom button. Defaults to `Move to bottom`.
  * @attr {string} empty-label - What it says with no items. Defaults to `Nothing to sort`.
  *
  * @slot end-{value} - Content of the page's own at the end of the item with that value.
@@ -77,6 +115,11 @@ interface Drag {
  * @csspart label - An item's label.
  * @csspart description - An item's second line.
  * @csspart none - What it says with no items.
+ * @csspart move-menu - The menu a press on a handle opens, a `gw-popover` headed with the item's label.
+ * @csspart move-up - Its Move up button, a `gw-button`.
+ * @csspart move-down - Its Move down button, a `gw-button`.
+ * @csspart move-to-top - Its Move to top button, a `gw-button`.
+ * @csspart move-to-bottom - Its Move to bottom button, a `gw-button`.
  *
  * @cssprop --gw-sortable-gap - The space between items. Defaults to `--gw-space-2`.
  * @cssprop --gw-sortable-item-background - An item's background. Defaults to `--gw-color-surface-raised`.
@@ -94,6 +137,10 @@ export class GwSortable extends GwElement {
     handleIcon: { attribute: "handle-icon" },
     handleLabel: { attribute: "handle-label" },
     movedLabel: { attribute: "moved-label" },
+    moveUpLabel: { attribute: "move-up-label" },
+    moveDownLabel: { attribute: "move-down-label" },
+    moveToTopLabel: { attribute: "move-to-top-label" },
+    moveToBottomLabel: { attribute: "move-to-bottom-label" },
     emptyLabel: { attribute: "empty-label" },
   } as const;
 
@@ -193,6 +240,16 @@ export class GwSortable extends GwElement {
         white-space: nowrap;
       }
 
+      .moves {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gw-space-1);
+      }
+
+      .moves gw-button {
+        justify-content: start;
+      }
+
       /* Forced colors drop the shadow, so the dragged item takes an outline
          in the system's selection color instead */
       @media (forced-colors: active) {
@@ -209,6 +266,10 @@ export class GwSortable extends GwElement {
   declare handleIcon: string;
   declare handleLabel: string;
   declare movedLabel: string;
+  declare moveUpLabel: string;
+  declare moveDownLabel: string;
+  declare moveToTopLabel: string;
+  declare moveToBottomLabel: string;
   declare emptyLabel: string;
 
   constructor() {
@@ -219,6 +280,10 @@ export class GwSortable extends GwElement {
     this.handleIcon = handleIcon;
     this.handleLabel = "Move {label}";
     this.movedLabel = "{label}, {position} of {count}";
+    this.moveUpLabel = "Move up";
+    this.moveDownLabel = "Move down";
+    this.moveToTopLabel = "Move to top";
+    this.moveToBottomLabel = "Move to bottom";
     this.emptyLabel = "Nothing to sort";
   }
 
@@ -232,6 +297,25 @@ export class GwSortable extends GwElement {
   readonly #rows = new Map<string, Row>();
 
   #drag: Drag | undefined;
+
+  /** A handle pressed and let go without a drag, until its click opens the menu. */
+  #pressed: string | undefined;
+
+  readonly #moves = {
+    "move-up": this.#moveButton("move-up", upIcon),
+    "move-down": this.#moveButton("move-down", downIcon),
+    "move-to-top": this.#moveButton("move-to-top", topIcon),
+    "move-to-bottom": this.#moveButton("move-to-bottom", bottomIcon),
+  } satisfies Record<Move, GwButton>;
+
+  readonly #menu: GwPopover = h(
+    "gw-popover",
+    { part: "move-menu", fit: true },
+    h("div", { class: "moves" }, ...Object.values(this.#moves)),
+  );
+
+  /** The item the menu is open for. */
+  #menuValue: string | undefined;
 
   /** The items with a value, the first of each, as the list shows them. */
   #shown(): readonly SortableItem[] {
@@ -365,11 +449,32 @@ export class GwSortable extends GwElement {
 
     event.preventDefault();
 
-    if (to < 0 || to > last || to === index) return;
+    if (this.#move(value, to)) {
+      // Moving the row takes the focus off its handle
+      found.handle.focus();
+    }
+  }
+
+  /**
+   * Moves an item to `index`, tells the page and announces where it went.
+   * Returns whether it moved.
+   */
+  #move(value: string, to: number) {
+    const found = this.#rows.get(value);
+    const order = this.#order();
+    const index = order.indexOf(value);
+
+    if (
+      found === undefined ||
+      index < 0 ||
+      to < 0 ||
+      to >= order.length ||
+      to === index
+    ) {
+      return false;
+    }
 
     this.#place(found.row, to);
-    // Moving the row takes the focus off its handle
-    found.handle.focus();
     this.#commit();
 
     const item = this.#shown().find((each) => each.value === value);
@@ -379,7 +484,118 @@ export class GwSortable extends GwElement {
       position: String(to + 1),
       count: String(order.length),
     });
+
+    return true;
   }
+
+  #moveButton(part: Move, icon: string) {
+    const button = h("gw-button", {
+      part,
+      icon,
+      appearance: "plain",
+      variant: "neutral",
+    });
+
+    button.addEventListener("click", () => this.#menuMove(part));
+
+    return button;
+  }
+
+  /** Where a move from the menu takes the item at `index` of `count`. */
+  static #target(move: Move, index: number, count: number) {
+    return {
+      "move-up": index - 1,
+      "move-down": index + 1,
+      "move-to-top": 0,
+      "move-to-bottom": count - 1,
+    }[move];
+  }
+
+  /** Disables the moves that would leave the menu's item where it is. */
+  #labelMoves() {
+    const value = this.#menuValue;
+    const order = this.#order();
+    const index = value === undefined ? -1 : order.indexOf(value);
+
+    for (const move of moves) {
+      const to = GwSortable.#target(move, index, order.length);
+
+      this.#moves[move].disabled =
+        this.disabled ||
+        index < 0 ||
+        to < 0 ||
+        to >= order.length ||
+        to === index;
+    }
+  }
+
+  /** Opens the menu of moves beside an item's handle. */
+  #openMenu(value: string) {
+    const found = this.#rows.get(value);
+    const item = this.#shown().find((each) => each.value === value);
+
+    if (this.disabled || found === undefined || item === undefined) return;
+
+    this.#menuValue = value;
+    setAttribute(this.#menu, "heading", item.label);
+    this.#labelMoves();
+    this.#menu.show(found.handle);
+  }
+
+  /**
+   * Move up and Move down keep the menu open to press again, as the arrow
+   * keys would; Move to top and Move to bottom close it, and the focus goes
+   * back to the item's handle.
+   */
+  #menuMove(move: Move) {
+    const value = this.#menuValue;
+
+    if (value === undefined) return;
+
+    const order = this.#order();
+    const to = GwSortable.#target(move, order.indexOf(value), order.length);
+
+    this.#move(value, to);
+
+    if (move === "move-to-top" || move === "move-to-bottom") {
+      this.#menu.close();
+
+      return;
+    }
+
+    this.#labelMoves();
+
+    // At the end of the list, the focus goes to the move still open to it
+    if (this.#moves[move].disabled) {
+      this.#moves[move === "move-up" ? "move-down" : "move-up"].focus();
+    }
+  }
+
+  /**
+   * A press on a handle that didn't drag opens the menu on its click, as do
+   * Enter, Space and assistive technology, whose clicks come without a press.
+   */
+  readonly #onClick = (event: MouseEvent) => {
+    const pressed = this.#pressed;
+
+    this.#pressed = undefined;
+
+    if (pressed !== undefined) {
+      this.#openMenu(pressed);
+
+      return;
+    }
+
+    if (event.detail !== 0) return;
+
+    const path = event.composedPath();
+
+    const value = [...this.#rows].find(([, { handle }]) =>
+      path.includes(handle),
+    )?.[0];
+
+    if (value !== undefined) this.#openMenu(value);
+  };
 
   #grab(event: PointerEvent, value: string) {
     const found = this.#rows.get(value);
@@ -398,10 +614,14 @@ export class GwSortable extends GwElement {
 
     const { row } = found;
 
+    this.#pressed = undefined;
     this.#drag = {
       value,
       pointer: event.pointerId,
       grip: event.clientY - row.getBoundingClientRect().top,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
     };
 
     // The host takes the pointer, since moving the row out of the way
@@ -422,7 +642,7 @@ export class GwSortable extends GwElement {
       this.removeEventListener("pointermove", move);
       this.removeEventListener("pointerup", release);
       this.removeEventListener("pointercancel", release);
-      this.#drop();
+      this.#drop(released.type === "pointerup");
     };
 
     this.addEventListener("pointermove", move);
@@ -438,6 +658,12 @@ export class GwSortable extends GwElement {
       drag === undefined ? undefined : this.#rows.get(drag.value)?.row;
 
     if (drag === undefined || row === undefined) return;
+
+    if (
+      Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= dragSlop
+    ) {
+      drag.moved = true;
+    }
 
     const top =
       event.clientY - this.#list.getBoundingClientRect().top - drag.grip;
@@ -461,7 +687,8 @@ export class GwSortable extends GwElement {
     row.style.translate = `0 ${top - row.offsetTop}px`;
   }
 
-  #drop() {
+  /** Lets go of the dragged row; `released` for a pointer let go rather than cancelled. */
+  #drop(released: boolean) {
     const drag = this.#drag;
 
     const row =
@@ -469,7 +696,11 @@ export class GwSortable extends GwElement {
 
     this.#drag = undefined;
 
-    if (row === undefined) return;
+    if (row === undefined || drag === undefined) return;
+
+    // A press that never became a drag opens the menu, on the click it fires:
+    // opened now, a tap's click would land on the menu's scrim and close it
+    if (released && !drag.moved) this.#pressed = drag.value;
 
     row.classList.remove("dragging");
     row.part.remove("dragging");
@@ -480,7 +711,11 @@ export class GwSortable extends GwElement {
   }
 
   protected override create(root: ShadowRoot) {
-    root.append(this.#list, this.#none, this.#status);
+    this.addEventListener("click", this.#onClick);
+    this.#menu.addEventListener("close", () => {
+      this.#menuValue = undefined;
+    });
+    root.append(this.#list, this.#none, this.#status, this.#menu);
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -523,6 +758,22 @@ export class GwSortable extends GwElement {
       found.handle.icon = this.handleIcon;
       found.handle.disabled = this.disabled;
       found.handle.textContent = fill(this.handleLabel, { label: item.label });
+    }
+
+    this.#moves["move-up"].textContent = this.moveUpLabel;
+    this.#moves["move-down"].textContent = this.moveDownLabel;
+    this.#moves["move-to-top"].textContent = this.moveToTopLabel;
+    this.#moves["move-to-bottom"].textContent = this.moveToBottomLabel;
+
+    // The menu's item gone, or the list disabled, closes it
+    const value = this.#menuValue;
+
+    if (value !== undefined) {
+      if (this.disabled || !shown.some((item) => item.value === value)) {
+        this.#menu.close();
+      } else {
+        this.#labelMoves();
+      }
     }
   }
 }

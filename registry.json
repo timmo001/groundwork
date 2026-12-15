@@ -457,9 +457,9 @@
     {
       "name": "gw-sortable",
       "kind": "element",
-      "description": "A list put in order by dragging each item's handle, or with the arrow keys",
+      "description": "A list put in order by dragging each item's handle, a menu of moves on it, or the arrow keys",
       "files": ["packages/ui/src/gw-sortable.ts"],
-      "needs": ["ui-base", "gw-button"]
+      "needs": ["ui-base", "gw-button", "gw-popover"]
     },
     {
       "name": "gw-spinner",

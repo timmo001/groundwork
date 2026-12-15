@@ -7,15 +7,16 @@ search:
     - drag and drop
     - drag handle
     - move up
+    - move to top
     - keyboard
-description: Put items in order by dragging their handles or moving them with the keyboard.
+description: Put items in order by dragging their handles, pressing them for a menu of moves, or with the keyboard.
 ---
 
 <Demo id="sortable" layout="stack">
   <gw-sortable label="Camera order" style="max-width: 24rem" items='[{"value":"front","label":"Front","description":"Recorder, channel 1"},{"value":"garden","label":"Garden","description":"Reolink hub"},{"value":"door","label":"Front door","description":"Reolink camera"},{"value":"printer","label":"3D printer","description":"Bambu Lab printer"}]'></gw-sortable>
 </Demo>
 
-A list someone puts in order, such as the cameras on a dashboard or the columns of a table. Each item has a handle: drag it with a mouse, pen or finger, and the other items make way as it passes. Or focus a handle and move its item with the arrow keys, Home and End. Each move by key is announced, as "Garden, 1 of 4".
+A list someone puts in order, such as the cameras on a dashboard or the columns of a table. Each item has a handle: drag it with a mouse, pen or finger, and the other items make way as it passes. Or press a handle without dragging for a menu of moves: Move up, Move down, Move to top and Move to bottom, so a single tap or click moves an item too. Or focus a handle and move its item with the arrow keys, Home and End. Each move by key or from the menu is announced, as "Garden, 1 of 4".
 
 ```html
 <gw-sortable label="Camera order" style="max-width: 24rem" items='[
@@ -85,7 +86,7 @@ When a control in a slot also fires `change`, check `event.target === list` befo
 
 ## Styling
 
-Each item is the `item` part, also named `dragging` while it's dragged, with `handle` (a `gw-button`), `item-icon`, `label` and `description` inside it. `list` is the ordered list and `none` the empty message.
+Each item is the `item` part, also named `dragging` while it's dragged, with `handle` (a `gw-button`), `item-icon`, `label` and `description` inside it. `list` is the ordered list and `none` the empty message. The menu of moves is `move-menu` (a `gw-popover`), with `move-up`, `move-down`, `move-to-top` and `move-to-bottom` (each a `gw-button`).
 
 `--gw-sortable-gap` spaces the items (`--gw-space-2`), `--gw-sortable-item-background` and `--gw-sortable-item-radius` style them, `--gw-sortable-handle-scale` sizes the handles (`0.8`) and `--gw-sortable-dragging-shadow` lifts the one being dragged.
 
@@ -93,10 +94,16 @@ Each item is the `item` part, also named `dragging` while it's dragged, with `ha
 
 Tab to a handle. Arrow Up and Down move its item one place, Home moves it first and End moves it last. Focus follows the handle. In forced colors the dragged item takes an outline in the system's highlight color.
 
+A press on a handle that doesn't drag, or Enter or Space on it, opens the menu of moves, headed with the item's label, which meets WCAG 2.2's [Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html). Moves that would leave the item where it is are disabled, such as Move up on the first item. Move up and Move down keep the menu open to press again; Move to top and Move to bottom close it and put the focus back on the item's handle.
+
 | Attribute | What it names | Default |
 | --- | --- | --- |
 | `handle-label` | Each handle, with the item's label | `Move {label}` |
-| `moved-label` | What's announced after a move by key | `{label}, {position} of {count}` |
+| `moved-label` | What's announced after a move by key or from the menu | `{label}, {position} of {count}` |
+| `move-up-label` | The menu's Move up button | Move up |
+| `move-down-label` | The menu's Move down button | Move down |
+| `move-to-top-label` | The menu's Move to top button | Move to top |
+| `move-to-bottom-label` | The menu's Move to bottom button | Move to bottom |
 | `empty-label` | What the list says with no items | Nothing to sort |
 
 ## API reference
