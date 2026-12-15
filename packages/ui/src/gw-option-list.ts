@@ -8,6 +8,7 @@
 import { noKeyboardQuery } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
+import type {} from "./gw-spinner.js";
 import { listIndex } from "./keys.js";
 import {
   buildOptionTree,
@@ -53,6 +54,18 @@ export interface OptionItem {
   readonly chip?: string;
   /** The chip's tone. Defaults to `neutral`. */
   readonly chipTone?: Tone;
+  /**
+   * Icons before the chip's text, in order, as SVG path data. A chip with
+   * icons and no `chip` text is icon-only.
+   */
+  readonly chipIcons?: readonly string[];
+  /** Puts a `gw-spinner` before the chip's icons, for work in progress. */
+  readonly chipBusy?: boolean;
+  /**
+   * The chip's tooltip and accessible name, such as `Working · 12% context
+   * used`. Set it when icons carry the meaning.
+   */
+  readonly chipLabel?: string;
   /** Nested options shown under this option with tree connectors. */
   readonly children?: readonly OptionItem[];
   /**
@@ -212,6 +225,8 @@ let lastList = 0;
  * @csspart description - An option's second line.
  * @csspart match - Each run of letters a ranked search matched, in a label or description.
  * @csspart chip - An option's chip, a `gw-chip`.
+ * @csspart chip-icon - An icon in a chip, one per `chipIcons` path.
+ * @csspart chip-spinner - The `gw-spinner` in a chip with `chipBusy`.
  * @csspart swatches - An option's row of swatches.
  * @csspart check - The tick on a chosen option.
  * @csspart none - The no matches line.
@@ -418,6 +433,11 @@ export class GwOptionList extends GwElement {
       [role="option"] > gw-chip {
         flex: none;
         --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6);
+      }
+
+      [role="option"] > gw-chip > gw-spinner {
+        --gw-spinner-size: var(--gw-icon-size);
+        --gw-motion-delay: 0ms;
       }
 
       [role="option"] > .icon {
@@ -1034,12 +1054,34 @@ export class GwOptionList extends GwElement {
             createTreeSlot(end ? "end" : "branch"),
           );
 
+    const chipIcons = option.chipIcons ?? [];
+
     const chip =
-      option.chip === undefined
+      option.chip === undefined && !chipIcons.length && !option.chipBusy
         ? null
         : h(
             "gw-chip",
-            { part: "chip", tone: option.chipTone ?? "neutral" },
+            {
+              part: "chip",
+              tone: option.chipTone ?? "neutral",
+              title: option.chipLabel,
+              role: option.chipLabel === undefined ? undefined : "img",
+              "aria-label": option.chipLabel,
+            },
+            option.chipBusy
+              ? h("gw-spinner", {
+                  slot: "icon",
+                  part: "chip-spinner",
+                  label: option.chipLabel ?? "Working",
+                })
+              : null,
+            ...chipIcons.map((path) => {
+              const icon = createIcon(path, { part: "chip-icon" });
+
+              icon.setAttribute("slot", "icon");
+
+              return icon;
+            }),
             option.chip,
           );
 

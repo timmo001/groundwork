@@ -4,6 +4,7 @@
  * @module
  */
 import "./gw-chip.js";
+import "./gw-spinner.js";
 import { GwOptionList } from "../gw-option-list.js";
 
 GwOptionList.define("gw-option-list");

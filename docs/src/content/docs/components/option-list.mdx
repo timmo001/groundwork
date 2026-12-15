@@ -188,7 +188,26 @@ on(menu, "search", (event) => {
 
 ## Nested options
 
-Give an option `children` to list items under it with tree branch connectors, such as areas under a floor or subagents under a session. Searching matches parents and children alike, keeps each matched child under its ancestors in tree order, and redraws the branch connectors for the visible rows. Optional `chip` and `chipTone` place a compact status chip at the end of a row.
+Give an option `children` to list items under it with tree branch connectors, such as areas under a floor or subagents under a session. Searching matches parents and children alike, keeps each matched child under its ancestors in tree order, and redraws the branch connectors for the visible rows. Optional `chip` and `chipTone` place a compact status chip at the end of a row. For a chip that shows state in icons rather than words, add `chipIcons` (SVG path data, shown in order), `chipBusy` (a spinner before them) and `chipLabel`, the chip's tooltip and accessible name. A chip with icons and no `chip` text is icon-only.
+
+<Demo id="option-list-chip-icons" layout="stack">
+  <gw-option-list label="Sessions" style="--gw-option-list-height: 10rem; max-width: 26rem" options='[{"value":"a","label":"Working","chip":"12%","chipTone":"info","chipBusy":true,"chipIcons":["M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"],"chipLabel":"Working · 12% context used"},{"value":"b","label":"Archived","chipIcons":["M3,3H21V7H3V3M4,8H20V21H4V8M9.5,11A0.5,0.5 0 0,0 9,11.5V13H15V11.5A0.5,0.5 0 0,0 14.5,11H9.5Z"],"chipLabel":"Archived"}]'></gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Sessions" options='[
+  {
+    "value": "a",
+    "label": "Working",
+    "chip": "12%",
+    "chipTone": "info",
+    "chipBusy": true,
+    "chipIcons": ["M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"],
+    "chipLabel": "Working · 12% context used"
+  },
+  {"value": "b", "label": "Archived", "chipIcons": ["M3,3H21V7H3V3M4,8H20V21H4V8Z"], "chipLabel": "Archived"}
+]'></gw-option-list>
+```
 
 <Demo id="option-list-tree" layout="stack">
   <gw-option-list label="Sessions" search placeholder="Find a session or worker" style="--gw-option-list-height: 16rem; max-width: 26rem" value="worker-ui" data-sample="choices" options='[{"value":"coordinator","label":"Coordinator","description":"General agent","chip":"working","chipTone":"info","group":"Sessions","children":[{"value":"worker-api","label":"Inbox API","description":"Completed 3m ago","chip":"done","chipTone":"success"},{"value":"worker-ui","label":"One-page dashboard","description":"Building","chip":"working","chipTone":"info","children":[{"value":"sub-research","label":"UI patterns study","description":"Completed 12m ago"}]}]},{"value":"upkeep","label":"Upkeep","description":"Project session","group":"Sessions"}]'></gw-option-list>
@@ -224,7 +243,7 @@ Give an option `children` to list items under it with tree branch connectors, su
 
 Rows have fixed heights, so the list knows where each sits without measuring. `--gw-option-list-option-height`, `--gw-option-list-described-height` and `--gw-option-list-group-height` set them in pixels, as plain numbers (`40`, `52` and `32`). `--gw-option-list-height` caps the list (`20rem`) and `--gw-option-list-search-height` sets the search row (`2.5rem`). Nested branch connectors use `--gw-option-list-tree-width` (`1.25rem`), `--gw-option-list-tree-color` (`--gw-color-border-quiet`), `--gw-option-list-tree-stroke` (`1.5px`) and `--gw-option-list-tree-dash` (`none`), and option chips scale with `--gw-option-list-chip-scale` (`0.6`).
 
-Each option is the `option` part, with `tree`, `option-icon`, `swatch`, `label`, `description`, `chip`, `swatches` and `check` inside it. Use `match` for the letters a ranked search found, `group` for the headings and `listbox` for the scrolling list.
+Each option is the `option` part, with `tree`, `option-icon`, `swatch`, `label`, `description`, `chip`, `chip-icon`, `chip-spinner`, `swatches` and `check` inside it. Use `match` for the letters a ranked search found, `group` for the headings and `listbox` for the scrolling list.
 
 ## Accessibility and other languages
 
