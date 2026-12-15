@@ -93,6 +93,8 @@ export * from "./gw-control-group.js";
 
 export * from "./gw-compare.js";
 
+export * from "./gw-context-menu.js";
+
 export * from "./gw-copy.js";
 
 export * from "./gw-date-picker.js";
@@ -132,6 +134,8 @@ export * from "./gw-list.js";
 export * from "./gw-markdown.js";
 
 export * from "./gw-menu-button.js";
+
+export * from "./menu.js";
 
 export * from "./gw-meter.js";
 

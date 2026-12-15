@@ -11737,6 +11737,894 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-context-menu.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A menu of actions for the rows or region it wraps, opened by right-click,\nthe ContextMenu key or Shift+F10 on the focused row, or a long press on a\ntouch screen. It's `gw-menu-button`'s menu, with the same items, actions,\nseparators, groups, keys and bottom sheet on a narrow or short screen,\nopened at the pointer, or at the row for the keyboard, and kept on screen.\n\nWrap the region in it. With `targets`, a CSS selector such as `li`, only\nthose elements open it, and `open` fires first with the one it's for, so\nthe app sets `items` for that row, or calls `preventDefault()` to leave\nthe browser's own menu. Choosing an item fires `select` with its `value`\nand the `target`. Nothing outside a target, in a text field or on\nselected text changes: the browser's own menu shows there.\n\nRight-click and long press can't be seen, so give every row a visible way\nto the same actions: a ⋮ button with `data-menu-trigger` inside a target\nopens the same menu under it. While the menu is open, its target has\n`data-menu-open`, to keep the row's ⋮ and highlight showing.\n\nA long press waits `long-press` milliseconds, and a scroll or a finger\nmoving more than 10px cancels it. On a touch screen the region doesn't\nstart a text selection or show the browser's callout, so the press only\nopens the menu.",
+          "name": "GwContextMenu",
+          "cssProperties": [
+            {
+              "description": "The menu's least width. Defaults to `15rem`.",
+              "name": "--gw-context-menu-menu-width"
+            },
+            {
+              "description": "The tallest the menu grows before its items scroll. Defaults to `24rem`.",
+              "name": "--gw-context-menu-menu-height"
+            },
+            {
+              "description": "The backdrop behind the menu as a bottom sheet. Defaults to `rgb(0 0 0 / 40%)`.",
+              "name": "--gw-context-menu-backdrop"
+            },
+            {
+              "description": "Each item's least height. Defaults to `2.5rem`.",
+              "name": "--gw-context-menu-item-height"
+            },
+            {
+              "description": "The widest the menu grows as a bottom sheet, centered. Defaults to `40rem`.",
+              "name": "--gw-adaptive-sheet-width"
+            },
+            {
+              "description": "The tallest the menu grows as a bottom sheet. Defaults to `85dvh`.",
+              "name": "--gw-adaptive-sheet-height"
+            },
+            {
+              "description": "Its scrollbars' thickness. Defaults to `--gw-scrollbar-inner-size`, `0.25rem`.",
+              "name": "--gw-context-menu-scrollbar-size"
+            },
+            {
+              "description": "Its scrollbar thumbs' corners. Defaults to `--gw-scrollbar-inner-radius`, the thickness, fully round.",
+              "name": "--gw-context-menu-scrollbar-radius"
+            },
+            {
+              "description": "Its scrollbar thumbs' fill. Defaults to `--gw-scrollbar-inner-thumb`.",
+              "name": "--gw-context-menu-scrollbar-thumb"
+            },
+            {
+              "description": "A thumb's fill under the pointer. Defaults to `--gw-scrollbar-inner-thumb-hovered`.",
+              "name": "--gw-context-menu-scrollbar-thumb-hovered"
+            },
+            {
+              "description": "Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.",
+              "name": "--gw-context-menu-scrollbar-track"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The menu's surface.",
+              "name": "menu"
+            },
+            {
+              "description": "The clear layer over the page that takes a click outside.",
+              "name": "scrim"
+            },
+            {
+              "description": "The scrolling list of items.",
+              "name": "items"
+            },
+            {
+              "description": "The actions pinned under the items.",
+              "name": "actions"
+            },
+            {
+              "description": "What the menu says with no items.",
+              "name": "empty"
+            },
+            {
+              "description": "Each item and action.",
+              "name": "item"
+            },
+            {
+              "description": "An item's icon.",
+              "name": "item-icon"
+            },
+            {
+              "description": "An item's label.",
+              "name": "item-label"
+            },
+            {
+              "description": "An item's line under its label.",
+              "name": "item-description"
+            },
+            {
+              "description": "The tick that marks the picked choice.",
+              "name": "tick"
+            },
+            {
+              "description": "A checkbox item's box.",
+              "name": "checkbox"
+            },
+            {
+              "description": "A group's heading.",
+              "name": "group-heading"
+            },
+            {
+              "description": "The line before an item with `separator`.",
+              "name": "separator"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The region: the rows or content the menu acts on.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ items: { type: \"json\" }, actions: { type: \"json\" }, label: {}, empty: {}, targets: {}, longPress: { type: \"number\", attribute: \"long-press\" }, disabled: { type: \"boolean\", reflect: true }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, menuStyles(\"context-menu\"), css` :host { display: contents; } /* A long press opens the menu, so on a touch screen it doesn't start a selection or show the browser's callout as well */ @media (any-pointer: coarse) { :host(:not([disabled])), :host(:not([disabled])) ::slotted(*) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "readonly MenuItem[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "actions",
+              "type": {
+                "text": "readonly MenuItem[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's accessible name.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "empty",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the menu says with no items but some actions.",
+              "default": "\"Nothing here yet\""
+            },
+            {
+              "kind": "field",
+              "name": "targets",
+              "type": {
+                "text": "string"
+              },
+              "description": "A CSS selector for the elements in it that open the menu; empty makes the whole region one.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "longPress",
+              "type": {
+                "text": "number"
+              },
+              "description": "How long a press waits before it opens the menu, in milliseconds; `0` turns it off.",
+              "default": "500"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stops it opening, leaving the browser's own menu.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "sheetBelow",
+              "type": {
+                "text": "number"
+              },
+              "description": "The viewport width in pixels below which the menu is a bottom sheet.",
+              "default": "defaultSheetBelow"
+            },
+            {
+              "kind": "field",
+              "name": "sheetBelowHeight",
+              "type": {
+                "text": "number"
+              },
+              "description": "The viewport height in pixels below which the menu is a bottom sheet.",
+              "default": "defaultSheetBelowHeight"
+            },
+            {
+              "kind": "field",
+              "name": "#target",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              },
+              "description": "What the open menu is for."
+            },
+            {
+              "kind": "field",
+              "name": "#at",
+              "privacy": "private",
+              "type": {
+                "text": "ContextMenuPoint | Element | undefined"
+              },
+              "description": "Where it opens: a point, or an element it sits under."
+            },
+            {
+              "kind": "field",
+              "name": "#returnFocus",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | undefined"
+              },
+              "description": "Where the focus was before it opened, to go back to."
+            },
+            {
+              "kind": "field",
+              "name": "#press",
+              "privacy": "private",
+              "type": {
+                "text": "| {\n        readonly id: number;\n        readonly x: number;\n        readonly y: number;\n        readonly timer: number;\n      }\n    | undefined"
+              },
+              "description": "A press that may become a long one."
+            },
+            {
+              "kind": "field",
+              "name": "#pressedBy",
+              "privacy": "private",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "The pointer whose long press opened the menu, until it lifts."
+            },
+            {
+              "kind": "field",
+              "name": "#keyedAt",
+              "privacy": "private",
+              "description": "When a key last opened it, so the browser's own event after the key is let go."
+            },
+            {
+              "kind": "field",
+              "name": "#menu",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Menu( { sheet: () => ({ below: this.sheetBelow, belowHeight: this.sheetBelowHeight, }), place: (popover) => { this.#place(popover); }, select: (value) => { this.dispatchEvent( new CustomEvent(\"select\", { detail: { value, target: this.#target }, bubbles: true, composed: true, }), ); }, check: (value, checked) => { this.dispatchEvent( new CustomEvent(\"check\", { detail: { value, checked, target: this.#target }, bubbles: true, composed: true, }), ); }, dismissed: () => { this.#returnFocus?.focus({ preventScroll: true }); }, toggled: (open) => { if (open) { window.addEventListener(\"scroll\", this.#onScroll, true); return; } window.removeEventListener(\"scroll\", this.#onScroll, true); const target = this.#target; if (target === undefined) return; target.removeAttribute(\"data-menu-open\"); this.dispatchEvent( new CustomEvent(\"close\", { detail: { target }, bubbles: true, composed: true, }), ); this.#target = undefined; }, }, \"context-menu\", )"
+            },
+            {
+              "kind": "field",
+              "name": "target",
+              "description": "What the open menu is for, or `undefined` while it's closed.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "description": "Whether the menu is open.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "return": {
+                "type": {
+                  "text": "Promise<boolean>"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "target",
+                  "default": "this",
+                  "type": {
+                    "text": "Element"
+                  }
+                },
+                {
+                  "name": "at",
+                  "default": "target",
+                  "type": {
+                    "text": "Element | ContextMenuPoint"
+                  }
+                }
+              ],
+              "description": "Opens the menu for `target`, the region itself by default, under an\nelement or at a point, under the target by default. `open` fires first,\nas it does for a right-click. Returns whether it opens."
+            },
+            {
+              "kind": "method",
+              "name": "close",
+              "description": "Closes the menu, leaving the focus where it is."
+            },
+            {
+              "kind": "method",
+              "name": "#ask",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ],
+              "description": "Fires `open` and says whether there's a menu to show for `target`."
+            },
+            {
+              "kind": "method",
+              "name": "#showFor",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "Element"
+                  }
+                },
+                {
+                  "name": "at",
+                  "type": {
+                    "text": "Element | ContextMenuPoint"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#targetOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "path",
+                  "type": {
+                    "text": "readonly EventTarget[]"
+                  }
+                }
+              ],
+              "description": "The target an event happened in, or `undefined` outside every target."
+            },
+            {
+              "kind": "method",
+              "name": "#keepsNative",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "MouseEvent"
+                  }
+                },
+                {
+                  "name": "path",
+                  "type": {
+                    "text": "readonly EventTarget[]"
+                  }
+                }
+              ],
+              "description": "Whether the browser's own menu belongs here: in a text field, over\nselected text, or in a popup open inside the region, such as a menu\nbutton's."
+            },
+            {
+              "kind": "field",
+              "name": "#onContextMenu",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onKeydown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerDown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerMove",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerEnd",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onScroll",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onClick",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#cancelPress",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "popover",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ],
+              "description": "Opens down and toward the end from the point or under the element, and\nflips to the other side of it where there's no room, kept on screen."
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "type": {
+                "text": "CustomEvent<{ target: Element }>"
+              },
+              "description": "Before the menu opens, with the target it's for, so the app can set `items` for it. Cancel it to leave the browser's own menu.",
+              "name": "open"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ value: string, target: Element }>"
+              },
+              "description": "When an item or action is chosen, with its `value` and the target.",
+              "name": "select"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ value: string, checked: boolean, target: Element }>"
+              },
+              "description": "When a checkbox item is toggled, with its `value`, the state it should change to and the target. The menu stays open.",
+              "name": "check"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ target: Element }>"
+              },
+              "description": "When the menu closes, with the target it was for.",
+              "name": "close"
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "MenuItem[]"
+              },
+              "description": "The items, as JSON. Set them in `open` for the row it's for.",
+              "name": "items"
+            },
+            {
+              "type": {
+                "text": "MenuItem[]"
+              },
+              "description": "Actions pinned under the items, as JSON.",
+              "name": "actions"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's accessible name, such as `Actions for Groundwork`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the menu says with no items but some actions. Defaults to `Nothing here yet`.",
+              "name": "empty"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A CSS selector for the elements in it that open the menu, such as `li`. Empty, the default, makes the whole region one target.",
+              "name": "targets"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "How long a press on a touch screen waits before it opens the menu, in milliseconds; `0` turns it off. Defaults to `500`.",
+              "name": "long-press"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stops it opening, leaving the browser's own menu.",
+              "name": "disabled"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "Overrides the viewport width in pixels below which the menu is a bottom sheet; `0` turns the width rule off. Defaults to `600`.",
+              "name": "sheet-below"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "Overrides the viewport height in pixels below which the menu is a bottom sheet; `0` turns the height rule off. Defaults to `500`.",
+              "name": "sheet-below-height"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-context-menu",
+          "customElement": true,
+          "summary": "A menu of actions for what's under the pointer, opened by right-click, the menu key or a long press."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwContextMenu",
+          "declaration": {
+            "name": "GwContextMenu",
+            "module": "src/gw-context-menu.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-control-bar.ts",
       "declarations": [
         {
@@ -24740,7 +25628,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, controlSizes(\"menu-button\"), targetArea(\".trigger\"), css` :host { position: relative; display: inline-block; anchor-scope: --gw-menu; } .trigger { --gw-size: var(--gw-menu-button-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); --gw-icon-size: calc(1.25rem * var(--gw-scale)); display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; height: calc(2.5rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-4) * var(--gw-size)); font: inherit; font-size: calc(var(--gw-font-size-s) * var(--gw-size)); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); cursor: pointer; background: var(--gw-color-fill-neutral-resting); border: var(--gw-border-width) solid var(--gw-border-color); border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing); anchor-name: --gw-menu; } .trigger:hover { background: var(--gw-color-fill-neutral-hovered); } /* The same slight press as a button's, shown within --gw-motion-instant so it's seen before the menu opens */ .trigger:active { scale: 0.97; background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } /* While a chosen action runs, a ring takes the icon's place: they share one cell and crossfade after --gw-motion-delay, so a quick action never flashes it and nothing moves. Without an icon, the ring sits over the hidden text. */ .lead { display: grid; flex: none; place-items: center; } .trigger:not(.has-icon) > .lead { display: contents; } .lead > * { grid-area: 1 / 1; } .lead > *, .label { transition: opacity var(--gw-motion-normal) cubic-bezier(0.4, 0, 0.2, 1); } .ring { width: calc(var(--gw-icon-size) * 0.8); height: calc(var(--gw-icon-size) * 0.8); border: calc(2px * var(--gw-scale)) solid alpha(from currentColor / calc(alpha * 0.25)); border-top-color: currentColor; border-radius: 50%; opacity: 0; animation: spin 0.9s linear infinite; } .trigger:not(.has-icon) .ring { position: absolute; inset: 0; margin: auto; } .trigger { position: relative; } @keyframes spin { to { transform: rotate(360deg); } } :host([loading]) .trigger { cursor: progress; } :host([loading]) .ring { opacity: 1; transition-delay: var(--gw-motion-delay, 500ms); } :host([loading]) .lead > .icon, :host([loading]) .trigger:not(.has-icon) > .label { opacity: 0; transition-delay: var(--gw-motion-delay, 500ms); } /* The other appearances draw the trigger as gw-button draws a neutral one, a pill, so it sits in a row of buttons without a seam */ :host([appearance=\"accent\"]) .trigger, :host([appearance=\"outlined\"]) .trigger, :host([appearance=\"plain\"]) .trigger { background: transparent; border: max(var(--gw-border-width), 1px) solid transparent; border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), border-color var(--gw-motion-fast) var(--gw-motion-easing), color var(--gw-motion-fast) var(--gw-motion-easing); } :host([appearance=\"outlined\"]) .trigger { border-color: var(--gw-color-text-secondary); } :host([appearance=\"outlined\"]) .trigger:hover, :host([appearance=\"plain\"]) .trigger:hover { background: alpha( from var(--gw-color-text-secondary) / calc(alpha * 0.16) ); } /* A solid fill, with text that flips between black and white by the fill's lightness, as gw-button's accent does */ :host([appearance=\"accent\"]) .trigger { color: oklch( from var(--gw-color-accent) clamp(0, (0.66 - l) * 1000, 1) 0 0 ); background: var(--gw-color-accent); } :host([appearance=\"accent\"]) .trigger:hover { background: oklch( from var(--gw-color-accent) calc(l + (0.6 - l) * 0.2) c h ); } :host([active]:not([appearance=\"accent\"])) .trigger { color: var(--gw-color-accent); border-color: var(--gw-color-accent); } /* Icon only, square like an icon-only gw-button, such as a ⋮ for more actions, with the text kept for assistive technology */ :host([labels=\"hide\"]) .trigger.has-icon { justify-content: center; min-width: calc(2.5rem * var(--gw-scale)); padding: 0; } :host([labels=\"hide\"]) .has-icon .chevron { display: none; } .compact.has-icon .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* auto keeps the chevron below labels-below, so it still reads as a menu */ :host([labels=\"auto\"]) .trigger.compact.has-icon { padding: 0 calc(var(--gw-space-2) * var(--gw-size)); } .chevron { width: 0.4rem; height: 0.4rem; margin-inline-start: var(--gw-space-1); border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; rotate: 45deg; translate: 0 -0.125rem; transition: rotate var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing); } .trigger[aria-expanded=\"true\"] .chevron { rotate: 225deg; translate: 0 0.125rem; } /* Below the button down to the window's edge, or above it when there's more room there, growing to its content and scrolling past that */ [part=\"menu\"] { position-anchor: --gw-menu; position-try-fallbacks: flip-inline; /* The area is the room on that side, so 100% is all of it */ position-area: block-end span-inline-end; inset: auto; box-sizing: border-box; min-width: var(--gw-menu-button-menu-width, 15rem); max-width: calc(100vw - 2 * var(--gw-space-2)); max-height: min( var(--gw-menu-button-menu-height, 24rem), calc(100% - 2 * var(--gw-space-2)) ); padding: 0; margin: var(--gw-space-1) 0; overflow: hidden; color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-l); box-shadow: var(--gw-shadow-m); opacity: 0; translate: 0 -0.25rem; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"menu\"]:popover-open { display: flex; flex-direction: column; opacity: 1; translate: 0 0; } @starting-style { [part=\"menu\"]:popover-open { opacity: 0; translate: 0 -0.25rem; } } /* A bottom sheet on narrow or short screens, sliding up from the edge rather than hanging off the button */ [part=\"menu\"][data-placement=\"sheet\"] { position-area: none; position-try-fallbacks: none; ${sheetLayout} padding-block-end: env(safe-area-inset-bottom); border-radius: var(--gw-radius-panel); border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: var(--gw-shadow-l); } [part=\"menu\"][data-placement=\"sheet\"]:popover-open { translate: 0 0; } @starting-style { [part=\"menu\"][data-placement=\"sheet\"]:popover-open { translate: 0 100%; } } [part=\"menu\"][data-placement=\"sheet\"]::backdrop { background: var(--gw-menu-button-backdrop, rgb(0 0 0 / 40%)); } /* The items scroll; the actions stay put below them, so \"Add\" is always in reach rather than at the end of a long list */ .items, .actions { display: flex; flex-direction: column; gap: var(--gw-space-0-5); padding: var(--gw-space-1); } .items { flex: 1; min-height: 0; overflow-y: auto; } .actions { border-block-start: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); } .empty { padding: var(--gw-space-3); margin: 0; font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); } .item { display: flex; gap: var(--gw-space-3); align-items: center; box-sizing: border-box; min-height: var(--gw-menu-button-item-height, 2.5rem); padding: var(--gw-space-2) var(--gw-space-3); font: inherit; font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); text-align: start; cursor: pointer; background: transparent; border: 0; border-radius: var(--gw-radius-m); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .item:hover, .item:focus-visible { background: var(--gw-color-fill-neutral-hovered); outline: none; } .item:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .item:focus-visible { box-shadow: inset 0 0 0 var(--gw-focus-width) var(--gw-color-focus); } /* Forced colors drop box shadows, so the focused item takes an outline instead */ @media (forced-colors: active) { .item:focus-visible { outline: var(--gw-focus-width) solid Highlight; outline-offset: calc(var(--gw-focus-width) * -1); } } .item:disabled { color: var(--gw-color-text-disabled); cursor: not-allowed; background: transparent; } .action { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-accent); } /* Holds the tick's place on every choice, so the labels line up */ .tick { flex: none; width: var(--gw-icon-size); height: var(--gw-icon-size); color: var(--gw-color-accent); } .item[aria-checked=\"false\"] .tick { visibility: hidden; } .item[role=\"menuitemcheckbox\"] .box { flex: none; color: var(--gw-color-text-secondary); } .item[role=\"menuitemcheckbox\"][aria-checked=\"true\"] .box { color: var(--gw-color-accent); } .group { display: flex; flex-direction: column; gap: var(--gw-space-0-5); } .group:not(:first-child) { padding-block-start: var(--gw-space-1); margin-block-start: var(--gw-space-0-5); border-block-start: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); } .group-heading { padding: var(--gw-space-1) var(--gw-space-3) 0; margin: 0; font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); } .separator { flex: none; height: 0; margin: var(--gw-space-0-5) calc(-1 * var(--gw-space-1)); border: 0; border-block-start: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); } .text { display: flex; flex-direction: column; gap: var(--gw-space-0-5); } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } `, ]",
+              "default": "[ base, controlSizes(\"menu-button\"), targetArea(\".trigger\"), menuStyles(\"menu-button\"), css` :host { position: relative; display: inline-block; anchor-scope: --gw-menu; } .trigger { --gw-size: var(--gw-menu-button-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); --gw-icon-size: calc(1.25rem * var(--gw-scale)); display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; height: calc(2.5rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-4) * var(--gw-size)); font: inherit; font-size: calc(var(--gw-font-size-s) * var(--gw-size)); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); cursor: pointer; background: var(--gw-color-fill-neutral-resting); border: var(--gw-border-width) solid var(--gw-border-color); border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing); anchor-name: --gw-menu; } .trigger:hover { background: var(--gw-color-fill-neutral-hovered); } /* The same slight press as a button's, shown within --gw-motion-instant so it's seen before the menu opens */ .trigger:active { scale: 0.97; background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } /* While a chosen action runs, a ring takes the icon's place: they share one cell and crossfade after --gw-motion-delay, so a quick action never flashes it and nothing moves. Without an icon, the ring sits over the hidden text. */ .lead { display: grid; flex: none; place-items: center; } .trigger:not(.has-icon) > .lead { display: contents; } .lead > * { grid-area: 1 / 1; } .lead > *, .label { transition: opacity var(--gw-motion-normal) cubic-bezier(0.4, 0, 0.2, 1); } .ring { width: calc(var(--gw-icon-size) * 0.8); height: calc(var(--gw-icon-size) * 0.8); border: calc(2px * var(--gw-scale)) solid alpha(from currentColor / calc(alpha * 0.25)); border-top-color: currentColor; border-radius: 50%; opacity: 0; animation: spin 0.9s linear infinite; } .trigger:not(.has-icon) .ring { position: absolute; inset: 0; margin: auto; } .trigger { position: relative; } @keyframes spin { to { transform: rotate(360deg); } } :host([loading]) .trigger { cursor: progress; } :host([loading]) .ring { opacity: 1; transition-delay: var(--gw-motion-delay, 500ms); } :host([loading]) .lead > .icon, :host([loading]) .trigger:not(.has-icon) > .label { opacity: 0; transition-delay: var(--gw-motion-delay, 500ms); } /* The other appearances draw the trigger as gw-button draws a neutral one, a pill, so it sits in a row of buttons without a seam */ :host([appearance=\"accent\"]) .trigger, :host([appearance=\"outlined\"]) .trigger, :host([appearance=\"plain\"]) .trigger { background: transparent; border: max(var(--gw-border-width), 1px) solid transparent; border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), border-color var(--gw-motion-fast) var(--gw-motion-easing), color var(--gw-motion-fast) var(--gw-motion-easing); } :host([appearance=\"outlined\"]) .trigger { border-color: var(--gw-color-text-secondary); } :host([appearance=\"outlined\"]) .trigger:hover, :host([appearance=\"plain\"]) .trigger:hover { background: alpha( from var(--gw-color-text-secondary) / calc(alpha * 0.16) ); } /* A solid fill, with text that flips between black and white by the fill's lightness, as gw-button's accent does */ :host([appearance=\"accent\"]) .trigger { color: oklch( from var(--gw-color-accent) clamp(0, (0.66 - l) * 1000, 1) 0 0 ); background: var(--gw-color-accent); } :host([appearance=\"accent\"]) .trigger:hover { background: oklch( from var(--gw-color-accent) calc(l + (0.6 - l) * 0.2) c h ); } :host([active]:not([appearance=\"accent\"])) .trigger { color: var(--gw-color-accent); border-color: var(--gw-color-accent); } /* Icon only, square like an icon-only gw-button, such as a ⋮ for more actions, with the text kept for assistive technology */ :host([labels=\"hide\"]) .trigger.has-icon { justify-content: center; min-width: calc(2.5rem * var(--gw-scale)); padding: 0; } :host([labels=\"hide\"]) .has-icon .chevron { display: none; } .compact.has-icon .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* auto keeps the chevron below labels-below, so it still reads as a menu */ :host([labels=\"auto\"]) .trigger.compact.has-icon { padding: 0 calc(var(--gw-space-2) * var(--gw-size)); } .chevron { width: 0.4rem; height: 0.4rem; margin-inline-start: var(--gw-space-1); border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; rotate: 45deg; translate: 0 -0.125rem; transition: rotate var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing); } .trigger[aria-expanded=\"true\"] .chevron { rotate: 225deg; translate: 0 0.125rem; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -24900,28 +25788,10 @@
             },
             {
               "kind": "field",
-              "name": "#items",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#actions",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#popover",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#scrim",
+              "name": "#menu",
               "privacy": "private",
               "readonly": true,
-              "default": "new Scrim(() => this.#close())"
+              "default": "new Menu({ sheet: () => ({ below: this.sheetBelow, belowHeight: this.sheetBelowHeight, }), place: (popover) => { // Below the button while the menu fits there or there's more room // than above it; the area's height then caps the menu, which scrolls const rect = this.#trigger.getBoundingClientRect(); const below = window.innerHeight - rect.bottom; const height = popover.offsetHeight + this.#menu.overflow; const fitsBelow = below >= height + 16 || below >= rect.top; popover.style.positionArea = fitsBelow ? \"\" : \"block-start span-inline-end\"; }, select: (value) => { this.dispatchEvent( new CustomEvent(\"select\", { detail: { value }, bubbles: true, composed: true, }), ); }, // A checkbox keeps the menu open, so several can be changed in a row check: (value, checked) => { this.dispatchEvent( new CustomEvent(\"check\", { detail: { value, checked }, bubbles: true, composed: true, }), ); }, dismissed: () => { this.#trigger.focus(); }, toggled: (open) => { this.#trigger.setAttribute(\"aria-expanded\", String(open)); }, })"
             },
             {
               "kind": "field",
@@ -24931,117 +25801,9 @@
               "default": "new Below(() => this.requestUpdate(\"labels\"))"
             },
             {
-              "kind": "field",
-              "name": "#buttons",
-              "privacy": "private",
-              "description": "The enabled items then actions, in the order arrow keys move through them.",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#onBeforeToggle",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#onToggle",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#onKeydown",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
               "kind": "method",
               "name": "close",
               "description": "Closes the menu, leaving the focus where it is."
-            },
-            {
-              "kind": "method",
-              "name": "#close",
-              "privacy": "private",
-              "description": "Closes the menu and puts focus back on the button."
-            },
-            {
-              "kind": "method",
-              "name": "#choose",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "value",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#check",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "item",
-                  "type": {
-                    "text": "MenuItem"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#renderItem",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "item",
-                  "type": {
-                    "text": "MenuItem"
-                  }
-                },
-                {
-                  "name": "kind",
-                  "type": {
-                    "text": "\"item\" | \"action\""
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#renderItems",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "items",
-                  "type": {
-                    "text": "readonly MenuItem[]"
-                  }
-                }
-              ],
-              "description": "Items in runs that share a group, each run under its heading."
-            },
-            {
-              "kind": "method",
-              "name": "#tick",
-              "privacy": "private"
-            },
-            {
-              "kind": "method",
-              "name": "#box",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "checked",
-                  "type": {
-                    "text": "boolean"
-                  }
-                }
-              ]
             },
             {
               "kind": "method",
@@ -25369,18 +26131,18 @@
           ],
           "events": [
             {
-              "name": "select",
               "type": {
                 "text": "CustomEvent<{ value: string }>"
               },
-              "description": "When an item or action is chosen, with its `value` in `detail`."
+              "description": "When an item or action is chosen, with its `value` in `detail`.",
+              "name": "select"
             },
             {
-              "name": "check",
               "type": {
                 "text": "CustomEvent<{ value: string, checked: boolean }>"
               },
-              "description": "When a checkbox item is toggled, with its `value` and the state it should change to in `detail`."
+              "description": "When a checkbox item is toggled, with its `value` and the state it should change to in `detail`.",
+              "name": "check"
             }
           ],
           "attributes": [
@@ -25493,6 +26255,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "MenuItem",
+          "declaration": {
+            "name": "MenuItem",
+            "module": "./menu.js"
+          }
+        },
         {
           "kind": "js",
           "name": "GwMenuButton",
@@ -28074,7 +28844,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.\n\n`groups` narrows it to the options in those groups, as the command menu's\nchips do, keeping `pinned` options and the search. Put controls of your\nown between the search field and the list in the `filters` slot.\n\nWith `foldable`, each option with nested `children` gets a chevron that\nfolds them away, and the list becomes a tree: Right unfolds the active\noption or moves to its first child, Left folds it or moves to its parent.\nThe folded options' values are in `folded`, which the app sets back from\nwherever it keeps them; `fold` fires each time someone folds or unfolds\none. A search shows its matches in folded branches too, without changing\n`folded`, and folding during a search lasts only as long as it.",
+          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.\n\n`groups` narrows it to the options in those groups, as the command menu's\nchips do, keeping `pinned` options and the search. Put controls of your\nown between the search field and the list in the `filters` slot.\n\nWith `foldable`, each option with nested `children` gets a chevron that\nfolds them away, and the list becomes a tree: Right unfolds the active\noption or moves to its first child, Left folds it or moves to its parent.\nThe folded options' values are in `folded`, which the app sets back from\nwherever it keeps them; `fold` fires each time someone folds or unfolds\none. A search shows its matches in folded branches too, without changing\n`folded`, and folding during a search lasts only as long as it.\n\nAn option with `menu` has actions of its own: right-click it, long-press\nit, or press the ContextMenu key or Shift+F10 while it's active, and its\nitems open in a `gw-context-menu` there. Since those are hidden, its row\nalso has a ⋮ button that opens the same menu, shown on the active and\nchosen rows and while the menu is open, and always on a touch screen;\n`menu-trigger` changes that. Choosing an item fires `menu-select` with the\noption's `value` and the item's, and a checkbox item fires `menu-check`.\nOptions without `menu` keep the browser's own menu.",
           "name": "GwOptionList",
           "cssProperties": [
             {
@@ -28216,6 +28986,22 @@
               "name": "check"
             },
             {
+              "description": "The ⋮ button on an option with `menu`.",
+              "name": "more"
+            },
+            {
+              "description": "The dots in it.",
+              "name": "more-icon"
+            },
+            {
+              "description": "The `gw-context-menu` around the list, which opens an option's `menu`.",
+              "name": "context-menu"
+            },
+            {
+              "description": "That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator` and `menu-group-heading` are its pieces.",
+              "name": "menu"
+            },
+            {
               "description": "The no matches line.",
               "name": "none"
             }
@@ -28234,7 +29020,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, groups: { type: \"json\" }, focusSearch: { attribute: \"focus-search\" }, foldable: { type: \"boolean\", reflect: true }, folded: { type: \"json\" }, boost: { attribute: false }, }",
+              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, groups: { type: \"json\" }, focusSearch: { attribute: \"focus-search\" }, foldable: { type: \"boolean\", reflect: true }, folded: { type: \"json\" }, menuTrigger: { attribute: \"menu-trigger\", reflect: true }, menuLabel: { attribute: \"menu-label\" }, boost: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28247,7 +29033,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, targetArea(\".fold\"), css` :host { display: flex; flex-direction: column; min-height: 0; } /* The letters a search matched: stronger text, no fill, so the row's own active background still reads */ mark { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: none; } @media (forced-colors: active) { mark { color: Highlight; } } .search { display: flex; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-1) var(--gw-space-3); color: var(--gw-color-text-secondary); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } :host(:not([search])) .search { display: none; } input { flex: 1; min-width: 0; height: var(--gw-option-list-search-height, 2.5rem); padding: 0; font: inherit; font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: none; border: 0; outline: none; } /* The search field is where typing goes while the list is open, so the row's divider marks it rather than a ring */ input:focus-visible { outline: none; } input::placeholder { color: var(--gw-color-text-secondary); } .list { position: relative; max-height: var(--gw-option-list-height, 20rem); overflow-y: auto; overscroll-behavior: contain; outline: none; } .spacer { position: relative; } .row { position: absolute; inset-inline: ${listPadding}px; box-sizing: border-box; display: flex; gap: var(--gw-space-3); align-items: center; padding: 0 var(--gw-space-2); } .group { align-items: flex-end; padding-block-end: var(--gw-space-1); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); } .option { font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); cursor: pointer; border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } /* The text color, faded, so the active row stands out on any surface the list sits on, overlays included */ .option[data-active] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .option[aria-selected=\"true\"] { color: var(--gw-color-text-strong); } /* A disabled option can still be reached, so its reason is read, but reads as unavailable and can't be picked */ .option[aria-disabled=\"true\"] { color: var(--gw-color-text-disabled); cursor: not-allowed; } /* Forced colors drop the active row's background, so it takes an outline in the system's selection color instead */ @media (forced-colors: active) { .option[data-active] { outline: var(--gw-focus-width) solid Highlight; outline-offset: calc(var(--gw-focus-width) * -1); } .option[aria-disabled=\"true\"] { color: GrayText; } .tree line, .fold-space line { stroke: GrayText; } } .tree { display: flex; flex: none; align-self: stretch; margin-inline-end: calc(-1 * var(--gw-space-2)); } .tree-slot { width: var(--gw-option-list-tree-width, 1.25rem); height: 100%; } .tree svg, .fold-space svg { display: block; width: 100%; height: 100%; } :host(:dir(rtl)) .tree svg, :host(:dir(rtl)) .fold-space svg { transform: scaleX(-1); } .tree line, .fold-space line { stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet)); stroke-width: var(--gw-option-list-tree-stroke, 1.5px); stroke-dasharray: var(--gw-option-list-tree-dash, none); stroke-linecap: square; } /* The chevron's column is a tree level wide and sits where its children's branch line comes down, so the line reads as coming out of it */ .fold, .fold-space { flex: none; align-self: stretch; width: var(--gw-option-list-tree-width, 1.25rem); } .tree + .fold, .tree + .fold-space { margin-inline-start: calc(var(--gw-space-2) - var(--gw-space-3)); } .fold { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .fold:hover { color: var(--gw-color-text-primary); } .fold:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .fold[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .fold[aria-expanded=\"false\"] .icon { rotate: 180deg; } .option > gw-chip { flex: none; --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6); } .option > gw-chip > gw-spinner { --gw-spinner-size: var(--gw-icon-size); --gw-motion-delay: 0ms; } .option > .icon { flex: none; color: var(--gw-color-text-primary); } .option > .check { color: var(--gw-color-accent); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .swatches { display: flex; flex: none; } .swatches span, .swatch { width: 0.875rem; height: 0.875rem; margin-inline-start: -0.25rem; border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } .swatch { flex: none; width: 0.625rem; height: 0.625rem; margin-inline: 0.125rem; } .none { padding: var(--gw-space-4); font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } `, ]",
+              "default": "[ base, targetArea(\".fold\"), targetArea(\".more\"), css` :host { display: flex; flex-direction: column; min-height: 0; } /* The letters a search matched: stronger text, no fill, so the row's own active background still reads */ mark { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: none; } @media (forced-colors: active) { mark { color: Highlight; } } .search { display: flex; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-1) var(--gw-space-3); color: var(--gw-color-text-secondary); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } :host(:not([search])) .search { display: none; } input { flex: 1; min-width: 0; height: var(--gw-option-list-search-height, 2.5rem); padding: 0; font: inherit; font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: none; border: 0; outline: none; } /* The search field is where typing goes while the list is open, so the row's divider marks it rather than a ring */ input:focus-visible { outline: none; } input::placeholder { color: var(--gw-color-text-secondary); } .list { position: relative; max-height: var(--gw-option-list-height, 20rem); overflow-y: auto; overscroll-behavior: contain; outline: none; } .spacer { position: relative; } .row { position: absolute; inset-inline: ${listPadding}px; box-sizing: border-box; display: flex; gap: var(--gw-space-3); align-items: center; padding: 0 var(--gw-space-2); } .group { align-items: flex-end; padding-block-end: var(--gw-space-1); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); } .option { font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); cursor: pointer; border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } /* The text color, faded, so the active row stands out on any surface the list sits on, overlays included */ .option[data-active] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .option[aria-selected=\"true\"] { color: var(--gw-color-text-strong); } /* A disabled option can still be reached, so its reason is read, but reads as unavailable and can't be picked */ .option[aria-disabled=\"true\"] { color: var(--gw-color-text-disabled); cursor: not-allowed; } /* Forced colors drop the active row's background, so it takes an outline in the system's selection color instead */ @media (forced-colors: active) { .option[data-active] { outline: var(--gw-focus-width) solid Highlight; outline-offset: calc(var(--gw-focus-width) * -1); } .option[aria-disabled=\"true\"] { color: GrayText; } .tree line, .fold-space line { stroke: GrayText; } } .tree { display: flex; flex: none; align-self: stretch; margin-inline-end: calc(-1 * var(--gw-space-2)); } .tree-slot { width: var(--gw-option-list-tree-width, 1.25rem); height: 100%; } .tree svg, .fold-space svg { display: block; width: 100%; height: 100%; } :host(:dir(rtl)) .tree svg, :host(:dir(rtl)) .fold-space svg { transform: scaleX(-1); } .tree line, .fold-space line { stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet)); stroke-width: var(--gw-option-list-tree-stroke, 1.5px); stroke-dasharray: var(--gw-option-list-tree-dash, none); stroke-linecap: square; } /* The chevron's column is a tree level wide and sits where its children's branch line comes down, so the line reads as coming out of it */ .fold, .fold-space { flex: none; align-self: stretch; width: var(--gw-option-list-tree-width, 1.25rem); } .tree + .fold, .tree + .fold-space { margin-inline-start: calc(var(--gw-space-2) - var(--gw-space-3)); } .fold { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .fold:hover { color: var(--gw-color-text-primary); } .fold:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .fold[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .fold[aria-expanded=\"false\"] .icon { rotate: 180deg; } .option > gw-chip { flex: none; --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6); } .option > gw-chip > gw-spinner { --gw-spinner-size: var(--gw-icon-size); --gw-motion-delay: 0ms; } .option > .icon { flex: none; color: var(--gw-color-text-primary); } .option > .check { color: var(--gw-color-accent); } /* The ⋮ for an option's menu holds its place on every such row, so nothing moves as it shows: on the active and chosen rows and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline-end: calc(-1 * var(--gw-space-1)); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } :host([menu-trigger=\"always\"]) .more, .option:is([data-active], [aria-selected=\"true\"], [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } } .option[data-menu-open] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .swatches { display: flex; flex: none; } .swatches span, .swatch { width: 0.875rem; height: 0.875rem; margin-inline-start: -0.25rem; border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } .swatch { flex: none; width: 0.625rem; height: 0.625rem; margin-inline: 0.125rem; } .none { padding: var(--gw-space-4); font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28373,6 +29159,24 @@
             },
             {
               "kind": "field",
+              "name": "menuTrigger",
+              "type": {
+                "text": "\"auto\" | \"always\" | \"none\""
+              },
+              "description": "When an option with `menu` shows its ⋮ button.",
+              "default": "\"auto\""
+            },
+            {
+              "kind": "field",
+              "name": "menuLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip.",
+              "default": "\"More actions\""
+            },
+            {
+              "kind": "field",
               "name": "#id",
               "privacy": "private",
               "readonly": true,
@@ -28401,6 +29205,31 @@
               "name": "#none",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#contextMenu",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#menuFor",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The value of the option whose menu is open."
+            },
+            {
+              "kind": "field",
+              "name": "#hasMenus",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether any option has a menu, so the list says which keys open it."
             },
             {
               "kind": "field",
@@ -28694,6 +29523,46 @@
                 }
               ],
               "description": "The chevron an event happened on, if any."
+            },
+            {
+              "kind": "method",
+              "name": "#moreAt",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ],
+              "description": "Whether an event happened on a row's ⋮."
+            },
+            {
+              "kind": "method",
+              "name": "#activeRow",
+              "privacy": "private",
+              "description": "The active option's drawn row, if it's in view."
+            },
+            {
+              "kind": "method",
+              "name": "#optionOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "row",
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ],
+              "description": "The option a row of the list draws."
+            },
+            {
+              "kind": "method",
+              "name": "#listenToMenu",
+              "privacy": "private",
+              "description": "Passes the context menu's events on as the list's own, for the option it's for."
             },
             {
               "kind": "method",
@@ -29117,6 +29986,20 @@
               "description": "When an option is picked, with its `value` in `detail`."
             },
             {
+              "name": "menu-select",
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string }>"
+              },
+              "description": "When an item in an option's `menu` is chosen, with the option's `value` and the item's value as `item`."
+            },
+            {
+              "name": "menu-check",
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string, checked: boolean }>"
+              },
+              "description": "When a checkbox item in an option's `menu` is toggled, with the option's `value`, the item's and the state it should change to. The menu stays open; set `options` again with the new `checked` to show it."
+            },
+            {
               "name": "search",
               "type": {
                 "text": "CustomEvent<{ query: string }>"
@@ -29215,6 +30098,20 @@
               },
               "description": "The values of the options whose children are folded away, with `foldable`, as JSON. The list updates it as someone folds and unfolds, and fires `fold`.",
               "name": "folded"
+            },
+            {
+              "type": {
+                "text": "\"auto\"|\"always\"|\"none\""
+              },
+              "description": "When an option with `menu` shows its ⋮ button: `auto` on the active and chosen rows and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.",
+              "name": "menu-trigger"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.",
+              "name": "menu-label"
             }
           ],
           "superclass": {
@@ -46179,6 +47076,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-context-menu.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-copy.js"
           }
         },
@@ -46332,6 +47237,14 @@
           "declaration": {
             "name": "*",
             "module": "src/gw-menu-button.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/menu.js"
           }
         },
         {
@@ -48655,6 +49568,241 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/menu.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "menuStyles",
+          "parameters": [
+            {
+              "name": "element",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "The menu's styles, with its properties named for the element that opens\nit, such as `--gw-menu-button-menu-width` for `menuStyles(\"menu-button\")`.\nBeside its anchor it sits under `--gw-menu` with CSS anchor positioning;\nwith `data-placement=\"point\"` the element sets its `left` and `top`."
+        },
+        {
+          "kind": "class",
+          "description": "The menu behind `gw-menu-button` and `gw-context-menu`, on the Popover\nAPI so it shows in the top layer, over a clear `Scrim` that takes a click\noutside. Put `scrim.element` and `popover` in a shadow root that adopts\n`menuStyles`, set `items` and `actions`, and call `show()`, or give a\nbutton `popovertarget` for the popover's `id` and call `scrim.show()` on\nits click. Arrow keys, Home, End and Page Up or Down move between the\nitems, Esc and Tab close it, and it focuses the first item as it opens.",
+          "name": "Menu",
+          "members": [
+            {
+              "kind": "field",
+              "name": "#hooks",
+              "privacy": "private",
+              "type": {
+                "text": "MenuHooks"
+              },
+              "readonly": true,
+              "default": "hooks"
+            },
+            {
+              "kind": "field",
+              "name": "#items",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#actions",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "popover",
+              "type": {
+                "text": "HTMLDivElement"
+              },
+              "readonly": true,
+              "description": "The menu's surface, a manual popover with the `menu` part."
+            },
+            {
+              "kind": "field",
+              "name": "scrim",
+              "type": {
+                "text": "Scrim"
+              },
+              "readonly": true,
+              "description": "The clear layer under it, which closes it on a click outside.",
+              "default": "new Scrim(() => this.#dismiss())"
+            },
+            {
+              "kind": "field",
+              "name": "placement",
+              "type": {
+                "text": "\"beside\" | \"point\""
+              },
+              "default": "\"beside\"",
+              "description": "Where it opens when it isn't a sheet: `beside` its anchor, `--gw-menu`,\nor at a `point` the owner's `place` hook sets."
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#buttons",
+              "privacy": "private",
+              "description": "The enabled items then actions, in the order arrow keys move through them.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "description": "Covers the page with the scrim, then shows the menu over it."
+            },
+            {
+              "kind": "method",
+              "name": "close",
+              "description": "Closes the menu, leaving the focus where it is."
+            },
+            {
+              "kind": "method",
+              "name": "#dismiss",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onBeforeToggle",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onToggle",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onKeydown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "overflow",
+              "description": "How far the items list scrolls past its height, for placing the menu whole.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "setItems",
+              "parameters": [
+                {
+                  "name": "items",
+                  "type": {
+                    "text": "readonly MenuItem[]"
+                  }
+                },
+                {
+                  "name": "empty",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Sets the items, or says `empty` with none. A checkbox's change re-renders\nthe list with the menu open, so the focus goes back to the item that had it."
+            },
+            {
+              "kind": "method",
+              "name": "setActions",
+              "parameters": [
+                {
+                  "name": "actions",
+                  "type": {
+                    "text": "readonly MenuItem[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#renderItem",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "MenuItem"
+                  }
+                },
+                {
+                  "name": "kind",
+                  "type": {
+                    "text": "\"item\" | \"action\""
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#renderItems",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "items",
+                  "type": {
+                    "text": "readonly MenuItem[]"
+                  }
+                }
+              ],
+              "description": "Items in runs that share a group, each run under its heading."
+            },
+            {
+              "kind": "method",
+              "name": "#tick",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#box",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "checked",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "hidden",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "menuStyles",
+          "declaration": {
+            "name": "menuStyles",
+            "module": "src/menu.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Menu",
+          "declaration": {
+            "name": "Menu",
+            "module": "src/menu.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/motion.ts",
       "declarations": [
         {
@@ -50590,6 +51738,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-compare.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-context-menu.ts",
       "declarations": [],
       "exports": []
     },

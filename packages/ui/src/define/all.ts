@@ -19,6 +19,7 @@ import "./gw-command-menu.js";
 import "./gw-control-bar.js";
 import "./gw-control-group.js";
 import "./gw-compare.js";
+import "./gw-context-menu.js";
 import "./gw-copy.js";
 import "./gw-date-picker.js";
 import "./gw-decision.js";

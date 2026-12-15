@@ -8,13 +8,10 @@ import {
   defaultLabelsBelow,
   defaultSheetBelow,
   defaultSheetBelowHeight,
-  opensAsSheet,
-  sheetLayout,
 } from "./adaptive.js";
 import { Below } from "./below.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
-import { listIndex } from "./keys.js";
-import { Scrim } from "./scrim.js";
+import { Menu, menuStyles, type MenuItem } from "./menu.js";
 import {
   base,
   controlSizes,
@@ -23,43 +20,7 @@ import {
   targetArea,
 } from "./styles.js";
 
-export interface MenuItem {
-  readonly value: string;
-  readonly label: string;
-  /** A second line, such as what the item does. */
-  readonly description?: string;
-  /** SVG path data for an icon before the label. */
-  readonly icon?: string;
-  readonly disabled?: boolean;
-  /**
-   * Whether the item is the one picked, for a menu of choices such as a sort
-   * order. Give it on every item in the group: the picked one shows a tick.
-   */
-  readonly checked?: boolean;
-  /**
-   * Makes the item a checkbox, such as a column to show: choosing it fires
-   * `check` with the state it should change to and keeps the menu open, so
-   * several can be changed in a row. `checked` is its current state.
-   */
-  readonly checkbox?: boolean;
-  /** Draws a line above the item, starting a new group. */
-  readonly separator?: boolean;
-  /**
-   * Names the group the item is in. Items in a row with the same group are
-   * listed together under it as a heading, after a line.
-   */
-  readonly group?: string;
-}
-
-// mdi's check, for the picked item in a menu of choices
-const tick = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z";
-
-// mdi's checkbox-marked and checkbox-blank-outline, for checkbox items
-const boxChecked =
-  "M10,17L5,12L6.41,10.58L10,14.17L17.59,6.58L19,8M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z";
-
-const boxEmpty =
-  "M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,5V19H5V5H19Z";
+export type { MenuItem } from "./menu.js";
 
 /**
  * A button that opens a menu on the Popover API, so it shows in the top
@@ -161,6 +122,7 @@ export class GwMenuButton extends GwElement {
     base,
     controlSizes("menu-button"),
     targetArea(".trigger"),
+    menuStyles("menu-button"),
     css`
       :host {
         position: relative;
@@ -359,225 +321,6 @@ export class GwMenuButton extends GwElement {
         rotate: 225deg;
         translate: 0 0.125rem;
       }
-
-      /* Below the button down to the window's edge, or above it when there's
-         more room there, growing to its content and scrolling past that */
-      [part="menu"] {
-        position-anchor: --gw-menu;
-        position-try-fallbacks: flip-inline;
-        /* The area is the room on that side, so 100% is all of it */
-        position-area: block-end span-inline-end;
-        inset: auto;
-        box-sizing: border-box;
-        min-width: var(--gw-menu-button-menu-width, 15rem);
-        max-width: calc(100vw - 2 * var(--gw-space-2));
-        max-height: min(
-          var(--gw-menu-button-menu-height, 24rem),
-          calc(100% - 2 * var(--gw-space-2))
-        );
-        padding: 0;
-        margin: var(--gw-space-1) 0;
-        overflow: hidden;
-        color: var(--gw-color-text-primary);
-        background: var(--gw-color-surface-overlay);
-        border: max(var(--gw-border-width), 1px) solid
-          var(--gw-color-border-normal);
-        border-radius: var(--gw-radius-l);
-        box-shadow: var(--gw-shadow-m);
-        opacity: 0;
-        translate: 0 -0.25rem;
-        transition:
-          opacity var(--gw-motion-fast) var(--gw-motion-easing),
-          translate var(--gw-motion-normal) var(--gw-motion-easing),
-          display var(--gw-motion-normal) allow-discrete,
-          overlay var(--gw-motion-normal) allow-discrete;
-      }
-
-      [part="menu"]:popover-open {
-        display: flex;
-        flex-direction: column;
-        opacity: 1;
-        translate: 0 0;
-      }
-
-      @starting-style {
-        [part="menu"]:popover-open {
-          opacity: 0;
-          translate: 0 -0.25rem;
-        }
-      }
-
-      /* A bottom sheet on narrow or short screens, sliding up from the
-         edge rather than hanging off the button */
-      [part="menu"][data-placement="sheet"] {
-        position-area: none;
-        position-try-fallbacks: none;
-        ${sheetLayout}
-        padding-block-end: env(safe-area-inset-bottom);
-        border-radius: var(--gw-radius-panel);
-        border-end-start-radius: 0;
-        border-end-end-radius: 0;
-        box-shadow: var(--gw-shadow-l);
-      }
-
-      [part="menu"][data-placement="sheet"]:popover-open {
-        translate: 0 0;
-      }
-
-      @starting-style {
-        [part="menu"][data-placement="sheet"]:popover-open {
-          translate: 0 100%;
-        }
-      }
-
-      [part="menu"][data-placement="sheet"]::backdrop {
-        background: var(--gw-menu-button-backdrop, rgb(0 0 0 / 40%));
-      }
-
-      /* The items scroll; the actions stay put below them, so "Add" is always
-         in reach rather than at the end of a long list */
-      .items,
-      .actions {
-        display: flex;
-        flex-direction: column;
-        gap: var(--gw-space-0-5);
-        padding: var(--gw-space-1);
-      }
-
-      .items {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-      }
-
-      .actions {
-        border-block-start: max(var(--gw-border-width), 1px) solid
-          var(--gw-color-border-normal);
-      }
-
-      .empty {
-        padding: var(--gw-space-3);
-        margin: 0;
-        font-size: var(--gw-font-size-s);
-        color: var(--gw-color-text-secondary);
-      }
-
-      .item {
-        display: flex;
-        gap: var(--gw-space-3);
-        align-items: center;
-        box-sizing: border-box;
-        min-height: var(--gw-menu-button-item-height, 2.5rem);
-        padding: var(--gw-space-2) var(--gw-space-3);
-        font: inherit;
-        font-size: var(--gw-font-size-s);
-        color: var(--gw-color-text-primary);
-        text-align: start;
-        cursor: pointer;
-        background: transparent;
-        border: 0;
-        border-radius: var(--gw-radius-m);
-        transition: background-color var(--gw-motion-fast)
-          var(--gw-motion-easing);
-        --gw-icon-size: 1.125rem;
-      }
-
-      .item:hover,
-      .item:focus-visible {
-        background: var(--gw-color-fill-neutral-hovered);
-        outline: none;
-      }
-
-      .item:active {
-        background: var(--gw-color-fill-neutral-pressed);
-        transition-duration: var(--gw-motion-instant);
-      }
-
-      .item:focus-visible {
-        box-shadow: inset 0 0 0 var(--gw-focus-width) var(--gw-color-focus);
-      }
-
-      /* Forced colors drop box shadows, so the focused item takes an
-         outline instead */
-      @media (forced-colors: active) {
-        .item:focus-visible {
-          outline: var(--gw-focus-width) solid Highlight;
-          outline-offset: calc(var(--gw-focus-width) * -1);
-        }
-      }
-
-      .item:disabled {
-        color: var(--gw-color-text-disabled);
-        cursor: not-allowed;
-        background: transparent;
-      }
-
-      .action {
-        font-weight: var(--gw-font-weight-strong);
-        color: var(--gw-color-accent);
-      }
-
-      /* Holds the tick's place on every choice, so the labels line up */
-      .tick {
-        flex: none;
-        width: var(--gw-icon-size);
-        height: var(--gw-icon-size);
-        color: var(--gw-color-accent);
-      }
-
-      .item[aria-checked="false"] .tick {
-        visibility: hidden;
-      }
-
-      .item[role="menuitemcheckbox"] .box {
-        flex: none;
-        color: var(--gw-color-text-secondary);
-      }
-
-      .item[role="menuitemcheckbox"][aria-checked="true"] .box {
-        color: var(--gw-color-accent);
-      }
-
-      .group {
-        display: flex;
-        flex-direction: column;
-        gap: var(--gw-space-0-5);
-      }
-
-      .group:not(:first-child) {
-        padding-block-start: var(--gw-space-1);
-        margin-block-start: var(--gw-space-0-5);
-        border-block-start: max(var(--gw-border-width), 1px) solid
-          var(--gw-color-border-normal);
-      }
-
-      .group-heading {
-        padding: var(--gw-space-1) var(--gw-space-3) 0;
-        margin: 0;
-        font-size: var(--gw-font-size-xs);
-        font-weight: var(--gw-font-weight-strong);
-        color: var(--gw-color-text-secondary);
-      }
-
-      .separator {
-        flex: none;
-        height: 0;
-        margin: var(--gw-space-0-5) calc(-1 * var(--gw-space-1));
-        border: 0;
-        border-block-start: max(var(--gw-border-width), 1px) solid
-          var(--gw-color-border-normal);
-      }
-
-      .text {
-        display: flex;
-        flex-direction: column;
-        gap: var(--gw-space-0-5);
-      }
-
-      .description {
-        font-size: var(--gw-font-size-xs);
-        color: var(--gw-color-text-secondary);
-      }
     `,
   ];
 
@@ -628,22 +371,49 @@ export class GwMenuButton extends GwElement {
 
   readonly #triggerIcon = createIcon("", { part: "trigger-icon" });
 
-  readonly #items = h("div", { class: "items", part: "items", role: "none" });
+  readonly #menu = new Menu({
+    sheet: () => ({
+      below: this.sheetBelow,
+      belowHeight: this.sheetBelowHeight,
+    }),
+    place: (popover) => {
+      // Below the button while the menu fits there or there's more room
+      // than above it; the area's height then caps the menu, which scrolls
+      const rect = this.#trigger.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom;
+      const height = popover.offsetHeight + this.#menu.overflow;
+      const fitsBelow = below >= height + 16 || below >= rect.top;
 
-  readonly #actions = h("div", {
-    class: "actions",
-    part: "actions",
-    role: "none",
+      popover.style.positionArea = fitsBelow
+        ? ""
+        : "block-start span-inline-end";
+    },
+    select: (value) => {
+      this.dispatchEvent(
+        new CustomEvent("select", {
+          detail: { value },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    },
+    // A checkbox keeps the menu open, so several can be changed in a row
+    check: (value, checked) => {
+      this.dispatchEvent(
+        new CustomEvent("check", {
+          detail: { value, checked },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    },
+    dismissed: () => {
+      this.#trigger.focus();
+    },
+    toggled: (open) => {
+      this.#trigger.setAttribute("aria-expanded", String(open));
+    },
   });
-
-  readonly #popover = h(
-    "div",
-    { id: "menu", part: "menu", popover: "manual", role: "menu" },
-    this.#items,
-    this.#actions,
-  );
-
-  readonly #scrim = new Scrim(() => this.#close());
 
   constructor() {
     super();
@@ -675,238 +445,9 @@ export class GwMenuButton extends GwElement {
     super.disconnectedCallback();
   }
 
-  /** The enabled items then actions, in the order arrow keys move through them. */
-  get #buttons() {
-    return [...this.#popover.querySelectorAll("button")].filter(
-      (button) => !button.disabled,
-    );
-  }
-
-  // Decided before it shows, so a sheet slides up from the edge rather than
-  // starting by the button
-  readonly #onBeforeToggle = (event: ToggleEvent) => {
-    if (event.newState !== "open") return;
-
-    this.#popover.dataset.placement = opensAsSheet({
-      below: this.sheetBelow,
-      belowHeight: this.sheetBelowHeight,
-    })
-      ? "sheet"
-      : "beside";
-  };
-
-  readonly #onToggle = (event: ToggleEvent) => {
-    const expanded = event.newState === "open";
-
-    this.#trigger.setAttribute("aria-expanded", String(expanded));
-
-    if (!expanded) {
-      this.#scrim.hide();
-
-      return;
-    }
-
-    const popover = this.#popover;
-
-    popover.style.positionArea = "";
-
-    if (popover.dataset.placement !== "sheet") {
-      // Below the button while the menu fits there or there's more room
-      // than above it; the area's height then caps the menu, which scrolls
-      const rect = this.#trigger.getBoundingClientRect();
-      const below = window.innerHeight - rect.bottom;
-      const items = this.#items;
-
-      const height =
-        popover.offsetHeight - items.clientHeight + items.scrollHeight;
-
-      const fitsBelow = below >= height + 16 || below >= rect.top;
-
-      popover.style.positionArea = fitsBelow
-        ? ""
-        : "block-start span-inline-end";
-    }
-
-    this.#buttons[0]?.focus({ preventScroll: true });
-  };
-
-  readonly #onKeydown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      this.#close();
-
-      return;
-    }
-
-    // Tab leaves a menu: it closes, and the focus moves on from the button
-    if (event.key === "Tab") {
-      this.#close();
-
-      return;
-    }
-
-    const buttons = this.#buttons;
-
-    const index = buttons.findIndex(
-      (button) => button === this.shadowRoot?.activeElement,
-    );
-
-    const next = listIndex(event.key, index, buttons.length);
-
-    if (next === undefined) return;
-
-    event.preventDefault();
-    buttons[next]?.focus();
-  };
-
   /** Closes the menu, leaving the focus where it is. */
   close() {
-    if (this.#popover.matches(":popover-open")) this.#popover.hidePopover();
-  }
-
-  /** Closes the menu and puts focus back on the button. */
-  #close() {
-    this.close();
-    this.#trigger.focus();
-  }
-
-  #choose(value: string) {
-    this.dispatchEvent(
-      new CustomEvent("select", {
-        detail: { value },
-        bubbles: true,
-        composed: true,
-      }),
-    );
-
-    this.#close();
-  }
-
-  // A checkbox keeps the menu open, so several can be changed in a row
-  #check(item: MenuItem) {
-    this.dispatchEvent(
-      new CustomEvent("check", {
-        detail: { value: item.value, checked: item.checked !== true },
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  }
-
-  #renderItem(item: MenuItem, kind: "item" | "action") {
-    const checkbox = item.checkbox === true;
-    const choice = !checkbox && item.checked !== undefined;
-
-    const button = h(
-      "button",
-      {
-        class: kind === "action" ? "item action" : "item",
-        part: "item",
-        role: checkbox
-          ? "menuitemcheckbox"
-          : choice
-            ? "menuitemradio"
-            : "menuitem",
-        "aria-checked":
-          checkbox || choice ? String(item.checked === true) : null,
-        value: item.value,
-        disabled: item.disabled === true,
-      },
-      checkbox ? this.#box(item.checked === true) : null,
-      choice ? this.#tick() : null,
-      item.icon ? createIcon(item.icon, { part: "item-icon" }) : null,
-      h(
-        "span",
-        { class: "text" },
-        h("span", { part: "item-label" }, item.label),
-        item.description
-          ? h(
-              "span",
-              { class: "description", part: "item-description" },
-              item.description,
-            )
-          : null,
-      ),
-    );
-
-    button.addEventListener("click", () => {
-      if (checkbox) {
-        this.#check(item);
-      } else {
-        this.#choose(item.value);
-      }
-    });
-
-    return item.separator === true
-      ? [
-          h("hr", { class: "separator", part: "separator", role: "separator" }),
-          button,
-        ]
-      : [button];
-  }
-
-  /** Items in runs that share a group, each run under its heading. */
-  #renderItems(items: readonly MenuItem[]) {
-    if (!items.some((item) => item.group !== undefined)) {
-      return items.flatMap((item) => this.#renderItem(item, "item"));
-    }
-
-    const runs: { group: string | undefined; items: MenuItem[] }[] = [];
-
-    for (const item of items) {
-      const run = runs.at(-1);
-
-      if (run !== undefined && run.group === item.group) {
-        run.items.push(item);
-      } else {
-        runs.push({ group: item.group, items: [item] });
-      }
-    }
-
-    return runs.map(({ group, items: grouped }, index) => {
-      const id = `group-${index}`;
-
-      return h(
-        "div",
-        {
-          class: "group",
-          role: "group",
-          "aria-labelledby": group === undefined ? null : id,
-        },
-        group === undefined
-          ? null
-          : h(
-              "p",
-              {
-                class: "group-heading",
-                part: "group-heading",
-                id,
-                role: "none",
-              },
-              group,
-            ),
-        ...grouped.flatMap((item) => this.#renderItem(item, "item")),
-      );
-    });
-  }
-
-  #tick() {
-    const icon = createIcon(tick, { part: "tick" });
-
-    icon.classList.add("tick");
-
-    return icon;
-  }
-
-  #box(checked: boolean) {
-    const icon = createIcon(checked ? boxChecked : boxEmpty, {
-      part: "checkbox",
-    });
-
-    icon.classList.add("box");
-
-    return icon;
+    this.#menu.close();
   }
 
   protected override create(root: ShadowRoot) {
@@ -920,18 +461,19 @@ export class GwMenuButton extends GwElement {
       this.#triggerText,
       h("span", { class: "chevron", part: "chevron", "aria-hidden": "true" }),
     );
-    this.#popover.addEventListener("beforetoggle", this.#onBeforeToggle);
-    this.#popover.addEventListener("toggle", this.#onToggle);
-    this.#popover.addEventListener("keydown", this.#onKeydown);
     // Before `popovertarget` opens the menu, so the menu shows over it
     this.#trigger.addEventListener("click", () => {
-      if (!this.#popover.matches(":popover-open")) this.#scrim.show();
+      if (this.#menu.open) return;
+
+      // A sheet has no side, so the last open's side goes before it decides
+      this.#menu.popover.style.positionArea = "";
+      this.#menu.scrim.show();
     });
     root.append(
       this.#heading,
       this.#trigger,
-      this.#scrim.element,
-      this.#popover,
+      this.#menu.scrim.element,
+      this.#menu.popover,
     );
   }
 
@@ -961,46 +503,19 @@ export class GwMenuButton extends GwElement {
           ? this.label || null
           : null),
     );
-    this.#popover.setAttribute("aria-label", this.heading || this.label);
+    this.#menu.popover.setAttribute("aria-label", this.heading || this.label);
     this.#trigger.disabled = this.loading;
     setAttribute(this.#trigger, "aria-busy", this.loading ? "true" : null);
 
     if (changed.has("items") || changed.has("empty")) {
-      const items = Array.isArray(this.items) ? this.items : [];
-
-      // A checkbox's change re-renders the list with the menu open, so focus
-      // goes back to the item that had it
-      const focused = this.shadowRoot?.activeElement;
-
-      const value =
-        focused instanceof HTMLButtonElement && this.#items.contains(focused)
-          ? focused.value
-          : undefined;
-
-      this.#items.replaceChildren(
-        ...(items.length === 0
-          ? [
-              h(
-                "p",
-                { class: "empty", part: "empty", role: "none" },
-                this.empty,
-              ),
-            ]
-          : this.#renderItems(items)),
+      this.#menu.setItems(
+        Array.isArray(this.items) ? this.items : [],
+        this.empty,
       );
-
-      if (value !== undefined) {
-        this.#buttons.find((button) => button.value === value)?.focus();
-      }
     }
 
     if (changed.has("actions")) {
-      const actions = Array.isArray(this.actions) ? this.actions : [];
-
-      this.#actions.replaceChildren(
-        ...actions.flatMap((item) => this.#renderItem(item, "action")),
-      );
-      this.#actions.hidden = actions.length === 0;
+      this.#menu.setActions(Array.isArray(this.actions) ? this.actions : []);
     }
   }
 }

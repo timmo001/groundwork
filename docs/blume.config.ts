@@ -161,6 +161,7 @@ export default defineConfig(
                 items: [
                   "/components/button",
                   "/components/menu-button",
+                  "/components/context-menu",
                   "/components/segmented-control",
                   "/components/theme-picker",
                 ],

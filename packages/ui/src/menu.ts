@@ -1,0 +1,618 @@
+/**
+ * `Menu`, the menu `gw-menu-button` and `gw-context-menu` both open: a
+ * popover of items and actions, moved through with the keys, over a scrim,
+ * and a bottom sheet on a narrow or short screen. An element puts its
+ * `scrim` and `popover` in its shadow root, adopts `menuStyles` and opens
+ * it; the menu renders the items, keeps the keys and says when something's
+ * chosen. An app's own element can open the same menu.
+ * Docs: https://groundwork.timmo.dev/components/context-menu
+ *
+ * @module
+ */
+import { opensAsSheet, sheetLayout, type SheetRule } from "./adaptive.js";
+import { css, h } from "./element.js";
+import { listIndex } from "./keys.js";
+import { Scrim } from "./scrim.js";
+import { createIcon } from "./styles.js";
+
+export interface MenuItem {
+  readonly value: string;
+  readonly label: string;
+  /** A second line, such as what the item does. */
+  readonly description?: string;
+  /** SVG path data for an icon before the label. */
+  readonly icon?: string;
+  readonly disabled?: boolean;
+  /**
+   * Whether the item is the one picked, for a menu of choices such as a sort
+   * order. Give it on every item in the group: the picked one shows a tick.
+   */
+  readonly checked?: boolean;
+  /**
+   * Makes the item a checkbox, such as a column to show: choosing it fires
+   * `check` with the state it should change to and keeps the menu open, so
+   * several can be changed in a row. `checked` is its current state.
+   */
+  readonly checkbox?: boolean;
+  /** Draws a line above the item, starting a new group. */
+  readonly separator?: boolean;
+  /**
+   * Names the group the item is in. Items in a row with the same group are
+   * listed together under it as a heading, after a line.
+   */
+  readonly group?: string;
+  /**
+   * Marks an item that removes or ends something, such as Delete, in the
+   * danger color. Put it last, after a `separator`.
+   */
+  readonly danger?: boolean;
+}
+
+// mdi's check, for the picked item in a menu of choices
+const tick = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z";
+
+// mdi's checkbox-marked and checkbox-blank-outline, for checkbox items
+const boxChecked =
+  "M10,17L5,12L6.41,10.58L10,14.17L17.59,6.58L19,8M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z";
+
+const boxEmpty =
+  "M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,5V19H5V5H19Z";
+
+/**
+ * The menu's styles, with its properties named for the element that opens
+ * it, such as `--gw-menu-button-menu-width` for `menuStyles("menu-button")`.
+ * Beside its anchor it sits under `--gw-menu` with CSS anchor positioning;
+ * with `data-placement="point"` the element sets its `left` and `top`.
+ */
+export const menuStyles = (element: string) => css`
+  [part="menu"] {
+    position-anchor: --gw-menu;
+    position-try-fallbacks: flip-inline;
+    /* The area is the room on that side, so 100% is all of it */
+    position-area: block-end span-inline-end;
+    inset: auto;
+    box-sizing: border-box;
+    min-width: var(--gw-${element}-menu-width, 15rem);
+    max-width: calc(100vw - 2 * var(--gw-space-2));
+    max-height: min(
+      var(--gw-${element}-menu-height, 24rem),
+      calc(100% - 2 * var(--gw-space-2))
+    );
+    padding: 0;
+    margin: var(--gw-space-1) 0;
+    overflow: hidden;
+    color: var(--gw-color-text-primary);
+    background: var(--gw-color-surface-overlay);
+    border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal);
+    border-radius: var(--gw-radius-l);
+    box-shadow: var(--gw-shadow-m);
+    opacity: 0;
+    translate: 0 -0.25rem;
+    transition:
+      opacity var(--gw-motion-fast) var(--gw-motion-easing),
+      translate var(--gw-motion-normal) var(--gw-motion-easing),
+      display var(--gw-motion-normal) allow-discrete,
+      overlay var(--gw-motion-normal) allow-discrete;
+  }
+
+  [part="menu"]:popover-open {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    [part="menu"]:popover-open {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+
+  /* At a point, such as where a right-click landed: the element sets left
+     and top, and the room it has caps the height */
+  [part="menu"][data-placement="point"] {
+    position-area: none;
+    position-try-fallbacks: none;
+    max-height: min(
+      var(--gw-${element}-menu-height, 24rem),
+      calc(100dvh - 2 * var(--gw-space-2))
+    );
+    margin: 0;
+  }
+
+  /* A bottom sheet on narrow or short screens, sliding up from the edge
+     rather than hanging off what opened it */
+  [part="menu"][data-placement="sheet"] {
+    position-area: none;
+    position-try-fallbacks: none;
+    ${sheetLayout}
+    padding-block-end: env(safe-area-inset-bottom);
+    border-radius: var(--gw-radius-panel);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    box-shadow: var(--gw-shadow-l);
+  }
+
+  [part="menu"][data-placement="sheet"]:popover-open {
+    translate: 0 0;
+  }
+
+  @starting-style {
+    [part="menu"][data-placement="sheet"]:popover-open {
+      translate: 0 100%;
+    }
+  }
+
+  [part="menu"][data-placement="sheet"]::backdrop {
+    background: var(--gw-${element}-backdrop, rgb(0 0 0 / 40%));
+  }
+
+  /* The items scroll; the actions stay put below them, so "Add" is always in
+     reach rather than at the end of a long list */
+  .items,
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gw-space-0-5);
+    padding: var(--gw-space-1);
+  }
+
+  .items {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .actions {
+    border-block-start: max(var(--gw-border-width), 1px) solid
+      var(--gw-color-border-normal);
+  }
+
+  .empty {
+    padding: var(--gw-space-3);
+    margin: 0;
+    font-size: var(--gw-font-size-s);
+    color: var(--gw-color-text-secondary);
+  }
+
+  .item {
+    display: flex;
+    gap: var(--gw-space-3);
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--gw-${element}-item-height, 2.5rem);
+    padding: var(--gw-space-2) var(--gw-space-3);
+    font: inherit;
+    font-size: var(--gw-font-size-s);
+    color: var(--gw-color-text-primary);
+    text-align: start;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: var(--gw-radius-m);
+    transition: background-color var(--gw-motion-fast) var(--gw-motion-easing);
+    --gw-icon-size: 1.125rem;
+  }
+
+  .item:hover,
+  .item:focus-visible {
+    background: var(--gw-color-fill-neutral-hovered);
+    outline: none;
+  }
+
+  .item:active {
+    background: var(--gw-color-fill-neutral-pressed);
+    transition-duration: var(--gw-motion-instant);
+  }
+
+  .item:focus-visible {
+    box-shadow: inset 0 0 0 var(--gw-focus-width) var(--gw-color-focus);
+  }
+
+  /* Forced colors drop box shadows, so the focused item takes an outline
+     instead */
+  @media (forced-colors: active) {
+    .item:focus-visible {
+      outline: var(--gw-focus-width) solid Highlight;
+      outline-offset: calc(var(--gw-focus-width) * -1);
+    }
+  }
+
+  .item:disabled {
+    color: var(--gw-color-text-disabled);
+    cursor: not-allowed;
+    background: transparent;
+  }
+
+  .action {
+    font-weight: var(--gw-font-weight-strong);
+    color: var(--gw-color-accent);
+  }
+
+  .item.danger:not(:disabled) {
+    color: var(--gw-color-danger);
+  }
+
+  /* Holds the tick's place on every choice, so the labels line up */
+  .tick {
+    flex: none;
+    width: var(--gw-icon-size);
+    height: var(--gw-icon-size);
+    color: var(--gw-color-accent);
+  }
+
+  .item[aria-checked="false"] .tick {
+    visibility: hidden;
+  }
+
+  .item[role="menuitemcheckbox"] .box {
+    flex: none;
+    color: var(--gw-color-text-secondary);
+  }
+
+  .item[role="menuitemcheckbox"][aria-checked="true"] .box {
+    color: var(--gw-color-accent);
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gw-space-0-5);
+  }
+
+  .group:not(:first-child) {
+    padding-block-start: var(--gw-space-1);
+    margin-block-start: var(--gw-space-0-5);
+    border-block-start: max(var(--gw-border-width), 1px) solid
+      var(--gw-color-border-normal);
+  }
+
+  .group-heading {
+    padding: var(--gw-space-1) var(--gw-space-3) 0;
+    margin: 0;
+    font-size: var(--gw-font-size-xs);
+    font-weight: var(--gw-font-weight-strong);
+    color: var(--gw-color-text-secondary);
+  }
+
+  .separator {
+    flex: none;
+    height: 0;
+    margin: var(--gw-space-0-5) calc(-1 * var(--gw-space-1));
+    border: 0;
+    border-block-start: max(var(--gw-border-width), 1px) solid
+      var(--gw-color-border-normal);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gw-space-0-5);
+  }
+
+  .description {
+    font-size: var(--gw-font-size-xs);
+    color: var(--gw-color-text-secondary);
+  }
+`;
+
+/** What the element that owns a `Menu` does as it's used. */
+export interface MenuHooks {
+  /** Where it switches to a bottom sheet, read each time it opens. */
+  readonly sheet: () => SheetRule;
+  /** Places it once it shows, unless it's a sheet. */
+  readonly place?: (popover: HTMLElement) => void;
+  /** An item or action was chosen; the menu closes straight after. */
+  readonly select: (value: string) => void;
+  /** A checkbox item was toggled, with the state it should change to; the menu stays open. */
+  readonly check: (value: string, checked: boolean) => void;
+  /**
+   * It closed itself, on Esc, Tab, a click outside or a choice, so the owner
+   * puts the focus back where it opened from.
+   */
+  readonly dismissed: () => void;
+  /** It opened or closed, for any reason. */
+  readonly toggled?: (open: boolean) => void;
+}
+
+/**
+ * The menu behind `gw-menu-button` and `gw-context-menu`, on the Popover
+ * API so it shows in the top layer, over a clear `Scrim` that takes a click
+ * outside. Put `scrim.element` and `popover` in a shadow root that adopts
+ * `menuStyles`, set `items` and `actions`, and call `show()`, or give a
+ * button `popovertarget` for the popover's `id` and call `scrim.show()` on
+ * its click. Arrow keys, Home, End and Page Up or Down move between the
+ * items, Esc and Tab close it, and it focuses the first item as it opens.
+ */
+export class Menu {
+  readonly #hooks: MenuHooks;
+
+  readonly #items = h("div", { class: "items", part: "items", role: "none" });
+
+  readonly #actions = h("div", {
+    class: "actions",
+    part: "actions",
+    role: "none",
+  });
+
+  /** The menu's surface, a manual popover with the `menu` part. */
+  readonly popover: HTMLDivElement;
+
+  /** The clear layer under it, which closes it on a click outside. */
+  readonly scrim: Scrim;
+
+  /**
+   * Where it opens when it isn't a sheet: `beside` its anchor, `--gw-menu`,
+   * or at a `point` the owner's `place` hook sets.
+   */
+  placement: "beside" | "point" = "beside";
+
+  constructor(hooks: MenuHooks, id = "menu") {
+    this.#hooks = hooks;
+    this.popover = h(
+      "div",
+      { id, part: "menu", popover: "manual", role: "menu" },
+      this.#items,
+      this.#actions,
+    );
+    this.#actions.hidden = true;
+    this.scrim = new Scrim(() => this.#dismiss());
+    this.popover.addEventListener("beforetoggle", this.#onBeforeToggle);
+    this.popover.addEventListener("toggle", this.#onToggle);
+    this.popover.addEventListener("keydown", this.#onKeydown);
+  }
+
+  get open() {
+    return this.popover.matches(":popover-open");
+  }
+
+  /** The enabled items then actions, in the order arrow keys move through them. */
+  get #buttons() {
+    return [...this.popover.querySelectorAll("button")].filter(
+      (button) => !button.disabled,
+    );
+  }
+
+  /** Covers the page with the scrim, then shows the menu over it. */
+  show() {
+    if (this.open) return;
+
+    this.scrim.show();
+    this.popover.showPopover();
+  }
+
+  /** Closes the menu, leaving the focus where it is. */
+  close() {
+    if (this.open) this.popover.hidePopover();
+  }
+
+  #dismiss() {
+    this.close();
+    this.#hooks.dismissed();
+  }
+
+  // Decided before it shows, so a sheet slides up from the edge rather than
+  // starting by what opened it
+  readonly #onBeforeToggle = (event: ToggleEvent) => {
+    if (event.newState !== "open") return;
+
+    this.popover.dataset.placement = opensAsSheet(this.#hooks.sheet())
+      ? "sheet"
+      : this.placement;
+  };
+
+  readonly #onToggle = (event: ToggleEvent) => {
+    const open = event.newState === "open";
+
+    if (!open) {
+      this.scrim.hide();
+      this.#hooks.toggled?.(false);
+
+      return;
+    }
+
+    if (this.popover.dataset.placement !== "sheet") {
+      this.#hooks.place?.(this.popover);
+    }
+
+    this.#buttons[0]?.focus({ preventScroll: true });
+    this.#hooks.toggled?.(true);
+  };
+
+  readonly #onKeydown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#dismiss();
+
+      return;
+    }
+
+    // Tab leaves a menu: it closes, the focus goes back where it opened from
+    // and Tab moves on from there
+    if (event.key === "Tab") {
+      this.#dismiss();
+
+      return;
+    }
+
+    const buttons = this.#buttons;
+    const root = this.popover.getRootNode();
+
+    const focused =
+      root instanceof ShadowRoot || root instanceof Document
+        ? root.activeElement
+        : null;
+
+    const index = buttons.findIndex((button) => button === focused);
+    const next = listIndex(event.key, index, buttons.length);
+
+    if (next === undefined) return;
+
+    event.preventDefault();
+    buttons[next]?.focus();
+  };
+
+  /** How far the items list scrolls past its height, for placing the menu whole. */
+  get overflow() {
+    return this.#items.scrollHeight - this.#items.clientHeight;
+  }
+
+  /**
+   * Sets the items, or says `empty` with none. A checkbox's change re-renders
+   * the list with the menu open, so the focus goes back to the item that had it.
+   */
+  setItems(items: readonly MenuItem[], empty: string) {
+    const root = this.popover.getRootNode();
+
+    const focused =
+      root instanceof ShadowRoot || root instanceof Document
+        ? root.activeElement
+        : null;
+
+    const value =
+      focused instanceof HTMLButtonElement && this.#items.contains(focused)
+        ? focused.value
+        : undefined;
+
+    this.#items.replaceChildren(
+      ...(items.length === 0
+        ? [h("p", { class: "empty", part: "empty", role: "none" }, empty)]
+        : this.#renderItems(items)),
+    );
+
+    if (value !== undefined) {
+      this.#buttons.find((button) => button.value === value)?.focus();
+    }
+  }
+
+  setActions(actions: readonly MenuItem[]) {
+    this.#actions.replaceChildren(
+      ...actions.flatMap((item) => this.#renderItem(item, "action")),
+    );
+    this.#actions.hidden = actions.length === 0;
+  }
+
+  #renderItem(item: MenuItem, kind: "item" | "action") {
+    const checkbox = item.checkbox === true;
+    const choice = !checkbox && item.checked !== undefined;
+
+    const button = h(
+      "button",
+      {
+        class: [
+          "item",
+          kind === "action" && "action",
+          item.danger === true && "danger",
+        ]
+          .filter(Boolean)
+          .join(" "),
+        part: "item",
+        role: checkbox
+          ? "menuitemcheckbox"
+          : choice
+            ? "menuitemradio"
+            : "menuitem",
+        "aria-checked":
+          checkbox || choice ? String(item.checked === true) : null,
+        value: item.value,
+        disabled: item.disabled === true,
+      },
+      checkbox ? this.#box(item.checked === true) : null,
+      choice ? this.#tick() : null,
+      item.icon ? createIcon(item.icon, { part: "item-icon" }) : null,
+      h(
+        "span",
+        { class: "text" },
+        h("span", { part: "item-label" }, item.label),
+        item.description
+          ? h(
+              "span",
+              { class: "description", part: "item-description" },
+              item.description,
+            )
+          : null,
+      ),
+    );
+
+    button.addEventListener("click", () => {
+      if (checkbox) {
+        this.#hooks.check(item.value, item.checked !== true);
+      } else {
+        this.#hooks.select(item.value);
+        this.#dismiss();
+      }
+    });
+
+    return item.separator === true
+      ? [
+          h("hr", { class: "separator", part: "separator", role: "separator" }),
+          button,
+        ]
+      : [button];
+  }
+
+  /** Items in runs that share a group, each run under its heading. */
+  #renderItems(items: readonly MenuItem[]) {
+    if (!items.some((item) => item.group !== undefined)) {
+      return items.flatMap((item) => this.#renderItem(item, "item"));
+    }
+
+    const runs: { group: string | undefined; items: MenuItem[] }[] = [];
+
+    for (const item of items) {
+      const run = runs.at(-1);
+
+      if (run !== undefined && run.group === item.group) {
+        run.items.push(item);
+      } else {
+        runs.push({ group: item.group, items: [item] });
+      }
+    }
+
+    return runs.map(({ group, items: grouped }, index) => {
+      const id = `${this.popover.id}-group-${index}`;
+
+      return h(
+        "div",
+        {
+          class: "group",
+          role: "group",
+          "aria-labelledby": group === undefined ? null : id,
+        },
+        group === undefined
+          ? null
+          : h(
+              "p",
+              {
+                class: "group-heading",
+                part: "group-heading",
+                id,
+                role: "none",
+              },
+              group,
+            ),
+        ...grouped.flatMap((item) => this.#renderItem(item, "item")),
+      );
+    });
+  }
+
+  #tick() {
+    const icon = createIcon(tick, { part: "tick" });
+
+    icon.classList.add("tick");
+
+    return icon;
+  }
+
+  #box(checked: boolean) {
+    const icon = createIcon(checked ? boxChecked : boxEmpty, {
+      part: "checkbox",
+    });
+
+    icon.classList.add("box");
+
+    return icon;
+  }
+}

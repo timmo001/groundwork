@@ -21,6 +21,12 @@ export interface GwEventMap {
     search: CustomEvent<{ query: string }>;
     filter: CustomEvent<{ value: string }>;
   };
+  "gw-context-menu": {
+    open: CustomEvent<{ target: Element }>;
+    select: CustomEvent<{ value: string, target: Element }>;
+    check: CustomEvent<{ value: string, checked: boolean, target: Element }>;
+    close: CustomEvent<{ target: Element }>;
+  };
   "gw-control-bar": {
     toggle: Event;
   };
@@ -62,6 +68,8 @@ export interface GwEventMap {
   "gw-option-list": {
     fold: CustomEvent<{ value: string, folded: boolean }>;
     pick: CustomEvent<{ value: string }>;
+    "menu-select": CustomEvent<{ value: string, item: string }>;
+    "menu-check": CustomEvent<{ value: string, item: string, checked: boolean }>;
     search: CustomEvent<{ query: string }>;
   };
   "gw-pairing": {

@@ -95,7 +95,9 @@ The trigger is a neutral fill with a border by default (`filled`). `outlined`, `
 ]'></gw-menu-button>
 ```
 
-Set `items` to `[{ "value", "label", "description", "icon", "disabled", "checked", "checkbox", "separator", "group" }]`, as JSON or as a property. They render inside the component, so a page's own button styles can't reach them.
+Set `items` to `[{ "value", "label", "description", "icon", "disabled", "checked", "checkbox", "separator", "group", "danger" }]`, as JSON or as a property. They render inside the component, so a page's own button styles can't reach them. `danger` draws an item that removes or ends something, such as Delete, in the danger color; put it last, after a `separator`.
+
+The same menu opens from a row by right-click or a long press as a [context menu](/components/context-menu).
 
 ## Choices
 

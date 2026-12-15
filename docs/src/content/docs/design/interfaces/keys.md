@@ -42,6 +42,7 @@ A single letter, number or symbol can fire accidentally during speech input. Kee
 | Context | Keys to leave alone |
 | --- | --- |
 | A field, text area, editable content or text composition | All shortcuts |
+| Anything | The ContextMenu key and Shift+F10, which open the focused item's [context menu](/components/context-menu), or the browser's own |
 | A focused [segmented control](/components/segmented-control), [slider](/components/settings-controls#range), [option list](/components/option-list) or [menu](/components/menu-button) | Arrow keys |
 | A focused [button](/components/button) or link | Space and Enter |
 | An open [popover, sheet or dialog](/components/overlays) | Pause page shortcuts until it closes. `shortcutKey` ignores events from inside the overlay. |

@@ -8,8 +8,10 @@
 import { noKeyboardQuery } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
+import type {} from "./gw-context-menu.js";
 import type {} from "./gw-spinner.js";
 import { listIndex } from "./keys.js";
+import type { MenuItem } from "./menu.js";
 import { measureLayout, motionDuration, reducedMotion } from "./motion.js";
 import {
   buildOptionTree,
@@ -70,6 +72,12 @@ export interface OptionItem {
   /** Nested options shown under this option with tree connectors. */
   readonly children?: readonly OptionItem[];
   /**
+   * The option's own actions, such as Archive or Rename: right-click, a long
+   * press or the menu key on it opens them in a `gw-context-menu`, and a ⋮
+   * button on the row does too. Choosing one fires `menu-select`.
+   */
+  readonly menu?: readonly MenuItem[];
+  /**
    * Shows the option but stops it being picked, such as one that isn't
    * available here. Say why in its `description`.
    */
@@ -85,6 +93,14 @@ const checkIcon = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z";
 // MDI's chevron-right, turned down while a branch is unfolded
 const chevronIcon =
   "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";
+
+// MDI's dots-vertical, for the ⋮ that opens an option's menu
+const moreIcon =
+  "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";
+
+/** The keys that open the focused row's menu. */
+const isMenuKey = (event: KeyboardEvent) =>
+  event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
 
 // Every row kind has a fixed height, so the list knows where each row sits
 // without measuring and only renders the ones in view. An app sets other
@@ -214,6 +230,15 @@ let lastList = 0;
  * one. A search shows its matches in folded branches too, without changing
  * `folded`, and folding during a search lasts only as long as it.
  *
+ * An option with `menu` has actions of its own: right-click it, long-press
+ * it, or press the ContextMenu key or Shift+F10 while it's active, and its
+ * items open in a `gw-context-menu` there. Since those are hidden, its row
+ * also has a ⋮ button that opens the same menu, shown on the active and
+ * chosen rows and while the menu is open, and always on a touch screen;
+ * `menu-trigger` changes that. Choosing an item fires `menu-select` with the
+ * option's `value` and the item's, and a checkbox item fires `menu-check`.
+ * Options without `menu` keep the browser's own menu.
+ *
  * @element gw-option-list
  * @summary A searchable, windowed list of options.
  *
@@ -230,6 +255,8 @@ let lastList = 0;
  * @attr {"auto"|"always"|"never"} focus-search - Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.
  * @attr {boolean} foldable - Gives each option with nested `children` a chevron that folds them away, and makes the list a tree.
  * @attr {string[]} folded - The values of the options whose children are folded away, with `foldable`, as JSON. The list updates it as someone folds and unfolds, and fires `fold`.
+ * @attr {"auto"|"always"|"none"} menu-trigger - When an option with `menu` shows its ⋮ button: `auto` on the active and chosen rows and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.
+ * @attr {string} menu-label - The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.
  * @prop {(option: OptionItem) => number} boost - Multiplies each option's score in a ranked search, such as by how recently it was picked.
  *
  * @slot filters - Controls between the search field and the list, such as chips that set `groups`.
@@ -253,6 +280,10 @@ let lastList = 0;
  * @csspart chip-spinner - The `gw-spinner` in a chip with `chipBusy`.
  * @csspart swatches - An option's row of swatches.
  * @csspart check - The tick on a chosen option.
+ * @csspart more - The ⋮ button on an option with `menu`.
+ * @csspart more-icon - The dots in it.
+ * @csspart context-menu - The `gw-context-menu` around the list, which opens an option's `menu`.
+ * @csspart menu - That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator` and `menu-group-heading` are its pieces.
  * @csspart none - The no matches line.
  *
  * @cssprop --gw-option-list-height - The list's maximum height. Defaults to `20rem`.
@@ -274,6 +305,8 @@ let lastList = 0;
  * @fires {CustomEvent<{ value: string }>} pick - When an option is picked, with its `value` in `detail`.
  * @fires {CustomEvent<{ query: string }>} search - When the search changes, with its text in `detail`, so an app can add options it works out from it.
  * @fires {CustomEvent<{ value: string, folded: boolean }>} fold - When someone folds or unfolds an option outside a search, with its `value` and whether it's now folded. Read `folded` to keep them all.
+ * @fires {CustomEvent<{ value: string, item: string }>} menu-select - When an item in an option's `menu` is chosen, with the option's `value` and the item's value as `item`.
+ * @fires {CustomEvent<{ value: string, item: string, checked: boolean }>} menu-check - When a checkbox item in an option's `menu` is toggled, with the option's `value`, the item's and the state it should change to. The menu stays open; set `options` again with the new `checked` to show it.
  */
 export class GwOptionList extends GwElement {
   static override properties = {
@@ -290,12 +323,15 @@ export class GwOptionList extends GwElement {
     focusSearch: { attribute: "focus-search" },
     foldable: { type: "boolean", reflect: true },
     folded: { type: "json" },
+    menuTrigger: { attribute: "menu-trigger", reflect: true },
+    menuLabel: { attribute: "menu-label" },
     boost: { attribute: false },
   } as const;
 
   static override styles = [
     base,
     targetArea(".fold"),
+    targetArea(".more"),
     css`
       :host {
         display: flex;
@@ -525,6 +561,59 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-accent);
       }
 
+      /* The ⋮ for an option's menu holds its place on every such row, so
+         nothing moves as it shows: on the active and chosen rows and while
+         its menu is open, and always on a touch screen, which can't hover */
+      .more {
+        position: relative;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0;
+        margin-inline-end: calc(-1 * var(--gw-space-1));
+        color: var(--gw-color-text-secondary);
+        cursor: pointer;
+        background: none;
+        border: 0;
+        border-radius: var(--gw-radius-control);
+        opacity: 0;
+        transition:
+          opacity var(--gw-motion-fast) var(--gw-motion-easing),
+          background-color var(--gw-motion-fast) var(--gw-motion-easing);
+        --gw-icon-size: 1.125rem;
+      }
+
+      .more:hover {
+        color: var(--gw-color-text-primary);
+        background: alpha(
+          from var(--gw-color-text-primary) / calc(alpha * 0.12)
+        );
+      }
+
+      .more:active {
+        transition-duration: var(--gw-motion-instant);
+      }
+
+      :host([menu-trigger="always"]) .more,
+      .option:is([data-active], [aria-selected="true"], [data-menu-open])
+        .more {
+        opacity: 1;
+      }
+
+      @media (any-pointer: coarse) {
+        .more {
+          opacity: 1;
+        }
+      }
+
+      .option[data-menu-open] {
+        background: alpha(
+          from var(--gw-color-text-primary) / calc(alpha * 0.12)
+        );
+      }
+
       .text {
         display: flex;
         flex: 1;
@@ -598,6 +687,10 @@ export class GwOptionList extends GwElement {
   declare foldable: boolean;
   /** The values of the options whose children are folded away, with `foldable`. */
   declare folded: readonly string[];
+  /** When an option with `menu` shows its ⋮ button. */
+  declare menuTrigger: "auto" | "always" | "none";
+  /** The ⋮ button's tooltip. */
+  declare menuLabel: string;
 
   readonly #id = `gw-options-${(lastList += 1)}`;
 
@@ -620,6 +713,25 @@ export class GwOptionList extends GwElement {
   );
 
   readonly #none = h("div", { class: "none", part: "none", hidden: true });
+
+  // Around the list, so a row's right-click, long press and ⋮ open the
+  // option's menu; only rows with one are targets
+  readonly #contextMenu = h(
+    "gw-context-menu",
+    {
+      part: "context-menu",
+      targets: "[data-menu]",
+      exportparts:
+        "menu, scrim: menu-scrim, item: menu-item, item-icon: menu-item-icon, item-label: menu-item-label, item-description: menu-item-description, separator: menu-separator, group-heading: menu-group-heading, tick: menu-tick, checkbox: menu-checkbox",
+    },
+    this.#listbox,
+  );
+
+  /** The value of the option whose menu is open. */
+  #menuFor: string | undefined;
+
+  /** Whether any option has a menu, so the list says which keys open it. */
+  #hasMenus = false;
 
   #query = "";
 
@@ -676,6 +788,8 @@ export class GwOptionList extends GwElement {
     this.boost = undefined;
     this.foldable = false;
     this.folded = [];
+    this.menuTrigger = "auto";
+    this.menuLabel = "More actions";
   }
 
   #isChosen(option: OptionItem) {
@@ -887,6 +1001,18 @@ export class GwOptionList extends GwElement {
   }
 
   readonly #onKeydown = (event: KeyboardEvent) => {
+    // The active option's menu, under its row, from the field or the list
+    if (isMenuKey(event)) {
+      const row = this.#activeRow();
+
+      if (row?.hasAttribute("data-menu")) {
+        event.preventDefault();
+        void this.#contextMenu.show(row, row);
+      }
+
+      return;
+    }
+
     if (this.#foldKey(event)) {
       event.preventDefault();
 
@@ -944,6 +1070,96 @@ export class GwOptionList extends GwElement {
       );
   }
 
+  /** Whether an event happened on a row's ⋮. */
+  #moreAt(event: Event) {
+    return event
+      .composedPath()
+      .some(
+        (node) =>
+          node instanceof HTMLElement && node.classList.contains("more"),
+      );
+  }
+
+  /** The active option's drawn row, if it's in view. */
+  #activeRow() {
+    const row = this.shadowRoot?.getElementById(`${this.#id}-${this.#active}`);
+
+    return row instanceof HTMLElement ? row : undefined;
+  }
+
+  /** The option a row of the list draws. */
+  #optionOf(row: Element) {
+    const index = Number(row.getAttribute("data-index"));
+
+    return Number.isInteger(index) ? this.#filtered[index] : undefined;
+  }
+
+  /** Passes the context menu's events on as the list's own, for the option it's for. */
+  #listenToMenu() {
+    const menu = this.#contextMenu;
+
+    menu.addEventListener("open", (event) => {
+      event.stopPropagation();
+
+      const option =
+        event instanceof CustomEvent && event.detail.target instanceof Element
+          ? this.#optionOf(event.detail.target)
+          : undefined;
+
+      if (option?.menu === undefined || option.menu.length === 0) {
+        event.preventDefault();
+
+        return;
+      }
+
+      this.#menuFor = option.value;
+      menu.items = option.menu;
+      menu.label = option.label;
+    });
+
+    menu.addEventListener("select", (event) => {
+      event.stopPropagation();
+
+      if (!(event instanceof CustomEvent) || this.#menuFor === undefined) {
+        return;
+      }
+
+      this.dispatchEvent(
+        new CustomEvent("menu-select", {
+          detail: { value: this.#menuFor, item: String(event.detail.value) },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
+
+    menu.addEventListener("check", (event) => {
+      event.stopPropagation();
+
+      if (!(event instanceof CustomEvent) || this.#menuFor === undefined) {
+        return;
+      }
+
+      this.dispatchEvent(
+        new CustomEvent("menu-check", {
+          detail: {
+            value: this.#menuFor,
+            item: String(event.detail.value),
+            checked: event.detail.checked === true,
+          },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
+
+    menu.addEventListener("close", (event) => {
+      event.stopPropagation();
+      this.#menuFor = undefined;
+      this.#render();
+    });
+  }
+
   protected override create(root: ShadowRoot) {
     this.#input.addEventListener("input", () => {
       this.#query = this.#input.value;
@@ -984,6 +1200,9 @@ export class GwOptionList extends GwElement {
         return;
       }
 
+      // The ⋮ opens the row's menu, which the context menu around it handles
+      if (this.#moreAt(event)) return;
+
       const index = this.#optionAt(event);
 
       if (index !== undefined) this.#pick(this.#filtered[index]);
@@ -993,11 +1212,12 @@ export class GwOptionList extends GwElement {
     this.#listbox.addEventListener("pointerdown", (event) => {
       if (this.search) {
         event.preventDefault();
-      } else if (this.#foldAt(event) !== undefined) {
+      } else if (this.#foldAt(event) !== undefined || this.#moreAt(event)) {
         event.preventDefault();
         this.#listbox.focus({ preventScroll: true });
       }
     });
+    this.#listenToMenu();
 
     const search = h(
       "div",
@@ -1016,7 +1236,7 @@ export class GwOptionList extends GwElement {
     root.append(
       search,
       h("slot", { name: "filters" }),
-      this.#listbox,
+      this.#contextMenu,
       this.#none,
     );
   }
@@ -1043,11 +1263,33 @@ export class GwOptionList extends GwElement {
       changed.has("multiple") ||
       changed.has("match") ||
       changed.has("boost") ||
-      changed.has("foldable")
+      changed.has("foldable") ||
+      changed.has("menuTrigger") ||
+      changed.has("menuLabel")
     ) {
       this.#build();
       this.#render();
     }
+
+    // The open menu follows its option's new items, such as a checkbox's state
+    if (changed.has("options") && this.#menuFor !== undefined) {
+      const open = this.#menuFor;
+
+      const option = flattenOptions(
+        Array.isArray(this.options) ? this.options : [],
+      ).find((item) => item.value === open);
+
+      if (option?.menu === undefined || option.menu.length === 0) {
+        this.#contextMenu.close();
+      } else {
+        this.#contextMenu.items = option.menu;
+      }
+    }
+
+    const keys = this.#hasMenus ? "Shift+F10 ContextMenu" : null;
+
+    setAttribute(this.#input, "aria-keyshortcuts", keys);
+    setAttribute(this.#listbox, "aria-keyshortcuts", keys);
 
     // The app setting `folded` keeps the same option active; the list's own
     // fold has already been built
@@ -1108,6 +1350,9 @@ export class GwOptionList extends GwElement {
     };
 
     this.#hasTree = hasOptionChildren(options);
+    this.#hasMenus = (this.#hasTree ? flattenOptions(options) : options).some(
+      (option) => (option.menu?.length ?? 0) > 0,
+    );
     this.#folding = this.foldable && this.#hasTree;
     this.#builtFolded = this.#foldedKey();
     setAttribute(this.#listbox, "role", this.#folding ? "tree" : "listbox");
@@ -1433,6 +1678,26 @@ export class GwOptionList extends GwElement {
             option.chip,
           );
 
+    const hasMenu = (option.menu?.length ?? 0) > 0;
+
+    const more =
+      !hasMenu || this.menuTrigger === "none"
+        ? null
+        : h(
+            // Not a button: a listbox's options can't hold one, and the
+            // row's menu key opens the same menu, so the ⋮ is for the pointer
+            // and stays out of the row's name
+            "span",
+            {
+              class: "more",
+              part: "more",
+              "aria-hidden": "true",
+              title: this.menuLabel,
+              "data-menu-trigger": true,
+            },
+            createIcon(moreIcon, { part: "more-icon" }),
+          );
+
     const element = h(
       "div",
       {
@@ -1442,6 +1707,8 @@ export class GwOptionList extends GwElement {
         id,
         "data-index": index,
         "data-key": `option:${option.value}`,
+        "data-menu": hasMenu,
+        "data-menu-open": hasMenu && option.value === this.#menuFor,
         "aria-selected": selected ? "true" : "false",
         "aria-disabled": option.disabled === true ? "true" : null,
         "aria-expanded":
@@ -1488,9 +1755,10 @@ export class GwOptionList extends GwElement {
             }),
           ),
       selected ? createIcon(checkIcon, { part: "check" }) : null,
+      more,
     );
 
-    if (selected) element.lastElementChild?.classList.add("check");
+    if (selected) element.querySelector("[part=check]")?.classList.add("check");
 
     element.style.top = `${top}px`;
     element.style.height = `${this.#heightOf(row)}px`;

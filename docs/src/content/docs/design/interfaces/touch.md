@@ -26,6 +26,8 @@ Use these gestures on a surface that fills the view, such as a player's picture 
 
 Left goes forward: the finger pulls the next item in from the right.
 
+A long press, a finger held still for half a second, opens an item's [context menu](/components/context-menu), as a right-click does with a mouse. Use it only for that, and give every action in it a visible way in too, since nothing shows that a long press does anything.
+
 ## Recognize a swipe
 
 Use `onSwipe(element, listener, options?)` from `@timmo001/groundwork-ui` for swipes. It reports the finger count and direction. A recognized swipe doesn't also click, and a touch canceled by the browser, such as for scrolling, doesn't count.

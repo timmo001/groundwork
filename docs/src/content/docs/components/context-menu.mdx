@@ -1,0 +1,175 @@
+---
+title: Context menu
+search:
+  keywords:
+    - gw-context-menu
+    - right-click menu
+    - right click
+    - long press
+    - press and hold
+    - ContextMenu key
+    - Shift+F10
+    - row actions
+    - more actions
+    - Menu
+description: A menu of a row's own actions, opened by right-click, the menu key or a long press, with a visible ⋮ for the same actions.
+---
+
+<Demo id="context-menu" layout="stack">
+  <gw-context-menu targets="li" label="Session actions" items='[{"value":"rename","label":"Rename","icon":"M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z"},{"value":"move","label":"Move to another machine","icon":"M4,6H20V16H4M20,18A2,2 0 0,0 22,16V6C22,4.89 21.1,4 20,4H4C2.89,4 2,4.89 2,6V16A2,2 0 0,0 4,18H0V20H24V18H20Z"},{"value":"archive","label":"Archive","separator":true,"danger":true,"icon":"M3,3H21V7H3V3M4,8H20V21H4V8M9.5,11A0.5,0.5 0 0,0 9,11.5V13H15V11.5A0.5,0.5 0 0,0 14.5,11H9.5Z"}]'>
+    <ul style="display: grid; gap: var(--gw-space-1); max-width: 28rem; padding: 0; margin: 0; list-style: none">
+      <li tabindex="0" style="display: flex; gap: var(--gw-space-3); align-items: center; justify-content: space-between; padding: var(--gw-space-2) var(--gw-space-3); border-radius: var(--gw-radius-control); background: var(--gw-color-surface-raised)">Groundwork docs<gw-button data-menu-trigger size="small" variant="neutral" appearance="plain" labels="hide" icon="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z">More actions</gw-button></li>
+      <li tabindex="0" style="display: flex; gap: var(--gw-space-3); align-items: center; justify-content: space-between; padding: var(--gw-space-2) var(--gw-space-3); border-radius: var(--gw-radius-control); background: var(--gw-color-surface-raised)">Release checks<gw-button data-menu-trigger size="small" variant="neutral" appearance="plain" labels="hide" icon="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z">More actions</gw-button></li>
+      <li tabindex="0" style="display: flex; gap: var(--gw-space-3); align-items: center; justify-content: space-between; padding: var(--gw-space-2) var(--gw-space-3); border-radius: var(--gw-radius-control); background: var(--gw-color-surface-raised)">Theme survey<gw-button data-menu-trigger size="small" variant="neutral" appearance="plain" labels="hide" icon="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z">More actions</gw-button></li>
+    </ul>
+  </gw-context-menu>
+</Demo>
+
+Use `gw-context-menu` for the actions of one thing in a list or a view, such as a session's Rename, Move and Archive. Right-click a row, focus it and press the ContextMenu key or Shift+F10, or press and hold it on a touch screen, and the menu opens there. Each row's ⋮ opens the same menu under it. Choosing an item fires `select` with its `value` and the row it's for.
+
+```html
+<gw-context-menu targets="li" label="Session actions" items='[
+  {"value":"rename","label":"Rename","icon":"M…"},
+  {"value":"move","label":"Move to another machine","icon":"M…"},
+  {"value":"archive","label":"Archive","separator":true,"danger":true,"icon":"M…"}
+]'>
+  <ul>
+    <li tabindex="0">
+      Groundwork docs
+      <gw-button data-menu-trigger labels="hide" icon="M…">More actions</gw-button>
+    </li>
+  </ul>
+</gw-context-menu>
+```
+
+It's the [menu button's](/components/menu-button) menu, not a copy of it: the same `items` and `actions`, with separators, groups, choices, checkboxes and keys, on the Popover API over a clear [scrim](/components/overlays#clicks-outside), and a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a narrow or short screen. An app's own element can open the same menu with `Menu` and `menuStyles`.
+
+## The standard
+
+A context menu is a shortcut, never the only way in. Right-click and a long press can't be seen, a phone has no right-click, and a keyboard or screen reader reaches neither, so follow these for every one:
+
+- **Always a visible way to the same actions.** Give each row a ⋮ button that opens the same menu, or put the actions in a toolbar or the item's own page. Show the ⋮ on hover, focus and the current row, and always on a touch screen, where nothing hovers. An [option list](#in-an-option-list) does this for its rows.
+- **Only the item's own actions.** What acts on the thing under the pointer, not on the page or the app. Leave out what can't apply to this item rather than showing it disabled, unless the reason helps, and then say it in the item's `description`.
+- **Short and in a steady order.** The most used first, related items together after a `separator` or under a `group`, about a dozen at most and no nested menus. Something that removes or ends the item, such as Delete or Archive, goes last, after a separator, with `danger`.
+- **Words, not keys.** Labels are verbs, such as Rename. Keyboard shortcuts belong in the app's Help and main menus, not here.
+- **Leave the browser's own where it helps.** Text fields, selected text and anything outside a target keep the browser's menu, so Copy and Paste still work. Opt in per region, and per row with `targets`.
+
+## Opening it
+
+| How | Where it opens |
+| --- | --- |
+| Right-click, or Control-click on a Mac | At the pointer, opening down and toward the end, flipped to the other side of the pointer where there's no room |
+| The ContextMenu key or Shift+F10 on a focused row | Under the focused element |
+| A long press on a touch screen | At the finger |
+| The row's ⋮, a button with `data-menu-trigger` | Under the button |
+
+Wherever it opens, it stays on the screen, and its items scroll when it's taller than the room there. On a screen under `600px` wide or `500px` tall it's a bottom sheet instead, which `sheet-below` and `sheet-below-height` move, as they do for the menu button. It closes on Esc, Tab, a click or right-click outside, a choice, or a scroll of the page, since a menu placed at a point would be left behind. The focus goes to the first item as it opens and back where it was as it closes.
+
+A long press waits `long-press` milliseconds, `500` by default, or `0` to turn it off. A finger that moves more than 10px, or a scroll, cancels it, and the click its lift sends is dropped, so the press opens the menu and does nothing else. On a touch screen the region doesn't start a text selection or show the browser's callout, so the two don't fight. Set `user-select` on the region in your own CSS to change that.
+
+## Rows and their own items
+
+`targets` is a CSS selector for the elements that open the menu, such as `li` or `[data-session]`. Without it, the whole region is one target. Before the menu opens, `open` fires with the target it's for: set `items`, and `label` for its name, from that row, or call `preventDefault()` to leave the browser's own menu there. `target` is the row while the menu is open, and the row has `data-menu-open`, so it can keep its highlight and ⋮.
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const menu = document.querySelector("gw-context-menu")!;
+
+on(menu, "open", (event) => {
+  const session = sessions.get(event.detail.target.getAttribute("data-session") ?? "");
+
+  if (session === undefined) {
+    event.preventDefault();
+    return;
+  }
+
+  menu.label = `Actions for ${session.name}`;
+  menu.items = [
+    { value: "rename", label: "Rename" },
+    ...(session.machines.length > 1 ? [{ value: "move", label: "Move to another machine" }] : []),
+    { value: "archive", label: "Archive", separator: true, danger: true },
+  ];
+});
+
+on(menu, "select", ({ detail: { value, target } }) => {
+  act(value, target.getAttribute("data-session"));
+});
+```
+
+Keep the row's ⋮ in step with the standard in your own CSS, as the option list does: hidden until the row is hovered, focused, current or open, and always on a touch screen.
+
+```css
+li [data-menu-trigger] {
+  opacity: 0;
+}
+
+li:is(:hover, :focus-within, [aria-current], [data-menu-open]) [data-menu-trigger] {
+  opacity: 1;
+}
+
+@media (any-pointer: coarse) {
+  li [data-menu-trigger] {
+    opacity: 1;
+  }
+}
+```
+
+`show(target, at)` opens it from script, under an element or at a point, and `close()` closes it.
+
+## In an option list
+
+An [option list's](/components/option-list) option with `menu` opens those items as a context menu, by right-click, a long press, or the ContextMenu key or Shift+F10 while it's active. Its row has a ⋮ that shows on the active and chosen rows and while the menu is open, and always on a touch screen. Choosing an item fires `menu-select` with the option's `value` and the item's as `item`. Options without `menu` keep the browser's own menu.
+
+<Demo id="context-menu-option-list" layout="stack">
+  <gw-option-list label="Sessions" value="docs" style="--gw-option-list-height: 12rem; max-width: 26rem" options='[{"value":"docs","label":"Groundwork docs","description":"Working","menu":[{"value":"rename","label":"Rename"},{"value":"move","label":"Move to another machine"},{"value":"archive","label":"Archive","separator":true,"danger":true}]},{"value":"checks","label":"Release checks","description":"Done 3m ago","menu":[{"value":"rename","label":"Rename"},{"value":"archive","label":"Archive","separator":true,"danger":true}]},{"value":"survey","label":"Theme survey","description":"Waiting on you","menu":[{"value":"rename","label":"Rename"},{"value":"move","label":"Move to another machine"},{"value":"archive","label":"Archive","separator":true,"danger":true}]}]'></gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Sessions" value="docs" options='[
+  {"value":"docs","label":"Groundwork docs","description":"Working","menu":[
+    {"value":"rename","label":"Rename"},
+    {"value":"move","label":"Move to another machine"},
+    {"value":"archive","label":"Archive","separator":true,"danger":true}
+  ]}
+]'></gw-option-list>
+```
+
+```ts
+on(list, "menu-select", ({ detail: { value, item } }) => {
+  if (item === "archive") archive(value);
+});
+```
+
+`menu-trigger="always"` shows the ⋮ on every row with a menu, and `menu-trigger="none"` hides it, only for a list whose actions show elsewhere on the page. `menu-label` is its tooltip, `More actions`.
+
+## Styling
+
+The menu's parts and properties match the [menu button's](/components/menu-button#styling), named for this element: `menu`, `items`, `actions`, `item` and the rest, and `--gw-context-menu-menu-width` (`15rem`), `--gw-context-menu-menu-height` (`24rem`), `--gw-context-menu-item-height` (`2.5rem`) and `--gw-context-menu-backdrop`. The element itself is `display: contents`, so wrapping a region doesn't change its layout. In an option list the ⋮ is the `more` part with `more-icon`, and the menu's pieces are `menu`, `menu-item` and the others its API lists.
+
+## Accessibility and other languages
+
+The menu is a `menu` of `menuitem`s, named by `label`. Up and Down move through it and wrap, Home and End go to the ends, Page Up and Page Down jump, and Enter or Space chooses. In forced colors the focused item takes an outline in the system's highlight color, and a `danger` item keeps its label, so it reads the same without the color.
+
+Give each row that opens one a way to be focused, such as `tabindex="0"`, so the menu key reaches it. An option list's rows are reached with the arrow keys instead, and its list names Shift+F10 and the ContextMenu key in `aria-keyshortcuts`. Its ⋮ is for the pointer and stays out of the row's name, as the menu key opens the same menu. A row's own ⋮ is a real button with a name, such as More actions.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | The menu's accessible name, such as `Actions for Groundwork docs` |
+| `empty` | What the menu says with no items but some actions (`Nothing here yet`) |
+| `menu-label` | An option list's ⋮ tooltip (`More actions`) |
+
+## API reference
+
+<ElementApi tags={["gw-context-menu"]} />
+
+## References
+
+- Radix: [Context Menu](https://www.radix-ui.com/primitives/docs/components/context-menu) · Code: [context-menu](https://github.com/radix-ui/primitives/blob/main/packages/react/context-menu/src/context-menu.tsx)
+- shadcn/ui: [Context Menu](https://ui.shadcn.com/docs/components/radix/context-menu)
+- Material Design 3: [Menus](https://m3.material.io/components/menus/guidelines), [Desktop interaction](https://m3.material.io/foundations/desktop/interaction)
+- Apple Human Interface Guidelines: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)
+- Fluent 2: [Menu](https://fluent2.microsoft.design/components/web/react/core/menu/usage) · Windows: [Menus and context menus](https://learn.microsoft.com/en-us/windows/apps/design/controls/menus-and-context-menus)
+- Carbon: [Menu](https://www.carbondesignsystem.com/building-blocks/core/components/menu/guidelines), [Overflow menu](https://carbondesignsystem.com/components/overflow-menu/usage) · Code: [useContextMenu](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ContextMenu/useContextMenu.tsx)
+- Spectrum: [Menu](https://spectrum.adobe.com/page/menu) · Code: [useContextMenu](https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/interactions/useContextMenu.ts), [useLongPress](https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/interactions/useLongPress.ts)
+- WAI-ARIA Authoring Practices: [Menu and menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/)
