@@ -103,4 +103,49 @@ describe("option-tree", () => {
       { value: "w1-a", depth: 2, guides: [false], end: true },
     ]);
   });
+
+  test("leaves out folded branches and keeps the connectors over what shows", () => {
+    const rows = buildOptionTree(tree, undefined, (option) =>
+      ["w1", "w1-a"].includes(option.value),
+    );
+
+    expect(
+      rows.map((row) => ({
+        value: row.option.value,
+        end: row.end,
+        branch: row.branch,
+        branchSiblings: row.branchSiblings,
+        folded: row.folded,
+      })),
+    ).toEqual([
+      {
+        value: "coord",
+        end: false,
+        branch: true,
+        branchSiblings: true,
+        folded: false,
+      },
+      {
+        value: "w1",
+        end: false,
+        branch: true,
+        branchSiblings: true,
+        folded: true,
+      },
+      {
+        value: "w2",
+        end: true,
+        branch: false,
+        branchSiblings: true,
+        folded: false,
+      },
+      {
+        value: "standalone",
+        end: true,
+        branch: false,
+        branchSiblings: true,
+        folded: false,
+      },
+    ]);
+  });
 });

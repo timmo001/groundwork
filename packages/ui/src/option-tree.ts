@@ -2,7 +2,7 @@
  * Tree helpers for nested `OptionItem` lists behind `gw-option-list` and
  * `gw-select`. Keeps parent-before-children order while browsing and
  * filtering, and computes each row's ancestor continuation guides and
- * last-sibling end flag over the visible tree.
+ * last-sibling end flag over the visible tree, leaving out folded branches.
  * Docs: https://groundwork.timmo.dev/components/option-list#nested-options
  *
  * @module
@@ -24,6 +24,18 @@ export interface TreeOptionRow {
   readonly end: boolean;
   /** Effective group name, inherited from the root option when omitted. */
   readonly group: string | undefined;
+  /**
+   * Whether the option has nested `children` to show, shown or folded: with
+   * `keep`, only those it kept.
+   */
+  readonly branch: boolean;
+  /**
+   * Whether this option or a visible sibling is a branch, so a column for
+   * their fold toggles lines the siblings' labels up.
+   */
+  readonly branchSiblings: boolean;
+  /** Whether its `children` are folded away. */
+  readonly folded: boolean;
 }
 
 /** Whether any option in the list carries nested `children`. */
@@ -117,12 +129,14 @@ const toNodes = (options: readonly OptionItem[]): readonly PrunedNode[] =>
  *
  * When `keep` is given (such as during a search), a node is kept if `keep`
  * matches it or any of its descendants, keeping parent-before-children order.
+ * When `folded` says an option is folded, its descendants are left out.
  * `guides` and `end` are computed over the visible pruned tree, so the last
  * visible child of each parent always ends its branch cleanly.
  */
 export const buildOptionTree = (
   options: readonly OptionItem[],
   keep?: (option: OptionItem) => boolean,
+  folded?: (option: OptionItem) => boolean,
 ): readonly TreeOptionRow[] => {
   const roots = keep === undefined ? toNodes(options) : prune(options, keep);
   const rows: TreeOptionRow[] = [];
@@ -133,9 +147,13 @@ export const buildOptionTree = (
     guides: readonly boolean[],
     parentGroup: string | undefined,
   ) => {
+    const branchSiblings = nodes.some((node) => node.children.length > 0);
+
     for (const [index, node] of nodes.entries()) {
       const end = index === nodes.length - 1;
       const group = node.option.group ?? parentGroup;
+      const branch = node.children.length > 0;
+      const isFolded = branch && folded?.(node.option) === true;
 
       rows.push({
         option: node.option,
@@ -143,9 +161,12 @@ export const buildOptionTree = (
         guides,
         end,
         group,
+        branch,
+        branchSiblings,
+        folded: isFolded,
       });
 
-      if (node.children.length > 0) {
+      if (!isFolded && node.children.length > 0) {
         const nextGuides = depth === 0 ? guides : [...guides, !end];
 
         walk(node.children, depth + 1, nextGuides, group);

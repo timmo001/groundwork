@@ -10,13 +10,14 @@ import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
 import type {} from "./gw-spinner.js";
 import { listIndex } from "./keys.js";
+import { measureLayout, motionDuration, reducedMotion } from "./motion.js";
 import {
   buildOptionTree,
   flattenOptions,
   hasOptionChildren,
 } from "./option-tree.js";
 import { type Marks, rankOptions } from "./rank.js";
-import { base, createIcon, type Tone } from "./styles.js";
+import { base, createIcon, targetArea, type Tone } from "./styles.js";
 
 /** One choice in a select or command menu. */
 export interface OptionItem {
@@ -81,6 +82,10 @@ const searchIcon =
 
 const checkIcon = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z";
 
+// MDI's chevron-right, turned down while a branch is unfolded
+const chevronIcon =
+  "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";
+
 // Every row kind has a fixed height, so the list knows where each row sits
 // without measuring and only renders the ones in view. An app sets other
 // heights, in pixels, through the --gw-option-list-*-height properties
@@ -100,11 +105,16 @@ type Row =
       readonly depth: number;
       readonly guides: readonly boolean[];
       readonly end: boolean;
+      /** Whether it has nested options to show, those a search kept. */
+      readonly branch: boolean;
+      /** Whether it or a sibling is a branch, so their labels line up. */
+      readonly branchSiblings: boolean;
+      readonly folded: boolean;
     };
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 
-const createTreeSlot = (kind: "guide" | "branch" | "end" | "empty") => {
+const createTreeSlot = (kind: "guide" | "branch" | "end" | "arm" | "empty") => {
   const slot = h("span", { class: "tree-slot" });
 
   if (kind === "empty") return slot;
@@ -129,6 +139,8 @@ const createTreeSlot = (kind: "guide" | "branch" | "end" | "empty") => {
 
   if (kind === "guide") {
     svg.append(line(12, 0, 12, 48));
+  } else if (kind === "arm") {
+    svg.append(line(0, 24, 22, 24));
   } else {
     svg.append(line(12, 0, 12, kind === "end" ? 24 : 48), line(12, 24, 22, 24));
   }
@@ -194,6 +206,14 @@ let lastList = 0;
  * chips do, keeping `pinned` options and the search. Put controls of your
  * own between the search field and the list in the `filters` slot.
  *
+ * With `foldable`, each option with nested `children` gets a chevron that
+ * folds them away, and the list becomes a tree: Right unfolds the active
+ * option or moves to its first child, Left folds it or moves to its parent.
+ * The folded options' values are in `folded`, which the app sets back from
+ * wherever it keeps them; `fold` fires each time someone folds or unfolds
+ * one. A search shows its matches in folded branches too, without changing
+ * `folded`, and folding during a search lasts only as long as it.
+ *
  * @element gw-option-list
  * @summary A searchable, windowed list of options.
  *
@@ -208,6 +228,8 @@ let lastList = 0;
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.
  * @attr {string[]} groups - Shows only the options in these groups, and `pinned` ones, as JSON. Empty, the default, shows every group.
  * @attr {"auto"|"always"|"never"} focus-search - Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.
+ * @attr {boolean} foldable - Gives each option with nested `children` a chevron that folds them away, and makes the list a tree.
+ * @attr {string[]} folded - The values of the options whose children are folded away, with `foldable`, as JSON. The list updates it as someone folds and unfolds, and fires `fold`.
  * @prop {(option: OptionItem) => number} boost - Multiplies each option's score in a ranked search, such as by how recently it was picked.
  *
  * @slot filters - Controls between the search field and the list, such as chips that set `groups`.
@@ -215,9 +237,11 @@ let lastList = 0;
  * @csspart search - The search field's row.
  * @csspart search-icon - The magnifier before the search field.
  * @csspart search-input - The search field.
- * @csspart listbox - The scrolling list.
+ * @csspart listbox - The scrolling list, a tree with `foldable`.
  * @csspart option - Each option.
  * @csspart tree - The branch connector lines before a nested option.
+ * @csspart fold - The chevron button that folds an option's children, with `foldable`.
+ * @csspart fold-icon - The chevron in it, which turns down while they show.
  * @csspart option-icon - An option's icon.
  * @csspart swatch - An option's color dot.
  * @csspart label - An option's label.
@@ -236,7 +260,7 @@ let lastList = 0;
  * @cssprop --gw-option-list-option-height - Each option's height in pixels, as a number. Defaults to `40`.
  * @cssprop --gw-option-list-described-height - An option with a description's height in pixels. Defaults to `52`.
  * @cssprop --gw-option-list-group-height - A group heading's height in pixels. Defaults to `32`.
- * @cssprop --gw-option-list-tree-width - Width of each nesting level's branch connector. Defaults to `1.25rem`.
+ * @cssprop --gw-option-list-tree-width - Width of each nesting level's branch connector, and of the fold chevron's column. Defaults to `1.25rem`.
  * @cssprop --gw-option-list-tree-color - Stroke color of nested tree connectors. Defaults to `--gw-color-border-quiet`.
  * @cssprop --gw-option-list-tree-stroke - Stroke width of nested tree connectors. Defaults to `1.5px`.
  * @cssprop --gw-option-list-tree-dash - Stroke dash pattern of nested tree connectors. Defaults to `none`.
@@ -249,6 +273,7 @@ let lastList = 0;
  *
  * @fires {CustomEvent<{ value: string }>} pick - When an option is picked, with its `value` in `detail`.
  * @fires {CustomEvent<{ query: string }>} search - When the search changes, with its text in `detail`, so an app can add options it works out from it.
+ * @fires {CustomEvent<{ value: string, folded: boolean }>} fold - When someone folds or unfolds an option outside a search, with its `value` and whether it's now folded. Read `folded` to keep them all.
  */
 export class GwOptionList extends GwElement {
   static override properties = {
@@ -263,11 +288,14 @@ export class GwOptionList extends GwElement {
     match: {},
     groups: { type: "json" },
     focusSearch: { attribute: "focus-search" },
+    foldable: { type: "boolean", reflect: true },
+    folded: { type: "json" },
     boost: { attribute: false },
   } as const;
 
   static override styles = [
     base,
+    targetArea(".fold"),
     css`
       :host {
         display: flex;
@@ -326,7 +354,7 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-text-secondary);
       }
 
-      [role="listbox"] {
+      .list {
         position: relative;
         max-height: var(--gw-option-list-height, 20rem);
         overflow-y: auto;
@@ -356,7 +384,7 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-text-secondary);
       }
 
-      [role="option"] {
+      .option {
         font-size: var(--gw-font-size-s);
         color: var(--gw-color-text-strong);
         cursor: pointer;
@@ -367,19 +395,19 @@ export class GwOptionList extends GwElement {
 
       /* The text color, faded, so the active row stands out on any surface
          the list sits on, overlays included */
-      [role="option"][data-active] {
+      .option[data-active] {
         background: alpha(
           from var(--gw-color-text-primary) / calc(alpha * 0.12)
         );
       }
 
-      [role="option"][aria-selected="true"] {
+      .option[aria-selected="true"] {
         color: var(--gw-color-text-strong);
       }
 
       /* A disabled option can still be reached, so its reason is read, but
          reads as unavailable and can't be picked */
-      [role="option"][aria-disabled="true"] {
+      .option[aria-disabled="true"] {
         color: var(--gw-color-text-disabled);
         cursor: not-allowed;
       }
@@ -387,16 +415,17 @@ export class GwOptionList extends GwElement {
       /* Forced colors drop the active row's background, so it takes an
          outline in the system's selection color instead */
       @media (forced-colors: active) {
-        [role="option"][data-active] {
+        .option[data-active] {
           outline: var(--gw-focus-width) solid Highlight;
           outline-offset: calc(var(--gw-focus-width) * -1);
         }
 
-        [role="option"][aria-disabled="true"] {
+        .option[aria-disabled="true"] {
           color: GrayText;
         }
 
-        .tree line {
+        .tree line,
+        .fold-space line {
           stroke: GrayText;
         }
       }
@@ -413,39 +442,86 @@ export class GwOptionList extends GwElement {
         height: 100%;
       }
 
-      .tree svg {
+      .tree svg,
+      .fold-space svg {
         display: block;
         width: 100%;
         height: 100%;
       }
 
-      :host(:dir(rtl)) .tree svg {
+      :host(:dir(rtl)) .tree svg,
+      :host(:dir(rtl)) .fold-space svg {
         transform: scaleX(-1);
       }
 
-      .tree line {
+      .tree line,
+      .fold-space line {
         stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet));
         stroke-width: var(--gw-option-list-tree-stroke, 1.5px);
         stroke-dasharray: var(--gw-option-list-tree-dash, none);
         stroke-linecap: square;
       }
 
-      [role="option"] > gw-chip {
+      /* The chevron's column is a tree level wide and sits where its
+         children's branch line comes down, so the line reads as coming out
+         of it */
+      .fold,
+      .fold-space {
+        flex: none;
+        align-self: stretch;
+        width: var(--gw-option-list-tree-width, 1.25rem);
+      }
+
+      .tree + .fold,
+      .tree + .fold-space {
+        margin-inline-start: calc(var(--gw-space-2) - var(--gw-space-3));
+      }
+
+      .fold {
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        color: var(--gw-color-text-secondary);
+        cursor: pointer;
+        background: none;
+        border: 0;
+        border-radius: var(--gw-radius-control);
+        --gw-icon-size: 1rem;
+      }
+
+      .fold:hover {
+        color: var(--gw-color-text-primary);
+      }
+
+      .fold:focus-visible {
+        outline-offset: calc(-1 * var(--gw-focus-width));
+      }
+
+      .fold[aria-expanded="true"] .icon {
+        rotate: 90deg;
+      }
+
+      :host(:dir(rtl)) .fold[aria-expanded="false"] .icon {
+        rotate: 180deg;
+      }
+
+      .option > gw-chip {
         flex: none;
         --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6);
       }
 
-      [role="option"] > gw-chip > gw-spinner {
+      .option > gw-chip > gw-spinner {
         --gw-spinner-size: var(--gw-icon-size);
         --gw-motion-delay: 0ms;
       }
 
-      [role="option"] > .icon {
+      .option > .icon {
         flex: none;
         color: var(--gw-color-text-primary);
       }
 
-      [role="option"] > .check {
+      .option > .check {
         color: var(--gw-color-accent);
       }
 
@@ -518,6 +594,10 @@ export class GwOptionList extends GwElement {
   declare focusSearch: "auto" | "always" | "never";
   /** Multiplies each option's score in a ranked search. */
   declare boost: ((option: OptionItem) => number) | undefined;
+  /** Gives options with nested children a chevron that folds them away. */
+  declare foldable: boolean;
+  /** The values of the options whose children are folded away, with `foldable`. */
+  declare folded: readonly string[];
 
   readonly #id = `gw-options-${(lastList += 1)}`;
 
@@ -535,7 +615,7 @@ export class GwOptionList extends GwElement {
 
   readonly #listbox = h(
     "div",
-    { role: "listbox", part: "listbox", tabindex: "-1" },
+    { class: "list", role: "listbox", part: "listbox", tabindex: "-1" },
     this.#spacer,
   );
 
@@ -560,6 +640,18 @@ export class GwOptionList extends GwElement {
   /** Whether the current options carry any nested children. */
   #hasTree = false;
 
+  /** Whether the rows fold, a tree with `foldable` and nested options. */
+  #folding = false;
+
+  /** `folded` as the list was last built with it, so its own change doesn't rebuild. */
+  #builtFolded = "";
+
+  /** Options folded during the current search, which last only as long as it. */
+  #searchFolded = new Set<string>();
+
+  /** Each nested option's parent, by value. */
+  #parents: ReadonlyMap<string, string> = new Map();
+
   #frame = 0;
 
   /** The row heights, read from the `--gw-option-list-*-height` properties on each build. */
@@ -582,6 +674,8 @@ export class GwOptionList extends GwElement {
     this.groups = [];
     this.focusSearch = "auto";
     this.boost = undefined;
+    this.foldable = false;
+    this.folded = [];
   }
 
   #isChosen(option: OptionItem) {
@@ -607,16 +701,148 @@ export class GwOptionList extends GwElement {
   reset() {
     this.#query = "";
     this.#input.value = "";
+    this.#searchFolded.clear();
     this.#shownGroups = this.#groupsKey();
     this.#build();
     this.#active = Math.max(
       0,
       this.#filtered.findIndex((option) => this.#isChosen(option)),
     );
+
+    // A chosen option folded away marks the nearest branch it's in
+    if (!this.multiple && this.#filtered[this.#active]?.value !== this.value) {
+      this.#active = Math.max(0, this.#indexOf(this.value));
+    }
+
     (this.#focusesSearch() ? this.#input : this.#listbox).focus({
       preventScroll: true,
     });
     this.#reveal(true);
+  }
+
+  /** The index of the option with `value`, or of its nearest shown ancestor, or -1. */
+  #indexOf(value: string | undefined) {
+    let at = value;
+
+    while (at !== undefined) {
+      const seek = at;
+      const index = this.#filtered.findIndex((option) => option.value === seek);
+
+      if (index >= 0) return index;
+
+      at = this.#parents.get(seek);
+    }
+
+    return -1;
+  }
+
+  /**
+   * Folds or unfolds the option with `value`. Outside a search it updates
+   * `folded` and fires `fold`; in one it lasts only as long as the search.
+   */
+  #setFolded(value: string, fold: boolean) {
+    const searching = this.#query.trim() !== "";
+    const active = this.#filtered[this.#active]?.value;
+
+    const play = measureLayout(this.#spacer, {
+      key: (item) => item.getAttribute("data-key"),
+    });
+
+    if (searching) {
+      if (fold) this.#searchFolded.add(value);
+      else this.#searchFolded.delete(value);
+    } else {
+      const folded = (Array.isArray(this.folded) ? this.folded : []).filter(
+        (item) => item !== value,
+      );
+
+      this.folded = fold ? [...folded, value] : folded;
+    }
+
+    this.#build();
+    this.#active = Math.max(0, this.#indexOf(active ?? value));
+    this.#reveal();
+    play();
+    this.#turnChevron(value, fold);
+
+    if (!searching) {
+      this.dispatchEvent(
+        new CustomEvent("fold", {
+          detail: { value, folded: fold },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+  }
+
+  /** Turns a chevron from where it was, since each render draws it anew. */
+  #turnChevron(value: string, fold: boolean) {
+    if (reducedMotion()) return;
+
+    const icon = [...this.#spacer.querySelectorAll(".fold")]
+      .find((button) => button.getAttribute("data-value") === value)
+      ?.querySelector(".icon");
+
+    if (!(icon instanceof Element)) return;
+
+    const rtl = getComputedStyle(this).direction === "rtl";
+    const shut = rtl ? "180deg" : "0deg";
+    const open = "90deg";
+
+    icon.animate(
+      [{ rotate: fold ? open : shut }, { rotate: fold ? shut : open }],
+      {
+        duration: motionDuration(this, "--gw-motion-normal", 250),
+        easing:
+          getComputedStyle(this)
+            .getPropertyValue("--gw-motion-easing")
+            .trim() || "cubic-bezier(0.2, 0, 0, 1)",
+      },
+    );
+  }
+
+  /**
+   * Folds or unfolds the active option with Left and Right, or moves to its
+   * parent or first child, as a tree does. Returns whether it took the key.
+   */
+  #foldKey(event: KeyboardEvent) {
+    if (
+      !this.#folding ||
+      (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+    )
+      return false;
+
+    // In the search field they move the caret once something's typed
+    if (event.target === this.#input && this.#input.value !== "") return false;
+
+    const position = this.#rows.findIndex(
+      (row) => row.kind === "option" && row.index === this.#active,
+    );
+
+    const row = this.#rows[position];
+
+    if (row?.kind !== "option") return false;
+
+    const rtl = getComputedStyle(this).direction === "rtl";
+    const opening = (event.key === "ArrowRight") !== rtl;
+
+    if (opening) {
+      if (row.branch && row.folded) this.#setFolded(row.option.value, false);
+      else if (row.branch) this.move(1);
+      else return false;
+    } else if (row.branch && !row.folded) {
+      this.#setFolded(row.option.value, true);
+    } else {
+      const parent = this.#indexOf(this.#parents.get(row.option.value));
+
+      if (parent < 0) return false;
+
+      this.#active = parent;
+      this.#reveal();
+    }
+
+    return true;
   }
 
   // A phone's keyboard would cover half the list, so there the search field
@@ -661,6 +887,12 @@ export class GwOptionList extends GwElement {
   }
 
   readonly #onKeydown = (event: KeyboardEvent) => {
+    if (this.#foldKey(event)) {
+      event.preventDefault();
+
+      return;
+    }
+
     if (event.key === "Enter") {
       this.#pick(this.#filtered[this.#active]);
       event.preventDefault();
@@ -702,9 +934,20 @@ export class GwOptionList extends GwElement {
     return row instanceof HTMLElement ? Number(row.dataset.index) : undefined;
   }
 
+  /** The chevron an event happened on, if any. */
+  #foldAt(event: Event) {
+    return event
+      .composedPath()
+      .find(
+        (node): node is HTMLElement =>
+          node instanceof HTMLElement && node.classList.contains("fold"),
+      );
+  }
+
   protected override create(root: ShadowRoot) {
     this.#input.addEventListener("input", () => {
       this.#query = this.#input.value;
+      this.#searchFolded.clear();
       this.#build();
       this.#active = 0;
       this.#reveal(true);
@@ -730,13 +973,30 @@ export class GwOptionList extends GwElement {
       }
     });
     this.#listbox.addEventListener("click", (event) => {
+      const fold = this.#foldAt(event);
+
+      if (fold !== undefined) {
+        this.#setFolded(
+          fold.getAttribute("data-value") ?? "",
+          fold.getAttribute("aria-expanded") === "true",
+        );
+
+        return;
+      }
+
       const index = this.#optionAt(event);
 
       if (index !== undefined) this.#pick(this.#filtered[index]);
     });
-    // Keeps focus in the search field when an option is pressed
+    // Keeps focus in the search field when an option is pressed, and off a
+    // chevron, which each render draws anew
     this.#listbox.addEventListener("pointerdown", (event) => {
-      if (this.search) event.preventDefault();
+      if (this.search) {
+        event.preventDefault();
+      } else if (this.#foldAt(event) !== undefined) {
+        event.preventDefault();
+        this.#listbox.focus({ preventScroll: true });
+      }
     });
 
     const search = h(
@@ -782,9 +1042,20 @@ export class GwOptionList extends GwElement {
       changed.has("values") ||
       changed.has("multiple") ||
       changed.has("match") ||
-      changed.has("boost")
+      changed.has("boost") ||
+      changed.has("foldable")
     ) {
       this.#build();
+      this.#render();
+    }
+
+    // The app setting `folded` keeps the same option active; the list's own
+    // fold has already been built
+    if (changed.has("folded") && this.#foldedKey() !== this.#builtFolded) {
+      const active = this.#filtered[this.#active]?.value;
+
+      this.#build();
+      this.#active = Math.max(0, this.#indexOf(active));
       this.#render();
     }
 
@@ -800,6 +1071,10 @@ export class GwOptionList extends GwElement {
 
   #groupsKey() {
     return Array.isArray(this.groups) ? this.groups.join("\n") : "";
+  }
+
+  #foldedKey() {
+    return Array.isArray(this.folded) ? this.folded.join("\n") : "";
   }
 
   #build() {
@@ -833,6 +1108,9 @@ export class GwOptionList extends GwElement {
     };
 
     this.#hasTree = hasOptionChildren(options);
+    this.#folding = this.foldable && this.#hasTree;
+    this.#builtFolded = this.#foldedKey();
+    setAttribute(this.#listbox, "role", this.#folding ? "tree" : "listbox");
 
     const rows: Row[] = [];
     const tops: number[] = [];
@@ -842,6 +1120,19 @@ export class GwOptionList extends GwElement {
     if (this.#hasTree) {
       let marksByValue: ReadonlyMap<string, Marks> | undefined;
       let keep: ((option: OptionItem) => boolean) | undefined;
+
+      const parents = new Map<string, string>();
+
+      const walk = (items: readonly OptionItem[], parent?: string) => {
+        for (const item of items) {
+          if (parent !== undefined) parents.set(item.value, parent);
+
+          if (item.children !== undefined) walk(item.children, item.value);
+        }
+      };
+
+      walk(options);
+      this.#parents = parents;
 
       if (query !== "") {
         if (this.match === "contains") {
@@ -858,7 +1149,21 @@ export class GwOptionList extends GwElement {
         }
       }
 
-      const treeRows = buildOptionTree(options, keep);
+      // A search shows its matches in folded branches, folding only what's
+      // folded during it
+      const folded = new Set(
+        query === ""
+          ? Array.isArray(this.folded)
+            ? this.folded
+            : []
+          : this.#searchFolded,
+      );
+
+      const treeRows = buildOptionTree(
+        options,
+        keep,
+        this.#folding ? (option) => folded.has(option.value) : undefined,
+      );
 
       this.#filtered = treeRows.map(({ option }) => option);
       this.#marks = treeRows.map(
@@ -880,6 +1185,9 @@ export class GwOptionList extends GwElement {
           depth: entry.depth,
           guides: entry.guides,
           end: entry.end,
+          branch: entry.branch,
+          branchSiblings: entry.branchSiblings,
+          folded: entry.folded,
         });
         tops.push(top);
         top +=
@@ -888,6 +1196,8 @@ export class GwOptionList extends GwElement {
             : this.#heights.described;
       }
     } else {
+      this.#parents = new Map();
+
       if (this.match === "contains") {
         this.#filtered =
           query === ""
@@ -918,6 +1228,9 @@ export class GwOptionList extends GwElement {
           depth: 0,
           guides: [],
           end: false,
+          branch: false,
+          branchSiblings: false,
+          folded: false,
         });
         tops.push(top);
         top +=
@@ -1029,7 +1342,12 @@ export class GwOptionList extends GwElement {
     if (row.kind === "group") {
       const element = h(
         "div",
-        { class: "row group", part: "group", role: "presentation" },
+        {
+          class: "row group",
+          part: "group",
+          role: "presentation",
+          "data-key": `group:${row.label}`,
+        },
         row.label,
       );
 
@@ -1041,6 +1359,7 @@ export class GwOptionList extends GwElement {
 
     const { option, index, depth, guides, end } = row;
     const selected = this.#isChosen(option);
+    const id = `${this.#id}-${index}`;
 
     const tree =
       depth === 0
@@ -1053,6 +1372,35 @@ export class GwOptionList extends GwElement {
             ),
             createTreeSlot(end ? "end" : "branch"),
           );
+
+    // A column for the chevron, kept on rows beside a branch so labels line
+    // up, where a nested leaf's branch line reaches across to its label
+    // The row says whether it's folded, as a tree's rows do, and Left and
+    // Right fold it, so the chevron is for the pointer and stays out of its name
+    const fold =
+      !this.#folding || (depth === 0 && !row.branchSiblings)
+        ? null
+        : row.branch
+          ? h(
+              "button",
+              {
+                type: "button",
+                class: "fold",
+                part: "fold",
+                tabindex: "-1",
+                "aria-hidden": "true",
+                "data-value": option.value,
+                "aria-expanded": String(!row.folded),
+              },
+              createIcon(chevronIcon, { part: "fold-icon" }),
+            )
+          : depth === 0
+            ? h("span", { class: "fold-space", "aria-hidden": "true" })
+            : h(
+                "span",
+                { class: "fold-space", "aria-hidden": "true" },
+                createTreeSlot("arm"),
+              );
 
     const chipIcons = option.chipIcons ?? [];
 
@@ -1088,19 +1436,23 @@ export class GwOptionList extends GwElement {
     const element = h(
       "div",
       {
-        class: "row",
+        class: "row option",
         part: "option",
-        role: "option",
-        id: `${this.#id}-${index}`,
+        role: this.#folding ? "treeitem" : "option",
+        id,
         "data-index": index,
+        "data-key": `option:${option.value}`,
         "aria-selected": selected ? "true" : "false",
         "aria-disabled": option.disabled === true ? "true" : null,
-        "aria-level": this.#hasTree ? depth + 1 : null,
+        "aria-expanded":
+          this.#folding && row.branch ? String(!row.folded) : null,
+        "aria-level": this.#folding ? depth + 1 : null,
         "aria-setsize": this.#filtered.length,
         "aria-posinset": index + 1,
         "data-active": index === this.#active,
       },
       tree,
+      fold,
       option.icon === undefined
         ? null
         : createIcon(option.icon, { part: "option-icon" }),

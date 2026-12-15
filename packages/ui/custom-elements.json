@@ -28074,7 +28074,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.\n\n`groups` narrows it to the options in those groups, as the command menu's\nchips do, keeping `pinned` options and the search. Put controls of your\nown between the search field and the list in the `filters` slot.",
+          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.\n\n`groups` narrows it to the options in those groups, as the command menu's\nchips do, keeping `pinned` options and the search. Put controls of your\nown between the search field and the list in the `filters` slot.\n\nWith `foldable`, each option with nested `children` gets a chevron that\nfolds them away, and the list becomes a tree: Right unfolds the active\noption or moves to its first child, Left folds it or moves to its parent.\nThe folded options' values are in `folded`, which the app sets back from\nwherever it keeps them; `fold` fires each time someone folds or unfolds\none. A search shows its matches in folded branches too, without changing\n`folded`, and folding during a search lasts only as long as it.",
           "name": "GwOptionList",
           "cssProperties": [
             {
@@ -28098,7 +28098,7 @@
               "name": "--gw-option-list-group-height"
             },
             {
-              "description": "Width of each nesting level's branch connector. Defaults to `1.25rem`.",
+              "description": "Width of each nesting level's branch connector, and of the fold chevron's column. Defaults to `1.25rem`.",
               "name": "--gw-option-list-tree-width"
             },
             {
@@ -28152,7 +28152,7 @@
               "name": "search-input"
             },
             {
-              "description": "The scrolling list.",
+              "description": "The scrolling list, a tree with `foldable`.",
               "name": "listbox"
             },
             {
@@ -28162,6 +28162,14 @@
             {
               "description": "The branch connector lines before a nested option.",
               "name": "tree"
+            },
+            {
+              "description": "The chevron button that folds an option's children, with `foldable`.",
+              "name": "fold"
+            },
+            {
+              "description": "The chevron in it, which turns down while they show.",
+              "name": "fold-icon"
             },
             {
               "description": "An option's icon.",
@@ -28226,7 +28234,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, groups: { type: \"json\" }, focusSearch: { attribute: \"focus-search\" }, boost: { attribute: false }, }",
+              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, groups: { type: \"json\" }, focusSearch: { attribute: \"focus-search\" }, foldable: { type: \"boolean\", reflect: true }, folded: { type: \"json\" }, boost: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28239,7 +28247,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: flex; flex-direction: column; min-height: 0; } /* The letters a search matched: stronger text, no fill, so the row's own active background still reads */ mark { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: none; } @media (forced-colors: active) { mark { color: Highlight; } } .search { display: flex; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-1) var(--gw-space-3); color: var(--gw-color-text-secondary); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } :host(:not([search])) .search { display: none; } input { flex: 1; min-width: 0; height: var(--gw-option-list-search-height, 2.5rem); padding: 0; font: inherit; font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: none; border: 0; outline: none; } /* The search field is where typing goes while the list is open, so the row's divider marks it rather than a ring */ input:focus-visible { outline: none; } input::placeholder { color: var(--gw-color-text-secondary); } [role=\"listbox\"] { position: relative; max-height: var(--gw-option-list-height, 20rem); overflow-y: auto; overscroll-behavior: contain; outline: none; } .spacer { position: relative; } .row { position: absolute; inset-inline: ${listPadding}px; box-sizing: border-box; display: flex; gap: var(--gw-space-3); align-items: center; padding: 0 var(--gw-space-2); } .group { align-items: flex-end; padding-block-end: var(--gw-space-1); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); } [role=\"option\"] { font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); cursor: pointer; border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } /* The text color, faded, so the active row stands out on any surface the list sits on, overlays included */ [role=\"option\"][data-active] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } [role=\"option\"][aria-selected=\"true\"] { color: var(--gw-color-text-strong); } /* A disabled option can still be reached, so its reason is read, but reads as unavailable and can't be picked */ [role=\"option\"][aria-disabled=\"true\"] { color: var(--gw-color-text-disabled); cursor: not-allowed; } /* Forced colors drop the active row's background, so it takes an outline in the system's selection color instead */ @media (forced-colors: active) { [role=\"option\"][data-active] { outline: var(--gw-focus-width) solid Highlight; outline-offset: calc(var(--gw-focus-width) * -1); } [role=\"option\"][aria-disabled=\"true\"] { color: GrayText; } .tree line { stroke: GrayText; } } .tree { display: flex; flex: none; align-self: stretch; margin-inline-end: calc(-1 * var(--gw-space-2)); } .tree-slot { width: var(--gw-option-list-tree-width, 1.25rem); height: 100%; } .tree svg { display: block; width: 100%; height: 100%; } :host(:dir(rtl)) .tree svg { transform: scaleX(-1); } .tree line { stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet)); stroke-width: var(--gw-option-list-tree-stroke, 1.5px); stroke-dasharray: var(--gw-option-list-tree-dash, none); stroke-linecap: square; } [role=\"option\"] > gw-chip { flex: none; --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6); } [role=\"option\"] > gw-chip > gw-spinner { --gw-spinner-size: var(--gw-icon-size); --gw-motion-delay: 0ms; } [role=\"option\"] > .icon { flex: none; color: var(--gw-color-text-primary); } [role=\"option\"] > .check { color: var(--gw-color-accent); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .swatches { display: flex; flex: none; } .swatches span, .swatch { width: 0.875rem; height: 0.875rem; margin-inline-start: -0.25rem; border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } .swatch { flex: none; width: 0.625rem; height: 0.625rem; margin-inline: 0.125rem; } .none { padding: var(--gw-space-4); font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } `, ]",
+              "default": "[ base, targetArea(\".fold\"), css` :host { display: flex; flex-direction: column; min-height: 0; } /* The letters a search matched: stronger text, no fill, so the row's own active background still reads */ mark { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: none; } @media (forced-colors: active) { mark { color: Highlight; } } .search { display: flex; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-1) var(--gw-space-3); color: var(--gw-color-text-secondary); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } :host(:not([search])) .search { display: none; } input { flex: 1; min-width: 0; height: var(--gw-option-list-search-height, 2.5rem); padding: 0; font: inherit; font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: none; border: 0; outline: none; } /* The search field is where typing goes while the list is open, so the row's divider marks it rather than a ring */ input:focus-visible { outline: none; } input::placeholder { color: var(--gw-color-text-secondary); } .list { position: relative; max-height: var(--gw-option-list-height, 20rem); overflow-y: auto; overscroll-behavior: contain; outline: none; } .spacer { position: relative; } .row { position: absolute; inset-inline: ${listPadding}px; box-sizing: border-box; display: flex; gap: var(--gw-space-3); align-items: center; padding: 0 var(--gw-space-2); } .group { align-items: flex-end; padding-block-end: var(--gw-space-1); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); } .option { font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); cursor: pointer; border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } /* The text color, faded, so the active row stands out on any surface the list sits on, overlays included */ .option[data-active] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .option[aria-selected=\"true\"] { color: var(--gw-color-text-strong); } /* A disabled option can still be reached, so its reason is read, but reads as unavailable and can't be picked */ .option[aria-disabled=\"true\"] { color: var(--gw-color-text-disabled); cursor: not-allowed; } /* Forced colors drop the active row's background, so it takes an outline in the system's selection color instead */ @media (forced-colors: active) { .option[data-active] { outline: var(--gw-focus-width) solid Highlight; outline-offset: calc(var(--gw-focus-width) * -1); } .option[aria-disabled=\"true\"] { color: GrayText; } .tree line, .fold-space line { stroke: GrayText; } } .tree { display: flex; flex: none; align-self: stretch; margin-inline-end: calc(-1 * var(--gw-space-2)); } .tree-slot { width: var(--gw-option-list-tree-width, 1.25rem); height: 100%; } .tree svg, .fold-space svg { display: block; width: 100%; height: 100%; } :host(:dir(rtl)) .tree svg, :host(:dir(rtl)) .fold-space svg { transform: scaleX(-1); } .tree line, .fold-space line { stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet)); stroke-width: var(--gw-option-list-tree-stroke, 1.5px); stroke-dasharray: var(--gw-option-list-tree-dash, none); stroke-linecap: square; } /* The chevron's column is a tree level wide and sits where its children's branch line comes down, so the line reads as coming out of it */ .fold, .fold-space { flex: none; align-self: stretch; width: var(--gw-option-list-tree-width, 1.25rem); } .tree + .fold, .tree + .fold-space { margin-inline-start: calc(var(--gw-space-2) - var(--gw-space-3)); } .fold { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .fold:hover { color: var(--gw-color-text-primary); } .fold:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .fold[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .fold[aria-expanded=\"false\"] .icon { rotate: 180deg; } .option > gw-chip { flex: none; --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6); } .option > gw-chip > gw-spinner { --gw-spinner-size: var(--gw-icon-size); --gw-motion-delay: 0ms; } .option > .icon { flex: none; color: var(--gw-color-text-primary); } .option > .check { color: var(--gw-color-accent); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .swatches { display: flex; flex: none; } .swatches span, .swatch { width: 0.875rem; height: 0.875rem; margin-inline-start: -0.25rem; border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } .swatch { flex: none; width: 0.625rem; height: 0.625rem; margin-inline: 0.125rem; } .none { padding: var(--gw-space-4); font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28344,6 +28352,24 @@
               },
               "description": "Multiplies each option's score in a ranked search, such as by how recently it was picked.",
               "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "foldable",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Gives options with nested children a chevron that folds them away.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "folded",
+              "type": {
+                "text": "readonly string[]"
+              },
+              "description": "The values of the options whose children are folded away, with `foldable`.",
+              "default": "[]"
             },
             {
               "kind": "field",
@@ -28453,6 +28479,43 @@
             },
             {
               "kind": "field",
+              "name": "#folding",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the rows fold, a tree with `foldable` and nested options."
+            },
+            {
+              "kind": "field",
+              "name": "#builtFolded",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "`folded` as the list was last built with it, so its own change doesn't rebuild."
+            },
+            {
+              "kind": "field",
+              "name": "#searchFolded",
+              "privacy": "private",
+              "default": "new Set<string>()",
+              "description": "Options folded during the current search, which last only as long as it."
+            },
+            {
+              "kind": "field",
+              "name": "#parents",
+              "privacy": "private",
+              "type": {
+                "text": "ReadonlyMap<string, string>"
+              },
+              "default": "new Map()",
+              "description": "Each nested option's parent, by value."
+            },
+            {
+              "kind": "field",
               "name": "#frame",
               "privacy": "private",
               "type": {
@@ -28499,6 +28562,74 @@
               "kind": "method",
               "name": "reset",
               "description": "Clears the search, marks the chosen option, focuses the search field or\nthe list, as `focusSearch` says, and scrolls the chosen option into view."
+            },
+            {
+              "kind": "method",
+              "name": "#indexOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                }
+              ],
+              "description": "The index of the option with `value`, or of its nearest shown ancestor, or -1."
+            },
+            {
+              "kind": "method",
+              "name": "#setFolded",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "fold",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Folds or unfolds the option with `value`. Outside a search it updates\n`folded` and fires `fold`; in one it lasts only as long as the search."
+            },
+            {
+              "kind": "method",
+              "name": "#turnChevron",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "fold",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Turns a chevron from where it was, since each render draws it anew."
+            },
+            {
+              "kind": "method",
+              "name": "#foldKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ],
+              "description": "Folds or unfolds the active option with Left and Right, or moves to its\nparent or first child, as a tree does. Returns whether it took the key."
             },
             {
               "kind": "method",
@@ -28552,6 +28683,20 @@
             },
             {
               "kind": "method",
+              "name": "#foldAt",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ],
+              "description": "The chevron an event happened on, if any."
+            },
+            {
+              "kind": "method",
               "name": "create",
               "privacy": "protected",
               "parameters": [
@@ -28589,6 +28734,11 @@
             {
               "kind": "method",
               "name": "#groupsKey",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#foldedKey",
               "privacy": "private"
             },
             {
@@ -28953,6 +29103,13 @@
           ],
           "events": [
             {
+              "name": "fold",
+              "type": {
+                "text": "CustomEvent<{ value: string, folded: boolean }>"
+              },
+              "description": "When someone folds or unfolds an option outside a search, with its `value` and whether it's now folded. Read `folded` to keep them all."
+            },
+            {
               "name": "pick",
               "type": {
                 "text": "CustomEvent<{ value: string }>"
@@ -29044,6 +29201,20 @@
               },
               "description": "Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.",
               "name": "focus-search"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Gives each option with nested `children` a chevron that folds them away, and makes the list a tree.",
+              "name": "foldable"
+            },
+            {
+              "type": {
+                "text": "string[]"
+              },
+              "description": "The values of the options whose children are folded away, with `foldable`, as JSON. The list updates it as someone folds and unfolds, and fires `fold`.",
+              "name": "folded"
             }
           ],
           "superclass": {
@@ -48900,9 +49071,16 @@
               "type": {
                 "text": "(option: OptionItem) => boolean"
               }
+            },
+            {
+              "name": "folded",
+              "optional": true,
+              "type": {
+                "text": "(option: OptionItem) => boolean"
+              }
             }
           ],
-          "description": "Flattens a tree of options into visible rows with branch connector metadata.\n\nWhen `keep` is given (such as during a search), a node is kept if `keep`\nmatches it or any of its descendants, keeping parent-before-children order.\n`guides` and `end` are computed over the visible pruned tree, so the last\nvisible child of each parent always ends its branch cleanly."
+          "description": "Flattens a tree of options into visible rows with branch connector metadata.\n\nWhen `keep` is given (such as during a search), a node is kept if `keep`\nmatches it or any of its descendants, keeping parent-before-children order.\nWhen `folded` says an option is folded, its descendants are left out.\n`guides` and `end` are computed over the visible pruned tree, so the last\nvisible child of each parent always ends its branch cleanly."
         }
       ],
       "exports": [

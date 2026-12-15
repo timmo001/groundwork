@@ -60,6 +60,7 @@ export interface GwEventMap {
     clear: Event;
   };
   "gw-option-list": {
+    fold: CustomEvent<{ value: string, folded: boolean }>;
     pick: CustomEvent<{ value: string }>;
     search: CustomEvent<{ query: string }>;
   };

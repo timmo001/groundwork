@@ -1,14 +1,16 @@
 /**
  * A tear model test for `gw-option-list` in Chromium: typing a search,
- * moving with the keys and picking with Enter. The active option is always a
- * drawn row that says it's active, and Enter picks the one that was showing
- * as active. `mise run test` runs it.
+ * moving with the keys, folding and unfolding a tree with Left and Right,
+ * and picking with Enter. The active option is always a drawn row that says
+ * it's active, and Enter picks the one that was showing as active.
+ * `mise run test` runs it.
  *
  * @module
  */
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 import type { OptionItem } from "../src/gw-option-list.js";
+import { flattenOptions } from "../src/option-tree.js";
 
 type Act =
   | { readonly op: "type"; readonly text: string }
@@ -36,7 +38,7 @@ interface State {
 
 const rooms = ["Kitchen", "Hall", "Office", "Garage", "Garden", "Attic"];
 
-/** Thirty options in groups, some described, some disabled and one pinned. */
+/** Thirty options in groups, some described, some disabled, one pinned and a foldable tree. */
 export const options: OptionItem[] = [
   { value: "all", label: "All cameras", pinned: true },
   ...rooms.flatMap((room, index) =>
@@ -50,7 +52,24 @@ export const options: OptionItem[] = [
         ...(at === 3 && index === 2 && { disabled: true }),
       })),
   ),
+  {
+    value: "outside",
+    label: "Outside",
+    group: "Outside",
+    children: [
+      { value: "outside-drive", label: "Outside drive" },
+      {
+        value: "outside-gate",
+        label: "Outside gate",
+        description: "Looks at the gate",
+        children: [{ value: "outside-bell", label: "Outside bell" }],
+      },
+    ],
+  },
 ];
+
+/** Every option, nested ones too, to look the active one up by its label. */
+const everyOption = flattenOptions(options);
 
 const list = browser<void, Act, string>({
   viewport: { width: 480, height: 420 },
@@ -78,7 +97,7 @@ const list = browser<void, Act, string>({
       const element = document.querySelector("gw-option-list");
       const root = element?.shadowRoot;
       const input = root?.querySelector("input");
-      const listbox = root?.querySelector("[role=listbox]");
+      const listbox = root?.querySelector("[part=listbox]");
       const fieldActive = input?.getAttribute("aria-activedescendant") ?? null;
 
       const row =
@@ -128,10 +147,20 @@ export default test<Step, State, { ui: typeof list }>({
   hosts: { ui: list },
   state: () => ({ before: null, picks: 0, enter: false }),
   choices: (): Choice<Step>[] => [
-    ...["ka", "g", "o", "door", "z"].map((text) => step({ op: "type", text })),
-    ...["Backspace", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter"].map(
-      (key) => step({ op: "key", key }, key === "Enter" ? 2 : 3),
+    ...["ka", "g", "o", "door", "out", "z"].map((text) =>
+      step({ op: "type", text }),
     ),
+    ...[
+      "Backspace",
+      "ArrowDown",
+      "ArrowUp",
+      "ArrowLeft",
+      "ArrowRight",
+      "PageDown",
+      "PageUp",
+      "End",
+      "Enter",
+    ].map((key) => step({ op: "key", key }, key === "Enter" ? 2 : 3)),
     ...[3, 12, options.length].map((count) => step({ op: "options", count })),
   ],
   act(w, { ui }) {
@@ -149,7 +178,10 @@ export default test<Step, State, { ui: typeof list }>({
 
     const { picks } = snap;
     const picked = picks.length > w.state.picks ? picks.at(-1) : undefined;
-    const active = options.find((option) => option.label === w.state.before);
+
+    const active = everyOption.find(
+      (option) => option.label === w.state.before,
+    );
 
     // Enter picks the active option, or nothing when it's disabled or none is
     assert(
@@ -195,6 +227,7 @@ export async function mount(root: HTMLElement) {
   const element = document.createElement("gw-option-list");
 
   element.setAttribute("search", "");
+  element.setAttribute("foldable", "");
   element.setAttribute("focus-search", "always");
   element.setAttribute("options", JSON.stringify(options));
   element.style.height = "320px";

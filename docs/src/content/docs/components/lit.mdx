@@ -47,7 +47,7 @@ Call `off()` to remove the listener when the view goes away. These are some comm
 
 | Element | Events and data |
 | --- | --- |
-| `gw-command-menu`, [`gw-option-list`](/components/option-list) | `pick` gives `detail.value`, `search` gives `detail.query`. The command menu also fires `filter` with `detail.value` |
+| `gw-command-menu`, [`gw-option-list`](/components/option-list) | `pick` gives `detail.value`, `search` gives `detail.query`. The command menu also fires `filter` with `detail.value`, and the option list `fold` with `detail.value` and `detail.folded` |
 | [`gw-menu-button`](/components/menu-button) | `select` gives `detail.value`. `check` adds `detail.checked` |
 | [`gw-dialog`](/components/dialog), [`gw-popover`](/components/popover), [`gw-sheet`](/components/sheet) | `close` |
 | [`gw-select`](/components/select) | `change`, `search` with `detail.query` |
