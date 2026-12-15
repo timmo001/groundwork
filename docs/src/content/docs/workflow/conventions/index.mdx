@@ -58,6 +58,7 @@ Run `mise run setup:check -- <dir>...` in Groundwork. It works offline, links ea
 | `mise.lock`, Prettier and hk hooks | `mise-lock`, `prettier`, `hk` |
 | `AGENTS.md` and agent permission files | `agents-md`, `opencode-permissions`, `claude-permissions` |
 | CI from the shared workflows and a Renovate config | `ci`, `renovate` |
+| Tests split into `test:<area>` tasks rather than one `test` that runs everything | `tests-split` |
 | A docs-kit site, a tool-owned [agent](/systems/agents) skill and a [theme](/design/themes) choice | `docs-site`, `agent-surface`, `theme` |
 
 Without a repository file, as on a fork, the check reports only `kind`. Libraries skip `agent-surface` and `theme` because they follow the apps that use them.

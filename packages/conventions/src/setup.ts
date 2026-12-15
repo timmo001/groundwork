@@ -176,6 +176,25 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
   if (!(yield* anyExists(renovateFiles)))
     findings.push(finding("renovate", "No Renovate config", "4-ci"));
 
+  const miseConfig = yield* read("mise.toml");
+
+  const miseTasks = miseConfig.split(/^\[/m);
+
+  const monolithicTest = miseTasks.some(
+    (part) => /^tasks\.("test"|test)\]/.test(part) && /^run\s*=/m.test(part),
+  );
+
+  const splitTests = miseTasks.some((part) => part.startsWith('tasks."test:'));
+
+  if (monolithicTest && !splitTests)
+    findings.push(
+      finding(
+        "tests-split",
+        "One test task runs everything, with no test:<area> tasks",
+        "2-tools-and-workspace",
+      ),
+    );
+
   const docsPackage = yield* read("docs", "package.json");
   const hasDocsSite = docsPackage.includes('"@timmo001/docs-kit"');
 

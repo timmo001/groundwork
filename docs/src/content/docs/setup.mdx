@@ -39,7 +39,7 @@ The [setup check](/workflow/conventions#checking-a-repository-against-setup) rea
 - **Code.** Follow the [Effect v4 conventions](/systems/effect). In each package, use the shared `@timmo001/oxlint-rules` preset with type-aware rules and type checking enabled.
 - **Formatting.** Set Prettier to skip `AGENTS.md`, synced skills, lockfiles and generated output.
 - **Pre-push hooks.** Run the shared Markdown, YAML, Actions and shell lints with hk. Exclude `.mise/`, lockfiles, vendored code and synced skills in `hk.pkl`. Set Markdown rules in `.markdownlint-cli2.jsonc` and YAML rules in `.yamllint.yml`. Usually, turn off `MD013` (line length) and let `MD033` allow the HTML the README uses, such as `img`.
-- **Tasks.** Add `format` and `check` to mise. Add `test` and `build` once there are tests or a build. Run each dev server through Pitchfork with a `serve:*` task at `https://<daemon>.<repo>.localhost`.
+- **Tasks.** Add `format` and `check` to mise. Add `test` and `build` once there are tests or a build. Split the tests so each area runs alone, with `test` and `test:browser` as aggregates, as [Testing](/workflow/testing) describes. Run each dev server through Pitchfork with a `serve:*` task at `https://<daemon>.<repo>.localhost`.
 
 ### Package layout
 

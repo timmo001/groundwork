@@ -63,6 +63,7 @@ export const SetupCheck = Schema.Literals([
   "ci",
   "renovate",
   "docs-site",
+  "tests-split",
   "agent-surface",
   "theme",
 ]);

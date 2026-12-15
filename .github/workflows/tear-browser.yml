@@ -1,0 +1,45 @@
+---
+# Runs the tear browser suites in headless Chromium, which only a change to
+# the components, the tokens or the test runner can affect. The suites run in
+# parallel inside the test:browser task.
+name: Browser tests
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/tear-browser.yml
+      - bun.lock
+      - mise.toml
+      - package.json
+      - packages/tokens/**
+      - packages/ui/**
+      - patches/**
+      - scripts/test.ts
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/tear-browser.yml
+      - bun.lock
+      - mise.toml
+      - package.json
+      - packages/tokens/**
+      - packages/ui/**
+      - patches/**
+      - scripts/test.ts
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    uses: timmo001/workflows/.github/workflows/run-mise-task.yml@ec83ce0c29daba5e0b7beac14cf27ec2f2b814ec # 20261215.0
+    with:
+      name: Tear browser suites
+      task: test:browser
+      timeout-minutes: 45

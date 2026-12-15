@@ -17,7 +17,8 @@
     "brand": "bun scripts/brand-images.ts",
     "capture": "bun scripts/capture.ts",
     "report": "bun scripts/report.ts",
-    "test:visual": "bun scripts/report.ts && blume build --strict --isolated && playwright test"
+    "build:test": "bun scripts/report.ts && blume build --strict --isolated",
+    "test:visual": "bun run build:test && playwright test"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.11",

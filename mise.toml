@@ -279,28 +279,49 @@ run = "bun run packages/sync/src/cli.ts run --check"
 description = "Show where every app's copies stand"
 run = "bun run packages/sync/src/cli.ts status"
 
-[tasks.test]
-description = "Run the tests next to code that computes, then the tear model tests"
+# The test:* tasks run one area each through scripts/test.ts, which finds the
+# files by name: a new test file registers with no list to edit. Name a package,
+# suite or spec after the task to run only that, and add flags after it:
+# mise run test:tear changelog-seen --runs 20
+[tasks."test:unit"]
+description = "Run the unit and property tests beside the code, one run per package: mise run test:unit [package...]"
 depends = ["install"]
-run = [
-  "bun test packages",
-  "bun x tear test packages/tokens/src/changelog-seen.tear.ts --runs 200",
-  "bun x tear test packages/sync/src/sync.tear.ts --runs 100",
-  "bun x tear test packages/ui/src/storage.tear.ts --runs 200",
-]
+run = "bun scripts/test.ts unit"
+
+[tasks."test:tear"]
+description = "Run the tear model tests, in parallel: mise run test:tear [name...] [--runs N | --replay TOKEN]"
+depends = ["install"]
+run = "bun scripts/test.ts tear"
+
+[tasks."test:browser:install"]
+description = "Install the Chromium headless shell the tear browser suites run in"
+dir = "docs"
+run = "bun x playwright install ${CI:+--with-deps} chromium-headless-shell"
 
 [tasks."test:browser"]
-description = "Run the tear component tests in headless Chromium, which needs Playwright's chrome-headless-shell"
+description = "Run the tear browser suites in headless Chromium: mise run test:browser [component...] [--runs N | --replay TOKEN]"
+depends = ["install", "test:browser:install"]
+run = "bun scripts/test.ts browser"
+
+[tasks."test:docs:build"]
+description = "Build the docs site the Playwright specs run against"
 depends = ["install"]
-run = [
-  "bun x tear test packages/ui/tear/option-list.tear.tsx --runs 100",
-  "bun x tear test packages/ui/tear/sheet.tear.tsx --runs 100",
-  "bun x tear test packages/ui/tear/select.tear.tsx --runs 100",
-  "bun x tear test packages/ui/tear/date-picker.tear.tsx --runs 100",
-  "bun x tear test packages/ui/tear/dialog.tear.tsx --runs 100",
-  "bun x tear test packages/ui/tear/table.tear.tsx --runs 100",
-  "bun x tear test packages/tokens/tear/page-theme.tear.tsx --runs 100",
-]
+dir = "docs"
+run = "bun run build:test"
+
+[tasks."test:docs:install"]
+description = "Install the Chromium the docs site's Playwright specs run in"
+dir = "docs"
+run = "bun x playwright install ${CI:+--with-deps} chromium"
+
+[tasks."test:docs"]
+description = "Run the docs site's Playwright specs against a fresh build: mise run test:docs [spec...] [--grep TEXT]"
+depends = ["test:docs:build", "test:docs:install"]
+run = "bun scripts/test.ts docs"
+
+[tasks.test]
+description = "Run the unit, property and tear model tests in parallel; the browser suites and docs specs are test:browser and test:docs"
+depends = ["test:unit", "test:tear"]
 
 [tasks.capture]
 description = "Screenshot every docs page on several themes, to look through after a large change"
