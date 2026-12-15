@@ -294,9 +294,8 @@ depends = ["install"]
 run = "bun scripts/test.ts tear"
 
 [tasks."test:browser:install"]
-description = "Install the Chromium headless shell the tear browser suites run in"
-dir = "docs"
-run = "bun x playwright install ${CI:+--with-deps} chromium-headless-shell"
+description = "Install the Chromium headless shell the tear browser suites run in, at the revision tear-browser's own playwright-core launches"
+run = 'node "$(dirname "$(bun -p "require.resolve(\"playwright-core/package.json\", { paths: [require.resolve(\"@anomaly/tear-browser\")] })")")/cli.js" install ${CI:+--with-deps} chromium-headless-shell'
 
 [tasks."test:browser"]
 description = "Run the tear browser suites in headless Chromium: mise run test:browser [component...] [--runs N | --replay TOKEN]"
