@@ -87,6 +87,7 @@ const isKeyframeProviderElement = (el: Element) => el instanceof GwTimingSweep;
  * @attr {"dark"|"darker"|"light"} mode - Color mode, any the themes define. Defaults to `dark`.
  * @attr {number} font-scale - Multiplier written to `--gw-font-size-multiplier`. Defaults to `1.3`.
  * @attr {Array<{time: number, label: string}>} keyframes - Optional JSON array of key frames for `video check`.
+ * @attr {boolean} loop - Marks a looping clip: `video check` compares the first frame with the state at `duration` and `video render` warns over 5 MB.
  *
  * @slot - Stage content and overlay elements.
  *
@@ -108,6 +109,7 @@ export class GwVideoStage extends GwElement {
     mode: { reflect: true },
     fontScale: { type: "number", attribute: "font-scale" },
     keyframes: { type: "json" },
+    loop: { type: "boolean", reflect: true },
   } as const;
 
   static override styles = [
@@ -157,6 +159,7 @@ export class GwVideoStage extends GwElement {
   declare mode: VideoMode;
   declare fontScale: number;
   declare keyframes: readonly VideoKeyframe[] | undefined;
+  declare loop: boolean;
 
   readonly #stage = h(
     "div",
@@ -174,6 +177,7 @@ export class GwVideoStage extends GwElement {
     this.mode = "dark";
     this.fontScale = 1.3;
     this.keyframes = undefined;
+    this.loop = false;
   }
 
   override connectedCallback() {
@@ -1260,9 +1264,14 @@ export class GwVideoAb extends GwElement {
  * @attr {number} rate - Playback speed multiplier relative to stage time. Defaults to `1`.
  * @attr {"contain"|"cover"} fit - Object-fit mode. Defaults to `contain`.
  * @attr {string} poster - Optional poster image URL.
+ * @attr {boolean} frame - Sits the recording in a rounded app window on a calm canvas, for release pieces. Off by default.
  * @attr {number} time - Current stage time in seconds.
  *
+ * @csspart window - The rounded window around the recording when `frame` is set.
  * @csspart video - The inner `<video>` element.
+ *
+ * @cssprop --gw-video-frame-inset - Space between the window and the clip's edge when `frame` is set. Defaults to `var(--gw-space-8)`.
+ * @cssprop --gw-video-frame-canvas - Canvas behind the window. Defaults to `var(--gw-color-surface-lower)`.
  */
 export class GwVideoClip extends GwElement {
   static override properties = {
@@ -1272,6 +1281,7 @@ export class GwVideoClip extends GwElement {
     rate: { type: "number" },
     fit: { reflect: true },
     poster: {},
+    frame: { type: "boolean", reflect: true },
     time: { type: "number" },
   } as const;
 
@@ -1288,6 +1298,10 @@ export class GwVideoClip extends GwElement {
         background: var(--gw-color-surface-lower);
       }
 
+      .window {
+        display: contents;
+      }
+
       video {
         display: block;
         width: 100%;
@@ -1298,6 +1312,37 @@ export class GwVideoClip extends GwElement {
       :host([fit="cover"]) video {
         object-fit: cover;
       }
+
+      :host([frame]) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: var(--gw-video-frame-inset, var(--gw-space-8));
+        background: var(--gw-video-frame-canvas, var(--gw-color-surface-lower));
+        container-type: size;
+      }
+
+      :host([frame]) .window {
+        display: block;
+        flex: none;
+        width: min(100cqw, calc(100cqh * var(--gw-video-clip-aspect, 1.7778)));
+        aspect-ratio: var(--gw-video-clip-aspect, 1.7778);
+        overflow: hidden;
+        border: var(--gw-border-width) solid var(--gw-color-border-normal);
+        border-radius: var(--gw-radius-l);
+        box-shadow: var(--gw-shadow-l);
+      }
+
+      :host([frame]) video {
+        object-fit: fill;
+      }
+
+      @media (forced-colors: active) {
+        :host([frame]) .window {
+          border-color: CanvasText;
+        }
+      }
     `,
   ];
 
@@ -1307,9 +1352,11 @@ export class GwVideoClip extends GwElement {
   declare rate: number;
   declare fit: "contain" | "cover";
   declare poster: string;
+  declare frame: boolean;
   declare time: number;
 
   readonly #video: HTMLVideoElement;
+  readonly #window: HTMLElement;
 
   constructor() {
     super();
@@ -1319,6 +1366,7 @@ export class GwVideoClip extends GwElement {
     this.rate = 1;
     this.fit = "contain";
     this.poster = "";
+    this.frame = false;
     this.time = 0;
 
     this.#video = h("video", {
@@ -1328,10 +1376,23 @@ export class GwVideoClip extends GwElement {
       preload: "auto",
     });
     this.#video.muted = true;
+    this.#window = h("div", { class: "window", part: "window" }, this.#video);
+
+    // The window takes the recording's own shape, so its corners hug the picture
+    this.#video.addEventListener("loadedmetadata", () => {
+      const { videoWidth, videoHeight } = this.#video;
+
+      if (videoWidth > 0 && videoHeight > 0) {
+        this.style.setProperty(
+          "--gw-video-clip-aspect",
+          String(videoWidth / videoHeight),
+        );
+      }
+    });
   }
 
   protected override create(root: ShadowRoot) {
-    root.append(this.#video);
+    root.append(this.#window);
   }
 
   protected override update(changed: ReadonlySet<string>) {

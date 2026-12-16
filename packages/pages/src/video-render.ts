@@ -17,6 +17,9 @@ import type { VideoMode, VideoSize } from "./video-sweep.ts";
 /** Default file size warning budget (10 MB, GitHub's free upload limit). */
 export const defaultMaxBytes = 10 * 1024 * 1024;
 
+/** File size budget for a looping clip (5 MB), small enough to autoplay on a page. */
+export const loopMaxBytes = 5 * 1024 * 1024;
+
 /** Options for `renderVideoPage`. */
 export interface RenderVideoOptions {
   readonly html: string;
@@ -32,7 +35,7 @@ export interface RenderVideoOptions {
   readonly mode?: VideoMode | undefined;
   readonly data?: unknown;
   readonly maxDuration?: number | undefined;
-  /** File size warning threshold in bytes. Defaults to 10 MB. */
+  /** File size warning threshold in bytes. Defaults to 10 MB, or 5 MB for a `loop` stage. */
   readonly maxBytes?: number | undefined;
   readonly executablePath?: string | undefined;
   /** Optional progress callback called during frame capture. */
@@ -191,7 +194,10 @@ export const renderVideoPage = async (
     }
 
     const { size: bytes } = await stat(options.outPath);
-    const maxBytes = options.maxBytes ?? defaultMaxBytes;
+
+    const maxBytes =
+      options.maxBytes ?? (check.loop ? loopMaxBytes : defaultMaxBytes);
+
     const warnings = check.warnings.map((w) => w.message);
 
     if (bytes > maxBytes) {

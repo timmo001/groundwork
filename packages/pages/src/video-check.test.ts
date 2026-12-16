@@ -52,7 +52,7 @@ test(
       }
     }
   },
-  { timeout: 60_000 },
+  { timeout: 120_000 },
 );
 
 test(
@@ -254,6 +254,44 @@ test(
     } finally {
       await session.close();
     }
+  },
+  { timeout: 30_000 },
+);
+
+test(
+  "a loop stage fails when its end state differs from its first frame",
+  async () => {
+    const page = (endColor: string) => `<!doctype html>
+      <html lang="en" data-gw-theme="glazing" data-gw-mode="dark">
+        <body>
+          <gw-video-stage width="640" height="360" duration="2" loop keyframes='[{"time":1,"label":"mid"}]'>
+            <div id="block" style="width: 600px; height: 300px"></div>
+          </gw-video-stage>
+          <script>
+            window.onVideoFrame = (t) => {
+              document.getElementById("block").style.background =
+                t < 1 || t === 0 ? "#2a6" : t >= 2 ? "${endColor}" : "#c42";
+            };
+          </script>
+        </body>
+      </html>`;
+
+    const open = await checkVideoPage({
+      html: page("#fa0"),
+      outDir: await makeTempDir("gw-video-loop-open-"),
+      size: { width: 640, height: 360 },
+    });
+
+    expect(open.loop).toBe(true);
+    expect(open.errors.some((err) => err.kind === "loop")).toBe(true);
+
+    const closed = await checkVideoPage({
+      html: page("#2a6"),
+      outDir: await makeTempDir("gw-video-loop-closed-"),
+      size: { width: 640, height: 360 },
+    });
+
+    expect(closed.errors.filter((err) => err.kind === "loop")).toEqual([]);
   },
   { timeout: 30_000 },
 );

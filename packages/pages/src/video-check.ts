@@ -31,6 +31,7 @@ export interface VideoCheckIssue {
     | "axis"
     | "blank"
     | "duration"
+    | "loop"
     | "runtime";
   readonly frame?: string | undefined;
   readonly message: string;
@@ -50,6 +51,8 @@ export interface VideoCheckResult {
   readonly size: VideoSize;
   readonly outDir: string;
   readonly contactSheetPath: string;
+  /** Whether the stage is marked `loop`, so render holds it to the 5 MB budget. */
+  readonly loop: boolean;
   readonly frames: readonly KeyframeCapture[];
   readonly errors: readonly VideoCheckIssue[];
   readonly warnings: readonly VideoCheckIssue[];
@@ -532,6 +535,64 @@ const isBlankPng = async (
     return diff / total < 0.005;
   }, pngBase64);
 
+const loopFirstLabel = "loop first frame";
+const loopEndLabel = "loop end (runs back to first)";
+
+/** Share of differing pixels two frames may have and still count as a closed loop. */
+const loopTolerance = 0.01;
+
+/**
+ * The share of pixels that differ between two PNG frames, compared on a small
+ * canvas inside Chromium.
+ */
+const pngDifference = async (
+  helperPage: Page,
+  firstBase64: string,
+  secondBase64: string,
+): Promise<number> =>
+  helperPage.evaluate(
+    async ([first, second]) => {
+      const w = 192;
+      const h = 108;
+
+      const read = async (b64: string) => {
+        const img = new Image();
+
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = w;
+        canvas.height = h;
+
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        if (ctx === null) return new Uint8ClampedArray(w * h * 4);
+
+        ctx.drawImage(img, 0, 0, w, h);
+
+        return ctx.getImageData(0, 0, w, h).data;
+      };
+
+      const a = await read(first ?? "");
+      const b = await read(second ?? "");
+      let diff = 0;
+
+      for (let i = 0; i < a.length; i += 4) {
+        const sum =
+          Math.abs((a[i] ?? 0) - (b[i] ?? 0)) +
+          Math.abs((a[i + 1] ?? 0) - (b[i + 1] ?? 0)) +
+          Math.abs((a[i + 2] ?? 0) - (b[i + 2] ?? 0));
+
+        if (sum > 24) diff += 1;
+      }
+
+      return diff / (w * h);
+    },
+    [firstBase64, secondBase64] as const,
+  );
+
 /** Renders a contact sheet PNG of all captured key frames using Chromium. */
 const renderContactSheet = async (
   browser: Browser,
@@ -752,7 +813,9 @@ export const checkOpenVideoSession = async (
           ? [...stage.getKeyframes()]
           : [];
 
-    return { hasRenderAt, duration, keyframes, title: document.title };
+    const loop = stage !== null && stage.hasAttribute("loop");
+
+    return { hasRenderAt, duration, keyframes, loop, title: document.title };
   });
 
   if (!meta.hasRenderAt) {
@@ -782,7 +845,7 @@ export const checkOpenVideoSession = async (
     }
   }
 
-  const keyframes: readonly VideoKeyframe[] =
+  const baseKeyframes: readonly VideoKeyframe[] =
     meta.keyframes.length > 0
       ? meta.keyframes
       : meta.duration > 0
@@ -795,6 +858,19 @@ export const checkOpenVideoSession = async (
             },
           ]
         : [{ time: 0, label: "frame" }];
+
+  // A loop's first frame and the state at its full duration have to match,
+  // so the last frame runs back into the first without a jump
+  const keyframes: readonly VideoKeyframe[] =
+    meta.loop && meta.duration > 0
+      ? [
+          { time: 0, label: loopFirstLabel },
+          ...baseKeyframes.filter(
+            (kf) => kf.time > 0 && kf.time < meta.duration,
+          ),
+          { time: meta.duration, label: loopEndLabel },
+        ]
+      : baseKeyframes;
 
   const helperContext = await browser.newContext({
     viewport: { width: 128, height: 128 },
@@ -812,6 +888,9 @@ export const checkOpenVideoSession = async (
   }[] = [];
 
   const checkedAxes = new Set<string>();
+
+  let loopFirst: string | undefined;
+  let loopEnd: string | undefined;
 
   try {
     for (let i = 0; i < keyframes.length; i += 1) {
@@ -891,6 +970,23 @@ export const checkOpenVideoSession = async (
         errorCount: frameIssues.filter((item) => item.severity === "error")
           .length,
       });
+
+      if (kf.label === loopFirstLabel) loopFirst = base64;
+
+      if (kf.label === loopEndLabel) loopEnd = base64;
+    }
+
+    if (loopFirst !== undefined && loopEnd !== undefined) {
+      const changed = await pngDifference(helperPage, loopFirst, loopEnd);
+
+      if (changed > loopTolerance) {
+        errors.push({
+          severity: "error",
+          kind: "loop",
+          frame: loopEndLabel,
+          message: `loop does not close: ${(changed * 100).toFixed(1)}% of the frame differs between the first frame and the state at ${meta.duration.toFixed(2)}s. End on the state the video starts in, so the last frame runs back into the first.`,
+        });
+      }
     }
   } finally {
     await helperContext.close();
@@ -916,6 +1012,7 @@ export const checkOpenVideoSession = async (
     size: options.size,
     outDir: options.outDir,
     contactSheetPath,
+    loop: meta.loop,
     frames: captures,
     errors,
     warnings,
