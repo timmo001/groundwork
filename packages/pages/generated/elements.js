@@ -6653,16 +6653,21 @@ ${String.raw({raw:e},...t)}
         width: min(var(--gw-sheet-width, 20rem), 100vw);
         height: 100%;
         max-height: none;
+        box-sizing: border-box;
+        padding-block: env(safe-area-inset-top, 0px)
+          env(safe-area-inset-bottom, 0px);
       }
 
       [data-side="start"] {
         inset-inline-start: 0;
+        padding-inline-start: env(safe-area-inset-left, 0px);
         border-inline-end-width: max(var(--gw-border-width), 1px);
         translate: -100% 0;
       }
 
       [data-side="end"] {
         inset-inline-end: 0;
+        padding-inline-end: env(safe-area-inset-right, 0px);
         border-inline-start-width: max(var(--gw-border-width), 1px);
         translate: 100% 0;
       }
@@ -6681,7 +6686,11 @@ ${String.raw({raw:e},...t)}
         width: 100%;
         max-width: none;
         max-height: var(--gw-sheet-height, 85vh);
-        padding-block-end: env(safe-area-inset-bottom);
+        box-sizing: border-box;
+        padding-block-start: env(safe-area-inset-top, 0px);
+        padding-block-end: env(safe-area-inset-bottom, 0px);
+        padding-inline: env(safe-area-inset-left, 0px)
+          env(safe-area-inset-right, 0px);
         border-block-start-width: max(var(--gw-border-width), 1px);
         border-start-start-radius: var(
           --gw-sheet-radius,
