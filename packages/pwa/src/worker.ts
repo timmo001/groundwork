@@ -21,6 +21,7 @@ import { Option, Schema } from "effect";
 
 import { resolveConfig, type PwaConfig } from "./config.ts";
 import {
+  decodePushClose,
   decodePushPayload,
   type PushAction,
   type PushPayload,
@@ -297,6 +298,10 @@ export interface PushWorkerScope {
       title: string,
       options?: PushNotificationOptions,
     ) => Promise<void>;
+    /** The notifications showing with `tag`, which a `PushClose` closes. */
+    readonly getNotifications: (filter: {
+      readonly tag: string;
+    }) => Promise<ReadonlyArray<{ readonly close: () => void }>>;
   };
   readonly clients: {
     readonly matchAll: (options: {
@@ -329,7 +334,10 @@ export interface PushOptions {
     payload: PushPayload,
     action: PushAction | undefined,
   ) => string | undefined;
-  /** Called with a push that isn't a payload, which shows nothing by default. */
+  /**
+   * Called with a push that's neither a payload nor a `PushClose`,
+   * which shows nothing by default.
+   */
   readonly onOther?: (text: string) => Promise<void> | void;
 }
 
@@ -396,6 +404,7 @@ const tappedAction = (
 /**
  * Shows the app's pushes as notifications and opens the app at the page a
  * tap points to, bringing an open window forward rather than opening another.
+ * A `PushClose` closes the notifications with its tags.
  */
 export const servePush = (
   scope: PushWorkerScope,
@@ -405,12 +414,24 @@ export const servePush = (
   const pwa = resolveConfig(config);
   const base = new URL(pwa.scope, scope.location.href).href;
 
+  /** Closes the app's notifications showing with any of these tags. */
+  const closeTagged = (tags: ReadonlyArray<string>) =>
+    Promise.all(
+      tags.map(async (tag) => {
+        for (const shown of await scope.registration.getNotifications({ tag }))
+          shown.close();
+      }),
+    );
+
   scope.addEventListener("push", (event) => {
     const text = event.data?.text() ?? "";
     const payload = decodePushPayload(text);
 
     if (payload === undefined) {
-      if (onOther !== undefined)
+      const taken = decodePushClose(text);
+
+      if (taken !== undefined) event.waitUntil(closeTagged(taken.close));
+      else if (onOther !== undefined)
         event.waitUntil(Promise.resolve(onOther(text)));
 
       return;

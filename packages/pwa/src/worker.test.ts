@@ -1,11 +1,12 @@
 /**
  * Checks that a push's buttons each open their own page, and a tap on the
- * notification itself still opens the payload's link, and that a relative
- * picture resolves against the app's scope.
+ * notification itself still opens the payload's link, that a relative
+ * picture resolves against the app's scope, and that a close push takes back
+ * only the notifications it names.
  */
 import { describe, expect, test } from "bun:test";
 
-import type { PushPayload } from "./push.ts";
+import type { PushClose, PushPayload } from "./push.ts";
 import {
   pushNotification,
   servePush,
@@ -48,7 +49,10 @@ const tap = async (
 
   const scope: PushWorkerScope = {
     location: { href: "https://app.local/sw.js" },
-    registration: { showNotification: async () => {} },
+    registration: {
+      showNotification: async () => {},
+      getNotifications: async () => [],
+    },
     clients: {
       matchAll: async () => [],
       openWindow: async (url) => {
@@ -134,6 +138,7 @@ describe("push pictures", () => {
           showNotification: async (_title, options) => {
             shown = options?.image;
           },
+          getNotifications: async () => [],
         },
         clients: { matchAll: async () => [], openWindow: async () => null },
         addEventListener,
@@ -155,5 +160,83 @@ describe("push pictures", () => {
     await Promise.all(waits);
 
     expect(shown).toBe("https://app.local/app/alerts/1.jpg");
+  });
+});
+
+/** Sends `body` to a worker showing notifications with `tags`, and returns the tags left and what was shown. */
+const pushTo = async (
+  tags: ReadonlyArray<string>,
+  body: PushPayload | PushClose,
+) => {
+  let push: Listener | undefined;
+  const showing = [...tags];
+  const shown: Array<string | undefined> = [];
+  const waits: Array<Promise<unknown>> = [];
+
+  function addEventListener(
+    type: "push",
+    listener: (event: ShellPushEvent) => void,
+  ): void;
+  function addEventListener(
+    type: "notificationclick",
+    listener: (event: ShellNotificationEvent) => void,
+  ): void;
+  function addEventListener(type: string, listener: Listener) {
+    if (type === "push") push = listener;
+  }
+
+  servePush(
+    {
+      location: { href: "https://app.local/sw.js" },
+      registration: {
+        showNotification: async (_title, options) => {
+          shown.push(options?.tag);
+        },
+        getNotifications: async ({ tag }) =>
+          showing.flatMap((each) =>
+            each === tag
+              ? [
+                  {
+                    close: () => {
+                      showing.splice(showing.indexOf(tag), 1);
+                    },
+                  },
+                ]
+              : [],
+          ),
+      },
+      clients: { matchAll: async () => [], openWindow: async () => null },
+      addEventListener,
+    },
+    { name: "App" },
+  );
+
+  push?.(
+    Object.assign(new Event("push"), {
+      notification: { close: () => {}, data: null },
+      data: { text: () => JSON.stringify(body) },
+      waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+    }),
+  );
+
+  await Promise.all(waits);
+
+  return { left: showing, shown };
+};
+
+describe("taking notifications back", () => {
+  test("a close push closes each tagged notification and leaves the rest", async () => {
+    expect(
+      await pushTo(["prompt:1", "task:2", "task:3"], {
+        close: ["prompt:1", "task:3", "gone"],
+      }),
+    ).toEqual({ left: ["task:2"], shown: [] });
+  });
+
+  test("a payload still shows, closing nothing", async () => {
+    expect(await pushTo(["build"], { title: "Build", tag: "deploy" })).toEqual({
+      left: ["build"],
+      shown: ["deploy"],
+    });
   });
 });

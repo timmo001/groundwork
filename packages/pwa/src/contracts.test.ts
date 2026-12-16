@@ -7,7 +7,7 @@ import {
   parsePairingInput,
   parsePairingLink,
 } from "./pairing.ts";
-import { decodePushPayload } from "./push.ts";
+import { decodePushClose, decodePushPayload } from "./push.ts";
 
 describe("pairing links", () => {
   test("a link round-trips, keeping the service's own path and query", () => {
@@ -67,6 +67,14 @@ describe("push payloads", () => {
     ).toEqual({ title: "Restart needed", tone: "warning" });
     expect(decodePushPayload('{"title":1}')).toBeUndefined();
     expect(decodePushPayload("plain text")).toBeUndefined();
+  });
+
+  test("a close push is its own kind, never a payload", () => {
+    const raw = '{"close":["prompt:1","task:2"]}';
+
+    expect(decodePushClose(raw)).toEqual({ close: ["prompt:1", "task:2"] });
+    expect(decodePushPayload(raw)).toBeUndefined();
+    expect(decodePushClose('{"title":"Restart needed"}')).toBeUndefined();
   });
 
   test("reads link, request and reply actions and refuses invalid methods", () => {

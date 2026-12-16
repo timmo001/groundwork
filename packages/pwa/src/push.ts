@@ -150,6 +150,25 @@ const decodePayloadJson = Schema.decodeUnknownOption(
 export const decodePushPayload = (text: string): PushPayload | undefined =>
   Option.getOrUndefined(decodePayloadJson(text));
 
+/**
+ * A push that takes notifications back: each one showing with one of these
+ * tags is removed, such as once what it was about is answered elsewhere. It
+ * shows nothing of its own, so a client that doesn't know it ignores it.
+ */
+export const PushClose = Schema.Struct({
+  close: Schema.Array(Schema.String),
+});
+
+export interface PushClose extends Schema.Schema.Type<typeof PushClose> {}
+
+const decodeCloseJson = Schema.decodeUnknownOption(
+  Schema.fromJsonString(PushClose),
+);
+
+/** Reads a push's text as a {@link PushClose}, or `undefined` when it isn't one. */
+export const decodePushClose = (text: string): PushClose | undefined =>
+  Option.getOrUndefined(decodeCloseJson(text));
+
 /** What `DELETE push/subscriptions` takes. */
 export const PushUnsubscribe = Schema.Struct({ endpoint: Schema.String });
 
