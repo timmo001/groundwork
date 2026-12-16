@@ -55,7 +55,7 @@ Build a video from whatever presents the data most clearly:
 
 - **Animated Groundwork scenes**: HTML pages built with Groundwork tokens, themes and components, stepped frame by frame on a stopped clock.
 - **A recording of the real app**: captured from the running app (including a signed-in browser session) and played inside a `<video>` element seeked from the page's clock, so captions and highlights share the same timeline.
-- **A terminal run**: recorded with `termctrl` and exported without its branded footer.
+- **A terminal run**: recorded with `termctrl` and exported without its branded footer, with `--font-family` set to a monospace font the machine has.
 
 Real app and terminal recordings can sit inside an A/B frame alongside Groundwork labels, captions and timing readouts.
 
@@ -82,14 +82,14 @@ Pick the layout that matches what is being compared, and keep overlays on solid 
 | --- | --- | --- |
 | Timings, benchmarks or parallel runs, and a page loading | **Side by side** | Two equal panes, same crop and scale, one shared clock, clearly labeled (`Before` / `After`, `main` / `PR` or the two versions). State the speed on screen when it isn't real time. |
 | An interaction or cursor movement | **Sequence** | Play A then B back to back in the same frame with a clean label swap rather than a crossfade. |
-| A static visual change | **Split wipe** | One divider sweeping across two aligned captures of the same view. |
+| A static visual change | **Split wipe** | One divider sweeping from right to left across two aligned captures of the same view, opening on Before and ending on After. Often a picture shows it as well. |
 
 ## Pointing at the change
 
 Guide the eye only where the change would be easy to miss on its own:
 
 - **Caption**: a few plain words in sentence case at the bottom of the frame, on a solid Groundwork surface.
-- **Highlight**: one box around the target element for 1 to 2 seconds, then remove it. Avoid stacking several competing callouts at once.
+- **Highlight**: one box for 1 to 2 seconds around the area that proves the result, such as the count that stays at one or the passing line in a test run, then remove it. Never put it on a change the viewer can already see, such as a paragraph jumping: a plain A/B shows that on its own. Avoid stacking several competing callouts at once.
 - **Cursor and keys**: render a large, clearly visible cursor moving between targets, with the keys pressed shown as key caps.
 - **No animated zoom.** Size or crop the page or app before recording (using browser zoom or text size) and keep that scale fixed for the whole video.
 
@@ -134,7 +134,7 @@ bunx @timmo001/groundwork-pages video new ./demo
 bunx @timmo001/groundwork-pages video new ./launch --kind release
 ```
 
-The technical template (the default) is an A/B of one interaction, one after the other in the same frame, with a large cursor, the keys pressed, one highlight on what changes and one caption. `--kind release` starts a 4:5 piece with a slow camera push on the real product and a short end card with the name and version. Both need `bun` on `PATH` (the command runs through Bun, so `npx` works only where Bun is installed), plus Chromium and `ffmpeg`.
+The technical template (the default) is an A/B of one interaction, one after the other in the same frame, with a large cursor, the keys pressed, one highlight on the status that proves the result and one caption. `--kind release` starts a 4:5 piece with a slow camera push on the real product and a short end card with the name and version, and no highlight. Both need `bun` on `PATH` (the command runs through Bun, so `npx` works only where Bun is installed), plus Chromium and `ffmpeg`.
 
   </Step>
   <Step title="Edit the scenes and timing">
@@ -160,7 +160,7 @@ When a page loads data asynchronously, set `window.videoReady` to a promise: `ch
 bunx @timmo001/groundwork-pages video check ./demo/page.html -o ./demo/check
 ```
 
-`check` renders the declared key frames as PNGs plus `contact-sheet.png` and checks stage overflow, clipping, overlaps, floor font size, axis multiples, duration and blank frames. An element counts only when it is visible as drawn, through every ancestor's opacity, `visibility` and `display`, so a scene that faded out doesn't report. Text cut off by a container with `overflow: hidden` is reported too, even when the container has no text of its own. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
+`check` renders the declared key frames as PNGs plus `contact-sheet.png`, titled with the video's name and length so it reads as frames from that video, each frame with its time and moment name. It checks stage overflow, clipping, overlaps, floor font size, axis multiples, duration and blank frames. An element counts only when it is visible as drawn, through every ancestor's opacity, `visibility` and `display`, so a scene that faded out doesn't report. Text cut off by a container with `overflow: hidden` is reported too, even when the container has no text of its own. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
 
   </Step>
   <Step title="Render the MP4">
@@ -176,10 +176,14 @@ bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4
 
 ### Capture the real thing
 
-A real case is a recording of the real element or page, played in a `gw-video-clip` inside the A/B, with the annotations drawn over it by the video elements. Two worked examples show the method:
+A real case is a recording of the real element, page or terminal, played in a `gw-video-clip` inside the A/B, with the annotations drawn over it by the video elements. These worked examples show the method:
 
-- **A layout shift while a page loads.** The docs Status page, loading on 0.74.5 and on 0.74.6, side by side in one frame. Build or serve each version, hold the page's scripts for a known time so the chips upgrade when you say, screenshot the page with its real timestamps and play the frames back at their real times (1x). Measure the paragraph that moves in the page itself: it moved 44 px on 0.74.5 and 0 px on 0.74.6. One caption names the change and one highlight marks the paragraph.
-- **An event firing twice.** The `gw-notification` Dismiss pressed twice 133 ms apart, 0.74.4 and then 0.74.5 in the same frame. Step the page's animations on a 60 fps clock, send real mouse input and log the element's own `dismiss` events with the same clock. A counter beside the clip shows the events, read from that log through `--data`: 2 on 0.74.4 and 1 on 0.74.5. A large cursor shows the clicks and one highlight sits on the Dismiss button.
+- **A layout shift while a page loads.** The docs Status page, loading on 0.74.5 and on 0.74.6, side by side in one frame. Build or serve each version, hold the page's scripts for a known time so the chips upgrade when you say, screenshot the page with its real timestamps and play the frames back at their real times (1x). Measure the paragraph that moves in the page itself: it moved 44 px on 0.74.5 and 0 px on 0.74.6. One caption gives the numbers. Nothing marks the paragraph: the jump is plain to see, so a plain A/B shows it.
+- **An event firing twice.** The `gw-notification` Dismiss pressed twice 133 ms apart, 0.74.4 and then 0.74.5 in the same frame. Step the page's animations on a 60 fps clock, send real mouse input and log the element's own `dismiss` events with the same clock. A counter beside the clip shows the events, read from that log through `--data`: 2 on 0.74.4 and 1 on 0.74.5. A large cursor shows the clicks, and the highlight frames the count staying at 1, the proof of the fix.
+- **A control a form leaves out.** A form around `gw-segmented` on 0.74.2 and then 0.74.3: pick Grid, press Save. The page prints the `FormData` the form really built on submit, so the clip shows `Nothing` on 0.74.2 and `view = grid` on 0.74.3. The highlight frames that line on 0.74.3.
+- **A test run.** `bun test` on one test file before and after the commit that let it run alone, recorded with `termctrl` on both sides and played side by side at 1x, with the Enter key shown. The highlight frames the `5 pass` lines of the after run. Export with `--font-family` set to a monospace font the machine has, or the terminal text renders blank.
+- **A still visual change.** An app tone that starts darker than Glazing's dark surfaces, solved by `appToneRoles` on 0.74.0 and 0.74.1, on each text surface with its contrast ratio read from the solver through `--data`. A split wipe crosses from 0.74.0 to 0.74.1 over the same view. A still picture of the two rows shows this just as well; send the picture unless the video is wanted.
+- **A release piece.** `video new --kind release` with a real capture of the 0.74.0 row menus, a right-click opening a row's menu, inside the product panel, the slow camera push and the end card with the version.
 
 Keep the page or app at one fixed size and crop to the changed area before recording, so the clip plays at its own size.
 
@@ -191,7 +195,7 @@ Video pages use Groundwork custom elements (`GwElement`, `gw-` prefix) styled wi
 | --- | --- |
 | `gw-video-stage` | The canvas (`1920x1080` unless `width` and `height` say otherwise) with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor, theme, mode and shared clock |
 | `gw-video-caption` | Short sentence-case line at the bottom (or top) on a solid Groundwork surface, with static text or timed `cues` |
-| `gw-video-highlight` | One target box held for 1 to 2 seconds around a CSS `target` or explicit coordinates |
+| `gw-video-highlight` | One box held for 1 to 2 seconds around the area that proves the result, by CSS `target` or explicit coordinates |
 | `gw-video-cursor` | Large pointer moving smoothly between `waypoints` or target elements, with a ring on `click` |
 | `gw-video-keys` | Key caps showing shortcuts or keys pressed, static or timed `cues` |
 | `gw-video-ab` | Side-by-side, `sequence` or split-`wipe` layout with equal panes, same crop and one shared clock |
@@ -207,7 +211,7 @@ Video pages use Groundwork custom elements (`GwElement`, `gw-` prefix) styled wi
     <div slot="before"><gw-video-clip src="before.mp4"></gw-video-clip></div>
     <div slot="after"><gw-video-clip src="after.mp4" start="4.2"></gw-video-clip></div>
   </gw-video-ab>
-  <gw-video-highlight target="#changed" start="5" end="6.5"></gw-video-highlight>
+  <gw-video-highlight target="#result" start="5" end="6.5"></gw-video-highlight>
   <gw-video-cursor waypoints='[{ "t": 0.5, "x": 900, "y": 600 }, { "t": 1.2, "target": "#button", "click": true }]'></gw-video-cursor>
   <gw-video-keys cues='[{ "start": 2, "end": 3, "keys": ["Ctrl", "S"] }]'></gw-video-keys>
   <gw-video-caption cues='[{ "start": 0.3, "end": 3.8, "text": "Ctrl+S did nothing" }]'></gw-video-caption>
