@@ -41,21 +41,22 @@ bunx @timmo001/groundwork-pages video check <folder>/page.html -o <folder>/check
 bunx @timmo001/groundwork-pages video render <folder>/page.html -o <folder>/out.mp4 --fps 60 [--data data.json]
 ```
 
-- `video new` starts the technical template: an A/B of one interaction with a cursor, keys, one highlight on the status that proves the result and one caption. `--kind release` starts a 4:5 piece with a camera push and a short end card. The commands run through Bun, and need Chromium and `ffmpeg`.
+- `video new` starts the technical template: an A/B of one interaction with a cursor, keys, one highlight on the status that proves the result and one caption. `--kind release` starts a 4:5 piece with a camera push on a framed real recording and a short end card. The commands run through Bun, and need Chromium and `ffmpeg`.
 - `<gw-video-stage duration="...">` exposes `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame hooks. Draw state as a function of `t`, with `window.gwVideo.tween` and `ease` along the motion token curves. Render user or benchmark data with `textContent`, never raw HTML.
 - Always run `video check` and look at `contact-sheet.png` before encoding. The sheet is titled with the video's name and length and shows each key frame with its time and moment name, so it can be shared as frames from that video. Fix overflow, clipping (including text an `overflow: hidden` container cuts off), overlaps, floor font size, axis collisions or blank frames first.
 - `video render` runs `check`, steps `renderAt(t)` on a stopped Playwright clock, and encodes H.264 MP4 (`yuv420p`, CRF 18, `+faststart`, silent).
 
 ## Defaults
 
-- **Kind**: technical by default (straight to the data, real footage, flat and readable, no title or end card). Reserve camera moves, brand end cards and music for release pieces.
+- **Kind**: technical by default (straight to the data, real footage, flat and readable, no title or end card). Reserve camera moves, brand end cards and music for release pieces. A release piece can put its recording in a framed window (`frame` on `gw-video-clip`: a rounded window on a calm dark canvas, off by default; technical videos stay flat).
+- **Looping clip** (for a docs page or website): silent, no title or end card, a real capture whose last frame runs back into the first, under 5 MB. Set `loop` on `<gw-video-stage>`: `video check` fails when the first frame and the state at the full duration differ, and `video render` warns over 5 MB. Embed with `<video src="clip.mp4" autoplay muted loop playsinline>`.
 - **Stage and rate**: `1920x1080` (16:9) for pull requests, the Inbox and docs, `1080x1350` (4:5, `--size portrait`) for a feed, `1080x1920` (9:16, `--size vertical`) for stories. `60 fps` for motion (`30 fps` is fine for still-heavy pieces). With no `--size`, the stage's own size is used.
 - **Type and theme**: `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor (no `xs` for row data), the app's own Groundwork theme or Glazing dark by default; `--mode` takes `dark`, `darker` or `light`.
 - **A/B layout**: side by side (equal panes, same crop, one clock) for runs and a page loading; sequence in the same frame for an interaction; split wipe for a static visual change.
 - **Pointing**: short sentence-case caption on a solid Groundwork surface, large cursor with the clicks and key caps shown, and at most one highlight box for 1 to 2 s around the area that proves the result (the count that stays at one, the passing test line). Never highlight a change the viewer can already see, such as a jump: a plain A/B shows it.
 - **Timing sweeps**: only when the race is the point: constant speed with the multiplier on screen, `1:1` under ~2 s, axis max a whole multiple of the tick step.
 - **Sound**: silent by default; pull requests always silent.
-- **Delivery**: H.264 MP4 with `+faststart`, under 10 MB for GitHub's free limit. Attach to the pull request or Plannotator Inbox message, and keep a note of any third-party asset's source and license beside it.
+- **Delivery**: H.264 MP4 with `+faststart`, under 10 MB for GitHub's free limit (5 MB for a looping clip). Attach to the pull request or Plannotator Inbox message, and keep a note of any third-party asset's source and license beside it.
 
 ## Avoid
 
@@ -66,4 +67,5 @@ bunx @timmo001/groundwork-pages video render <folder>/page.html -o <folder>/out.
 - Animated zoom, 3D perspective tilt or shallow depth-of-field blur over real UI.
 - Generated footage standing in for product UI, real data or benchmark results (prefer real capture, then licensed assets, then code-drawn art, then generated only when nothing real fits).
 - Shipping a render without inspecting its contact sheet.
+- Fake window buttons, decorative bars or gradients around a framed recording.
 - A highlight, ghost or marker on a change that's already plain to see.

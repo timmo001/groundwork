@@ -1,6 +1,6 @@
 ---
 title: Videos
-description: Guidance for technical and release videos made with Groundwork, from deciding when a video beats a still to rendering an MP4 with groundwork-pages.
+description: Guidance for technical, release and looping videos made with Groundwork, from deciding when a video beats a still to rendering an MP4 with groundwork-pages.
 search:
   keywords:
     - video
@@ -40,14 +40,15 @@ A video should earn its weight: it should be clearer and easier to scan than the
 
 When an agent finishes a change that fits one of the video rows above, offer a video in the closing question alongside the other evidence and make it only if the reader asks for it.
 
-## Two kinds of video
+## Three kinds of video
 
 | Kind | Used for | Style |
 | --- | --- | --- |
 | **Technical** | Pull requests, reports, demos, benchmarks, bug fixes | Straight to the data, real footage, flat and readable. Silent on pull requests. No title card or end card. |
-| **Release** | Public launches, announcements, overview clips | Stylized camera moves, a short brand card at the end and music are fine. Still the real product, still Groundwork, still one thought per moment. |
+| **Release** | Public launches, announcements, overview clips | Stylized camera moves, a short brand card at the end and music are fine. Still the real product, still Groundwork, still one thought per moment. The real recording can sit in a framed window: see [Framed window](#framed-window). |
+| **Looping clip** | A docs page or website, beside the text it shows | Silent, no title card or end card, a real capture whose last frame runs back into the first without a jump, under 5 MB. See [Looping clip](#looping-clip). |
 
-Default to the **technical** style unless you are making a release piece on purpose.
+Default to the **technical** style unless you are making a release piece or a looping clip on purpose.
 
 ## What a video is made of
 
@@ -101,6 +102,33 @@ Guide the eye only where the change would be easy to miss on its own:
 - **Theme**: use the app's own Groundwork theme, defaulting to [Glazing](/design/themes/glazing) dark when the app does not have one. Prefer dark mode by default, and `--mode` takes any mode the themes define: `dark`, `darker` or `light`. Use light mode only when it fits the subject.
 - **Components and motion**: use real Groundwork tokens, components and [motion tokens](/design/foundations/motion) (`--gw-motion-*`) rather than custom chrome. The UI tokens run 75 to 350 ms, which is too quick to follow on screen, so a video uses its own durations (`--gw-video-motion-quick`, `-normal`, `-slow` and `-linger`: 0.3, 0.6, 1 and 1.5 s) along the same easing curves.
 
+## Framed window
+
+For a release piece, the real recording can sit in a rounded app window on a calm dark canvas instead of filling the frame. Set `frame` on the clip:
+
+```html
+<gw-video-clip src="recording.mp4" frame></gw-video-clip>
+```
+
+The window takes the recording's own shape, with a Groundwork surface border and elevation, on the quiet `--gw-color-surface-lower` canvas (`--gw-video-frame-canvas` and `--gw-video-frame-inset` change the canvas and its inset). It is the real product, so there are no fake window buttons, no decorative bars and no gradients beyond that quiet canvas. It is off by default: technical videos stay flat, and the `--kind release` starter turns it on.
+
+## Looping clip
+
+A short clip for a docs page or a website, played beside the text it shows rather than in a pull request or the Inbox. It is a real capture of the product, with:
+
+- **No sound**, so it can autoplay muted.
+- **No title card or end card**, and no brand sting.
+- **A closed loop**: the last frame runs back into the first without a jump, so end on the state the clip starts in (return the list to its first row, the cursor to where it began).
+- **Under 5 MB**, so it loads with the page.
+
+Mark the stage with `loop`. `video check` then renders the first frame and the state at the full duration, shows both on the contact sheet and fails when they differ, and `video render` warns over 5 MB rather than 10 MB. Embed it with the muted, looping attributes:
+
+```html
+<video src="row-menu.mp4" autoplay muted loop playsinline></video>
+```
+
+`muted` and `playsinline` are what let browsers autoplay it. Leave out `controls`, and add an `aria-label` or nearby text so the clip has a description.
+
 ## Sound
 
 Default to **silent** with short on-screen captions. Pull request videos are always silent, since inline players are watched muted and GitHub does not load sidecar caption tracks. Music is reserved for release pieces.
@@ -119,7 +147,7 @@ Never use generated footage to stand in for product UI, real data or benchmark r
 ## Delivery
 
 - **Format**: H.264 MP4 (`libx264`, `yuv420p`, CRF 18, `-movflags +faststart`) so every browser and player starts playback immediately.
-- **Size**: stay under **10 MB** to fit GitHub's free upload limit (100 MB on paid plans). A 10 to 30 second 1080p flat-UI video usually lands well under 2 MB.
+- **Size**: stay under **10 MB** to fit GitHub's free upload limit (100 MB on paid plans), and under **5 MB** for a looping clip. A 10 to 30 second 1080p flat-UI video usually lands well under 2 MB.
 - **Plannotator Inbox**: plays MP4, MOV and WebM inline beside the message, and comments come back with the timestamp and paused frame.
 
 ## Make one with `groundwork-pages video` [#the-command]
@@ -134,7 +162,7 @@ bunx @timmo001/groundwork-pages video new ./demo
 bunx @timmo001/groundwork-pages video new ./launch --kind release
 ```
 
-The technical template (the default) is an A/B of one interaction, one after the other in the same frame, with a large cursor, the keys pressed, one highlight on the status that proves the result and one caption. `--kind release` starts a 4:5 piece with a slow camera push on the real product and a short end card with the name and version, and no highlight. Both need `bun` on `PATH` (the command runs through Bun, so `npx` works only where Bun is installed), plus Chromium and `ffmpeg`.
+The technical template (the default) is an A/B of one interaction, one after the other in the same frame, with a large cursor, the keys pressed, one highlight on the status that proves the result and one caption. `--kind release` starts a 4:5 piece with a slow camera push on a real recording in a framed window and a short end card with the name and version, and no highlight. Both need `bun` on `PATH` (the command runs through Bun, so `npx` works only where Bun is installed), plus Chromium and `ffmpeg`.
 
   </Step>
   <Step title="Edit the scenes and timing">
@@ -183,7 +211,8 @@ A real case is a recording of the real element, page or terminal, played in a `g
 - **A control a form leaves out.** A form around `gw-segmented` on 0.74.2 and then 0.74.3: pick Grid, press Save. The page prints the `FormData` the form really built on submit, so the clip shows `Nothing` on 0.74.2 and `view = grid` on 0.74.3. The highlight frames that line on 0.74.3.
 - **A test run.** `bun test` on one test file before and after the commit that let it run alone, recorded with `termctrl` on both sides and played side by side at 1x, with the Enter key shown. The highlight frames the `5 pass` lines of the after run. Export with `--font-family` set to a monospace font the machine has, or the terminal text renders blank.
 - **A still visual change.** An app tone that starts darker than Glazing's dark surfaces, solved by `appToneRoles` on 0.74.0 and 0.74.1, on each text surface with its contrast ratio read from the solver through `--data`. A split wipe crosses from 0.74.0 to 0.74.1 over the same view. A still picture of the two rows shows this just as well; send the picture unless the video is wanted.
-- **A release piece.** `video new --kind release` with a real capture of the 0.74.0 row menus, a right-click opening a row's menu, inside the product panel, the slow camera push and the end card with the version.
+- **A release piece.** `video new --kind release` with a real capture of the 0.74.0 row menus, a right-click opening a row's menu, in a framed window on a calm canvas, the slow camera push and the end card with the version.
+- **A looping clip.** A right-click opening a row's menu on `gw-option-list`, then Escape and an arrow key putting the list back as it began, captured at 30 fps with real input, played in a `loop` stage with the cursor returning to its start. 4.2 s and 30 KB.
 
 Keep the page or app at one fixed size and crop to the changed area before recording, so the clip plays at its own size.
 
@@ -193,13 +222,13 @@ Video pages use Groundwork custom elements (`GwElement`, `gw-` prefix) styled wi
 
 | Element | Role |
 | --- | --- |
-| `gw-video-stage` | The canvas (`1920x1080` unless `width` and `height` say otherwise) with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor, theme, mode and shared clock |
+| `gw-video-stage` | The canvas (`1920x1080` unless `width` and `height` say otherwise) with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor, theme, mode and shared clock; `loop` marks a looping clip |
 | `gw-video-caption` | Short sentence-case line at the bottom (or top) on a solid Groundwork surface, with static text or timed `cues` |
 | `gw-video-highlight` | One box held for 1 to 2 seconds around the area that proves the result, by CSS `target` or explicit coordinates |
 | `gw-video-cursor` | Large pointer moving smoothly between `waypoints` or target elements, with a ring on `click` |
 | `gw-video-keys` | Key caps showing shortcuts or keys pressed, static or timed `cues` |
 | `gw-video-ab` | Side-by-side, `sequence` or split-`wipe` layout with equal panes, same crop and one shared clock |
-| `gw-video-clip` | Real app or terminal recording in a `<video>`, seeked from `renderAt(t)` |
+| `gw-video-clip` | Real app or terminal recording in a `<video>`, seeked from `renderAt(t)`; `frame` sits it in a rounded window for release pieces |
 | `gw-timing-sweep` | For a race that is the point: real-seconds axis at a constant speed with multiplier readout (`1:1` under ~2 s), playhead fading out ~200 ms after the sweep, axis max a multiple of the tick step |
 
 ### Minimal scene shape
