@@ -2,13 +2,8 @@
  * Property tests for app tones: a tone from any color meets the status
  * contrast target on every text surface of every built-in theme, in every
  * mode, as `appToneRoles` promises, since an app's tones are its own and
- * can start anywhere.
- *
- * A tone that sits between a mode's surfaces, or past them on the side the
- * mode moves toward, is solved against the surface it reads worst on as
- * given, not the one it reads worst on once moved, so it can miss the target
- * on the others. That case is left out of the property and pinned below as
- * a known bug.
+ * can start anywhere. A tone on the far side of some surfaces is moved
+ * against the one it reads worst on once moved, so it meets all of them.
  *
  * @module
  */
@@ -23,7 +18,7 @@ import slate from "../themes/slate.json" with { type: "json" };
 import snag from "../themes/snag.json" with { type: "json" };
 import survey from "../themes/survey.json" with { type: "json" };
 import { optionalThemeDocuments } from "./choices.ts";
-import { contrast, fromHex, toHex, type Oklch } from "./color.ts";
+import { contrast, toHex } from "./color.ts";
 import { SolvedTheme, Theme } from "./schema.ts";
 import { modes, resolve, targets } from "./solve.ts";
 import { appToneRoles } from "./tones.ts";
@@ -50,21 +45,8 @@ const textSurfaces = [
   "surface-overlay",
 ] as const;
 
-const white: Oklch = { l: 1, c: 0, h: 0 };
-const black: Oklch = { l: 0, c: 0, h: 0 };
-
-/**
- * Whether a surface is on the side `seed` moves toward: lighter than it in a
- * dark mode, darker in a light one. Contrast with white falls as luminance
- * rises, so it orders the two exactly.
- */
-const beyond = (seed: Oklch, surface: Oklch, dark: boolean) =>
-  dark
-    ? contrast(white, surface) < contrast(white, seed)
-    : contrast(black, surface) < contrast(black, seed);
-
 /** Every surface where the tone misses the target, as `theme mode surface ratio`. */
-const misses = (hex: string, skipKnownBug: boolean) =>
+const misses = (hex: string) =>
   themes.flatMap((theme) =>
     modes.flatMap((mode) => {
       const roles = theme.modes[mode];
@@ -80,13 +62,6 @@ const misses = (hex: string, skipKnownBug: boolean) =>
 
         return color === undefined ? [] : [[surface, color] as const];
       });
-
-      if (
-        skipKnownBug &&
-        surfaces.some(([, color]) => beyond(fromHex(hex), color, dark))
-      ) {
-        return [];
-      }
 
       return surfaces.flatMap(([surface, color]) => {
         const ratio = contrast(text, color);
@@ -110,15 +85,11 @@ const tone = gen
 propTest(
   "a tone from any color meets the status target on every surface",
   property(tone, (hex) => {
-    expect(misses(hex, true), hex).toEqual([]);
+    expect(misses(hex), hex).toEqual([]);
   }),
 );
 
-// Known bug: a dark tone in a dark mode is moved just far enough to read on
-// the darkest surface, so it misses on the lighter ones
-test.failing(
-  "a tone darker than a dark mode's surfaces meets the target on all of them",
-  () => {
-    expect(misses("#1e293b", false)).toEqual([]);
-  },
-);
+test("a tone darker than a dark mode's surfaces meets the target on all of them", () => {
+  expect(misses("#1e293b")).toEqual([]);
+  expect(misses("#000000")).toEqual([]);
+});

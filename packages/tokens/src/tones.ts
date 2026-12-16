@@ -47,17 +47,24 @@ export const appToneRoles = (
         return color === undefined ? [] : [color];
       });
 
-      // Where the tone reads worst
+      const reads = surfaces.every(
+        (surface) => contrast(seed, surface) >= targets.status,
+      );
+
+      // Where a moved tone reads worst: the lightest surface when it moves
+      // lighter, the darkest when it moves darker
+      const far: Oklch = dark ? { l: 1, c: 0, h: 0 } : { l: 0, c: 0, h: 0 };
+
       const ground = surfaces.reduce<Oklch | undefined>(
         (worst, surface) =>
-          worst === undefined || contrast(seed, surface) < contrast(seed, worst)
+          worst === undefined || contrast(far, surface) < contrast(far, worst)
             ? surface
             : worst,
         undefined,
       );
 
       const text =
-        ground === undefined || contrast(seed, ground) >= targets.status
+        ground === undefined || reads
           ? seed
           : solveLightness(
               seed,
