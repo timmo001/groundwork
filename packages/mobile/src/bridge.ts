@@ -91,6 +91,11 @@ export interface AndroidThemeMessage extends Schema.Schema.Type<
   typeof AndroidThemeMessage
 > {}
 
+/** The page's light or dark scheme, which the system bar icons follow. */
+export const PageScheme = Schema.Literals(["light", "dark"]);
+
+export type PageScheme = Schema.Schema.Type<typeof PageScheme>;
+
 /** Where push stands, as the PWA's `pushState` reports it. */
 export const ShellPushState = Schema.Literals([
   "unsupported",
@@ -165,6 +170,11 @@ export const mobileRequests = {
   notify: Schema.Boolean,
   /** The phone's dynamic color, when the config passes it on. */
   androidTheme: AndroidThemeMessage,
+  /**
+   * Sets the system bar icons for `{ scheme }`, the page's `PageScheme`:
+   * false when the config leaves them following the phone.
+   */
+  systemBars: Schema.Boolean,
   /** Registers for UnifiedPush and posts the endpoint through the push contract. */
   subscribePush: ShellPushState,
   unsubscribePush: Schema.Boolean,

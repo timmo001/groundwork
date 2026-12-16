@@ -35,6 +35,7 @@ import {
   Notice,
   ShellShare,
   Shortcut,
+  type PageScheme,
   type BridgeMessage,
   type DiscoveredService,
   type DiscoveryMode,
@@ -249,6 +250,50 @@ const pushParams = ({ service, client, headers = {} }: MobilePushOptions) => ({
   headers: { ...headers },
 });
 
+/**
+ * The page's scheme from `<html>`'s `color-scheme`, which each Groundwork
+ * theme sets for the mode in use. One that allows both follows the system.
+ */
+const pageScheme = (system: MediaQueryList): PageScheme => {
+  const schemes = getComputedStyle(document.documentElement).colorScheme;
+  const light = /\blight\b/.test(schemes);
+  const dark = /\bdark\b/.test(schemes);
+
+  if (light !== dark) return light ? "light" : "dark";
+
+  return system.matches ? "dark" : "light";
+};
+
+/**
+ * Calls `then` with the page's scheme now and on every change: a theme or
+ * mode switch on `<html>`, a theme's `<style>` replaced in `<head>`, or the
+ * system's dark mode.
+ */
+const followScheme = (then: (scheme: PageScheme) => void) => {
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  let last: PageScheme | undefined;
+
+  const check = () => {
+    const scheme = pageScheme(system);
+
+    if (scheme === last) return;
+
+    last = scheme;
+    then(scheme);
+  };
+
+  const observer = new MutationObserver(check);
+
+  observer.observe(document.documentElement, { attributes: true });
+  observer.observe(document.head, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+  system.addEventListener("change", check);
+  check();
+};
+
 const dispatchShare = (share: ShellShare) =>
   window.dispatchEvent(new CustomEvent("gw-share", { detail: share }));
 
@@ -425,6 +470,13 @@ export const connectMobile = async (
 
     void call("androidTheme", mobileRequests.androidTheme).then(({ colors }) =>
       onAndroidTheme(colors),
+    );
+  }
+
+  if (config.systemBars) {
+    followScheme(
+      (scheme) =>
+        void call("systemBars", mobileRequests.systemBars, { scheme }),
     );
   }
 

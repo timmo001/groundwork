@@ -24,6 +24,7 @@ const flags = [
   "media",
   "files",
   "androidTheme",
+  "systemBars",
   "devTools",
 ] as const satisfies readonly (keyof MobileConfig)[];
 
@@ -48,6 +49,7 @@ describe("resolveConfig", () => {
       media: true,
       files: true,
       androidTheme: true,
+      systemBars: true,
       devTools: true,
       labels: {
         notifications: "Notifications",

@@ -66,6 +66,11 @@ export interface MobileConfig {
    * `pageTheme` offers it and uses it once it's picked.
    */
   readonly androidTheme?: boolean;
+  /**
+   * The status and navigation bar icons follow the page's scheme, read from
+   * `<html>`'s `color-scheme`, rather than the phone's dark mode.
+   */
+  readonly systemBars?: boolean;
   /** The WebView's dev tools through Chrome, in debug builds only. */
   readonly devTools?: boolean;
   /** The text the defaults show. English by default. */
@@ -88,6 +93,7 @@ export interface ResolvedMobileConfig {
   readonly media: boolean;
   readonly files: boolean;
   readonly androidTheme: boolean;
+  readonly systemBars: boolean;
   readonly devTools: boolean;
   readonly labels: ResolvedMobileLabels;
 }
@@ -114,6 +120,7 @@ export const resolveConfig = (
   media: config.media ?? true,
   files: config.files ?? true,
   androidTheme: config.androidTheme ?? true,
+  systemBars: config.systemBars ?? true,
   devTools: config.devTools ?? true,
   labels: {
     notifications: "Notifications",

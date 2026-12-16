@@ -84,6 +84,7 @@ export default defineMobileConfig({ origins: ["https://service.example"] });
 | `media` | On | The camera and microphone, when the page asks and the person allows it |
 | `files` | On | The file chooser for `<input type="file">` |
 | `androidTheme` | On | The phone's dynamic color, passed to the view on start and on every change |
+| `systemBars` | On | The status and navigation bar icons follow the page's scheme rather than the phone's dark mode |
 | `devTools` | On | WebView debugging through Chrome, in debug builds only |
 | `labels` | English | The notification channels' names, the download and saved file notices, and the inline reply and action-failure labels |
 
@@ -101,7 +102,7 @@ The shell injects `groundworkShell` into allowed pages with `WebViewCompat.addWe
 
 | Request group | Names |
 | --- | --- |
-| App and system | `info`, `openExternal`, `notify`, `androidTheme` |
+| App and system | `info`, `openExternal`, `notify`, `androidTheme`, `systemBars` |
 | Push | `subscribePush`, `unsubscribePush`, `pushState` |
 | Pairing | `localNetwork`, `discoverServices`, `scanQr` |
 | Launcher | `setShortcuts`, `pinShortcut`, `disableShortcuts` |
@@ -251,6 +252,8 @@ Your handlers can use `withPermission`, `withNotificationPermission`, `withLocal
 ### Dark mode and safe areas
 
 The WebView passes the theme's `isLightTheme` to the page as `prefers-color-scheme` so the page follows the phone's dark mode. The WebView doesn't darken it again.
+
+The status and navigation bar icons follow the page rather than the phone. `connectMobile` reads `color-scheme` on `<html>`, which each Groundwork theme sets for the mode in use, and sends `systemBars` with `light` or `dark` on connecting and whenever a theme or mode switch changes it. A `color-scheme` that allows both follows the system. The shell then gives the bars dark icons over a light page and light ones over a dark page. Override `setSystemBars` to style the bars another way, or turn `systemBars` off to leave them following the phone.
 
 The shell draws under the status bar, cutout and navigation bar. Only the keyboard resizes the page. Set `viewport-fit=cover` in the viewport meta tag so the WebView fills in `env(safe-area-inset-*)`. Extend [`gw-app-bar`](/components/app-bar) under the status bar and pad the sides and bottom with the remaining [safe area insets](/platforms/phones/android#safe-areas), as in the template's `index.css`.
 
