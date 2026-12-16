@@ -11,6 +11,7 @@
     "./client": "./src/client.ts",
     "./files": "./src/files.ts",
     "./message": "./src/message.ts",
+    "./video": "./src/video.ts",
     "./generated/*": "./generated/*"
   },
   "bin": {
@@ -25,7 +26,8 @@
     "LICENSE"
   ],
   "sideEffects": [
-    "./src/client.ts"
+    "./src/client.ts",
+    "./src/video-elements.ts"
   ],
   "publishConfig": {
     "access": "public",
@@ -49,7 +51,8 @@
     "@timmo001/groundwork-tokens": "0.74.6",
     "@timmo001/groundwork-ui": "0.74.6",
     "effect": "4.2.1",
-    "mermaid": "12.4.1"
+    "mermaid": "12.4.1",
+    "playwright-core": "1.66.0"
   },
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",

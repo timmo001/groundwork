@@ -37,7 +37,10 @@ const usage = `Usage:
   groundwork-pages new <report|mockup|plan|explainer> <folder>
   groundwork-pages build <page.html|page.ts> [-o out.html]
   groundwork-pages render <data.json> [-o out.html] [--message out.md]
-  groundwork-pages check <page.html>`;
+  groundwork-pages check <page.html>
+  groundwork-pages video new <folder>
+  groundwork-pages video check <page.html> [-o dir] [--size 1920x1080] [--theme id] [--mode dark|light]
+  groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|light]`;
 
 /** Kinds of page that start at their header, with no app bar. */
 const withoutAppBar = (kind: PageKind) => kind === "mockup" || kind === "plan";
@@ -229,6 +232,11 @@ const { positionals, values } = parseArgs({
   options: {
     out: { type: "string", short: "o" },
     message: { type: "string" },
+    fps: { type: "string" },
+    size: { type: "string" },
+    theme: { type: "string" },
+    mode: { type: "string" },
+    frames: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -238,8 +246,140 @@ const [command, first, second] = positionals;
 const outputFor = (input: string) =>
   values.out ?? join(dirname(input), `${basename(input, extname(input))}.html`);
 
+const parseMode = (raw: string | undefined): "dark" | "light" | undefined => {
+  if (raw === undefined) return undefined;
+
+  if (raw === "dark" || raw === "light") return raw;
+
+  fail(`Invalid --mode "${raw}": expected "dark" or "light"`);
+
+  return undefined;
+};
+
+const runVideo = async (
+  subcommand: string | undefined,
+  target: string | undefined,
+) => {
+  if (subcommand === "new") {
+    if (target === undefined) return fail(usage);
+
+    const from = new URL("../templates/video/", import.meta.url);
+
+    await mkdir(target, { recursive: true });
+
+    for (const name of await readdir(fileURLToPath(from))) {
+      const dest = join(target, name);
+
+      if (await Bun.file(dest).exists()) {
+        return fail(`${dest} already exists: pick an empty folder`);
+      }
+
+      await Bun.write(dest, Bun.file(new URL(name, from)));
+    }
+
+    const entry = join(target, "page.html");
+
+    console.log(
+      `Wrote the video template to ${target}. Edit it, then run: groundwork-pages video check ${entry}`,
+    );
+
+    return;
+  }
+
+  if (target === undefined) return fail(usage);
+
+  const { parseSize } = await import("./video-sweep.ts");
+
+  const size =
+    values.size === undefined
+      ? { width: 1920, height: 1080 }
+      : parseSize(values.size);
+
+  const mode = parseMode(values.mode);
+  const htmlSource = await Bun.file(target).text();
+  const baseDir = dirname(resolve(target));
+
+  if (subcommand === "check") {
+    const { checkVideoPage } = await import("./video-check.ts");
+
+    const outDir =
+      values.out ??
+      join(dirname(target), `${basename(target, extname(target))}-frames`);
+
+    const result = await checkVideoPage({
+      html: htmlSource,
+      baseDir,
+      outDir,
+      size,
+      theme: values.theme,
+      mode,
+    });
+
+    for (const warning of result.warnings) {
+      console.warn(
+        `${target}${warning.frame ? ` [${warning.frame}]` : ""}: ${warning.message}`,
+      );
+    }
+
+    for (const error of result.errors) {
+      console.error(
+        `${target}${error.frame ? ` [${error.frame}]` : ""}: ${error.message}`,
+      );
+    }
+
+    console.log(
+      `Checked ${result.frames.length} key frames (${result.duration.toFixed(2)}s @ ${size.width}x${size.height}). Contact sheet: ${result.contactSheetPath}`,
+    );
+
+    if (result.errors.length > 0) process.exitCode = 1;
+
+    return;
+  }
+
+  if (subcommand === "render") {
+    if (values.out === undefined) {
+      return fail("groundwork-pages video render requires -o <out.mp4>");
+    }
+
+    const fps = values.fps === undefined ? 60 : Number(values.fps);
+    const { renderVideoPage } = await import("./video-render.ts");
+
+    const result = await renderVideoPage({
+      html: htmlSource,
+      baseDir,
+      outPath: values.out,
+      framesDir: values.frames,
+      fps,
+      size,
+      theme: values.theme,
+      mode,
+      onProgress(frame, total) {
+        if (frame === 1 || frame === total || frame % 60 === 0) {
+          console.log(`Captured ${frame}/${total} frames...`);
+        }
+      },
+    });
+
+    for (const warning of result.warnings) {
+      console.warn(`${result.outPath}: ${warning}`);
+    }
+
+    const kb = (result.bytes / 1024).toFixed(0);
+
+    console.log(
+      `Wrote ${result.outPath} (${result.frames} frames, ${result.duration.toFixed(2)}s @ ${result.fps} fps, ${result.size.width}x${result.size.height}, ${kb} KB). Contact sheet: ${result.check.contactSheetPath}`,
+    );
+
+    return;
+  }
+
+  fail(usage);
+};
+
 if (values.help === true || command === undefined) {
   console.log(usage);
+} else if (command === "video") {
+  await runVideo(first, second);
 } else if (command === "new") {
   await newPage(first, second);
 } else if (first === undefined) {

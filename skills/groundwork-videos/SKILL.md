@@ -31,15 +31,15 @@ Work in a scratch folder, then:
 
 ```sh
 bunx @timmo001/groundwork-pages video new <folder>
-# edit <folder>/page.html with scenes, renderAt(t), duration and keyframes
+# edit <folder>/page.html (uses <gw-video-stage> and Groundwork video elements)
 bunx @timmo001/groundwork-pages video check <folder>/page.html -o <folder>/check
-bunx @timmo001/groundwork-pages video render <folder>/page.html -o <folder>/out.mp4 --fps 60 --size 1920x1080 --theme glazing
+bunx @timmo001/groundwork-pages video render <folder>/page.html -o <folder>/out.mp4 --fps 60 --size 1920x1080 --theme glazing --mode dark
 ```
 
-- `video new` scaffolds a video page wired to Groundwork's themes and video elements (stage, caption, highlight, cursor, keys, A/B frame, clip and timing sweep).
-- Expose `renderAt(t)` (in seconds), total duration and declared key frames (usually each scene's mid-motion and end-hold moment). Render user or benchmark data with `textContent`, never raw HTML.
-- Always run `video check` and look at the contact sheet before encoding. Fix clipping, overlaps, axis label collisions or short holds first.
-- `video render` runs `check`, steps `renderAt(t)` on a stopped Playwright clock, and encodes H.264 MP4 (`yuv420p`, CRF 18, `+faststart`).
+- `video new` scaffolds a video page wired to Groundwork's themes and custom elements (`gw-video-stage`, `gw-video-caption`, `gw-video-highlight`, `gw-video-cursor`, `gw-video-keys`, `gw-video-ab`, `gw-video-clip`, `gw-timing-sweep`).
+- `<gw-video-stage duration="...">` exposes `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame hooks. Render user or benchmark data with `textContent`, never raw HTML.
+- Always run `video check` and look at `contact-sheet.png` before encoding. Fix overflow, clipping, overlaps, floor font size, axis collisions or blank frames first.
+- `video render` runs `check`, steps `renderAt(t)` on a stopped Playwright clock, and encodes H.264 MP4 (`yuv420p`, CRF 18, `+faststart`, silent).
 
 ## Defaults
 

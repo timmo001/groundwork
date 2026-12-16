@@ -134,7 +134,7 @@ This creates a video page wired to Groundwork's themes and video elements.
   </Step>
   <Step title="Edit the scenes and timing">
 
-A video page exposes `renderAt(t)` (where `t` is in seconds), its total duration and a list of key frames (typically each scene's mid-motion and end-hold moment). Render any user or benchmark data as text (`textContent`), never raw HTML, so placeholders like `<key>` are never lost.
+Wrap the page in `<gw-video-stage duration="6.0">` (which wires `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame updates), or expose `window.renderAt(t)` and `window.videoDuration` directly. Render any user or benchmark data as text (`textContent`), never raw HTML, so placeholders like `<key>` are never lost.
 
   </Step>
   <Step title="Check key frames and inspect the contact sheet">
@@ -143,54 +143,55 @@ A video page exposes `renderAt(t)` (where `t` is in seconds), its total duration
 bunx @timmo001/groundwork-pages video check ./demo/page.html -o ./demo/check
 ```
 
-`check` renders the declared key frames as PNGs plus a contact sheet and checks safe areas, clipping, overlaps, hold lengths, duration, file size and blank frames. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
+`check` renders the declared key frames as PNGs plus `contact-sheet.png` and checks stage overflow, clipping, overlaps, floor font size, axis multiples, duration and blank frames. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
 
   </Step>
   <Step title="Render the MP4">
 
 ```sh
-bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4 --fps 60 --size 1920x1080 --theme glazing
+bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4 --fps 60 --size 1920x1080 --theme glazing --mode dark
 ```
 
-`render` runs `check` first, then steps `renderAt(t)` on a stopped clock and pipes exact PNG frames into `ffmpeg` with the H.264 `+faststart` preset.
+`render` runs `check` first, then steps `renderAt(t)` on a stopped clock and pipes exact PNG frames into `ffmpeg` with the H.264 `+faststart` preset (silent, warning over 10 MB).
 
   </Step>
 </Steps>
 
 ### Video elements
 
-Video pages use Lit elements styled with Groundwork tokens:
+Video pages use Groundwork custom elements (`GwElement`, `gw-` prefix) styled with Groundwork tokens:
 
-| Piece | Role |
+| Element | Role |
 | --- | --- |
-| Stage | `1920x1080` canvas with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor and the chosen theme |
-| Caption | Short sentence-case line at the bottom on a solid Groundwork surface |
-| Highlight | One target box held for 1 to 2 seconds |
-| Cursor | Large pointer moving smoothly between targets |
-| Keys | Key caps showing the shortcut or keys pressed |
-| A/B frame | Side-by-side, sequence or split-wipe layout with equal panes, same crop and one shared clock |
-| Clip | Real app or terminal recording in a `<video>`, seeked from `renderAt(t)` |
-| Timing sweep | Real-seconds axis at a constant speed with multiplier readout (`1:1` under ~2 s), playhead fading out ~200 ms after the sweep, axis max a multiple of the tick step |
+| `gw-video-stage` | `1920x1080` canvas with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor, theme and shared clock |
+| `gw-video-caption` | Short sentence-case line at the bottom (or top) on a solid Groundwork surface, with static text or timed `cues` |
+| `gw-video-highlight` | One target box held for 1 to 2 seconds around a CSS `target` or explicit coordinates |
+| `gw-video-cursor` | Large pointer moving smoothly between `waypoints` or target elements |
+| `gw-video-keys` | Key caps showing shortcuts or keys pressed, static or timed `cues` |
+| `gw-video-ab` | Side-by-side, `sequence` or split-`wipe` layout with equal panes, same crop and one shared clock |
+| `gw-video-clip` | Real app or terminal recording in a `<video>`, seeked from `renderAt(t)` |
+| `gw-timing-sweep` | Real-seconds axis at a constant speed with multiplier readout (`1:1` under ~2 s), playhead fading out ~200 ms after the sweep, axis max a multiple of the tick step |
 
 ### Minimal scene shape
 
 ```html
-<!-- A technical A/B timing scene driven by renderAt(t) -->
-<script type="module">
-  const duration = 6.0;
-  const keyframes = [
-    { name: "mid-sweep", t: 1.5 },
-    { name: "end-hold", t: 5.5 },
-  ];
-
-  window.video = {
-    duration,
-    keyframes,
-    renderAt(t) {
-      // Seek sweeps, clips, highlights and captions from t (in seconds)
-    },
-  };
-</script>
+<!-- A technical A/B timing scene driven by <gw-video-stage> -->
+<gw-video-stage width="1920" height="1080" duration="6.0" theme="glazing" mode="dark">
+  <gw-timing-sweep
+    heading="Workspace check wall-clock time"
+    max="40"
+    step="10"
+    unit="s"
+    speed="15"
+    start="0.2"
+    hold="3.0"
+    lanes='[
+      { "label": "Before", "tone": "neutral", "total": 36.4 },
+      { "label": "After", "tone": "success", "total": 14.9, "summary": "21.5 s faster" }
+    ]'
+  ></gw-timing-sweep>
+  <gw-video-caption text="Parallel tasks cut wall-clock time from 36.4 s to 14.9 s"></gw-video-caption>
+</gw-video-stage>
 ```
 
 ## References
