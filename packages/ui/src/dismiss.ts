@@ -6,7 +6,6 @@
  */
 import { css, h } from "./element.js";
 import type {} from "./gw-button.js";
-import { animateHeight } from "./motion.js";
 
 /**
  * The discard view's styles, for any surface that uses `Dismissal`. While it
@@ -105,6 +104,7 @@ export class Dismissal {
     this.#surface = surface;
     this.#close = close;
     this.#resized = resized;
+
     surface.append(this.#view);
 
     for (const type of ["input", "change"]) {
@@ -176,11 +176,11 @@ export class Dismissal {
     if (first instanceof HTMLElement) first.focus();
   }
 
+  // The view swaps without gliding the height: animating it on an anchored
+  // popover hangs Chromium's layout, and a surface that jumps is safe
+  // everywhere
   #swap(change: () => void) {
-    const before = this.#surface.offsetHeight;
-
     change();
     this.#resized();
-    animateHeight(this.#surface, before);
   }
 }
