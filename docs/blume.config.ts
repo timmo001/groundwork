@@ -309,6 +309,7 @@ export default defineConfig(
                   "/workflow/presenting/messages",
                   "/workflow/presenting/pages",
                   "/workflow/presenting/visuals",
+                  "/workflow/presenting/videos",
                 ],
               },
             ],

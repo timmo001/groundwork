@@ -1,0 +1,205 @@
+---
+title: Videos
+description: Guidance for technical and release videos made with Groundwork, from deciding when a video beats a still to rendering an MP4 with groundwork-pages.
+search:
+  keywords:
+    - video
+    - MP4
+    - H.264
+    - groundwork-pages video
+    - groundwork-videos
+    - contact sheet
+    - A/B comparison
+    - timing sweep
+    - termctrl
+    - Plannotator Inbox
+---
+
+Use a video when motion, timing or a sequence of states explains a change faster than text or screenshots. Everything on this page is guidance rather than a hard rule: treat these as defaults to start from and bend them when the subject calls for it.
+
+The same format works across pull requests, the [Plannotator Inbox](/workflow/presenting/messages), docs pages and public updates.
+
+## When a video beats text or a picture
+
+A video should earn its weight: it should be clearer and easier to scan than the text or still image it replaces, without feeling heavy.
+
+| What changed | Prefer |
+| --- | --- |
+| Motion or position (a cursor move, a drag, a layout sliding) | A short video |
+| A sequence of steps across states or screens | A video instead of a wall of screenshots |
+| A stack of related changes on the same view | One video stepping through them (with A and B in one frame) rather than separate clips or image pairs |
+| A matrix of variants (languages, themes, devices, sources) | One clip stepping through the variants with a short caption instead of a wall of images |
+| A comparison of speed or size (before and after, A and B) | A timed A/B video or timing sweep |
+| A new interface someone cannot picture yet | A short video showing the real UI |
+| A single wording or layout check, pixel-level check (hairline dividers, contrast), text to read closely (logs, code, truncation) or a static error/empty state | Still screenshots or a [`gw-compare`](/workflow/presenting/visuals#mockups) mockup, so the reader can inspect and zoom at their own pace |
+| An internal, config, protocol or API change | Plain text and a link to the diff or pull request |
+
+When an agent finishes a change that fits one of the video rows above, offer a video in the closing question alongside the other evidence and make it only if the reader asks for it.
+
+## Two kinds of video
+
+| Kind | Used for | Style |
+| --- | --- | --- |
+| **Technical** | Pull requests, reports, demos, benchmarks, bug fixes | Straight to the data, real footage, flat and readable. Silent on pull requests. No title card or end card. |
+| **Release** | Public launches, announcements, overview clips | Stylized camera moves, a short brand card at the end and music are fine. Still the real product, still Groundwork, still one thought per moment. |
+
+Default to the **technical** style unless you are making a release piece on purpose.
+
+## What a video is made of
+
+Build a video from whatever presents the data most clearly:
+
+- **Animated Groundwork scenes**: HTML pages built with Groundwork tokens, themes and components, stepped frame by frame on a stopped clock.
+- **A recording of the real app**: captured from the running app (including a signed-in browser session) and played inside a `<video>` element seeked from the page's clock, so captions and highlights share the same timeline.
+- **A terminal run**: recorded with `termctrl` and exported without its branded footer.
+
+Real app and terminal recordings can sit inside an A/B frame alongside Groundwork labels, captions and timing readouts.
+
+## Content
+
+- **Open straight on the change.** Skip splash screens, logo stings, page controls, navigation chrome and details the viewer does not need, such as build times or tool versions.
+- **Keep related changes in one clip.** For a stack of changes on the same screen, prefer one video that walks through them with A and B in one frame instead of separate clips or paired screenshots.
+- **Put A/B and timings first.** Measure both sides the same way, from identical runs (for agent benchmarks, exported sessions), never an estimate on one side. Report timings in real seconds or milliseconds rather than percentages alone.
+- **One thought at a time.** Keep each beat focused on one claim or state change. Leave out extra tiles, badges, decorative bars or labels that are only there to impress.
+
+## Pace and length
+
+There is no fixed length: run as long as the data needs, without dragging on. Pace the video so someone can either watch it straight through or scrub between holds.
+
+- **Single fix or speed proof**: usually 5 to 10 seconds.
+- **Multi-step demo or comparison**: usually 4 to 7 seconds per point, with a 1 to 3 second hold on each settled state so the reader can read the numbers before the cut.
+- **Timing sweeps**: sweep at a constant speed with the multiplier shown on screen (for example `20x`), with no non-linear time warping. When a run fits under about 2 seconds, play it at literal `1:1` real time. Fade the playhead out over about 200 ms once the sweep finishes so it never crosses callout labels during the hold. Set the axis maximum to a whole multiple of the tick step so tick labels do not collide.
+
+## A/B layouts
+
+Pick the layout that matches what is being compared, and keep overlays on solid Groundwork surfaces so text stays readable over footage.
+
+| Comparison | Layout | Notes |
+| --- | --- | --- |
+| Timings, benchmarks or parallel runs | **Side by side** | Two equal panes, same crop and scale, one shared clock, clearly labeled (`Before` / `After` or `main` / `PR`). |
+| An interaction or cursor movement | **Sequence** | Play A then B back to back in the same frame with a clean label swap rather than a crossfade. |
+| A static visual change | **Split wipe** | One divider sweeping across two aligned captures of the same view. |
+
+## Pointing at the change
+
+Guide the eye only where the change would be easy to miss on its own:
+
+- **Caption**: a few plain words in sentence case at the bottom of the frame, on a solid Groundwork surface.
+- **Highlight**: one box around the target element for 1 to 2 seconds, then remove it. Avoid stacking several competing callouts at once.
+- **Cursor and keys**: render a large, clearly visible cursor moving between targets, with the keys pressed shown as key caps.
+- **No animated zoom.** Size or crop the page or app before recording (using browser zoom or text size) and keep that scale fixed for the whole video.
+
+## Size, type and theme
+
+- **Stage**: `1920x1080` by default. Use `60 fps` for timing sweeps, scrolling and smooth motion; `30 fps` is fine for still-heavy pieces.
+- **Capture cleanly**: avoid raw full-screen captures with browser tabs, window chrome, 4K frames or long unedited tours. Size and crop the page or app to the changed area before recording, and keep that scale fixed for the whole video.
+- **Type**: set `--gw-font-size-multiplier: 1.3` with `--gw-font-size-s` as the floor (avoid `xs` for table or row data) so text stays crisp at half size inside GitHub or Inbox players.
+- **Theme**: use the app's own Groundwork theme, defaulting to [Glazing](/design/themes/glazing) dark when the app does not have one. Prefer dark mode by default; use light mode only when it fits the subject.
+- **Components and motion**: use real Groundwork tokens, components and [motion tokens](/design/foundations/motion) (`--gw-motion-*`) rather than custom chrome.
+
+## Sound
+
+Default to **silent** with short on-screen captions. Pull request videos are always silent, since inline players are watched muted and GitHub does not load sidecar caption tracks. Music is reserved for release pieces.
+
+## Assets and generated footage
+
+Prefer real material over synthetic material, in this order:
+
+1. **Real capture**: recordings and screenshots of the actual product, data and benchmarks.
+2. **Gathered licensed assets**: stock media, icons or audio from sources with a clear license. Look at every candidate before using it, skip anything marked NC or ND or lacking a license, and keep a short note beside the video listing each asset's source, author, license and link.
+3. **Art drawn in code**: SVG, canvas or procedural graphics driven by Groundwork tokens.
+4. **Generated footage**: use only when nothing real fits, such as mood or illustrative shots for a release piece.
+
+Never use generated footage to stand in for product UI, real data or benchmark results. Labeling generated footage is optional when it is obvious or personal; label it when a viewer could mistake it for real footage.
+
+## Delivery
+
+- **Format**: H.264 MP4 (`libx264`, `yuv420p`, CRF 18, `-movflags +faststart`) so every browser and player starts playback immediately.
+- **Size**: stay under **10 MB** to fit GitHub's free upload limit (100 MB on paid plans). A 10 to 30 second 1080p flat-UI video usually lands well under 2 MB.
+- **Plannotator Inbox**: plays MP4, MOV and WebM inline beside the message, and comments come back with the timestamp and paused frame.
+
+## Make one with `groundwork-pages video` [#the-command]
+
+`@timmo001/groundwork-pages` includes a `video` command that scaffolds a video page, checks its key frames and renders the MP4 using headless Chromium (Playwright, loaded only for this command) and `ffmpeg`. Run it with `bunx`, the same way as [Pages](/workflow/presenting/pages#the-command).
+
+<Steps>
+  <Step title="Scaffold a video page">
+
+```sh
+bunx @timmo001/groundwork-pages video new ./demo
+```
+
+This creates a video page wired to Groundwork's themes and video elements.
+
+  </Step>
+  <Step title="Edit the scenes and timing">
+
+A video page exposes `renderAt(t)` (where `t` is in seconds), its total duration and a list of key frames (typically each scene's mid-motion and end-hold moment). Render any user or benchmark data as text (`textContent`), never raw HTML, so placeholders like `<key>` are never lost.
+
+  </Step>
+  <Step title="Check key frames and inspect the contact sheet">
+
+```sh
+bunx @timmo001/groundwork-pages video check ./demo/page.html -o ./demo/check
+```
+
+`check` renders the declared key frames as PNGs plus a contact sheet and checks safe areas, clipping, overlaps, hold lengths, duration, file size and blank frames. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
+
+  </Step>
+  <Step title="Render the MP4">
+
+```sh
+bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4 --fps 60 --size 1920x1080 --theme glazing
+```
+
+`render` runs `check` first, then steps `renderAt(t)` on a stopped clock and pipes exact PNG frames into `ffmpeg` with the H.264 `+faststart` preset.
+
+  </Step>
+</Steps>
+
+### Video elements
+
+Video pages use Lit elements styled with Groundwork tokens:
+
+| Piece | Role |
+| --- | --- |
+| Stage | `1920x1080` canvas with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor and the chosen theme |
+| Caption | Short sentence-case line at the bottom on a solid Groundwork surface |
+| Highlight | One target box held for 1 to 2 seconds |
+| Cursor | Large pointer moving smoothly between targets |
+| Keys | Key caps showing the shortcut or keys pressed |
+| A/B frame | Side-by-side, sequence or split-wipe layout with equal panes, same crop and one shared clock |
+| Clip | Real app or terminal recording in a `<video>`, seeked from `renderAt(t)` |
+| Timing sweep | Real-seconds axis at a constant speed with multiplier readout (`1:1` under ~2 s), playhead fading out ~200 ms after the sweep, axis max a multiple of the tick step |
+
+### Minimal scene shape
+
+```html
+<!-- A technical A/B timing scene driven by renderAt(t) -->
+<script type="module">
+  const duration = 6.0;
+  const keyframes = [
+    { name: "mid-sweep", t: 1.5 },
+    { name: "end-hold", t: 5.5 },
+  ];
+
+  window.video = {
+    duration,
+    keyframes,
+    renderAt(t) {
+      // Seek sweeps, clips, highlights and captions from t (in seconds)
+    },
+  };
+</script>
+```
+
+## References
+
+- Material Design 3: [Motion](https://m3.material.io/styles/motion/overview)
+- Apple Human Interface Guidelines: [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+- Playwright: [Clock API](https://playwright.dev/docs/clock)
+- FFmpeg: [Filters documentation](https://ffmpeg.org/ffmpeg-filters.html)
+- GitHub Docs: [Attaching files](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files)
+- Observable Plot: [Documentation](https://observablehq.com/plot/)
+- HyperFrames: [GitHub](https://github.com/heygen-com/hyperframes)
+- Terminal Control: [GitHub](https://github.com/anomalyco/terminal-control)

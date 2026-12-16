@@ -24,6 +24,7 @@ Use a visual when it explains a change faster than words, especially while the r
 | Choosing between designs or flows | A picture choice or a [prototype](#prototypes) for each option |
 | Changing something the reader sees | `Before:` and `After:` in the question or a [`gw-compare`](/components/reports-and-plans#compare) mockup |
 | Explaining a change or finding | A diagram in the review chapter that describes the flow or on the attached page |
+| Showing motion, a multi-step flow or a timed A/B | A short [video](/workflow/presenting/videos) instead of a wall of screenshots |
 | Reporting progress | Use the checklist alone. |
 
 ## Diagrams
