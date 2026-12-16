@@ -68,6 +68,8 @@ export interface CheckVideoOptions {
   /** Duration warning threshold in seconds. Defaults to `120`. */
   readonly maxDuration?: number | undefined;
   readonly executablePath?: string | undefined;
+  /** The video's name for the contact sheet title, such as its file name. */
+  readonly name?: string | undefined;
 }
 
 interface RawFrameAudit {
@@ -541,6 +543,7 @@ const renderContactSheet = async (
   }[],
   outPath: string,
   size: VideoSize,
+  title: { readonly name: string; readonly duration: number },
 ): Promise<void> => {
   const columns =
     frames.length <= 2
@@ -555,8 +558,9 @@ const renderContactSheet = async (
   const cellH = imgH + 48;
   const pad = 24;
   const gap = 20;
+  const headH = 72;
   const sheetW = pad * 2 + columns * cellW + (columns - 1) * gap;
-  const sheetH = pad * 2 + rows * cellH + (rows - 1) * gap;
+  const sheetH = pad * 2 + headH + rows * cellH + (rows - 1) * gap;
 
   const context = await browser.newContext({
     viewport: { width: sheetW, height: sheetH },
@@ -580,6 +584,19 @@ const renderContactSheet = async (
               background: #111317;
               color: #e8ecf2;
               font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+            }
+            header {
+              height: ${headH}px;
+            }
+            h1 {
+              margin: 0 0 6px;
+              font-size: 22px;
+              font-weight: 600;
+            }
+            header p {
+              margin: 0;
+              font-size: 14px;
+              color: #9aa5b5;
             }
             .grid {
               display: grid;
@@ -628,57 +645,68 @@ const renderContactSheet = async (
             }
           </style>
         </head>
-        <body><div class="grid" id="grid"></div></body>
+        <body>
+          <header><h1 id="title"></h1><p id="subtitle"></p></header>
+          <div class="grid" id="grid"></div>
+        </body>
       </html>`,
       { waitUntil: "load" },
     );
 
-    await sheetPage.evaluate((items) => {
-      const grid = document.getElementById("grid");
+    await sheetPage.evaluate(
+      ({ items, title }) => {
+        const grid = document.getElementById("grid");
+        const heading = document.getElementById("title");
+        const subtitle = document.getElementById("subtitle");
 
-      if (grid === null) return;
+        if (grid === null || heading === null || subtitle === null) return;
 
-      for (const item of items) {
-        const card = document.createElement("div");
+        heading.textContent = `Frames from the video ${title.name}`;
+        subtitle.textContent = `${title.duration.toFixed(1)} s long. Each frame is the video at the time shown, named for its moment.`;
 
-        card.className = item.errorCount > 0 ? "card fail" : "card";
+        for (const item of items) {
+          const card = document.createElement("div");
 
-        const img = document.createElement("img");
+          card.className = item.errorCount > 0 ? "card fail" : "card";
 
-        img.src = `data:image/png;base64,${item.base64}`;
-        card.append(img);
+          const img = document.createElement("img");
 
-        const meta = document.createElement("div");
+          img.src = `data:image/png;base64,${item.base64}`;
+          card.append(img);
 
-        meta.className = "meta";
+          const meta = document.createElement("div");
 
-        const label = document.createElement("span");
+          meta.className = "meta";
 
-        label.textContent = item.label;
+          const label = document.createElement("span");
 
-        const right = document.createElement("span");
+          label.textContent = item.label;
 
-        right.style.display = "inline-flex";
-        right.style.gap = "10px";
-        right.style.alignItems = "center";
+          const right = document.createElement("span");
 
-        const time = document.createElement("span");
+          right.style.display = "inline-flex";
+          right.style.gap = "10px";
+          right.style.alignItems = "center";
 
-        time.className = "time";
-        time.textContent = `${item.time.toFixed(2)}s`;
+          const time = document.createElement("span");
 
-        const badge = document.createElement("span");
+          time.className = "time";
+          time.textContent = `${item.time.toFixed(2)}s`;
 
-        badge.className = "badge";
-        badge.textContent =
-          item.errorCount > 0 ? `${item.errorCount} err` : "OK";
+          const badge = document.createElement("span");
 
-        right.append(time, badge);
-        meta.append(label, right);
-        card.append(meta);
-        grid.append(card);
-      }
-    }, frames);
+          badge.className = "badge";
+          badge.textContent =
+            item.errorCount > 0 ? `${item.errorCount} err` : "OK";
+
+          right.append(time, badge);
+          meta.append(label, right);
+          card.append(meta);
+          grid.append(card);
+        }
+      },
+      { items: frames, title },
+    );
 
     await sheetPage.screenshot({ path: outPath, type: "png" });
   } finally {
@@ -697,6 +725,8 @@ export const checkOpenVideoSession = async (
     readonly outDir: string;
     readonly size: VideoSize;
     readonly maxDuration?: number | undefined;
+    /** The video's name for the contact sheet title. Defaults to the page's title. */
+    readonly name?: string | undefined;
   },
 ): Promise<VideoCheckResult> => {
   await mkdir(options.outDir, { recursive: true });
@@ -722,7 +752,7 @@ export const checkOpenVideoSession = async (
           ? [...stage.getKeyframes()]
           : [];
 
-    return { hasRenderAt, duration, keyframes };
+    return { hasRenderAt, duration, keyframes, title: document.title };
   });
 
   if (!meta.hasRenderAt) {
@@ -868,7 +898,18 @@ export const checkOpenVideoSession = async (
 
   const contactSheetPath = join(options.outDir, "contact-sheet.png");
 
-  await renderContactSheet(browser, sheetItems, contactSheetPath, options.size);
+  await renderContactSheet(
+    browser,
+    sheetItems,
+    contactSheetPath,
+    options.size,
+    {
+      name:
+        options.name ??
+        (meta.title.trim() === "" ? "video" : meta.title.trim()),
+      duration: meta.duration,
+    },
+  );
 
   return {
     duration: meta.duration,
@@ -905,6 +946,7 @@ export const checkVideoPage = async (
       outDir: options.outDir,
       size,
       maxDuration: options.maxDuration,
+      name: options.name,
     });
   } finally {
     await session.close();

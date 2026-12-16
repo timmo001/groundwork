@@ -107,6 +107,7 @@ export const renderVideoPage = async (
       outDir: framesDir,
       size,
       maxDuration: options.maxDuration,
+      name: basename(options.outPath),
     });
 
     if (check.errors.length > 0) {

@@ -421,7 +421,8 @@ export class GwVideoCaption extends GwElement {
 
 /**
  * One highlight box drawn around a target element or explicit rectangle for
- * 1 to 2 seconds to point at a change without zooming.
+ * 1 to 2 seconds, framing the area that proves the result (a count, a passing
+ * line, a saved status), never a change that's already plain to see.
  *
  * @element gw-video-highlight
  * @summary Timed highlight frame around a target element or coordinates.
@@ -1005,8 +1006,8 @@ export class GwVideoKeys extends GwElement {
  * @attr {string} after-label - Label for the after pane. Defaults to `After`.
  * @attr {number} switch-at - Stage time in seconds to switch from Before to After in `sequence` layout. Defaults to `3`.
  * @attr {number} wipe - Static wipe split position from `0` to `1`. Defaults to `0.5`.
- * @attr {number} wipe-start - Stage time in seconds to begin animating the wipe.
- * @attr {number} wipe-end - Stage time in seconds to finish animating the wipe.
+ * @attr {number} wipe-start - Stage time in seconds when the divider starts sweeping from the right edge to the left, opening on Before.
+ * @attr {number} wipe-end - Stage time in seconds when the divider reaches the left edge, leaving After.
  * @attr {number} time - Current stage time in seconds.
  *
  * @slot before - The before pane content.
@@ -1117,6 +1118,11 @@ export class GwVideoAb extends GwElement {
         display: none;
       }
 
+      /* After shows on the right of the divider, so its label sits there */
+      :host([layout="wipe"]) [data-pane="after"] .header {
+        justify-content: flex-end;
+      }
+
       @media (forced-colors: active) {
         .pane {
           border-color: CanvasText;
@@ -1216,7 +1222,9 @@ export class GwVideoAb extends GwElement {
         Number.isFinite(this.wipeEnd) &&
         this.wipeEnd > this.wipeStart
       ) {
-        ratio = (t - this.wipeStart) / (this.wipeEnd - this.wipeStart);
+        // The divider sweeps from the right edge to the left, so the wipe
+        // opens on Before and ends on After
+        ratio = 1 - (t - this.wipeStart) / (this.wipeEnd - this.wipeStart);
       }
 
       ratio = Math.max(0, Math.min(1, ratio));
@@ -1224,7 +1232,8 @@ export class GwVideoAb extends GwElement {
       const pct = (ratio * 100).toFixed(2);
 
       this.#afterPane.style.clipPath = `inset(0 0 0 ${pct}%)`;
-      this.#divider.hidden = false;
+      // No line at either edge once one side fills the frame
+      this.#divider.hidden = ratio === 0 || ratio === 1;
       this.#divider.style.left = `${pct}%`;
 
       return;

@@ -8393,6 +8393,11 @@ ${t.join(`
         display: none;
       }
 
+      /* After shows on the right of the divider, so its label sits there */
+      :host([layout="wipe"]) [data-pane="after"] .header {
+        justify-content: flex-end;
+      }
+
       @media (forced-colors: active) {
         .pane {
           border-color: CanvasText;
@@ -8402,7 +8407,7 @@ ${t.join(`
           background: Highlight;
         }
       }
-    `];#e;#t;#i;#n;#r;#o;constructor(){super();this.#e=f("span",{class:"label",part:"label"});this.#t=f("span",{class:"label",part:"label"});this.#i=f("section",{class:"pane",part:"pane","data-pane":"before"},f("div",{class:"header"},this.#e),f("div",{class:"body"},f("slot",{name:"before"})));this.#n=f("section",{class:"pane",part:"pane","data-pane":"after"},f("div",{class:"header"},this.#t),f("div",{class:"body"},f("slot",{name:"after"})));this.#r=f("div",{class:"divider",part:"divider",hidden:!0});this.#o=f("div",{class:"frame",part:"frame"},this.#i,this.#n,this.#r);this.layout="side-by-side",this.beforeLabel="Before",this.afterLabel="After",this.switchAt=3,this.wipe=0.5,this.wipeStart=void 0,this.wipeEnd=void 0,this.time=0}create(e){e.append(this.#o)}update(){this.#e.textContent=this.beforeLabel||"Before",this.#t.textContent=this.afterLabel||"After";let e=Number.isFinite(this.time)?this.time:0;if(this.layout==="sequence"){let t=e>=(Number.isFinite(this.switchAt)?this.switchAt:3);this.#i.hidden=t,this.#n.hidden=!t,this.#n.style.clipPath="",this.#r.hidden=!0;return}if(this.layout==="wipe"){this.#i.hidden=!1,this.#n.hidden=!1;let t=Number.isFinite(this.wipe)?this.wipe:0.5;if(this.wipeStart!==void 0&&this.wipeEnd!==void 0&&Number.isFinite(this.wipeStart)&&Number.isFinite(this.wipeEnd)&&this.wipeEnd>this.wipeStart)t=(e-this.wipeStart)/(this.wipeEnd-this.wipeStart);t=Math.max(0,Math.min(1,t));let i=(t*100).toFixed(2);this.#n.style.clipPath=`inset(0 0 0 ${i}%)`,this.#r.hidden=!1,this.#r.style.left=`${i}%`;return}this.#i.hidden=!1,this.#n.hidden=!1,this.#n.style.clipPath="",this.#r.hidden=!0}}class Oa extends R{static properties={src:{},start:{type:"number"},offset:{type:"number"},rate:{type:"number"},fit:{reflect:!0},poster:{},time:{type:"number"}};static styles=[I,F`
+    `];#e;#t;#i;#n;#r;#o;constructor(){super();this.#e=f("span",{class:"label",part:"label"});this.#t=f("span",{class:"label",part:"label"});this.#i=f("section",{class:"pane",part:"pane","data-pane":"before"},f("div",{class:"header"},this.#e),f("div",{class:"body"},f("slot",{name:"before"})));this.#n=f("section",{class:"pane",part:"pane","data-pane":"after"},f("div",{class:"header"},this.#t),f("div",{class:"body"},f("slot",{name:"after"})));this.#r=f("div",{class:"divider",part:"divider",hidden:!0});this.#o=f("div",{class:"frame",part:"frame"},this.#i,this.#n,this.#r);this.layout="side-by-side",this.beforeLabel="Before",this.afterLabel="After",this.switchAt=3,this.wipe=0.5,this.wipeStart=void 0,this.wipeEnd=void 0,this.time=0}create(e){e.append(this.#o)}update(){this.#e.textContent=this.beforeLabel||"Before",this.#t.textContent=this.afterLabel||"After";let e=Number.isFinite(this.time)?this.time:0;if(this.layout==="sequence"){let t=e>=(Number.isFinite(this.switchAt)?this.switchAt:3);this.#i.hidden=t,this.#n.hidden=!t,this.#n.style.clipPath="",this.#r.hidden=!0;return}if(this.layout==="wipe"){this.#i.hidden=!1,this.#n.hidden=!1;let t=Number.isFinite(this.wipe)?this.wipe:0.5;if(this.wipeStart!==void 0&&this.wipeEnd!==void 0&&Number.isFinite(this.wipeStart)&&Number.isFinite(this.wipeEnd)&&this.wipeEnd>this.wipeStart)t=1-(e-this.wipeStart)/(this.wipeEnd-this.wipeStart);t=Math.max(0,Math.min(1,t));let i=(t*100).toFixed(2);this.#n.style.clipPath=`inset(0 0 0 ${i}%)`,this.#r.hidden=t===0||t===1,this.#r.style.left=`${i}%`;return}this.#i.hidden=!1,this.#n.hidden=!1,this.#n.style.clipPath="",this.#r.hidden=!0}}class Oa extends R{static properties={src:{},start:{type:"number"},offset:{type:"number"},rate:{type:"number"},fit:{reflect:!0},poster:{},time:{type:"number"}};static styles=[I,F`
       :host {
         display: block;
         width: 100%;
