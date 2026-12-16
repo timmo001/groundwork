@@ -5,7 +5,7 @@ description: Make a report, findings, review summary, plan, explainer or mockup 
 
 # Groundwork pages
 
-A page is one HTML file with Groundwork inside it: the standard header, every theme, the components, and its pictures embedded. It opens from disk or as an Inbox attachment with no server. The full reference is the [Pages](https://groundwork.timmo.dev/workflow/presenting/pages) page; read it through the `docs-groundwork` MCP server (`get_page`) when something here isn't enough.
+A page is one HTML file with Groundwork inside it: the standard header, every theme, the components, and its pictures embedded. It opens from disk or as an Inbox attachment with no server. When motion, a sequence of steps or a timed A/B comparison fits better than a static page, use `groundwork-videos` instead. The full reference is the [Pages](https://groundwork.timmo.dev/workflow/presenting/pages) page; read it through the `docs-groundwork` MCP server (`get_page`) when something here isn't enough.
 
 ## Make one
 

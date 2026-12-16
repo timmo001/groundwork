@@ -10,6 +10,7 @@ A visual earns its place when it explains something faster than words, most of a
 | Choosing between looks or flows | A picture choice per option, or a `Prototype:` page per option |
 | Proposing a change someone sees | `Before:` and `After:` in the question, or a `gw-compare` mockup page |
 | Explaining a finished change or a finding | A diagram on the flow, in the guide's chapter or the attached page |
+| Showing motion, a multi-step flow or a timed A/B | A short video (`groundwork-videos`, [Videos](https://groundwork.timmo.dev/workflow/presenting/videos)) |
 | Progress | None: the checklist says it |
 
 ## Diagrams

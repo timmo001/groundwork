@@ -48,6 +48,7 @@ document attached to it.
 | [`skills/groundwork-conventions`](skills/groundwork-conventions/SKILL.md) | An agent skill for repository kinds and labeling from the manifest                        |
 | [`skills/groundwork-presenting`](skills/groundwork-presenting/SKILL.md)   | An agent skill for the message standard every Plannotator Inbox thread follows            |
 | [`skills/groundwork-pages`](skills/groundwork-pages/SKILL.md)             | An agent skill for making reports, mockups, plans and explainers as Groundwork pages      |
+| [`skills/groundwork-videos`](skills/groundwork-videos/SKILL.md)           | An agent skill for technical and release videos made with Groundwork                      |
 
 ## docs-kit
 
