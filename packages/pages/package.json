@@ -1,6 +1,6 @@
 {
   "name": "@timmo001/groundwork-pages",
-  "version": "0.74.4",
+  "version": "0.74.5",
   "description": "Groundwork's pages: reports, mockups, plans and explainers as one self-contained HTML file, and the groundwork-pages command that makes them",
   "license": "Apache-2.0",
   "type": "module",
@@ -46,8 +46,8 @@
     "gen:check": "bun run scripts/gen.ts --check"
   },
   "dependencies": {
-    "@timmo001/groundwork-tokens": "0.74.4",
-    "@timmo001/groundwork-ui": "0.74.4",
+    "@timmo001/groundwork-tokens": "0.74.5",
+    "@timmo001/groundwork-ui": "0.74.5",
     "effect": "4.2.1",
     "mermaid": "12.4.1"
   },
