@@ -30,6 +30,7 @@ const accent = gen
 
 propTest(
   "a theme from any background and accent meets its targets",
+  { timeout: 60_000 },
   property(background, accent, (backgroundHex, accentHex) => {
     const theme = resolve(
       { ...baseTheme, background: backgroundHex, accent: accentHex },

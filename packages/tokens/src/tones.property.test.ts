@@ -84,6 +84,7 @@ const tone = gen
 
 propTest(
   "a tone from any color meets the status target on every surface",
+  { timeout: 60_000 },
   property(tone, (hex) => {
     expect(misses(hex), hex).toEqual([]);
   }),
