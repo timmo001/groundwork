@@ -11,7 +11,7 @@
  *
  * @module
  */
-import { assert, choice, knownBug, test, type Choice } from "@anomaly/tear/mbt";
+import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
 /** How long each toast shows, in milliseconds, as the toaster's `duration`. */
@@ -89,8 +89,6 @@ interface State {
   gone: string[];
   /** Dismissed cards that have folded away and left the page. */
   goneCards: string[];
-  /** Dismissed cards pressed again, or cleared, while still folding away. */
-  pressedAgain: string[];
   /**
    * Dismissed cards past their fold, and toasts past their `duration` with
    * reduced motion, by the page's time when a snapshot showed them so. The
@@ -277,7 +275,6 @@ export default test<Step, State, { ui: typeof page }>({
     toasts: [],
     gone: [],
     goneCards: [],
-    pressedAgain: [],
     dueCards: {},
     dueToasts: {},
   }),
@@ -293,10 +290,6 @@ export default test<Step, State, { ui: typeof page }>({
     }
 
     const shown = snap === undefined ? [] : shownCards(snap);
-    // Clear all over a card still folding away fires its dismiss again, the
-    // known bug below, so it's left to `close-then-clear` and kept rare to
-    // let most trials run on past it
-    const settled = shown.length === (snap?.cards.length ?? 0);
 
     return [
       step({ op: "add", id, first: false, keep: false }, 9),
@@ -309,13 +302,11 @@ export default test<Step, State, { ui: typeof page }>({
       ...shown
         .slice(0, 1)
         .flatMap((card) => [
-          step({ op: "close-twice", id: card }),
-          step({ op: "close-then-clear", id: card }),
+          step({ op: "close-twice", id: card }, 2),
+          step({ op: "close-then-clear", id: card }, 2),
         ]),
-      ...(settled && snap?.clearShown === true
-        ? [step({ op: "clear-button" }, 4)]
-        : []),
-      ...(settled ? [step({ op: "clear" }, 2)] : []),
+      ...(snap?.clearShown === true ? [step({ op: "clear-button" }, 4)] : []),
+      step({ op: "clear" }, 2),
       step({ op: "toast", id: `t${w.state.toasts.length + 1}` }, 9),
       step({ op: "wait", ms: 400 }, 6),
       step({ op: "wait", ms: duration + fade + 100 }, 3),
@@ -390,18 +381,12 @@ export default test<Step, State, { ui: typeof page }>({
 
       case "close-twice": {
         dismiss(state, [ui.id]);
-        state.pressedAgain.push(ui.id);
         break;
       }
 
       case "close-then-clear":
       case "clear-button":
       case "clear": {
-        // Clear all reaches cards still folding away from an earlier dismiss
-        state.pressedAgain.push(
-          ...(snap?.cards ?? []).filter((id) => state.dismissed.includes(id)),
-          ...(ui.op === "close-then-clear" ? [ui.id] : []),
-        );
         dismiss(state, [...state.order]);
         state.clears += 1;
         break;
@@ -479,15 +464,10 @@ export default test<Step, State, { ui: typeof page }>({
       snap.events.filter((event) => event.type === "dismiss" && event.id === id)
         .length;
 
-    // A card pressed again while it folds away fires dismiss again, as
-    // `dismiss()` doesn't know it's already leaving. Reported, not fixed here
-    const firedAgain = state.dismissed.filter(
-      (id) => dismisses(id) > 1 && state.pressedAgain.includes(id),
-    );
-
+    // A card pressed again or cleared while it folds away still fires once
     for (const id of state.dismissed) {
       assert(
-        dismisses(id) === 1 || firedAgain.includes(id),
+        dismisses(id) === 1,
         "dismiss-fires-once",
         `${id} fired dismiss ${dismisses(id)} times`,
       );
@@ -538,8 +518,6 @@ export default test<Step, State, { ui: typeof page }>({
       "toasts-in-show-order",
       `[${snap.toasts.join(", ")}] for [${order.join(", ")}]`,
     );
-
-    if (firedAgain.length > 0) knownBug("dismiss-fires-while-leaving");
   },
 });
 

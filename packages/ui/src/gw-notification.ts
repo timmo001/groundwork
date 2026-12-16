@@ -171,8 +171,14 @@ export class GwNotification extends GwElement {
     this.dismissLabel = "Dismiss";
   }
 
+  /** Whether it's folding away after a dismiss. */
+  #leaving = false;
+
   /** Fires `dismiss`, then folds away and removes itself unless that's canceled. */
   dismiss() {
+    // Already folding away, so a second press or Clear all doesn't count it twice
+    if (this.#leaving) return;
+
     const event = new Event("dismiss", {
       bubbles: true,
       composed: true,
@@ -180,6 +186,8 @@ export class GwNotification extends GwElement {
     });
 
     if (!this.dispatchEvent(event)) return;
+
+    this.#leaving = true;
 
     const duration = reducedMotion()
       ? 0
