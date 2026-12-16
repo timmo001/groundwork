@@ -28454,6 +28454,16 @@
               "readonly": true
             },
             {
+              "kind": "field",
+              "name": "#leaving",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether it's folding away after a dismiss."
+            },
+            {
               "kind": "method",
               "name": "dismiss",
               "description": "Fires `dismiss`, then folds away and removes itself unless that's canceled."
