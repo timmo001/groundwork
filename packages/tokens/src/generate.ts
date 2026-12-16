@@ -619,7 +619,21 @@ const preUpgrade = {
     "margin-inline-end": "var(--gw-space-2)",
     "vertical-align": "middle",
   },
-  "gw-chip": { display: "inline-flex", "min-block-size": dense(2) },
+  // The chip's padding and border, and the room for its icon or swatch, so a
+  // row of chips wraps the same before they upgrade as after
+  "gw-chip": {
+    display: "inline-flex",
+    "min-block-size": dense(2),
+    "padding-inline": "calc(var(--gw-space-3) + var(--gw-border-width))",
+  },
+  "gw-chip[icon]": {
+    "padding-inline-start":
+      "calc(var(--gw-space-3) + var(--gw-border-width) + var(--gw-space-2) + 1rem)",
+  },
+  "gw-chip[swatch]": {
+    "padding-inline-start":
+      "calc(var(--gw-space-3) + var(--gw-border-width) + var(--gw-space-2) + 0.6rem)",
+  },
   ...sized("gw-chip", 2),
   "gw-badge": { display: "inline-flex", "min-block-size": dense(2.25) },
   ...sized("gw-badge", 2.25),

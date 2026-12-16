@@ -357,6 +357,15 @@
   gw-chip:not(:defined) {
     display: inline-flex;
     min-block-size: calc(2rem * var(--gw-control-scale, 1));
+    padding-inline: calc(var(--gw-space-3) + var(--gw-border-width));
+  }
+
+  gw-chip[icon]:not(:defined) {
+    padding-inline-start: calc(var(--gw-space-3) + var(--gw-border-width) + var(--gw-space-2) + 1rem);
+  }
+
+  gw-chip[swatch]:not(:defined) {
+    padding-inline-start: calc(var(--gw-space-3) + var(--gw-border-width) + var(--gw-space-2) + 0.6rem);
   }
 
   gw-chip[size="xs"]:not(:defined) {
