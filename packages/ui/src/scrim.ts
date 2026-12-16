@@ -10,7 +10,11 @@
 import { css, h } from "./element.js";
 import { adoptStyles } from "./fields.js";
 
-/** Fills the viewport, clear, over the browser's popover styles. */
+/**
+ * Fills the viewport, clear, over the browser's popover styles. A finger on
+ * it never pans or zooms, so a tap that drifts still reaches it as a press
+ * rather than being taken for a scroll.
+ */
 export const scrimStyles = css`
   .gw-scrim {
     inset: 0;
@@ -23,8 +27,64 @@ export const scrimStyles = css`
     background: transparent;
     border: 0;
     pointer-events: auto;
+    touch-action: none;
   }
 `;
+
+/**
+ * Calls `dismiss` for a press that starts and ends on `layer` itself with
+ * the primary button, a finger or a pen, rather than waiting for `click`:
+ * on a touch screen a tap that drifts a few pixels never becomes a click,
+ * so an overlay seems not to close. A press that starts inside, such as
+ * selecting text dragged out over the backdrop, never dismisses. A `click`
+ * with no press before it, such as `element.click()`, still dismisses, and
+ * one press never dismisses twice.
+ *
+ * `Scrim` uses it, and so do `gw-dialog` and `gw-command-menu` on their
+ * modal `<dialog>`, whose backdrop the browser hit-tests as the dialog
+ * itself. Give such a dialog `touch-action: none` and its scrolling content
+ * its own scroll container, so the backdrop never pans while the content
+ * still scrolls. `dismiss` decides whether it closes, such as only while
+ * nothing has changed.
+ */
+export const dismissOnPress = (layer: HTMLElement, dismiss: () => void) => {
+  // The pointer whose press started on the layer itself
+  let pressed: number | undefined;
+  // A press went down since the last click, so that click was decided by it
+  let pressing = false;
+
+  layer.addEventListener("pointerdown", (event) => {
+    pressing = true;
+    pressed =
+      event.target === layer && event.button === 0
+        ? event.pointerId
+        : undefined;
+  });
+  layer.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== pressed) return;
+
+    pressed = undefined;
+
+    if (event.target === layer) dismiss();
+  });
+  layer.addEventListener("pointercancel", () => {
+    pressed = undefined;
+  });
+  // The overlay is gone by the time the browser makes a click of the tap,
+  // and that click would land on the page underneath, so it never makes one
+  layer.addEventListener("touchend", (event) => {
+    if (event.target === layer && event.cancelable) event.preventDefault();
+  });
+  layer.addEventListener("click", (event) => {
+    if (pressing) {
+      pressing = false;
+
+      return;
+    }
+
+    if (event.target === layer) dismiss();
+  });
+};
 
 /**
  * Whether `node` is `ancestor` or under it, crossing shadow roots, as the
@@ -105,11 +165,12 @@ export class Scrim {
 
   constructor(dismiss: () => void) {
     this.#dismiss = dismiss;
+    // Focus stays in the overlay; on touch this still lets the press through
     this.element.addEventListener("pointerdown", (event) => {
       event.preventDefault();
     });
 
-    this.element.addEventListener("click", dismiss);
+    dismissOnPress(this.element, dismiss);
   }
 
   /** Covers the page, under whatever shows after it. */

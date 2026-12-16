@@ -13,6 +13,7 @@ import {
 import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-button.js";
+import { dismissOnPress } from "./scrim.js";
 import { base } from "./styles.js";
 
 // MDI's close
@@ -24,13 +25,15 @@ const closeIcon =
  * closes it and the page behind is inert. Open it with `show()`. Put buttons
  * in the `actions` slot; a click on one with a `value` closes the dialog with
  * that value, and fires `close`. On a narrow or short screen, under 600px
- * wide or 500px tall, it's a bottom sheet.
+ * wide or 500px tall, it's a bottom sheet. A press on the backdrop closes
+ * it while nothing has changed, even a tap that drifts on a touch screen.
  *
  * @element gw-dialog
  * @summary A modal for what blocks the whole app.
  *
  * @attr {string} heading - The heading beside the close button.
  * @attr {boolean} open - Whether it shows.
+ * @attr {boolean} live - For settings that apply as they change, such as switches saved at once: changing them isn't an edit, so the backdrop, Esc and the close button always close it without asking to discard.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which it's a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which it's a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  * @attr {string} close-label - The close button's name, for an app in another language. Defaults to `Close`.
@@ -75,6 +78,7 @@ export class GwDialog extends GwElement {
   static override properties = {
     heading: {},
     open: { type: "boolean", reflect: true },
+    live: { type: "boolean", reflect: true },
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
     closeLabel: { attribute: "close-label" },
@@ -104,6 +108,9 @@ export class GwDialog extends GwElement {
           var(--gw-dialog-border-color, var(--gw-color-border-normal));
         border-radius: var(--gw-dialog-radius, var(--gw-radius-panel));
         box-shadow: var(--gw-dialog-shadow, var(--gw-shadow-l));
+        /* A finger on the backdrop never pans, so a drifting tap still
+           closes it; the body scrolls on its own */
+        touch-action: none;
       }
 
       dialog::backdrop {
@@ -215,6 +222,8 @@ export class GwDialog extends GwElement {
 
   declare heading: string;
   declare open: boolean;
+  /** Its settings apply as they change, so closing never asks to discard. */
+  declare live: boolean;
   /** The viewport width in pixels below which it's a bottom sheet. */
   declare sheetBelow: number;
   /** The viewport height in pixels below which it's a bottom sheet. */
@@ -232,6 +241,7 @@ export class GwDialog extends GwElement {
     super();
     this.heading = "";
     this.open = false;
+    this.live = false;
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
     this.closeLabel = "Close";
@@ -310,16 +320,14 @@ export class GwDialog extends GwElement {
     this.#dismissal.request();
   };
 
-  // A click on the backdrop closes it too, but only while nothing has
-  // changed, so a stray click never throws work away
-  readonly #onBackdrop = (event: MouseEvent) => {
-    if (event.target === this.#dialog && !this.#dismissal.dirty) this.close();
-  };
-
   protected override create(root: ShadowRoot) {
     this.#dialog.addEventListener("close", this.#onClose);
     this.#dialog.addEventListener("cancel", this.#onCancel);
-    this.#dialog.addEventListener("click", this.#onBackdrop);
+    // A press on the backdrop closes it too, but only while nothing has
+    // changed, so a stray tap never throws work away
+    dismissOnPress(this.#dialog, () => {
+      if (!this.#dismissal.dirty) this.close();
+    });
     this.#closeButton.addEventListener("click", () => {
       this.#dismissal.request();
     });
@@ -330,6 +338,7 @@ export class GwDialog extends GwElement {
   protected override update() {
     const dialog = this.#dialog;
 
+    this.#dismissal.live = this.live;
     this.#heading.textContent = this.heading;
     this.#closeButton.textContent = this.closeLabel;
     this.#dismissal.text(

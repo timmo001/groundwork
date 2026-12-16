@@ -63,7 +63,7 @@ type Side = keyof typeof chevrons;
  * @csspart body - The content.
  *
  * @cssprop --gw-sheet-width - Its width from the start or end edge. Defaults to `20rem`.
- * @cssprop --gw-sheet-height - Its greatest height from the bottom. Defaults to `85vh`.
+ * @cssprop --gw-sheet-height - Its greatest height from the bottom, kept below the status bar. Defaults to `85vh`.
  * @cssprop --gw-sheet-close-scale - Scales the close button, around 1 for medium. Defaults to `0.8`, small.
  * @cssprop --gw-sheet-background - The surface. Defaults to `--gw-color-surface-overlay`.
  * @cssprop --gw-sheet-border-color - The border on its open edge. Defaults to `--gw-color-border-normal`.
@@ -168,14 +168,17 @@ export class GwSheet extends GwElement {
         translate: -100% 0;
       }
 
-      /* Up from the bottom, with room for the phone's home bar */
+      /* Up from the bottom, with room for the phone's home bar, and never
+         under the status bar however tall it's set */
       [data-side="bottom"] {
         inset: auto 0 0;
         width: 100%;
         max-width: none;
-        max-height: var(--gw-sheet-height, 85vh);
+        max-height: min(
+          var(--gw-sheet-height, 85vh),
+          100dvh - env(safe-area-inset-top, 0px)
+        );
         box-sizing: border-box;
-        padding-block-start: env(safe-area-inset-top, 0px);
         padding-block-end: env(safe-area-inset-bottom, 0px);
         padding-inline: env(safe-area-inset-left, 0px)
           env(safe-area-inset-right, 0px);

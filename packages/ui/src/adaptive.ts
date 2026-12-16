@@ -101,7 +101,8 @@ export const sheetQuery = ({
  * bottom sheet: along the bottom edge and clear of the safe area at its
  * sides, centered no wider than `--gw-adaptive-sheet-width` (`40rem`), and
  * no taller than `--gw-adaptive-sheet-height` (`85dvh`) so the top of the
- * page stays in view. It sits below the screen, `translate: 0 100%`, until
+ * page stays in view, nor than the screen below the status bar or cutout
+ * (`env(safe-area-inset-top)`) whatever that's set to. It sits below the screen, `translate: 0 100%`, until
  * an open rule slides it to `0 0`. Its content scrolls within it, and the
  * bottom safe area goes in its own padding. Its end edge keeps to the
  * screen's width, `100vw`, so a page wider than a phone's screen, which
@@ -114,7 +115,10 @@ export const sheetLayout = `
   width: auto;
   min-width: 0;
   max-width: var(--gw-adaptive-sheet-width, 40rem);
-  max-height: var(--gw-adaptive-sheet-height, 85dvh);
+  max-height: min(
+    var(--gw-adaptive-sheet-height, 85dvh),
+    100dvh - env(safe-area-inset-top, 0px)
+  );
   margin: 0 auto;
   border-end-start-radius: 0;
   border-end-end-radius: 0;

@@ -16,6 +16,7 @@ import type {} from "./gw-option-list.js";
 import type {} from "./layout.js";
 import type { OptionItem } from "./gw-option-list.js";
 import { frecency, readPickHistory, recordPick } from "./rank.js";
+import { dismissOnPress } from "./scrim.js";
 import { getStorage } from "./storage.js";
 import { base } from "./styles.js";
 
@@ -179,6 +180,9 @@ export class GwCommandMenu extends GwElement {
           var(--gw-command-menu-border-color, var(--gw-color-border-loud));
         border-radius: var(--gw-command-menu-radius, var(--gw-radius-panel));
         box-shadow: var(--gw-command-menu-shadow, var(--gw-shadow-l));
+        /* A finger on the backdrop never pans, so a drifting tap still
+           closes it; the list and chips scroll on their own */
+        touch-action: none;
         --gw-option-list-height: var(
           --gw-command-menu-list-height,
           min(24rem, 56vh)
@@ -584,9 +588,8 @@ export class GwCommandMenu extends GwElement {
     this.#dialog.addEventListener("close", () => {
       this.open = false;
     });
-    this.#dialog.addEventListener("click", (event) => {
-      if (event.target === this.#dialog) this.close();
-    });
+    // A press on the backdrop closes it, even a tap that drifts
+    dismissOnPress(this.#dialog, () => this.close());
     this.#list.addEventListener("pick", (event) => {
       event.stopPropagation();
 

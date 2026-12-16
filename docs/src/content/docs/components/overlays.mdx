@@ -64,7 +64,7 @@ Style the `close` part with `--gw-sheet-close-scale`, `--gw-popover-close-scale`
 
 ## Clicks outside
 
-A click or tap outside closes the overlay unless it has unsaved edits. The page underneath gets no hover, focus or press from that click. Pressing the trigger again can't close and reopen the overlay in one go. See [The keyboard](#the-keyboard) for where focus goes.
+A click or tap outside closes the overlay unless it has unsaved edits. It closes when the press is let go, so a tap that drifts a few pixels on a touch screen still counts, where the browser would otherwise take it for a scroll and never send a click. A finger on the scrim or backdrop never pans the page. The page underneath gets no hover, focus or press from that click. Pressing the trigger again can't close and reopen the overlay in one go. See [The keyboard](#the-keyboard) for where focus goes.
 
 | Overlay | What catches the click |
 | --- | --- |
@@ -73,6 +73,8 @@ A click or tap outside closes the overlay unless it has unsaved edits. The page 
 | [Dialog](/components/dialog) and [command menu](/components/command-menu) | The browser's modal `<dialog>` and its backdrop |
 
 Where the browser supports `CloseWatcher`, such as Chromium on Android, `Scrim` handles the back gesture like an outside click. It closes the popup instead of leaving the page. A popover with edits stays open.
+
+For your own modal `<dialog>`, `dismissOnPress(dialog, close)` closes it from a press on the backdrop the same way. Give the dialog `touch-action: none` and its scrolling content its own scroll container.
 
 For your own popup, put `scrim.element` before it. Show the scrim first so the popup sits above it, then hide it when the popup closes.
 
@@ -127,9 +129,9 @@ A modal dialog takes over from the full-screen element and still works. The Full
 
 Popovers, dialogs, command menus, menu buttons, selects and date pickers switch to a bottom sheet below **600px wide or 500px tall**. The height rule catches a phone on its side, such as 844 by 390. On larger screens the popup sits by its button or in the center.
 
-The popup slides up, centered and clear of the bottom and side safe areas. Set `--gw-adaptive-sheet-width` (`40rem`) and `--gw-adaptive-sheet-height` (`85dvh`) on `:root` to cap its size across the app. The top of the page stays visible and long content scrolls inside.
+The popup slides up, centered and clear of the bottom and side safe areas. Set `--gw-adaptive-sheet-width` (`40rem`) and `--gw-adaptive-sheet-height` (`85dvh`) on `:root` to cap its size across the app. The top of the page stays visible and long content scrolls inside. However tall it's set, it stops below the status bar or cutout (`env(safe-area-inset-top)`).
 
-A [sheet](/components/sheet) always opens from an edge. With `side="auto"` it switches to the bottom at the same sizes, but takes the full width there and uses `--gw-sheet-height` (`85vh`) for its height limit.
+A [sheet](/components/sheet) always opens from an edge. With `side="auto"` it switches to the bottom at the same sizes, but takes the full width there and uses `--gw-sheet-height` (`85vh`) for its height limit, also kept below the status bar.
 
 | Attribute | What it does |
 | --- | --- |
@@ -145,7 +147,7 @@ Keep a [live picture](/design/interfaces/controls-over-a-picture) visible while 
 - **A lighter backdrop.** Sheets and centered or bottom-sheet popovers dim the page by 40%. Set `live` to dim it by 15% so adjustments show through. Override the backdrop with `--gw-popover-backdrop` or `--gw-sheet-backdrop`. A dialog still dims the page by 50%.
 - **Beside, not over.** A sheet comes in from the side that leaves the content clear, such as `wide-side="end"`, and a popover opens by its button rather than in the middle.
 - **One at a time.** Only one overlay shows, and Esc closes the topmost one.
-- **Live controls.** When a slider changes brightness immediately, there's nothing to save. A popover with `live` ignores those edits and skips the discard question.
+- **Live controls.** When a slider changes brightness immediately, there's nothing to save. A popover or [dialog](/components/dialog#settings-that-apply-at-once) with `live` ignores those edits and skips the discard question.
 
 ## Where to go next
 

@@ -88,6 +88,23 @@ dialog.show();
 
 `show()` clears `dirty`. Set `dialog.dirty = true` for an edit made by script. The app supplies the starting value and saves it only when `returnValue` is `save`.
 
+## Settings that apply at once
+
+With `live`, changing a control isn't an edit, so there's nothing to discard. Flip the switch, then tap the backdrop or press Esc: it closes straight away. Without `live`, the switch's `change` would count as an edit, and the backdrop would stop closing the dialog.
+
+<Demo id="dialog-live">
+  <gw-button variant="neutral" appearance="outlined" data-opens="live-settings">Open settings</gw-button>
+  <gw-dialog id="live-settings" heading="Settings" live>
+    <gw-switch label="Open thinking while it streams" checked></gw-switch>
+  </gw-dialog>
+</Demo>
+
+```html
+<gw-dialog heading="Settings" live>
+  <gw-switch label="Open thinking while it streams" checked></gw-switch>
+</gw-dialog>
+```
+
 ## Styling
 
 | Part | Properties |
