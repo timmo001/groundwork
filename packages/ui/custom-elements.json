@@ -42599,10 +42599,29 @@
             },
             {
               "kind": "field",
+              "name": "#bodyMargin",
+              "privacy": "private",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "The windowed body's last scrollMargin, to redraw when a fold opens around it."
+            },
+            {
+              "kind": "field",
+              "name": "#reflow",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The frame booked to redraw after the table moves on the page."
+            },
+            {
+              "kind": "field",
               "name": "#sizes",
               "privacy": "private",
               "readonly": true,
-              "default": "new ResizeObserver(() => { this.#placePins(); // On the frame, so the scroll buttons over the heading row read it too this.#frame.style.setProperty( \"--_gw-table-head\", `${this.#head.getBoundingClientRect().height}px`, ); this.#placeThumb(); if (this.resizable) this.#labelHandles(); })",
+              "default": "new ResizeObserver(() => { this.#placePins(); // On the frame, so the scroll buttons over the heading row read it too this.#frame.style.setProperty( \"--_gw-table-head\", `${this.#head.getBoundingClientRect().height}px`, ); this.#placeThumb(); if (this.resizable) this.#labelHandles(); // A non-contained table inside a fold, or shifted by content above it, // needs a fresh scrollMargin even when the window didn't scroll if ( !this.contained && this.#shown.length > 0 && this.#reflow === 0 && (this.#bodyMargin === undefined || Math.abs(this.#bodyOffset() - this.#bodyMargin) > 1) ) { this.#reflow = requestAnimationFrame(() => { this.#reflow = 0; this.requestUpdate(\"window\"); }); } })",
               "description": "Keeps the header's height for what's pinned under it, and the thumb in\nstep with the frame's and the table's size."
             },
             {
@@ -42876,6 +42895,12 @@
                 }
               ],
               "description": "What identifies a row, so it keeps its place across updates."
+            },
+            {
+              "kind": "method",
+              "name": "#warnColumns",
+              "privacy": "private",
+              "description": "Warns when a column is missing `id` or `header`, which otherwise draws blank cells."
             },
             {
               "kind": "method",

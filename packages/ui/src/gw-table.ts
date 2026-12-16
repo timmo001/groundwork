@@ -1271,6 +1271,12 @@ export class GwTable extends GwElement {
   /** How far a pixel of thumb drag scrolls the frame, as last placed. */
   #thumbRatio = 1;
 
+  /** The windowed body's last scrollMargin, to redraw when a fold opens around it. */
+  #bodyMargin: number | undefined;
+
+  /** The frame booked to redraw after the table moves on the page. */
+  #reflow = 0;
+
   /**
    * Keeps the header's height for what's pinned under it, and the thumb in
    * step with the frame's and the table's size.
@@ -1285,6 +1291,21 @@ export class GwTable extends GwElement {
     this.#placeThumb();
 
     if (this.resizable) this.#labelHandles();
+
+    // A non-contained table inside a fold, or shifted by content above it,
+    // needs a fresh scrollMargin even when the window didn't scroll
+    if (
+      !this.contained &&
+      this.#shown.length > 0 &&
+      this.#reflow === 0 &&
+      (this.#bodyMargin === undefined ||
+        Math.abs(this.#bodyOffset() - this.#bodyMargin) > 1)
+    ) {
+      this.#reflow = requestAnimationFrame(() => {
+        this.#reflow = 0;
+        this.requestUpdate("window");
+      });
+    }
   });
 
   /** Use the widths the browser gave the columns, including any spare space. */
@@ -1496,6 +1517,8 @@ export class GwTable extends GwElement {
   }
 
   override disconnectedCallback() {
+    cancelAnimationFrame(this.#reflow);
+    this.#reflow = 0;
     this.#unmount();
     this.#sizes.disconnect();
     this.#nearEnd?.disconnect();
@@ -1720,6 +1743,32 @@ export class GwTable extends GwElement {
   /** What identifies a row, so it keeps its place across updates. */
   #keyOf(row: TableRow, index: number) {
     return this.rowKey === "" ? String(index) : String(row[this.rowKey]);
+  }
+
+  /** Warns when a column is missing `id` or `header`, which otherwise draws blank cells. */
+  #warnColumns() {
+    for (const [index, column] of this.columns.entries()) {
+      if (
+        !(column instanceof Object) ||
+        !isText(column.id) ||
+        column.id === "" ||
+        !isText(column.header)
+      ) {
+        const keys =
+          column instanceof Object
+            ? Object.keys(column).join(", ") || "none"
+            : "not an object";
+
+        const name =
+          this.label === "" ? "<gw-table>" : `<gw-table label="${this.label}">`;
+
+        console.warn(
+          `${name}: column ${index} needs a non-empty string "id" and a string "header" (got keys: ${keys}).`,
+        );
+
+        return;
+      }
+    }
   }
 
   /** Sorts, searches and groups the rows through TanStack Table. */
@@ -2416,6 +2465,8 @@ export class GwTable extends GwElement {
 
     const margin = virtualizer.options.scrollMargin;
 
+    if (!this.contained) this.#bodyMargin = margin;
+
     this.#beforeCell.colSpan = drawn.length;
     this.#beforeCell.style.height = `${Math.max(0, before - margin)}px`;
     this.#gapCell.colSpan = drawn.length;
@@ -2587,6 +2638,8 @@ export class GwTable extends GwElement {
     if (changed.has("storageKey") && this.storageKey !== "") this.#restore();
 
     if (changed.has("contained") && this.isConnected) this.#mount();
+
+    if (changed.has("columns")) this.#warnColumns();
 
     if (data.some((name) => changed.has(name))) this.#process();
 
