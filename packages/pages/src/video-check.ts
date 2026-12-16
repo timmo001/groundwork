@@ -16,6 +16,7 @@ import type {} from "./video-elements.ts";
 import {
   isAxisValid,
   type VideoKeyframe,
+  type VideoMode,
   type VideoSize,
 } from "./video-sweep.ts";
 
@@ -61,7 +62,9 @@ export interface CheckVideoOptions {
   readonly outDir: string;
   readonly size?: VideoSize | undefined;
   readonly theme?: string | undefined;
-  readonly mode?: "dark" | "light" | undefined;
+  readonly mode?: VideoMode | undefined;
+  /** JSON the page reads as `window.videoData`. */
+  readonly data?: unknown;
   /** Duration warning threshold in seconds. Defaults to `120`. */
   readonly maxDuration?: number | undefined;
   readonly executablePath?: string | undefined;
@@ -126,22 +129,72 @@ const auditFrameInPage = async (
 
     probe.remove();
 
+    // The element's parent in the flat tree: its slot, its parent, or the
+    // host of the shadow root it sits in
+    const flatParent = (el: Element): Element | null => {
+      if (el.assignedSlot !== null) return el.assignedSlot;
+
+      if (el.parentElement !== null) return el.parentElement;
+
+      const root = el.getRootNode();
+
+      return root instanceof ShadowRoot ? root.host : null;
+    };
+
+    // Visible as drawn: no ancestor is hidden, `display: none` or faded out,
+    // so text inside a faded-out scene doesn't count
     const isVisible = (el: Element): boolean => {
-      if (el.hasAttribute("hidden")) return false;
+      let opacity = 1;
 
-      const style = getComputedStyle(el);
-
-      if (
-        style.display === "none" ||
-        style.visibility === "hidden" ||
-        Number.parseFloat(style.opacity) <= 0.05
+      for (
+        let node: Element | null = el;
+        node !== null;
+        node = flatParent(node)
       ) {
-        return false;
+        if (node.hasAttribute("hidden")) return false;
+
+        const style = getComputedStyle(node);
+
+        if (style.display === "none") return false;
+
+        if (node === el && style.visibility !== "visible") return false;
+
+        opacity *= Number.parseFloat(style.opacity);
+
+        if (opacity <= 0.05) return false;
       }
 
       const rect = el.getBoundingClientRect();
 
       return rect.width > 0.5 && rect.height > 0.5;
+    };
+
+    const clips = (value: string) =>
+      value === "hidden" ||
+      value === "clip" ||
+      value === "scroll" ||
+      value === "auto";
+
+    // The nearest ancestors that clip their content, other than the stage
+    // itself, whose bounds the overflow check already covers
+    const clippingAncestors = (el: Element): Element[] => {
+      const found: Element[] = [];
+
+      for (
+        let node = flatParent(el);
+        node !== null && node !== stage;
+        node = flatParent(node)
+      ) {
+        const root = node.getRootNode();
+
+        if (root instanceof ShadowRoot && root.host === stage) continue;
+
+        const style = getComputedStyle(node);
+
+        if (clips(style.overflowX) || clips(style.overflowY)) found.push(node);
+      }
+
+      return found;
     };
 
     const rectsOverlap = (a: DOMRect, b: DOMRect, pad = 1): boolean =>
@@ -362,6 +415,29 @@ const auditFrameInPage = async (
         });
       }
 
+      // 2a. Text cut off by a container with overflow hidden around it
+      for (const clipper of clippingAncestors(el)) {
+        const box = clipper.getBoundingClientRect();
+        const clipStyle = getComputedStyle(clipper);
+
+        const cutX =
+          clips(clipStyle.overflowX) &&
+          (rect.left < box.left - 2 || rect.right > box.right + 2);
+
+        const cutY =
+          clips(clipStyle.overflowY) &&
+          (rect.top < box.top - 2 || rect.bottom > box.bottom + 2);
+
+        if (cutX || cutY) {
+          issues.push({
+            kind: "clipped",
+            message: `${describeEl(el, text)} is cut off by <${clipper.localName}>${clipper.className ? `.${String(clipper.className).split(" ")[0]}` : ""} (overflow ${cutX ? "x" : "y"})`,
+          });
+
+          break;
+        }
+      }
+
       // 2b. Monospace / code labels should not wrap across lines
       const isMonoLabel =
         el.localName === "code" ||
@@ -464,6 +540,7 @@ const renderContactSheet = async (
     readonly errorCount: number;
   }[],
   outPath: string,
+  size: VideoSize,
 ): Promise<void> => {
   const columns =
     frames.length <= 2
@@ -474,7 +551,8 @@ const renderContactSheet = async (
 
   const rows = Math.max(1, Math.ceil(frames.length / columns));
   const cellW = 640;
-  const cellH = 408;
+  const imgH = Math.round((cellW * size.height) / size.width);
+  const cellH = imgH + 48;
   const pad = 24;
   const gap = 20;
   const sheetW = pad * 2 + columns * cellW + (columns - 1) * gap;
@@ -520,7 +598,7 @@ const renderContactSheet = async (
             img {
               display: block;
               width: ${cellW}px;
-              height: 360px;
+              height: ${imgH}px;
               object-fit: contain;
               background: #0d1014;
             }
@@ -790,7 +868,7 @@ export const checkOpenVideoSession = async (
 
   const contactSheetPath = join(options.outDir, "contact-sheet.png");
 
-  await renderContactSheet(browser, sheetItems, contactSheetPath);
+  await renderContactSheet(browser, sheetItems, contactSheetPath, options.size);
 
   return {
     duration: meta.duration,
@@ -818,6 +896,7 @@ export const checkVideoPage = async (
     size,
     theme: options.theme,
     mode: options.mode,
+    data: options.data,
     executablePath: options.executablePath,
   });
 

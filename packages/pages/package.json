@@ -15,7 +15,7 @@
     "./generated/*": "./generated/*"
   },
   "bin": {
-    "groundwork-pages": "./src/cli.ts"
+    "groundwork-pages": "src/cli.ts"
   },
   "files": [
     "src",

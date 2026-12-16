@@ -12,7 +12,7 @@ import { basename, dirname, extname, join } from "node:path";
 import { openVideoPage } from "./video-browser.ts";
 import { checkOpenVideoSession, type VideoCheckResult } from "./video-check.ts";
 import type {} from "./video-clock.ts";
-import type { VideoSize } from "./video-sweep.ts";
+import type { VideoMode, VideoSize } from "./video-sweep.ts";
 
 /** Default file size warning budget (10 MB, GitHub's free upload limit). */
 export const defaultMaxBytes = 10 * 1024 * 1024;
@@ -29,7 +29,8 @@ export interface RenderVideoOptions {
   /** Stage resolution. Defaults to `1920x1080`. */
   readonly size?: VideoSize | undefined;
   readonly theme?: string | undefined;
-  readonly mode?: "dark" | "light" | undefined;
+  readonly mode?: VideoMode | undefined;
+  readonly data?: unknown;
   readonly maxDuration?: number | undefined;
   /** File size warning threshold in bytes. Defaults to 10 MB. */
   readonly maxBytes?: number | undefined;
@@ -97,6 +98,7 @@ export const renderVideoPage = async (
     size,
     theme: options.theme,
     mode: options.mode,
+    data: options.data,
     executablePath: options.executablePath,
   });
 

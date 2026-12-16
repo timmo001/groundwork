@@ -17,6 +17,8 @@ import {
 } from "./video-clock.ts";
 import {
   axisTicks,
+  cubicBezier,
+  ease,
   formatAxisValue,
   formatSpeedLabel,
   interpolateWaypoints,
@@ -26,11 +28,16 @@ import {
   sweepKeyframes,
   sweepValue,
   toSeconds,
+  tween,
+  videoEasings,
+  videoModes,
+  videoMotion,
   type CursorWaypoint,
   type TimingLane,
   type TimingTone,
   type TimingUnit,
   type VideoKeyframe,
+  type VideoMode,
 } from "./video-sweep.ts";
 
 const toneColor = (tone: TimingTone | undefined): string => {
@@ -77,7 +84,7 @@ const isKeyframeProviderElement = (el: Element) => el instanceof GwTimingSweep;
  * @attr {number} duration - Video duration in seconds. Defaults to `6`.
  * @attr {number} time - Current playhead time in seconds. Defaults to `0`.
  * @attr {string} theme - Groundwork theme id. Defaults to `glazing`.
- * @attr {"dark"|"light"} mode - Color scheme mode. Defaults to `dark`.
+ * @attr {"dark"|"darker"|"light"} mode - Color mode, any the themes define. Defaults to `dark`.
  * @attr {number} font-scale - Multiplier written to `--gw-font-size-multiplier`. Defaults to `1.3`.
  * @attr {Array<{time: number, label: string}>} keyframes - Optional JSON array of key frames for `video check`.
  *
@@ -147,7 +154,7 @@ export class GwVideoStage extends GwElement {
   declare duration: number;
   declare time: number;
   declare theme: string;
-  declare mode: "dark" | "light";
+  declare mode: VideoMode;
   declare fontScale: number;
   declare keyframes: readonly VideoKeyframe[] | undefined;
 
@@ -199,7 +206,7 @@ export class GwVideoStage extends GwElement {
       document.documentElement.setAttribute("data-gw-theme", this.theme);
     }
 
-    const mode = this.mode === "light" ? "light" : "dark";
+    const mode = videoModes.find((one) => one === this.mode) ?? "dark";
 
     this.setAttribute("data-gw-mode", mode);
     document.documentElement.setAttribute("data-gw-mode", mode);
@@ -207,7 +214,8 @@ export class GwVideoStage extends GwElement {
       "--gw-font-size-multiplier",
       String(scale),
     );
-    document.documentElement.style.colorScheme = mode;
+    document.documentElement.style.colorScheme =
+      mode === "light" ? "light" : "dark";
     window.videoDuration = this.duration;
   }
 
@@ -1936,7 +1944,30 @@ for (const [tag, element] of videoElements) {
   element.define(tag);
 }
 
+/** Script helpers a page reaches as `window.gwVideo`, with no import needed. */
+window.gwVideo = {
+  ease,
+  tween,
+  cubicBezier,
+  easings: videoEasings,
+  motion: videoMotion,
+};
+
 declare global {
+  interface Window {
+    gwVideo?: {
+      /** Eases progress 0 to 1 along a motion token curve. */
+      readonly ease: typeof ease;
+      /** Tweens a value over stage time along a motion token curve. */
+      readonly tween: typeof tween;
+      readonly cubicBezier: typeof cubicBezier;
+      /** The token easings' control points. */
+      readonly easings: typeof videoEasings;
+      /** Video-sized durations in seconds: quick, normal, slow, linger. */
+      readonly motion: typeof videoMotion;
+    };
+  }
+
   interface HTMLElementTagNameMap {
     "gw-video-stage": GwVideoStage;
     "gw-video-caption": GwVideoCaption;

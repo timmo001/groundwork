@@ -21,6 +21,7 @@ import { embed, pictureType } from "./files.ts";
 import { raw } from "./html.ts";
 import { renderMessage } from "./message.ts";
 import { page, type PageKind } from "./page.ts";
+import { parseVideoMode, videoModes, type VideoMode } from "./video-sweep.ts";
 
 const templates = ["report", "mockup", "plan", "explainer"] as const;
 
@@ -38,9 +39,13 @@ const usage = `Usage:
   groundwork-pages build <page.html|page.ts> [-o out.html]
   groundwork-pages render <data.json> [-o out.html] [--message out.md]
   groundwork-pages check <page.html>
-  groundwork-pages video new <folder>
-  groundwork-pages video check <page.html> [-o dir] [--size 1920x1080] [--theme id] [--mode dark|light]
-  groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|light]`;
+  groundwork-pages video new <folder> [--kind technical|release]
+  groundwork-pages video check <page.html> [-o dir] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
+  groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
+
+Video sizes: 1920x1080 (landscape, 16:9, the default), 1080x1350 (portrait,
+4:5) and 1080x1920 (vertical, 9:16), by name or as <width>x<height>.
+Video needs Bun on PATH, Chromium and ffmpeg.`;
 
 /** Kinds of page that start at their header, with no app bar. */
 const withoutAppBar = (kind: PageKind) => kind === "mockup" || kind === "plan";
@@ -236,6 +241,8 @@ const { positionals, values } = parseArgs({
     size: { type: "string" },
     theme: { type: "string" },
     mode: { type: "string" },
+    kind: { type: "string" },
+    data: { type: "string" },
     frames: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
@@ -246,15 +253,19 @@ const [command, first, second] = positionals;
 const outputFor = (input: string) =>
   values.out ?? join(dirname(input), `${basename(input, extname(input))}.html`);
 
-const parseMode = (raw: string | undefined): "dark" | "light" | undefined => {
+const parseMode = (raw: string | undefined): VideoMode | undefined => {
   if (raw === undefined) return undefined;
 
-  if (raw === "dark" || raw === "light") return raw;
+  const mode = parseVideoMode(raw);
 
-  fail(`Invalid --mode "${raw}": expected "dark" or "light"`);
+  if (mode !== undefined) return mode;
+
+  fail(`Invalid --mode "${raw}": expected ${videoModes.join(", ")}`);
 
   return undefined;
 };
+
+const videoKinds = ["technical", "release"] as const;
 
 const runVideo = async (
   subcommand: string | undefined,
@@ -263,7 +274,15 @@ const runVideo = async (
   if (subcommand === "new") {
     if (target === undefined) return fail(usage);
 
-    const from = new URL("../templates/video/", import.meta.url);
+    const kind = videoKinds.find((one) => one === (values.kind ?? "technical"));
+
+    if (kind === undefined) {
+      return fail(
+        `Invalid --kind "${values.kind}": expected technical or release`,
+      );
+    }
+
+    const from = new URL(`../templates/video-${kind}/`, import.meta.url);
 
     await mkdir(target, { recursive: true });
 
@@ -280,7 +299,7 @@ const runVideo = async (
     const entry = join(target, "page.html");
 
     console.log(
-      `Wrote the video template to ${target}. Edit it, then run: groundwork-pages video check ${entry}`,
+      `Wrote the ${kind} video template to ${target}. Edit it, then run: groundwork-pages video check ${entry}`,
     );
 
     return;
@@ -290,14 +309,27 @@ const runVideo = async (
 
   const { parseSize } = await import("./video-sweep.ts");
 
+  const htmlSource = await Bun.file(target).text();
+
+  // The page's own stage size, unless --size says otherwise
+  const stageTag = /<gw-video-stage\b[^>]*>/i.exec(htmlSource)?.[0] ?? "";
+  const stageWidth = /\bwidth="(\d+)"/.exec(stageTag)?.[1];
+  const stageHeight = /\bheight="(\d+)"/.exec(stageTag)?.[1];
+
   const size =
-    values.size === undefined
-      ? { width: 1920, height: 1080 }
-      : parseSize(values.size);
+    values.size !== undefined
+      ? parseSize(values.size)
+      : stageWidth !== undefined && stageHeight !== undefined
+        ? parseSize(`${stageWidth}x${stageHeight}`)
+        : { width: 1920, height: 1080 };
 
   const mode = parseMode(values.mode);
-  const htmlSource = await Bun.file(target).text();
   const baseDir = dirname(resolve(target));
+
+  const data =
+    values.data === undefined
+      ? undefined
+      : JSON.parse(await Bun.file(values.data).text());
 
   if (subcommand === "check") {
     const { checkVideoPage } = await import("./video-check.ts");
@@ -313,6 +345,7 @@ const runVideo = async (
       size,
       theme: values.theme,
       mode,
+      data,
     });
 
     for (const warning of result.warnings) {
@@ -353,6 +386,7 @@ const runVideo = async (
       size,
       theme: values.theme,
       mode,
+      data,
       onProgress(frame, total) {
         if (frame === 1 || frame === total || frame % 60 === 0) {
           console.log(`Captured ${frame}/${total} frames...`);

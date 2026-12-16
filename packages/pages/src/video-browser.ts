@@ -12,7 +12,7 @@ import { extname, resolve, sep } from "node:path";
 import type { Browser, Page } from "playwright-core";
 
 import { videoCss } from "./styles.ts";
-import type { VideoSize } from "./video-sweep.ts";
+import type { VideoMode, VideoSize } from "./video-sweep.ts";
 
 /** Options for preparing and opening a video page in headless Chromium. */
 export interface OpenVideoPageOptions {
@@ -21,7 +21,9 @@ export interface OpenVideoPageOptions {
   readonly baseDir?: string | undefined;
   readonly size: VideoSize;
   readonly theme?: string | undefined;
-  readonly mode?: "dark" | "light" | undefined;
+  readonly mode?: VideoMode | undefined;
+  /** JSON data the page reads as `window.videoData`, set before its scripts run. */
+  readonly data?: unknown;
   readonly executablePath?: string | undefined;
 }
 
@@ -116,7 +118,8 @@ export const prepareVideoHtml = async (
   sourceHtml: string,
   options: {
     readonly theme?: string | undefined;
-    readonly mode?: "dark" | "light" | undefined;
+    readonly mode?: VideoMode | undefined;
+    readonly data?: unknown;
     readonly size: VideoSize;
   },
 ): Promise<string> => {
@@ -135,7 +138,7 @@ export const prepareVideoHtml = async (
 
   const modeOverride =
     options.mode !== undefined
-      ? `document.documentElement.setAttribute("data-gw-mode", ${JSON.stringify(options.mode)}); document.documentElement.style.colorScheme = ${JSON.stringify(options.mode)};`
+      ? `document.documentElement.setAttribute("data-gw-mode", ${JSON.stringify(options.mode)}); document.documentElement.style.colorScheme = ${JSON.stringify(options.mode === "light" ? "light" : "dark")};`
       : `if (!document.documentElement.hasAttribute("data-gw-mode")) { document.documentElement.setAttribute("data-gw-mode", "dark"); document.documentElement.style.colorScheme = "dark"; }`;
 
   const sizeScript = `(() => {
@@ -165,6 +168,15 @@ export const prepareVideoHtml = async (
   ].join("\n");
 
   let output = sourceHtml;
+
+  if (options.data !== undefined) {
+    // First in the head, so the page's own scripts can read it
+    const dataTag = `<script data-gw-video-data>window.videoData = ${JSON.stringify(options.data).replaceAll("<", "\\u003c")};</script>`;
+
+    output = /<head[^>]*>/i.test(output)
+      ? output.replace(/<head[^>]*>/i, (open) => `${open}\n${dataTag}`)
+      : `${dataTag}\n${output}`;
+  }
 
   if (/<\/head>/i.test(output)) {
     output = output.replace(/<\/head>/i, () => `${headInject}\n</head>`);
@@ -270,6 +282,7 @@ export const openVideoPage = async (
   const prepared = await prepareVideoHtml(options.html, {
     theme: options.theme,
     mode: options.mode,
+    data: options.data,
     size: options.size,
   });
 
@@ -284,7 +297,7 @@ export const openVideoPage = async (
     const context = await browser.newContext({
       viewport: { width: options.size.width, height: options.size.height },
       deviceScaleFactor: 1,
-      colorScheme: options.mode ?? "dark",
+      colorScheme: options.mode === "light" ? "light" : "dark",
     });
 
     const page = await context.newPage();
@@ -299,6 +312,20 @@ export const openVideoPage = async (
       if ("fonts" in document) await document.fonts.ready;
 
       await customElements.whenDefined("gw-video-stage");
+
+      if (window.videoReady !== undefined) {
+        await Promise.race([
+          window.videoReady,
+          new Promise((_, reject) => {
+            setTimeout(
+              () => reject(new Error("window.videoReady did not resolve")),
+              30_000,
+            );
+          }),
+        ]);
+
+        if ("fonts" in document) await document.fonts.ready;
+      }
 
       if (window.renderAt !== undefined) {
         await window.renderAt(0);

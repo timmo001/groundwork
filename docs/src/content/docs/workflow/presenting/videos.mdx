@@ -19,17 +19,21 @@ Use a video when motion, timing or a sequence of states explains a change faster
 
 The same format works across pull requests, the [Plannotator Inbox](/workflow/presenting/messages), docs pages and public updates.
 
+**If a picture would show the same thing, send the picture.** A video has to show something a still cannot: a change over time, an interaction, a position that moves. A timing chart on its own counts as a picture, unless the race itself is the point. And make one video per change, with the whole comparison in one frame: never a second view that repeats it, or a separate clip for each side.
+
 ## When a video beats text or a picture
 
 A video should earn its weight: it should be clearer and easier to scan than the text or still image it replaces, without feeling heavy.
 
 | What changed | Prefer |
 | --- | --- |
-| Motion or position (a cursor move, a drag, a layout sliding) | A short video |
+| Motion or position (a cursor move, a drag, a layout shifting while it loads) | A short video, with A and B in one frame on one clock |
+| An interaction that behaves differently (a double click, a shortcut, an event firing twice) | A video playing A then B in the same frame, with the cursor, the keys and the events counted beside it |
 | A sequence of steps across states or screens | A video instead of a wall of screenshots |
 | A stack of related changes on the same view | One video stepping through them (with A and B in one frame) rather than separate clips or image pairs |
 | A matrix of variants (languages, themes, devices, sources) | One clip stepping through the variants with a short caption instead of a wall of images |
-| A comparison of speed or size (before and after, A and B) | A timed A/B video or timing sweep |
+| A race where watching it is the point (serial work finishing step by step while parallel work finishes early) | One timed A/B video on one clock |
+| A comparison of speed or size as numbers | A picture or a table: the chart is a still |
 | A new interface someone cannot picture yet | A short video showing the real UI |
 | A single wording or layout check, pixel-level check (hairline dividers, contrast), text to read closely (logs, code, truncation) or a static error/empty state | Still screenshots or a [`gw-compare`](/workflow/presenting/visuals#mockups) mockup, so the reader can inspect and zoom at their own pace |
 | An internal, config, protocol or API change | Plain text and a link to the diff or pull request |
@@ -59,7 +63,7 @@ Real app and terminal recordings can sit inside an A/B frame alongside Groundwor
 
 - **Open straight on the change.** Skip splash screens, logo stings, page controls, navigation chrome and details the viewer does not need, such as build times or tool versions.
 - **Keep related changes in one clip.** For a stack of changes on the same screen, prefer one video that walks through them with A and B in one frame instead of separate clips or paired screenshots.
-- **Put A/B and timings first.** Measure both sides the same way, from identical runs (for agent benchmarks, exported sessions), never an estimate on one side. Report timings in real seconds or milliseconds rather than percentages alone.
+- **Put A/B first.** Measure both sides the same way, from identical runs or captures (for agent benchmarks, exported sessions), never an estimate on one side. Report timings in real seconds or milliseconds rather than percentages alone, and show the evidence in the frame, such as the events counted beside an interaction.
 - **One thought at a time.** Keep each beat focused on one claim or state change. Leave out extra tiles, badges, decorative bars or labels that are only there to impress.
 
 ## Pace and length
@@ -68,7 +72,7 @@ There is no fixed length: run as long as the data needs, without dragging on. Pa
 
 - **Single fix or speed proof**: usually 5 to 10 seconds.
 - **Multi-step demo or comparison**: usually 4 to 7 seconds per point, with a 1 to 3 second hold on each settled state so the reader can read the numbers before the cut.
-- **Timing sweeps**: sweep at a constant speed with the multiplier shown on screen (for example `20x`), with no non-linear time warping. When a run fits under about 2 seconds, play it at literal `1:1` real time. Fade the playhead out over about 200 ms once the sweep finishes so it never crosses callout labels during the hold. Set the axis maximum to a whole multiple of the tick step so tick labels do not collide.
+- **Timing sweeps** (only when the race itself is the point): sweep at a constant speed with the multiplier shown on screen (for example `20x`), with no non-linear time warping. When a run fits under about 2 seconds, play it at literal `1:1` real time. Fade the playhead out over about 200 ms once the sweep finishes so it never crosses callout labels during the hold. Set the axis maximum to a whole multiple of the tick step so tick labels do not collide.
 
 ## A/B layouts
 
@@ -76,7 +80,7 @@ Pick the layout that matches what is being compared, and keep overlays on solid 
 
 | Comparison | Layout | Notes |
 | --- | --- | --- |
-| Timings, benchmarks or parallel runs | **Side by side** | Two equal panes, same crop and scale, one shared clock, clearly labeled (`Before` / `After` or `main` / `PR`). |
+| Timings, benchmarks or parallel runs, and a page loading | **Side by side** | Two equal panes, same crop and scale, one shared clock, clearly labeled (`Before` / `After`, `main` / `PR` or the two versions). State the speed on screen when it isn't real time. |
 | An interaction or cursor movement | **Sequence** | Play A then B back to back in the same frame with a clean label swap rather than a crossfade. |
 | A static visual change | **Split wipe** | One divider sweeping across two aligned captures of the same view. |
 
@@ -91,11 +95,11 @@ Guide the eye only where the change would be easy to miss on its own:
 
 ## Size, type and theme
 
-- **Stage**: `1920x1080` by default. Use `60 fps` for timing sweeps, scrolling and smooth motion; `30 fps` is fine for still-heavy pieces.
+- **Stage**: `1920x1080` (16:9) by default, for pull requests, the Inbox and docs. Use `1080x1350` (4:5, `--size portrait`) for a feed or a phone-first release card, and `1080x1920` (9:16, `--size vertical`) for stories and shorts. Any `<width>x<height>` works, and with no `--size` the stage's own `width` and `height` are used. Use `60 fps` for sweeps, scrolling and smooth motion; `30 fps` is fine for still-heavy pieces.
 - **Capture cleanly**: avoid raw full-screen captures with browser tabs, window chrome, 4K frames or long unedited tours. Size and crop the page or app to the changed area before recording, and keep that scale fixed for the whole video.
 - **Type**: set `--gw-font-size-multiplier: 1.3` with `--gw-font-size-s` as the floor (avoid `xs` for table or row data) so text stays crisp at half size inside GitHub or Inbox players.
-- **Theme**: use the app's own Groundwork theme, defaulting to [Glazing](/design/themes/glazing) dark when the app does not have one. Prefer dark mode by default; use light mode only when it fits the subject.
-- **Components and motion**: use real Groundwork tokens, components and [motion tokens](/design/foundations/motion) (`--gw-motion-*`) rather than custom chrome.
+- **Theme**: use the app's own Groundwork theme, defaulting to [Glazing](/design/themes/glazing) dark when the app does not have one. Prefer dark mode by default, and `--mode` takes any mode the themes define: `dark`, `darker` or `light`. Use light mode only when it fits the subject.
+- **Components and motion**: use real Groundwork tokens, components and [motion tokens](/design/foundations/motion) (`--gw-motion-*`) rather than custom chrome. The UI tokens run 75 to 350 ms, which is too quick to follow on screen, so a video uses its own durations (`--gw-video-motion-quick`, `-normal`, `-slow` and `-linger`: 0.3, 0.6, 1 and 1.5 s) along the same easing curves.
 
 ## Sound
 
@@ -127,14 +131,27 @@ Never use generated footage to stand in for product UI, real data or benchmark r
 
 ```sh
 bunx @timmo001/groundwork-pages video new ./demo
+bunx @timmo001/groundwork-pages video new ./launch --kind release
 ```
 
-This creates a video page wired to Groundwork's themes and video elements.
+The technical template (the default) is an A/B of one interaction, one after the other in the same frame, with a large cursor, the keys pressed, one highlight on what changes and one caption. `--kind release` starts a 4:5 piece with a slow camera push on the real product and a short end card with the name and version. Both need `bun` on `PATH` (the command runs through Bun, so `npx` works only where Bun is installed), plus Chromium and `ffmpeg`.
 
   </Step>
   <Step title="Edit the scenes and timing">
 
 Wrap the page in `<gw-video-stage duration="6.0">` (which wires `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame updates), or expose `window.renderAt(t)` and `window.videoDuration` directly. Render any user or benchmark data as text (`textContent`), never raw HTML, so placeholders like `<key>` are never lost.
+
+Draw state as a function of the clock. `window.gwVideo` has `ease(t, name)` and `tween(time, from, to, start, duration, name)` along the motion token curves (`standard`, `enter`, `exit`) and `motion` with the video-sized durations, so a script never parses the CSS curves itself:
+
+```js
+window.onVideoFrame = (t) => {
+  const { tween, motion } = window.gwVideo;
+
+  card.style.opacity = String(tween(t, 0, 1, 0.4, motion.normal, "enter"));
+};
+```
+
+When a page loads data asynchronously, set `window.videoReady` to a promise: `check` and `render` wait for it before drawing the first frame. Pass a JSON file with `--data <file.json>` to `check` and `render`, and the page reads it as `window.videoData` before any of its scripts run.
 
   </Step>
   <Step title="Check key frames and inspect the contact sheet">
@@ -143,7 +160,7 @@ Wrap the page in `<gw-video-stage duration="6.0">` (which wires `window.renderAt
 bunx @timmo001/groundwork-pages video check ./demo/page.html -o ./demo/check
 ```
 
-`check` renders the declared key frames as PNGs plus `contact-sheet.png` and checks stage overflow, clipping, overlaps, floor font size, axis multiples, duration and blank frames. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
+`check` renders the declared key frames as PNGs plus `contact-sheet.png` and checks stage overflow, clipping, overlaps, floor font size, axis multiples, duration and blank frames. An element counts only when it is visible as drawn, through every ancestor's opacity, `visibility` and `display`, so a scene that faded out doesn't report. Text cut off by a container with `overflow: hidden` is reported too, even when the container has no text of its own. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
 
   </Step>
   <Step title="Render the MP4">
@@ -157,40 +174,43 @@ bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4
   </Step>
 </Steps>
 
+### Capture the real thing
+
+A real case is a recording of the real element or page, played in a `gw-video-clip` inside the A/B, with the annotations drawn over it by the video elements. Two worked examples show the method:
+
+- **A layout shift while a page loads.** The docs Status page, loading on 0.74.5 and on 0.74.6, side by side in one frame. Build or serve each version, hold the page's scripts for a known time so the chips upgrade when you say, screenshot the page with its real timestamps and play the frames back at their real times (1x). Measure the paragraph that moves in the page itself: it moved 44 px on 0.74.5 and 0 px on 0.74.6. One caption names the change and one highlight marks the paragraph.
+- **An event firing twice.** The `gw-notification` Dismiss pressed twice 133 ms apart, 0.74.4 and then 0.74.5 in the same frame. Step the page's animations on a 60 fps clock, send real mouse input and log the element's own `dismiss` events with the same clock. A counter beside the clip shows the events, read from that log through `--data`: 2 on 0.74.4 and 1 on 0.74.5. A large cursor shows the clicks and one highlight sits on the Dismiss button.
+
+Keep the page or app at one fixed size and crop to the changed area before recording, so the clip plays at its own size.
+
 ### Video elements
 
 Video pages use Groundwork custom elements (`GwElement`, `gw-` prefix) styled with Groundwork tokens:
 
 | Element | Role |
 | --- | --- |
-| `gw-video-stage` | `1920x1080` canvas with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor, theme and shared clock |
+| `gw-video-stage` | The canvas (`1920x1080` unless `width` and `height` say otherwise) with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor, theme, mode and shared clock |
 | `gw-video-caption` | Short sentence-case line at the bottom (or top) on a solid Groundwork surface, with static text or timed `cues` |
 | `gw-video-highlight` | One target box held for 1 to 2 seconds around a CSS `target` or explicit coordinates |
-| `gw-video-cursor` | Large pointer moving smoothly between `waypoints` or target elements |
+| `gw-video-cursor` | Large pointer moving smoothly between `waypoints` or target elements, with a ring on `click` |
 | `gw-video-keys` | Key caps showing shortcuts or keys pressed, static or timed `cues` |
 | `gw-video-ab` | Side-by-side, `sequence` or split-`wipe` layout with equal panes, same crop and one shared clock |
 | `gw-video-clip` | Real app or terminal recording in a `<video>`, seeked from `renderAt(t)` |
-| `gw-timing-sweep` | Real-seconds axis at a constant speed with multiplier readout (`1:1` under ~2 s), playhead fading out ~200 ms after the sweep, axis max a multiple of the tick step |
+| `gw-timing-sweep` | For a race that is the point: real-seconds axis at a constant speed with multiplier readout (`1:1` under ~2 s), playhead fading out ~200 ms after the sweep, axis max a multiple of the tick step |
 
 ### Minimal scene shape
 
 ```html
-<!-- A technical A/B timing scene driven by <gw-video-stage> -->
-<gw-video-stage width="1920" height="1080" duration="6.0" theme="glazing" mode="dark">
-  <gw-timing-sweep
-    heading="Workspace check wall-clock time"
-    max="40"
-    step="10"
-    unit="s"
-    speed="15"
-    start="0.2"
-    hold="3.0"
-    lanes='[
-      { "label": "Before", "tone": "neutral", "total": 36.4 },
-      { "label": "After", "tone": "success", "total": 14.9, "summary": "21.5 s faster" }
-    ]'
-  ></gw-timing-sweep>
-  <gw-video-caption text="Parallel tasks cut wall-clock time from 36.4 s to 14.9 s"></gw-video-caption>
+<!-- A technical A/B of one interaction, driven by <gw-video-stage> -->
+<gw-video-stage width="1920" height="1080" duration="8" theme="glazing" mode="dark">
+  <gw-video-ab layout="sequence" before-label="Before" after-label="After" switch-at="4">
+    <div slot="before"><gw-video-clip src="before.mp4"></gw-video-clip></div>
+    <div slot="after"><gw-video-clip src="after.mp4" start="4.2"></gw-video-clip></div>
+  </gw-video-ab>
+  <gw-video-highlight target="#changed" start="5" end="6.5"></gw-video-highlight>
+  <gw-video-cursor waypoints='[{ "t": 0.5, "x": 900, "y": 600 }, { "t": 1.2, "target": "#button", "click": true }]'></gw-video-cursor>
+  <gw-video-keys cues='[{ "start": 2, "end": 3, "keys": ["Ctrl", "S"] }]'></gw-video-keys>
+  <gw-video-caption cues='[{ "start": 0.3, "end": 3.8, "text": "Ctrl+S did nothing" }]'></gw-video-caption>
 </gw-video-stage>
 ```
 

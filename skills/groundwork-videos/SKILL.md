@@ -1,59 +1,66 @@
 ---
 name: groundwork-videos
-description: Decide when a video beats text or screenshots, and scaffold, check and render a Groundwork MP4 with groundwork-pages video. Use when showing motion, a multi-step flow, an A/B timing or benchmark comparison, or a new interface in a pull request, Plannotator Inbox thread, report or release update, or when offering a video in a closing question.
+description: Decide whether a video beats a picture, and scaffold, check and render a Groundwork MP4 with groundwork-pages video. Use when showing motion, an interaction, a layout that shifts while loading or a new interface in a pull request, Plannotator Inbox thread, report or release update, or when offering a video in a closing question.
 ---
 
 # Groundwork videos
 
 Make short, readable videos using real Groundwork tokens, themes and components, rendered frame by frame to H.264 MP4 with `@timmo001/groundwork-pages`. Everything here is guidance rather than a hard rule: treat these as defaults and adjust when the subject calls for it. The full standard is the [Videos](https://groundwork.timmo.dev/workflow/presenting/videos) page; read it through the `docs-groundwork` MCP server (`get_page`) when something here isn't enough.
 
-## 1. Decide whether a video beats a still
+## 1. Decide whether a video beats a picture
+
+**If a picture would show the same thing, send the picture.** A video has to show what a still cannot: a change over time, an interaction, a position that moves. A timing chart on its own counts as a picture, unless the race itself is the point (serial work finishing step by step while parallel work finishes early).
 
 Prefer a video when the change involves:
 
-- **Motion or position**: a cursor moving, a drag, a layout sliding.
+- **Motion or position**: a layout shifting while a page loads, a cursor moving, a drag.
+- **An interaction that behaves differently**: a double click, a shortcut, an event firing twice, shown as A then B in one frame with the cursor, the keys and the events counted beside it.
 - **A sequence of states**: several steps that would otherwise take a wall of screenshots.
-- **A stack of related changes or a variant matrix**: one clip stepping through related changes (with A and B in one frame) or variants (languages, themes, devices, sources) instead of separate clips or walls of images.
-- **Speed or size compared**: a before/after benchmark or timed A/B run.
+- **A stack of related changes or a variant matrix**: one clip stepping through them, not separate clips or walls of images.
 - **A new interface**: something the reader cannot picture from text alone.
 
-Stay with still screenshots or a `gw-compare` page (`groundwork-pages`) for a single wording or layout check, pixel-level checks, text that must be read closely (logs, code, truncation) or static error and empty states, and plain text for internal, config or API changes. When offering a video unprompted at the end of a task, put it in the closing question alongside the other evidence and render it only if the reader asks for it.
+Make one video per change, with the whole comparison in one frame: no second view repeating it and no separate video per side.
 
-## 2. Measure and capture cleanly
+Stay with still screenshots, a table or a `gw-compare` page (`groundwork-pages`) for numbers, a single wording or layout check, pixel-level checks, text that must be read closely (logs, code, truncation) or static error and empty states, and plain text for internal, config or API changes. When offering a video unprompted at the end of a task, put it in the closing question alongside the other evidence and render it only if the reader asks for it.
 
-- Measure both sides of an A/B the same way, from identical runs (for agent work, exported sessions), in real seconds or milliseconds rather than percentages alone. Never pair a real run against an estimate.
+## 2. Capture the real thing
+
+- Make it from a real case: the real page or element, captured the same way on both sides, with the numbers and events read from the capture (the 44 px a paragraph moved, the `dismiss` events a click fired), never estimated.
 - Size or crop the app or page before recording (browser zoom or text size) and keep that scale fixed. Do not rely on animated zoom inside the video.
-- For signed-in app clips, record the real app and play it inside a `<video>` element seeked from `renderAt(t)`. For terminal runs, record with `termctrl` and export without its branded footer.
+- Play the recording in a `gw-video-clip` seeked from `renderAt(t)`, inside an A/B. Draw the cursor, the keys, the highlight and the caption over it with the video elements, not into the recording. For terminal runs, record with `termctrl` and export without its branded footer.
+- Pass data the capture produced (event times, measurements) with `--data <file.json>`; the page reads it as `window.videoData`. Set `window.videoReady` to a promise when the page loads anything asynchronously.
 
 ## 3. Scaffold, check and render
 
 Work in a scratch folder, then:
 
 ```sh
-bunx @timmo001/groundwork-pages video new <folder>
+bunx @timmo001/groundwork-pages video new <folder> [--kind release]
 # edit <folder>/page.html (uses <gw-video-stage> and Groundwork video elements)
-bunx @timmo001/groundwork-pages video check <folder>/page.html -o <folder>/check
-bunx @timmo001/groundwork-pages video render <folder>/page.html -o <folder>/out.mp4 --fps 60 --size 1920x1080 --theme glazing --mode dark
+bunx @timmo001/groundwork-pages video check <folder>/page.html -o <folder>/check [--data data.json]
+bunx @timmo001/groundwork-pages video render <folder>/page.html -o <folder>/out.mp4 --fps 60 [--data data.json]
 ```
 
-- `video new` scaffolds a video page wired to Groundwork's themes and custom elements (`gw-video-stage`, `gw-video-caption`, `gw-video-highlight`, `gw-video-cursor`, `gw-video-keys`, `gw-video-ab`, `gw-video-clip`, `gw-timing-sweep`).
-- `<gw-video-stage duration="...">` exposes `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame hooks. Render user or benchmark data with `textContent`, never raw HTML.
-- Always run `video check` and look at `contact-sheet.png` before encoding. Fix overflow, clipping, overlaps, floor font size, axis collisions or blank frames first.
+- `video new` starts the technical template: an A/B of one interaction with a cursor, keys, one highlight and one caption. `--kind release` starts a 4:5 piece with a camera push and a short end card. The commands run through Bun, and need Chromium and `ffmpeg`.
+- `<gw-video-stage duration="...">` exposes `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame hooks. Draw state as a function of `t`, with `window.gwVideo.tween` and `ease` along the motion token curves. Render user or benchmark data with `textContent`, never raw HTML.
+- Always run `video check` and look at `contact-sheet.png` before encoding. Fix overflow, clipping (including text an `overflow: hidden` container cuts off), overlaps, floor font size, axis collisions or blank frames first.
 - `video render` runs `check`, steps `renderAt(t)` on a stopped Playwright clock, and encodes H.264 MP4 (`yuv420p`, CRF 18, `+faststart`, silent).
 
 ## Defaults
 
 - **Kind**: technical by default (straight to the data, real footage, flat and readable, no title or end card). Reserve camera moves, brand end cards and music for release pieces.
-- **Stage and rate**: `1920x1080`, `60 fps` for sweeps and motion (`30 fps` is fine for still-heavy pieces).
-- **Type and theme**: `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor (no `xs` for row data), the app's own Groundwork theme or Glazing dark by default.
-- **Timing sweeps**: constant speed with the multiplier on screen (`20x`), `1:1` real time when under ~2 s, playhead fades out ~200 ms after the sweep, axis max a whole multiple of the tick step.
-- **A/B layout**: side by side (equal panes, same crop, one clock) for timings and runs; sequence in the same frame for an interaction; split wipe for a static visual change.
-- **Pointing**: short sentence-case bottom caption on a solid Groundwork surface, one highlight box for 1 to 2 s, large cursor with key caps for shortcuts.
+- **Stage and rate**: `1920x1080` (16:9) for pull requests, the Inbox and docs, `1080x1350` (4:5, `--size portrait`) for a feed, `1080x1920` (9:16, `--size vertical`) for stories. `60 fps` for motion (`30 fps` is fine for still-heavy pieces). With no `--size`, the stage's own size is used.
+- **Type and theme**: `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor (no `xs` for row data), the app's own Groundwork theme or Glazing dark by default; `--mode` takes `dark`, `darker` or `light`.
+- **A/B layout**: side by side (equal panes, same crop, one clock) for runs and a page loading; sequence in the same frame for an interaction; split wipe for a static visual change.
+- **Pointing**: short sentence-case caption on a solid Groundwork surface, one highlight box for 1 to 2 s, large cursor with the clicks and key caps shown.
+- **Timing sweeps**: only when the race is the point: constant speed with the multiplier on screen, `1:1` under ~2 s, axis max a whole multiple of the tick step.
 - **Sound**: silent by default; pull requests always silent.
 - **Delivery**: H.264 MP4 with `+faststart`, under 10 MB for GitHub's free limit. Attach to the pull request or Plannotator Inbox message, and keep a note of any third-party asset's source and license beside it.
 
 ## Avoid
 
+- A video of something a picture shows, or a timing chart that is only a chart.
+- Two videos, or two views, of one change.
 - Opening on page controls, navigation chrome, title cards, logo stings, build times or extra badges on technical videos.
 - Raw captures with browser tabs, 4K frames or long unedited tours; size and crop first.
 - Animated zoom, 3D perspective tilt or shallow depth-of-field blur over real UI.

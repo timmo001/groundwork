@@ -269,13 +269,104 @@ export const sweepKeyframes = (options: {
   ];
 };
 
+/** Color mode a video page can render in, as the themes define them. */
+export type VideoMode = "dark" | "darker" | "light";
+
+/** Every mode `--mode` and `<gw-video-stage mode>` accept. */
+export const videoModes: readonly VideoMode[] = ["dark", "darker", "light"];
+
+/** Narrows a string to a `VideoMode`, or `undefined`. */
+export const parseVideoMode = (
+  raw: string | undefined,
+): VideoMode | undefined => videoModes.find((mode) => mode === raw);
+
+/**
+ * Document sizes and where each fits: 16:9 for the Inbox, pull requests and
+ * docs; 4:5 for a feed or a phone-first release card; 9:16 for stories and
+ * shorts.
+ */
+export const videoSizes = {
+  landscape: { width: 1920, height: 1080 },
+  portrait: { width: 1080, height: 1350 },
+  vertical: { width: 1080, height: 1920 },
+} as const satisfies Record<string, VideoSize>;
+
+/** Cubic-bezier control points of the motion token easings. */
+export const videoEasings = {
+  standard: [0.2, 0, 0, 1],
+  enter: [0.05, 0.7, 0.1, 1],
+  exit: [0.3, 0, 0.8, 0.15],
+} as const;
+
+/** Names of the token easings `ease` and `tween` take. */
+export type VideoEasing = keyof typeof videoEasings;
+
+/**
+ * Motion durations sized for video, in seconds. The UI tokens (0.075 to
+ * 0.35 s) are too quick to follow on screen.
+ */
+export const videoMotion = {
+  quick: 0.3,
+  normal: 0.6,
+  slow: 1,
+  linger: 1.5,
+} as const;
+
+/** Evaluates a CSS `cubic-bezier(x1, y1, x2, y2)` at progress `t` (0 to 1). */
+export const cubicBezier = (
+  [x1, y1, x2, y2]: readonly [number, number, number, number],
+  t: number,
+): number => {
+  if (!Number.isFinite(t) || t <= 0) return 0;
+
+  if (t >= 1) return 1;
+
+  const axis = (a: number, b: number, s: number) =>
+    3 * a * (1 - s) ** 2 * s + 3 * b * (1 - s) * s ** 2 + s ** 3;
+
+  let low = 0;
+  let high = 1;
+
+  for (let i = 0; i < 40; i += 1) {
+    const mid = (low + high) / 2;
+
+    if (axis(x1, x2, mid) < t) low = mid;
+    else high = mid;
+  }
+
+  return axis(y1, y2, (low + high) / 2);
+};
+
+/** Eases progress `t` (0 to 1) along one of the motion token curves. */
+export const ease = (t: number, easing: VideoEasing = "standard"): number =>
+  cubicBezier(videoEasings[easing], t);
+
+/**
+ * Tweens from `from` to `to` at stage time `time`, starting at `start` and
+ * lasting `duration` seconds, along a token easing.
+ */
+export const tween = (
+  time: number,
+  from: number,
+  to: number,
+  start: number,
+  duration: number = videoMotion.normal,
+  easing: VideoEasing = "standard",
+): number =>
+  from +
+  (to - from) *
+    ease(duration <= 0 ? 1 : Math.min(1, (time - start) / duration), easing);
+
 /** Parses a `<width>x<height>` string into positive integer dimensions. */
 export const parseSize = (raw: string): VideoSize => {
+  const named = Object.entries(videoSizes).find(([name]) => name === raw);
+
+  if (named !== undefined) return named[1];
   const match = /^(\d+)x(\d+)$/i.exec(raw.trim());
 
   if (match === null) {
     throw new Error(
-      `Invalid --size "${raw}": expected <width>x<height>, for example 1920x1080`,
+      `Invalid --size "${raw}": expected <width>x<height> (for example 1920x1080), or landscape, portrait or vertical`,
     );
   }
 

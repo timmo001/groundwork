@@ -30,30 +30,89 @@ afterAll(async () => {
 });
 
 test(
-  "video scaffold passes checkVideoPage and writes key frames plus contact sheet",
+  "both video templates pass checkVideoPage and write key frames plus contact sheet",
   async () => {
-    const html = await Bun.file(
-      new URL("../templates/video/page.html", import.meta.url),
-    ).text();
+    for (const [name, size] of [
+      ["video-technical", { width: 1920, height: 1080 }],
+      ["video-release", { width: 1080, height: 1350 }],
+    ] as const) {
+      const html = await Bun.file(
+        new URL(`../templates/${name}/page.html`, import.meta.url),
+      ).text();
 
-    const outDir = await makeTempDir("gw-video-scaffold-");
+      const outDir = await makeTempDir(`gw-${name}-`);
+      const result = await checkVideoPage({ html, outDir, size });
 
-    const result = await checkVideoPage({
-      html,
-      outDir,
-      size: { width: 1920, height: 1080 },
-    });
+      expect(result.errors).toEqual([]);
+      expect(result.frames.length).toBeGreaterThanOrEqual(2);
+      expect(await Bun.file(result.contactSheetPath).exists()).toBe(true);
 
-    expect(result.errors).toEqual([]);
-    expect(result.frames.length).toBeGreaterThanOrEqual(2);
-    expect(await Bun.file(result.contactSheetPath).exists()).toBe(true);
-
-    for (const frame of result.frames) {
-      expect(await Bun.file(frame.path).exists()).toBe(true);
+      for (const frame of result.frames) {
+        expect(await Bun.file(frame.path).exists()).toBe(true);
+      }
     }
   },
-  { timeout: 30_000 },
+  { timeout: 60_000 },
 );
+
+test(
+  "check ignores text inside a faded-out parent and flags text an overflow container clips",
+  async () => {
+    const page = (body: string) => `<!doctype html>
+      <html lang="en" data-gw-theme="glazing" data-gw-mode="dark">
+        <body>
+          <gw-video-stage width="1280" height="720" duration="4" keyframes='[{"time":1,"label":"f"}]'>
+            ${body}
+          </gw-video-stage>
+        </body>
+      </html>`;
+
+    const faded = await checkVideoPage({
+      html: page(`
+        <p>Visible text</p>
+        <div style="opacity: 0">
+          <div><p style="position: absolute; left: 3000px">Far off, but faded out with its scene</p></div>
+        </div>
+        <div style="visibility: hidden"><p style="position: absolute; left: 3000px">Hidden too</p></div>`),
+      outDir: await makeTempDir("gw-video-faded-"),
+      size: { width: 1280, height: 720 },
+    });
+
+    expect(faded.errors.filter((err) => err.kind !== "blank")).toEqual([]);
+
+    const clipped = await checkVideoPage({
+      html: page(`
+        <div style="width: 200px; overflow: hidden">
+          <div><p style="white-space: nowrap; width: max-content">A cell whose text runs past its overflow hidden container</p></div>
+        </div>`),
+      outDir: await makeTempDir("gw-video-cell-"),
+      size: { width: 1280, height: 720 },
+    });
+
+    expect(
+      clipped.errors.some(
+        (err) => err.kind === "clipped" && err.message.includes("cut off"),
+      ),
+    ).toBe(true);
+  },
+  { timeout: 60_000 },
+);
+
+test("package bin points at a plain path npm keeps, with a shebang", async () => {
+  const pkg: { bin: Record<string, string> } = await Bun.file(
+    new URL("../package.json", import.meta.url),
+  ).json();
+
+  const target = pkg.bin["groundwork-pages"];
+
+  expect(target).toBe("src/cli.ts");
+
+  const source = await Bun.file(
+    new URL(`../${target}`, import.meta.url),
+  ).text();
+
+  expect(source.startsWith("#!/usr/bin/env bun")).toBe(true);
+});
 
 test(
   "checkVideoPage fails on floor font size, clipping, bad axis and blank frame",

@@ -14,6 +14,12 @@ declare global {
     videoDuration?: number | undefined;
     videoKeyframes?: readonly VideoKeyframe[] | undefined;
     onVideoFrame?: ((t: number) => Promise<void> | void) | undefined;
+    /**
+     * A promise a page sets while it loads async data; frame 0 waits for it.
+     */
+    videoReady?: Promise<unknown> | undefined;
+    /** The JSON given with `--data`, set before the page's scripts run. */
+    videoData?: unknown;
   }
 }
 

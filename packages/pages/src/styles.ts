@@ -243,6 +243,13 @@ body[data-kind="plan"] gw-page {
 
 /** Base CSS for video pages: full-bleed stage, zero scrollbars, dark surface. */
 export const videoCss = `
+:root {
+  --gw-video-motion-quick: 300ms;
+  --gw-video-motion-normal: 600ms;
+  --gw-video-motion-slow: 1000ms;
+  --gw-video-motion-linger: 1500ms;
+}
+
 html,
 body {
   margin: 0;
