@@ -1502,16 +1502,50 @@ export class GwTimingSweep extends GwElement {
         font-family: var(--gw-font-mono);
         font-size: var(--gw-font-size-s);
         color: var(--gw-color-text-secondary);
-        overflow-wrap: break-word;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--gw-space-4);
+        align-items: center;
+      }
+
+      .legend[hidden] {
+        display: none;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--gw-space-2);
+        font-size: var(--gw-font-size-s);
+        color: var(--gw-color-text-secondary);
+      }
+
+      .legend-swatch {
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: var(--gw-radius-xs);
+        flex: none;
       }
 
       .track {
         position: relative;
         height: var(--gw-timing-bar-height, 2.5rem);
+        padding-inline: var(--gw-timing-axis-inset, 2.5rem);
         background: var(--gw-color-surface-raised);
         border: var(--gw-border-width) solid var(--gw-color-border-quiet);
         border-radius: var(--gw-radius-s);
         overflow: hidden;
+      }
+
+      .track-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
       }
 
       .gridlines {
@@ -1593,7 +1627,14 @@ export class GwTimingSweep extends GwElement {
       .axis {
         position: relative;
         height: 1.75rem;
+        padding-inline: var(--gw-timing-axis-inset, 2.5rem);
         border-top: var(--gw-border-width) solid var(--gw-color-border-normal);
+      }
+
+      .axis-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
       }
 
       .tick {
@@ -1605,14 +1646,6 @@ export class GwTimingSweep extends GwElement {
         color: var(--gw-color-text-secondary);
         white-space: nowrap;
         transform: translateX(-50%);
-      }
-
-      .tick[data-first] {
-        transform: translateX(0);
-      }
-
-      .tick[data-last] {
-        transform: translateX(-100%);
       }
 
       @media (forced-colors: active) {
@@ -1644,8 +1677,14 @@ export class GwTimingSweep extends GwElement {
   readonly #heading = h("h2", { class: "heading" });
   readonly #speed = h("span", { class: "speed", part: "speed" });
   readonly #clock = h("span", { class: "clock", part: "clock" });
+  readonly #legend = h("div", {
+    class: "legend",
+    part: "legend",
+    hidden: true,
+  });
   readonly #rows = h("div", { class: "rows", part: "rows" });
-  readonly #axis = h("div", { class: "axis", part: "axis" });
+  readonly #axisInner = h("div", { class: "axis-inner" });
+  readonly #axis = h("div", { class: "axis", part: "axis" }, this.#axisInner);
 
   readonly #header = h(
     "div",
@@ -1657,6 +1696,7 @@ export class GwTimingSweep extends GwElement {
   readonly #chart = h(
     "div",
     { class: "chart" },
+    this.#legend,
     this.#rows,
     h("div", { class: "axis-row" }, h("div"), this.#axis, h("div")),
   );
@@ -1732,6 +1772,38 @@ export class GwTimingSweep extends GwElement {
     const ticks = axisTicks(max, step);
     const lanes = Array.isArray(this.lanes) ? this.lanes : [];
 
+    // Build an inline legend whenever multi-span lanes use labeled segments
+    const legendEntries = new Map<string, TimingTone | undefined>();
+
+    for (const lane of lanes) {
+      if (lane.spans === undefined) continue;
+
+      for (const span of lane.spans) {
+        if (span.label && !legendEntries.has(span.label)) {
+          legendEntries.set(span.label, span.tone ?? lane.tone);
+        }
+      }
+    }
+
+    if (legendEntries.size > 1) {
+      this.#legend.hidden = false;
+      this.#legend.replaceChildren(
+        ...[...legendEntries].map(([label, tone]) => {
+          const swatch = h("span", {
+            class: "legend-swatch",
+            "aria-hidden": "true",
+          });
+
+          swatch.style.background = toneColor(tone);
+
+          return h("span", { class: "legend-item" }, swatch, label);
+        }),
+      );
+    } else {
+      this.#legend.hidden = true;
+      this.#legend.replaceChildren();
+    }
+
     const rowNodes = lanes.map((lane) => {
       const finished = current >= lane.total;
       const shownValue = Math.min(current, lane.total);
@@ -1805,7 +1877,7 @@ export class GwTimingSweep extends GwElement {
       const track = h(
         "div",
         { class: "track", part: "track", "data-gw-col": "track" },
-        ...barChildren,
+        h("div", { class: "track-inner" }, ...barChildren),
       );
 
       const valueCol = h(
@@ -1830,14 +1902,12 @@ export class GwTimingSweep extends GwElement {
 
     this.#rows.replaceChildren(...rowNodes);
 
-    const tickNodes = ticks.map((tick, index) => {
+    const tickNodes = ticks.map((tick) => {
       const el = h(
         "span",
         {
           class: "tick",
           "data-gw-tick": "true",
-          "data-first": index === 0 ? "" : null,
-          "data-last": index === ticks.length - 1 ? "" : null,
         },
         formatAxisValue(tick, unit),
       );
@@ -1847,7 +1917,7 @@ export class GwTimingSweep extends GwElement {
       return el;
     });
 
-    this.#axis.replaceChildren(...tickNodes);
+    this.#axisInner.replaceChildren(...tickNodes);
   }
 }
 

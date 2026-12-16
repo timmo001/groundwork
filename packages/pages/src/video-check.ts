@@ -362,6 +362,27 @@ const auditFrameInPage = async (
         });
       }
 
+      // 2b. Monospace / code labels should not wrap across lines
+      const isMonoLabel =
+        el.localName === "code" ||
+        el.classList.contains("sublabel-text") ||
+        el.hasAttribute("data-gw-mono");
+
+      if (isMonoLabel) {
+        const lineHeight = Number.parseFloat(style.lineHeight);
+
+        if (
+          Number.isFinite(lineHeight) &&
+          lineHeight > 0 &&
+          rect.height > lineHeight * 1.45
+        ) {
+          issues.push({
+            kind: "clipped",
+            message: `${describeEl(el, text)} wraps across lines (${Math.round(rect.height)}px tall); widen label-width or shorten the label`,
+          });
+        }
+      }
+
       // 3. Floor font size check
       const fontSize = Number.parseFloat(style.fontSize);
 

@@ -109,6 +109,33 @@ test(
     });
 
     expect(blankResult.errors.some((err) => err.kind === "blank")).toBe(true);
+
+    const monoOverflowHtml = `<!doctype html>
+      <html lang="en" data-gw-theme="glazing" data-gw-mode="dark">
+        <body>
+          <gw-video-stage width="1280" height="720" duration="4" keyframes='[{"time":2,"label":"mono"}]'>
+            <gw-timing-sweep
+              heading="Narrow label budget"
+              max="40"
+              step="10"
+              unit="s"
+              speed="20"
+              label-width="10rem"
+              lanes='[{"label":"Serial","sublabel":"lint -> typecheck -> format:check -> gen:check","total":20}]'
+            ></gw-timing-sweep>
+          </gw-video-stage>
+        </body>
+      </html>`;
+
+    const monoDir = await makeTempDir("gw-video-mono-");
+
+    const monoResult = await checkVideoPage({
+      html: monoOverflowHtml,
+      outDir: monoDir,
+      size: { width: 1280, height: 720 },
+    });
+
+    expect(monoResult.errors.some((err) => err.kind === "clipped")).toBe(true);
   },
   { timeout: 30_000 },
 );
