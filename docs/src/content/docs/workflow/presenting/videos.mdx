@@ -56,6 +56,7 @@ Build a video from whatever presents the data most clearly:
 
 - **Animated Groundwork scenes**: HTML pages built with Groundwork tokens, themes and components, stepped frame by frame on a stopped clock.
 - **A recording of the real app**: captured from the running app (including a signed-in browser session) and played inside a `<video>` element seeked from the page's clock, so captions and highlights share the same timeline.
+- **A performed walkthrough**: recorded in one take while a person drives the app and an agent guides the steps, cuts out pauses and maps the pointer and key overlays onto the cut (`video perform`).
 - **A terminal run**: recorded with `termctrl` and exported without its branded footer, with `--font-family` set to a monospace font the machine has.
 
 Real app and terminal recordings can sit inside an A/B frame alongside Groundwork labels, captions and timing readouts.
@@ -201,6 +202,34 @@ bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4
 
   </Step>
 </Steps>
+
+### Perform a walkthrough with `video perform`
+
+Use `video perform` when a person should drive the UI themselves (feature walkthroughs, multi-window flows or anything where human pacing matters). Keep bug fixes, terminal runs and A/B comparisons agent-made with `browse`, `termctrl` and `video new`.
+
+Write a short 3 to 5 step shot list in JSON or YAML:
+
+```yaml
+title: Theme picker walkthrough
+kind: release
+steps:
+  - prompt: Open the theme picker
+    caption: Open the theme picker
+  - prompt: Switch to Glazing Darker
+    caption: Switch to Glazing Darker
+  - prompt: Press Escape to close
+    caption: Escape closes the picker
+```
+
+Then run one take end to end on Linux/Hyprland:
+
+```sh
+bunx @timmo001/groundwork-pages video perform ./shots.yaml -o ./take --region 1280x720+80+60
+```
+
+While you perform, `video perform` shows each step (as a quiet desktop notification when recording a region or second monitor, or in the terminal otherwise so it never enters the frame), records a steady-frame-rate take with `gpu-screen-recorder` with the cursor hidden, and logs pointer positions from Hyprland plus clicks, scrolls and keys from `/dev/input/event*` (no root needed when your user is in the `input` group). By default (`--keys shortcuts`), only modifier chords and navigation/action keys are logged: plain typing and anything typed into password fields are never written to disk.
+
+When you stop (`q`, `Ctrl+C`, or `Enter` after the last step), `video perform` runs `auto-editor` (`mise use --global github:WyattBlue/auto-editor@latest`) to cut still stretches and silence while ignoring Hyprland's reserved bar clock, maps the logged pointer and key events onto the cut times, scaffolds `page.html` (flat for `technical`, `frame` for `release`) with draft captions from the shot list, and runs `video check` so you can inspect `check/contact-sheet.png` before running `video render`. To tweak `--margin`, `--threshold` or `--kind` without re-recording, run `groundwork-pages video cut ./take`.
 
 ### Capture the real thing
 

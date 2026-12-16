@@ -42,6 +42,15 @@ bunx @timmo001/groundwork-pages video render <folder>/page.html -o <folder>/out.
 ```
 
 - `video new` starts the technical template: an A/B of one interaction with a cursor, keys, one highlight on the status that proves the result and one caption. `--kind release` starts a 4:5 piece with a camera push on a framed real recording and a short end card. The commands run through Bun, and need Chromium and `ffmpeg`.
+- `video perform` is for **human-performed walkthroughs** where the person's own pacing or native/multi-window flow matters (agent-made fixes, terminal runs and A/Bs stay agent-made with `browse`, `termctrl` and `video new`). Write a 3 to 5 step JSON or YAML shot list (`steps: [{ prompt, caption, label }]`), then run:
+
+```sh
+bunx @timmo001/groundwork-pages video perform ./shots.yaml -o ./take --region 1280x720+80+60 [--kind release]
+# inspect ./take/check/contact-sheet.png, tweak with `video cut ./take --margin 0.4s` if needed, then:
+bunx @timmo001/groundwork-pages video render ./take/page.html -o ./take/out.mp4
+```
+
+  On Linux/Hyprland, `video perform` records one steady-frame-rate take with `gpu-screen-recorder` (cursor hidden), logs pointer positions from Hyprland and clicks, scrolls and keys from `/dev/input/event*` (no root; `--keys shortcuts` is the default, so plain typing and password fields are never logged), cuts still stretches and silence with `auto-editor` (ignoring the Hyprland bar clock), maps the events onto the cut, scaffolds `page.html` (flat for `technical`, `frame` for `release`) and runs `video check` for a contact sheet before rendering.
 - `<gw-video-stage duration="...">` exposes `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame hooks. Draw state as a function of `t`, with `window.gwVideo.tween` and `ease` along the motion token curves. Render user or benchmark data with `textContent`, never raw HTML.
 - Always run `video check` and look at `contact-sheet.png` before encoding. The sheet is titled with the video's name and length and shows each key frame with its time and moment name, so it can be shared as frames from that video. Fix overflow, clipping (including text an `overflow: hidden` container cuts off), overlaps, floor font size, axis collisions or blank frames first.
 - `video render` runs `check`, steps `renderAt(t)` on a stopped Playwright clock, and encodes H.264 MP4 (`yuv420p`, CRF 18, `+faststart`, silent).
