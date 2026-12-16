@@ -13,7 +13,7 @@ import {
 import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-button.js";
-import { dismissOnPress } from "./scrim.js";
+import { dismissOnPress, watchCloseRequests } from "./scrim.js";
 import { base } from "./styles.js";
 
 // MDI's close
@@ -357,6 +357,8 @@ export class GwDialog extends GwElement {
         ? "sheet"
         : "center";
       dialog.showModal();
+      // The shell's back gesture asks as Esc does
+      watchCloseRequests(dialog, () => dialog.requestClose());
       // Toasts rise back above it
       document.dispatchEvent(new Event("gw-dialog-open"));
     }

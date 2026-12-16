@@ -51086,8 +51086,27 @@
           "description": "Calls `dismiss` for a press that starts and ends on `layer` itself with\nthe primary button, a finger or a pen, rather than waiting for `click`:\non a touch screen a tap that drifts a few pixels never becomes a click,\nso an overlay seems not to close. A press that starts inside, such as\nselecting text dragged out over the backdrop, never dismisses. A `click`\nwith no press before it, such as `element.click()`, still dismisses, and\none press never dismisses twice.\n\n`Scrim` uses it, and so do `gw-dialog` and `gw-command-menu` on their\nmodal `<dialog>`, whose backdrop the browser hit-tests as the dialog\nitself. Give such a dialog `touch-action: none` and its scrolling content\nits own scroll container, so the backdrop never pans while the content\nstill scrolls. `dismiss` decides whether it closes, such as only while\nnothing has changed."
         },
         {
+          "kind": "function",
+          "name": "watchCloseRequests",
+          "parameters": [
+            {
+              "name": "layer",
+              "type": {
+                "text": "Element"
+              }
+            },
+            {
+              "name": "close",
+              "type": {
+                "text": "() => void"
+              }
+            }
+          ],
+          "description": "Calls `close` for a `gw-close-request` event on `window` while `layer`, a\npopover or a dialog, is open and the newest overlay watched, and cancels\nthe event so its sender knows an overlay took it. Groundwork's Android\nshell sends it for the back gesture before going back a page, since in\nan app the gesture never reaches the page's `CloseWatcher`s. Call it once\nthe layer is open; it stops once the layer closes or leaves the page.\n`Scrim` uses it, and so do `gw-dialog` and `gw-command-menu`."
+        },
+        {
           "kind": "class",
-          "description": "A manual popover that covers the page under an overlay. Put `element`\nbeside the overlay, `show()` it just before showing the overlay, so the\noverlay sits over it in the top layer, and `hide()` it once the overlay\ncloses. A click on it calls `dismiss`; since the whole press lands on it,\nthe page never sees it, and focus stays in the overlay. So does a close\nrequest while it's shown, such as the back gesture on Android, where the\nbrowser has `CloseWatcher`. Shown while something outside it is full\nscreen, it warns once in the console, since Chromium leaves the overlay\ninert there.",
+          "description": "A manual popover that covers the page under an overlay. Put `element`\nbeside the overlay, `show()` it just before showing the overlay, so the\noverlay sits over it in the top layer, and `hide()` it once the overlay\ncloses. A click on it calls `dismiss`; since the whole press lands on it,\nthe page never sees it, and focus stays in the overlay. So does a close\nrequest while it's shown, such as the back gesture on Android, where the\nbrowser has `CloseWatcher`, or in Groundwork's Android shell, through\n`watchCloseRequests`. Shown while something outside it is full\nscreen, it warns once in the console, since Chromium leaves the overlay\ninert there.",
           "name": "Scrim",
           "members": [
             {
@@ -51145,6 +51164,14 @@
           "name": "dismissOnPress",
           "declaration": {
             "name": "dismissOnPress",
+            "module": "src/scrim.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "watchCloseRequests",
+          "declaration": {
+            "name": "watchCloseRequests",
             "module": "src/scrim.ts"
           }
         },

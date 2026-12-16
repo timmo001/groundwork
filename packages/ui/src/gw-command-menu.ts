@@ -16,7 +16,7 @@ import type {} from "./gw-option-list.js";
 import type {} from "./layout.js";
 import type { OptionItem } from "./gw-option-list.js";
 import { frecency, readPickHistory, recordPick } from "./rank.js";
-import { dismissOnPress } from "./scrim.js";
+import { dismissOnPress, watchCloseRequests } from "./scrim.js";
 import { getStorage } from "./storage.js";
 import { base } from "./styles.js";
 
@@ -664,6 +664,8 @@ export class GwCommandMenu extends GwElement {
       this.#readHistory();
       list.boost = this.#boost;
       dialog.showModal();
+      // The shell's back gesture closes it as Esc does
+      watchCloseRequests(dialog, () => dialog.requestClose());
       list.reset();
       document.dispatchEvent(new Event("gw-dialog-open"));
     }

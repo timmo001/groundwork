@@ -79,7 +79,7 @@ export default defineMobileConfig({ origins: ["https://service.example"] });
 | `deepLinks` | On | Deep links and App Links, passed to the view |
 | `externalLinks` | On | Links outside the allowed origins open in the browser |
 | `externalSchemes` | `mailto`, `tel` | Schemes besides http(s) that open outside the app |
-| `back` | On | Back steps through the page's history before leaving the app |
+| `back` | On | Back closes the page's open [overlay](/components/overlays#clicks-outside), then steps through its history before leaving the app |
 | `downloads` | On | Downloads go to Downloads, with a notification when they finish |
 | `media` | On | The camera and microphone, when the page asks and the person allows it |
 | `files` | On | The file chooser for `<input type="file">` |

@@ -116,6 +116,51 @@ declare global {
   }
 }
 
+/** An open overlay's layer, and what a close request does to it. */
+interface CloseRequest {
+  readonly layer: Element;
+  readonly close: () => void;
+}
+
+/** The overlays `watchCloseRequests` was given, the newest last. */
+let closeRequests: readonly CloseRequest[] = [];
+
+/** Drops the overlays that have closed or left the page since. */
+const openRequests = () =>
+  closeRequests.filter(
+    ({ layer }) =>
+      layer.isConnected && layer.matches(":popover-open, dialog[open]"),
+  );
+
+// The newest open overlay takes the request, and the page learns it did
+const onCloseRequest = (event: Event) => {
+  closeRequests = openRequests();
+
+  const newest = closeRequests.at(-1);
+
+  if (newest === undefined || event.defaultPrevented) return;
+
+  newest.close();
+  event.preventDefault();
+};
+
+/**
+ * Calls `close` for a `gw-close-request` event on `window` while `layer`, a
+ * popover or a dialog, is open and the newest overlay watched, and cancels
+ * the event so its sender knows an overlay took it. Groundwork's Android
+ * shell sends it for the back gesture before going back a page, since in
+ * an app the gesture never reaches the page's `CloseWatcher`s. Call it once
+ * the layer is open; it stops once the layer closes or leaves the page.
+ * `Scrim` uses it, and so do `gw-dialog` and `gw-command-menu`.
+ */
+export const watchCloseRequests = (layer: Element, close: () => void) => {
+  closeRequests = [
+    ...openRequests().filter((request) => request.layer !== layer),
+    { layer, close },
+  ];
+  window.addEventListener("gw-close-request", onCloseRequest);
+};
+
 /**
  * Chromium makes everything outside the full-screen element inert, top layer
  * or not, so an overlay opened outside it shows over it but can't be pressed
@@ -146,7 +191,8 @@ const warnOutsideFullscreen = (layer: Element) => {
  * closes. A click on it calls `dismiss`; since the whole press lands on it,
  * the page never sees it, and focus stays in the overlay. So does a close
  * request while it's shown, such as the back gesture on Android, where the
- * browser has `CloseWatcher`. Shown while something outside it is full
+ * browser has `CloseWatcher`, or in Groundwork's Android shell, through
+ * `watchCloseRequests`. Shown while something outside it is full
  * screen, it warns once in the console, since Chromium leaves the overlay
  * inert there.
  */
@@ -181,6 +227,7 @@ export class Scrim {
     warnOutsideFullscreen(this.element);
     this.element.showPopover();
     this.#watch();
+    watchCloseRequests(this.element, this.#dismiss);
   }
 
   hide() {

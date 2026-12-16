@@ -53,7 +53,10 @@ export interface MobileConfig {
   readonly externalLinks?: boolean;
   /** Schemes besides http(s) that open outside the app. Defaults to `mailto` and `tel`. */
   readonly externalSchemes?: readonly string[];
-  /** Back steps through the page's history before leaving the app. */
+  /**
+   * Back closes the page's open overlay, then steps through its history
+   * before leaving the app.
+   */
   readonly back?: boolean;
   /** Downloads go to the system's Downloads, with a notice when they finish. */
   readonly downloads?: boolean;

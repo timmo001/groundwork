@@ -72,7 +72,9 @@ A click or tap outside closes the overlay unless it has unsaved edits. It closes
 | [Select](/components/select) list and [date picker](/components/date-picker) calendar | `.gw-scrim` in light DOM |
 | [Dialog](/components/dialog) and [command menu](/components/command-menu) | The browser's modal `<dialog>` and its backdrop |
 
-Where the browser supports `CloseWatcher`, such as Chromium on Android, `Scrim` handles the back gesture like an outside click. It closes the popup instead of leaving the page. A popover with edits stays open.
+Where the browser supports `CloseWatcher`, such as Chromium on Android, `Scrim` handles the back gesture like an outside click. It closes the popup instead of leaving the page. A popover with edits stays open. A dialog or command menu handles it like Esc.
+
+In an app, the gesture goes to the app rather than the page, so the [Android shell](/platforms/phones/shell#options) sends the page a `gw-close-request` event on `window` first. The newest open overlay takes it the same way and cancels it, and only an event nobody canceled goes back a page. For your own popup or `<dialog>`, call `watchCloseRequests(layer, close)` once it's open, with the popover or dialog that shows and what Back should do. It stops once the layer closes.
 
 For your own modal `<dialog>`, `dismissOnPress(dialog, close)` closes it from a press on the backdrop the same way. Give the dialog `touch-action: none` and its scrolling content its own scroll container.
 
