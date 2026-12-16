@@ -174,6 +174,9 @@ export class GwControlBar extends GwElement {
       :host {
         position: relative;
         display: block;
+        /* It fits itself to the room it's given, so as a flex or grid item
+           it mustn't grow to its own content first */
+        min-inline-size: 0;
       }
 
       /* The sides share what the middle leaves, so it sits in the middle
@@ -595,15 +598,10 @@ export class GwControlBar extends GwElement {
     const endTight =
       more === 0 ? end.tight : end.tight + (end.tight > 0 ? endGap : 0) + more;
 
-    // Gaps only between the groups that have something in them
-    const across = (...widths: readonly number[]) => {
-      const filled = widths.filter((width) => width > 0);
-
-      return (
-        filled.reduce((sum, width) => sum + width, 0) +
-        gap * Math.max(filled.length - 1, 0)
-      );
-    };
+    // The grid keeps a gap between each of its columns, filled or not
+    const across = (...widths: readonly number[]) =>
+      widths.reduce((sum, width) => sum + width, 0) +
+      gap * Math.max(widths.length - 1, 0);
 
     const fits = (left: number, middleWidth: number, right: number) => ({
       oneRow: across(left, middleWidth, right) <= room,
