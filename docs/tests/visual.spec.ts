@@ -50,10 +50,13 @@ const pageBackground = (page: Page) =>
 /**
  * Waits until the page stops loading. The dev server can reload a page once
  * or twice after it first opens, so a check that starts too early loses its
- * page.
+ * page. Network idle is only waited for a few seconds: on the heaviest pages,
+ * such as /design/themes/optional, Chromium sometimes never reports it after
+ * a reload, even with no request left in flight.
  */
 const settle = async (page: Page) => {
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
   await page.evaluate(() => document.fonts.ready);
 };
 
