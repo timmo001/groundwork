@@ -198,7 +198,10 @@ export class GwMenuButton extends GwElement {
         border-top-color: currentColor;
         border-radius: 50%;
         opacity: 0;
-        animation: spin 0.9s linear infinite;
+        /* Turns only while it shows, so an idle trigger runs no animation,
+           and pausing rather than removing it lets it fade out where it
+           stopped */
+        animation: spin 0.9s linear infinite paused;
       }
 
       .trigger:not(.has-icon) .ring {
@@ -224,6 +227,7 @@ export class GwMenuButton extends GwElement {
       :host([loading]) .ring {
         opacity: 1;
         transition-delay: var(--gw-motion-delay, 500ms);
+        animation-play-state: running;
       }
 
       :host([loading]) .lead > .icon,

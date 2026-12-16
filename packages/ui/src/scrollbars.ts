@@ -1,7 +1,8 @@
 /**
  * The small scrollbars `themes.css` gives the page, as a sheet for shadow
- * roots, which the page's rules can't reach, and the page scroll tracking
- * that squares the window's thumb off at its ends.
+ * roots, which the page's rules can't reach, and the scroll tracking that
+ * squares the window's thumb and each shadow root scroller's off at their
+ * ends.
  *
  * @module
  */
@@ -12,7 +13,8 @@
  * ends of its track, as the page's are, but thinner and fainter until it's
  * hovered, so a menu's, list's or table's scrollbar keeps out of the way of
  * what it scrolls. Every `gw-` element adopts it; add it to an app's own
- * components' styles to match.
+ * components' styles to match, and call `followScrollEdges` with the shadow
+ * root for the square ends.
  *
  * Each element restyles its own through `--gw-<element>-scrollbar-size`,
  * `-radius`, `-thumb`, `-thumb-hovered` and `-track`, such as
@@ -94,47 +96,13 @@ scrollbars.replaceSync(`@layer groundwork.components {
     }
   }
 
+  /* At rest, against the start; followScrollEdges sets a scroller's own as
+     it scrolls, and this keeps a scroller inside it from taking them */
   * {
-    animation:
-      gw-scrollbar-edges-y linear both,
-      gw-scrollbar-edges-x linear both;
-    animation-timeline: scroll(self y), scroll(self x);
-  }
-
-  @keyframes gw-scrollbar-edges-y {
-    0% {
-      --gw-scrollbar-top: 0;
-    }
-
-    1% {
-      --gw-scrollbar-top: 1;
-    }
-
-    99% {
-      --gw-scrollbar-bottom: 1;
-    }
-
-    100% {
-      --gw-scrollbar-bottom: 0;
-    }
-  }
-
-  @keyframes gw-scrollbar-edges-x {
-    0% {
-      --gw-scrollbar-left: 0;
-    }
-
-    1% {
-      --gw-scrollbar-left: 1;
-    }
-
-    99% {
-      --gw-scrollbar-right: 1;
-    }
-
-    100% {
-      --gw-scrollbar-right: 0;
-    }
+    --gw-scrollbar-top: 0;
+    --gw-scrollbar-bottom: 1;
+    --gw-scrollbar-left: 0;
+    --gw-scrollbar-right: 1;
   }
 
   ::-webkit-scrollbar {
@@ -169,14 +137,38 @@ scrollbars.replaceSync(`@layer groundwork.components {
   }
 }`);
 
+/**
+ * Sets `--gw-scrollbar-top`, `-bottom`, `-left` and `-right` on `target`
+ * from where `scroller` is: 0 against that end and 1 elsewhere. Only a
+ * changed value is written, so a scroll that stays clear of the ends
+ * restyles nothing.
+ */
+const setEdges = (target: ElementCSSInlineStyle, scroller: Element) => {
+  const set = (edge: string, against: boolean) => {
+    const value = against ? "0" : "1";
+
+    if (target.style.getPropertyValue(`--gw-scrollbar-${edge}`) !== value)
+      target.style.setProperty(`--gw-scrollbar-${edge}`, value);
+  };
+
+  set("top", scroller.scrollTop <= 0);
+  set(
+    "bottom",
+    scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1,
+  );
+  set("left", scroller.scrollLeft <= 0);
+  set(
+    "right",
+    scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1,
+  );
+};
+
 let followingPageScroll = false;
 
 /**
- * Sets `--gw-scrollbar-top`, `-bottom`, `-left` and `-right` on the root as
- * the page scrolls, 0 against that end and 1 elsewhere, so the window's
- * scrollbar thumb squares off at the ends like the others. The window's
- * scrollbar doesn't repaint for the scroll-driven animation the themes give
- * other scrollers. Every `gw-` element starts it when it's defined.
+ * Sets the scrollbar edges on the root as the page scrolls, so the window's
+ * scrollbar thumb squares off at the ends like the others. Every `gw-`
+ * element starts it when it's defined.
  */
 export const followPageScroll = () => {
   if (followingPageScroll) return;
@@ -185,23 +177,27 @@ export const followPageScroll = () => {
 
   const root = document.documentElement;
 
-  const set = (edge: string, against: boolean) => {
-    const value = against ? "0" : "1";
-
-    if (root.style.getPropertyValue(`--gw-scrollbar-${edge}`) !== value)
-      root.style.setProperty(`--gw-scrollbar-${edge}`, value);
-  };
-
-  const update = () => {
-    const page = document.scrollingElement ?? root;
-
-    set("top", page.scrollTop <= 0);
-    set("bottom", page.scrollTop + page.clientHeight >= page.scrollHeight - 1);
-    set("left", page.scrollLeft <= 0);
-    set("right", page.scrollLeft + page.clientWidth >= page.scrollWidth - 1);
-  };
+  const update = () => setEdges(root, document.scrollingElement ?? root);
 
   update();
   addEventListener("scroll", update, { passive: true });
   new ResizeObserver(update).observe(root);
 };
+
+/**
+ * Sets the scrollbar edges on each scroller in a shadow root as it scrolls,
+ * so its thumb squares off at the ends of its track. It listens for the
+ * scroll rather than running an animation on every element, so an idle
+ * shadow root costs nothing. Every `gw-` element follows its own; call it
+ * with an app's own component's shadow root beside the `scrollbars` sheet.
+ */
+export const followScrollEdges = (root: ShadowRoot) =>
+  root.addEventListener(
+    "scroll",
+    ({ target }) => {
+      // A slotted scroller's scroll passes through too; it's the page's
+      if (target instanceof HTMLElement && target.getRootNode() === root)
+        setEdges(target, target);
+    },
+    { capture: true, passive: true },
+  );

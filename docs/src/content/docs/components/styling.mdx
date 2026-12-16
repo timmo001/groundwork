@@ -132,11 +132,11 @@ gw-table {
 
 ### In your own components
 
-The UI package tracks the page's scroll position. Components use `gw-scrollbar-edges-y` and `gw-scrollbar-edges-x` to square off the ends as they scroll.
+The UI package tracks the page's scroll position, and each component tracks its own scrollers as they scroll, to square off the ends. Nothing runs while nothing scrolls.
 
 <Tabs>
   <Tab title="Light DOM">
-    A custom scroller keeps round ends unless you add both animations:
+    A custom scroller keeps round ends unless you add the `gw-scrollbar-edges-y` and `gw-scrollbar-edges-x` animations. Each is a scroll-driven animation that runs for as long as the element is on the page, so add them only to elements that scroll:
 
 ```css
 .my-list {
@@ -149,13 +149,21 @@ The UI package tracks the page's scroll position. Components use `gw-scrollbar-e
 
   </Tab>
   <Tab title="Shadow DOM">
-    Page styles can't reach inside a shadow root. Add the `scrollbars` sheet to include the styles and animations. Add `scrollbarHooks("my-element")` for per-element properties too. Here's the sheet in [Lit](/components/lit):
+    Page styles can't reach inside a shadow root. Add the `scrollbars` sheet to include the styles, and call `followScrollEdges` with the shadow root to square off the ends as its scrollers scroll. Add `scrollbarHooks("my-element")` for per-element properties too. Here's both in [Lit](/components/lit):
 
 ```ts
-import { scrollbars } from "@timmo001/groundwork-ui";
+import { followScrollEdges, scrollbars } from "@timmo001/groundwork-ui";
 
 class MyList extends LitElement {
   static styles = [scrollbars, css`...`];
+
+  protected override createRenderRoot() {
+    const root = super.createRenderRoot();
+
+    if (root instanceof ShadowRoot) followScrollEdges(root);
+
+    return root;
+  }
 }
 ```
 

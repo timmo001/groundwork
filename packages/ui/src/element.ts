@@ -5,7 +5,12 @@
  *
  * @module
  */
-import { followPageScroll, scrollbarHooks, scrollbars } from "./scrollbars.js";
+import {
+  followPageScroll,
+  followScrollEdges,
+  scrollbarHooks,
+  scrollbars,
+} from "./scrollbars.js";
 import { state } from "./state.js";
 
 /** How a property reads its attribute and writes it back. */
@@ -272,6 +277,7 @@ export class GwElement extends HTMLElement {
         ...own.styles,
         state,
       ];
+      followScrollEdges(root);
       this.renderRoot = root;
     } else {
       this.renderRoot = this;

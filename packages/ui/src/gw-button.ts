@@ -320,7 +320,9 @@ export class GwButton extends GwElement {
         transition: opacity var(--gw-motion-normal) cubic-bezier(0.4, 0, 0.2, 1);
       }
 
-      /* Sized to the icon's drawn area, which is inset in its 24px box */
+      /* Sized to the icon's drawn area, which is inset in its 24px box. It
+         turns only while it shows, so an idle button runs no animation, and
+         pausing rather than removing it lets it fade out where it stopped */
       .ring {
         width: calc(var(--gw-icon-size) * 0.8);
         height: calc(var(--gw-icon-size) * 0.8);
@@ -329,7 +331,7 @@ export class GwButton extends GwElement {
         border-top-color: currentColor;
         border-radius: 50%;
         opacity: 0;
-        animation: spin 0.9s linear infinite;
+        animation: spin 0.9s linear infinite paused;
       }
 
       @keyframes spin {
@@ -355,6 +357,7 @@ export class GwButton extends GwElement {
       :host([loading]) .button:not(.has-icon) > .ring.over {
         opacity: 1;
         transition-delay: var(--gw-motion-delay, 500ms);
+        animation-play-state: running;
       }
 
       :host([loading]) .lead > :not(.ring),
