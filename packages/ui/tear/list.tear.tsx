@@ -10,7 +10,7 @@
  *
  * @module
  */
-import { assert, choice, knownBug, test, type Choice } from "@anomaly/tear/mbt";
+import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
 declare global {
@@ -359,15 +359,7 @@ export default test<Step, null, { ui: typeof page }>({
       `${outside} of ${rows.length} rows are out of view, past an overscan of ${overscan} each way`,
     );
 
-    const loop =
-      "ResizeObserver loop completed with undelivered notifications.";
-
-    const others = snap.errors.filter((error) => error !== loop);
-
-    assert(others.length === 0, "no-page-errors", others.join("; "));
-
-    // The list draws again inside its rows' ResizeObserver callback
-    if (snap.errors.includes(loop)) knownBug("resize-observer-loop");
+    assert(snap.errors.length === 0, "no-page-errors", snap.errors.join("; "));
   },
 });
 

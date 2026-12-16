@@ -242,6 +242,23 @@ export class GwList<T extends object = object> extends GwElement {
   /** The frame booked to measure the rows just drawn. */
   #measuring = 0;
 
+  /** The frame booked to draw again after the virtualizer changes. */
+  #changing = 0;
+
+  /**
+   * Draws again a frame later: the virtualizer calls back from inside a
+   * ResizeObserver as rows change size, and drawing there changes the page's
+   * height while the browser still hands out that frame's notifications.
+   */
+  readonly #onChange = () => {
+    if (this.#changing !== 0) return;
+
+    this.#changing = requestAnimationFrame(() => {
+      this.#changing = 0;
+      this.requestUpdate("window");
+    });
+  };
+
   /** Draws the items on screen as the page scrolls. */
   readonly #windowed = new Virtualizer<Window, HTMLDivElement>({
     count: 0,
@@ -252,7 +269,7 @@ export class GwList<T extends object = object> extends GwElement {
     observeElementOffset: observeWindowOffset,
     scrollToFn: windowScroll,
     initialOffset: () => window.scrollY,
-    onChange: () => this.requestUpdate("window"),
+    onChange: () => this.#onChange(),
   });
 
   /** Draws the items in view as a `contained` list's own frame scrolls. */
@@ -265,7 +282,7 @@ export class GwList<T extends object = object> extends GwElement {
     observeElementOffset,
     scrollToFn: elementScroll,
     initialOffset: () => this.#scroller.scrollTop,
-    onChange: () => this.requestUpdate("window"),
+    onChange: () => this.#onChange(),
   });
 
   #cleanup: () => void = () => {};
@@ -295,6 +312,8 @@ export class GwList<T extends object = object> extends GwElement {
   }
 
   override disconnectedCallback() {
+    cancelAnimationFrame(this.#changing);
+    this.#changing = 0;
     this.#unmount();
     super.disconnectedCallback();
   }
