@@ -40,12 +40,52 @@ const usage = `Usage:
   groundwork-pages render <data.json> [-o out.html] [--message out.md]
   groundwork-pages check <page.html>
   groundwork-pages video new <folder> [--kind technical|release]
+  groundwork-pages video perform <shot-list.json|yaml> [-o dir] [options]
+  groundwork-pages video cut <take-dir> [options]
   groundwork-pages video check <page.html> [-o dir] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
   groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
 
 Video sizes: 1920x1080 (landscape, 16:9, the default), 1080x1350 (portrait,
 4:5) and 1080x1920 (vertical, 9:16), by name or as <width>x<height>.
-Video needs Bun on PATH, Chromium and ffmpeg.`;
+Video needs Bun on PATH, Chromium and ffmpeg. Run "video perform --help" for
+performed walkthrough options (Linux/Hyprland, gpu-screen-recorder, auto-editor).`;
+
+const videoPerformUsage = `Usage:
+  groundwork-pages video perform <shot-list.json|yaml> [-o dir] [options]
+  groundwork-pages video cut <take-dir> [options]
+
+Records one steady-frame-rate take on Linux/Hyprland with gpu-screen-recorder
+(cursor hidden), logs pointer, clicks, scrolls and privacy-filtered keys, cuts
+still stretches and silence with auto-editor, maps the events onto the cut,
+scaffolds a Groundwork video page, and runs video check for a contact sheet.
+
+Options:
+  -o, --out <dir>          Output folder (default: ./take)
+  --kind <technical|release>
+                           Flat clip (technical, default) or framed window (release)
+  --monitor <name>         Hyprland monitor to record (default: focused)
+  --region <WxH+X+Y>       Logical desktop region to record (keeps notifications out)
+  --fps <number>           Capture frame rate (default: 60)
+  --size <WxH|name>        Stage size (default: 1920x1080)
+  --theme <id>             Groundwork theme id (default: glazing)
+  --mode <dark|darker|light>
+                           Color mode (default: dark)
+  --audio <source>         Optional gpu-screen-recorder audio input (silent by default)
+  --keys <shortcuts|all|none>
+                           Key logging mode (default: shortcuts; plain typing is never logged)
+  --prompt <auto|notify|terminal|none>
+                           How shot-list steps are shown during the take (default: auto)
+  --duration <seconds>     Stop automatically after N seconds (for scripted takes)
+  --margin <len>           auto-editor margin around motion/speech (default: 0.35s,0.35s)
+  --threshold <number>     auto-editor motion threshold (default: 0.015)
+
+Controls while recording:
+  Enter / Space / n        Advance to the next step (stops after the last step)
+  q / Ctrl+C               Stop recording and run cut + video check
+
+Requirements (Linux/Hyprland):
+  gpu-screen-recorder, auto-editor (mise use --global github:WyattBlue/auto-editor@latest),
+  ffmpeg/ffprobe, Chromium, and membership in the "input" group for clicks/keys.`;
 
 /** Kinds of page that start at their header, with no app bar. */
 const withoutAppBar = (kind: PageKind) => kind === "mockup" || kind === "plan";
@@ -244,6 +284,14 @@ const { positionals, values } = parseArgs({
     kind: { type: "string" },
     data: { type: "string" },
     frames: { type: "string" },
+    monitor: { type: "string" },
+    region: { type: "string" },
+    audio: { type: "string" },
+    keys: { type: "string" },
+    prompt: { type: "string" },
+    duration: { type: "string" },
+    margin: { type: "string" },
+    threshold: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -266,11 +314,170 @@ const parseMode = (raw: string | undefined): VideoMode | undefined => {
 };
 
 const videoKinds = ["technical", "release"] as const;
+const keyLogModes = ["shortcuts", "all", "none"] as const;
+const promptModes = ["auto", "notify", "terminal", "none"] as const;
 
 const runVideo = async (
   subcommand: string | undefined,
   target: string | undefined,
 ) => {
+  if (subcommand === "perform" || subcommand === "cut") {
+    if (values.help === true) {
+      console.log(videoPerformUsage);
+
+      return;
+    }
+
+    if (target === undefined) return fail(videoPerformUsage);
+
+    const kind =
+      values.kind === undefined
+        ? undefined
+        : videoKinds.find((one) => one === values.kind);
+
+    if (values.kind !== undefined && kind === undefined) {
+      return fail(
+        `Invalid --kind "${values.kind}": expected technical or release`,
+      );
+    }
+
+    const mode = parseMode(values.mode);
+
+    const threshold =
+      values.threshold === undefined ? undefined : Number(values.threshold);
+
+    if (
+      threshold !== undefined &&
+      (!Number.isFinite(threshold) || threshold <= 0 || threshold > 1)
+    ) {
+      return fail(
+        `Invalid --threshold "${values.threshold}": expected a number between 0 and 1`,
+      );
+    }
+
+    const { cutPerformTake, performVideo } = await import("./video-perform.ts");
+
+    if (subcommand === "cut") {
+      const result = await cutPerformTake({
+        takeDir: target,
+        kind,
+        size: values.size,
+        theme: values.theme,
+        mode,
+        margin: values.margin,
+        threshold,
+      });
+
+      for (const warning of result.warnings) {
+        console.warn(`${result.outDir}: ${warning}`);
+      }
+
+      for (const warning of result.check.warnings) {
+        console.warn(
+          `${result.pagePath}${warning.frame ? ` [${warning.frame}]` : ""}: ${warning.message}`,
+        );
+      }
+
+      for (const error of result.check.errors) {
+        console.error(
+          `${result.pagePath}${error.frame ? ` [${error.frame}]` : ""}: ${error.message}`,
+        );
+      }
+
+      console.log(
+        `Cut ${result.rawDuration.toFixed(2)}s -> ${result.cutDuration.toFixed(2)}s (${result.segments.length} segment${result.segments.length === 1 ? "" : "s"}, ${result.waypointsCount} waypoints, ${result.keyCuesCount} key cues, ${result.captionCuesCount} captions). Page: ${result.pagePath}. Contact sheet: ${result.check.contactSheetPath}`,
+      );
+
+      if (result.check.errors.length > 0) process.exitCode = 1;
+
+      return;
+    }
+
+    const keys =
+      values.keys === undefined
+        ? undefined
+        : keyLogModes.find((one) => one === values.keys);
+
+    if (values.keys !== undefined && keys === undefined) {
+      return fail(
+        `Invalid --keys "${values.keys}": expected ${keyLogModes.join(", ")}`,
+      );
+    }
+
+    const prompt =
+      values.prompt === undefined
+        ? undefined
+        : promptModes.find((one) => one === values.prompt);
+
+    if (values.prompt !== undefined && prompt === undefined) {
+      return fail(
+        `Invalid --prompt "${values.prompt}": expected ${promptModes.join(", ")}`,
+      );
+    }
+
+    const fps = values.fps === undefined ? undefined : Number(values.fps);
+
+    if (fps !== undefined && (!Number.isFinite(fps) || fps < 1 || fps > 120)) {
+      return fail(
+        `Invalid --fps "${values.fps}": expected a number between 1 and 120`,
+      );
+    }
+
+    const duration =
+      values.duration === undefined ? undefined : Number(values.duration);
+
+    if (
+      duration !== undefined &&
+      (!Number.isFinite(duration) || duration <= 0)
+    ) {
+      return fail(
+        `Invalid --duration "${values.duration}": expected a positive number of seconds`,
+      );
+    }
+
+    const result = await performVideo({
+      shotListPath: target,
+      outDir: values.out ?? "./take",
+      kind,
+      monitor: values.monitor,
+      region: values.region,
+      fps,
+      size: values.size,
+      theme: values.theme,
+      mode,
+      audio: values.audio,
+      keys,
+      prompt,
+      duration,
+      margin: values.margin,
+      threshold,
+    });
+
+    for (const warning of result.warnings) {
+      console.warn(`${result.outDir}: ${warning}`);
+    }
+
+    for (const warning of result.check.warnings) {
+      console.warn(
+        `${result.pagePath}${warning.frame ? ` [${warning.frame}]` : ""}: ${warning.message}`,
+      );
+    }
+
+    for (const error of result.check.errors) {
+      console.error(
+        `${result.pagePath}${error.frame ? ` [${error.frame}]` : ""}: ${error.message}`,
+      );
+    }
+
+    console.log(
+      `Performed take: ${result.rawDuration.toFixed(2)}s -> ${result.cutDuration.toFixed(2)}s (${result.segments.length} segment${result.segments.length === 1 ? "" : "s"}, ${result.waypointsCount} waypoints, ${result.keyCuesCount} key cues, ${result.captionCuesCount} captions). Page: ${result.pagePath}. Contact sheet: ${result.check.contactSheetPath}`,
+    );
+
+    if (result.check.errors.length > 0) process.exitCode = 1;
+
+    return;
+  }
+
   if (subcommand === "new") {
     if (target === undefined) return fail(usage);
 
@@ -410,7 +617,12 @@ const runVideo = async (
   fail(usage);
 };
 
-if (values.help === true || command === undefined) {
+if (
+  values.help === true &&
+  !(command === "video" && (first === "perform" || first === "cut"))
+) {
+  console.log(usage);
+} else if (command === undefined) {
   console.log(usage);
 } else if (command === "video") {
   await runVideo(first, second);

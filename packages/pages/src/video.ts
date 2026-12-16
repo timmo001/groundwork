@@ -31,6 +31,55 @@ export {
 } from "./video-render.ts";
 
 export {
+  cutPerformTake,
+  performVideo,
+  probeVideo,
+  requireAutoEditor,
+  requireGpuScreenRecorder,
+  type CutPerformTakeOptions,
+  type PerformVideoOptions,
+  type PerformVideoResult,
+} from "./video-perform.ts";
+
+export {
+  buildPerformPageHtml,
+  computeClipBox,
+  computeMotionRegion,
+  mapEventsToStage,
+  parseAutoEditorTimeline,
+  parseTimebase,
+  remapStepTime,
+  remapTime,
+  type PerformCaptionCue,
+  type PerformKeyCue,
+  type StageClipBox,
+} from "./video-perform-timeline.ts";
+
+export {
+  formatEventsJsonl,
+  parseAutoEditorTimelineText,
+  parseEventsJsonl,
+  parseShotListText,
+  parseTakeMetaText,
+  type AutoEditorTimeline,
+  type CaptureRect,
+  type ClickEvent,
+  type KeptSegment,
+  type KeyEvent,
+  type KeyLogMode,
+  type MonitorInfo,
+  type PerformEvent,
+  type PerformKind,
+  type PerformTakeMeta,
+  type PointerEvent,
+  type PromptMode,
+  type ScrollEvent,
+  type ShotList,
+  type ShotStep,
+  type StepEvent,
+} from "./video-perform-types.ts";
+
+export {
   axisTicks,
   cubicBezier,
   ease,
