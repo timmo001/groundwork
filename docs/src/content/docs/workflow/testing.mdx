@@ -52,6 +52,8 @@ Names come from the files: the package folder for `test:unit`, the file name wit
 
 `test:browser` installs Chromium's headless shell first, and `test:docs` builds the site and installs Chromium, so neither needs setting up by hand. Browser suites are slow, so they stay out of `test` and run in their own CI workflow when components or tokens change.
 
+The docs specs are the slowest area: axe takes about half a minute for each page and theme, so one run is hours on a single runner. CI splits them across a matrix of jobs, each running `mise run test:docs <spec> --shard i/n` after building the site and installing Chromium itself. Pages come in a fixed scrambled order (`docs/tests/routes.ts`) so a shard gets a mix of slow and quick ones. Run a shard locally the same way, such as `mise run test:docs a11y --shard 3/12`.
+
 ## Replay a failure
 
 A failing tear run prints a replay token (`tpbt1_...` for a model test, `tpbt2_...` for a property). Pass it back to the suite that found it.

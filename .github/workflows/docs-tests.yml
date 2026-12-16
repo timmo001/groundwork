@@ -35,9 +35,32 @@ permissions:
   contents: read
 
 jobs:
+  # The axe pass costs about half a minute a page and theme, so a single job
+  # would take hours. Each shard builds the site and installs Chromium itself;
+  # the page order in tests/routes.ts spreads the slow pages across shards
   specs:
+    strategy:
+      fail-fast: false
+      matrix:
+        args:
+          - a11y --shard 1/12
+          - a11y --shard 2/12
+          - a11y --shard 3/12
+          - a11y --shard 4/12
+          - a11y --shard 5/12
+          - a11y --shard 6/12
+          - a11y --shard 7/12
+          - a11y --shard 8/12
+          - a11y --shard 9/12
+          - a11y --shard 10/12
+          - a11y --shard 11/12
+          - a11y --shard 12/12
+          - visual --shard 1/3
+          - visual --shard 2/3
+          - visual --shard 3/3
+          - dragging moved-sections stability table-resizing table-scroll-buttons target-size
     uses: timmo001/workflows/.github/workflows/run-mise-task.yml@ec83ce0c29daba5e0b7beac14cf27ec2f2b814ec # 20261215.0
     with:
-      name: Docs specs
-      task: test:docs
-      timeout-minutes: 45
+      name: Docs specs (${{ matrix.args }})
+      task: test:docs ${{ matrix.args }}
+      timeout-minutes: 30

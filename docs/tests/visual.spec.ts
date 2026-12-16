@@ -6,18 +6,9 @@
  *
  * @module
  */
-import { globSync } from "node:fs";
-import { join } from "node:path";
 import tokens from "@timmo001/groundwork-tokens/themes.json" with { type: "json" };
 import { expect, test, type Page } from "@playwright/test";
-
-const content = join(import.meta.dirname, "../src/content/docs");
-
-const routes = globSync("**/*.{md,mdx}", { cwd: content })
-  .map(
-    (file) => `/${file}`.replace(/\.mdx?$/, "").replace(/\/?index$/, "") || "/",
-  )
-  .toSorted();
+import { routes } from "./routes";
 
 const modes = ["light", "dark", "darker"] as const;
 

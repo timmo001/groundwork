@@ -5,15 +5,8 @@
  *
  * @module
  */
-import { globSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-
-const content = join(import.meta.dirname, "../src/content/docs");
-
-const routes = globSync("**/*.{md,mdx}", { cwd: content })
-  .map((file) => `/${file}`.replace(/\.mdx?$/, "").replace(/\/?index$/, "") || "/")
-  .toSorted();
+import { routes } from "./routes";
 
 /**
  * The most a page may shift in total while it loads. Web guidance counts
