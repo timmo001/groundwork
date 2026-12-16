@@ -8,6 +8,9 @@
  * @module
  */
 
+import type { Json } from "./html.ts";
+import { tableColumnProblems } from "./table.ts";
+
 export interface PageProblems {
   /** What the Inbox would block: the page would open broken. */
   readonly errors: readonly string[];
@@ -24,6 +27,36 @@ const isBeside = (url: string) => {
     trimmed !== "" && !isWeb(trimmed) && !/^(?:data:|blob:|#)/i.test(trimmed)
   );
 };
+
+const namedEntities = new Map([
+  ["amp", "&"],
+  ["apos", "'"],
+  ["gt", ">"],
+  ["lt", "<"],
+  ["quot", '"'],
+]);
+
+/** Decodes HTML entities from `HTMLRewriter.getAttribute`, which returns raw attribute text. */
+const decodeAttribute = (value: string) =>
+  value.replace(
+    /&(?:#x([0-9a-f]+)|#(\d+)|(amp|apos|gt|lt|quot));/gi,
+    (
+      match,
+      hex: string | undefined,
+      dec: string | undefined,
+      name: string | undefined,
+    ) => {
+      if (hex !== undefined)
+        return String.fromCodePoint(Number.parseInt(hex, 16));
+
+      if (dec !== undefined)
+        return String.fromCodePoint(Number.parseInt(dec, 10));
+
+      return name === undefined
+        ? match
+        : (namedEntities.get(name.toLowerCase()) ?? match);
+    },
+  );
 
 /** Lists what would break a page as an Inbox attachment. */
 export const checkPage = (source: string): PageProblems => {
@@ -81,6 +114,42 @@ export const checkPage = (source: string): PageProblems => {
           warnings.push(
             `<img> ${src}: a picture beside the page breaks once its folder is cleared; build embeds it`,
           );
+        }
+      },
+    })
+    .on("gw-table", {
+      element(element) {
+        const label = element.getAttribute("label");
+
+        const prefix =
+          label === null || label === ""
+            ? "<gw-table>"
+            : `<gw-table label="${label}">`;
+
+        const columns = element.getAttribute("columns");
+
+        if (columns !== null) {
+          try {
+            const parsed: Json = JSON.parse(decodeAttribute(columns));
+
+            errors.push(...tableColumnProblems(parsed, prefix));
+          } catch {
+            errors.push(`${prefix}: invalid JSON in "columns" attribute`);
+          }
+        }
+
+        const rows = element.getAttribute("rows");
+
+        if (rows !== null) {
+          try {
+            const parsed: Json = JSON.parse(decodeAttribute(rows));
+
+            if (!Array.isArray(parsed)) {
+              errors.push(`${prefix}: "rows" must be a JSON array`);
+            }
+          } catch {
+            errors.push(`${prefix}: invalid JSON in "rows" attribute`);
+          }
         }
       },
     })

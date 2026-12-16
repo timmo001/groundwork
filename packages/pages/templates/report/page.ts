@@ -17,6 +17,7 @@ import {
   pointsTo,
   section,
   stats,
+  table,
 } from "@timmo001/groundwork-pages";
 
 const output =
@@ -52,7 +53,36 @@ const markup = page({
     ),
     expansion(
       { id: "every-check", heading: "Every check" },
-      list(["lint: failing", "types: passing", "tests: passing"]),
+      table({
+        label: "Checks",
+        columns: [
+          { id: "check", header: "Check", wide: true },
+          { id: "state", header: "State" },
+        ],
+        rows: [
+          {
+            check: "lint",
+            state: {
+              value: "Failing",
+              badges: [{ text: "Failing", tone: "danger" }],
+            },
+          },
+          {
+            check: "types",
+            state: {
+              value: "Passing",
+              badges: [{ text: "Passing", tone: "success" }],
+            },
+          },
+          {
+            check: "tests",
+            state: {
+              value: "Passing",
+              badges: [{ text: "Passing", tone: "success" }],
+            },
+          },
+        ],
+      }),
     ),
   ],
 });

@@ -170,12 +170,20 @@ const buildHtml = async (input: string, output: string) => {
   report(output, checkPage(markup));
 };
 
-const buildScript = (input: string, output: string) => {
+const buildScript = async (input: string, output: string) => {
   const run = Bun.spawnSync([process.execPath, "run", input, output], {
     stdio: ["inherit", "inherit", "inherit"],
   });
 
-  if (!run.success) process.exitCode = run.exitCode ?? 1;
+  if (!run.success) {
+    process.exitCode = run.exitCode ?? 1;
+
+    return;
+  }
+
+  if (await Bun.file(output).exists()) {
+    report(output, checkPage(await Bun.file(output).text()));
+  }
 };
 
 const picturesIn = (data: PageData) =>
@@ -237,7 +245,7 @@ if (values.help === true || command === undefined) {
 } else if (first === undefined) {
   fail(usage);
 } else if (command === "build") {
-  if (extname(first) === ".ts") buildScript(first, outputFor(first));
+  if (extname(first) === ".ts") await buildScript(first, outputFor(first));
   else
     await buildHtml(
       first,

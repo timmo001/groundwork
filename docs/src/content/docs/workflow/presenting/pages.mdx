@@ -139,7 +139,23 @@ Use Mermaid for reports and explainers, or nodes and edges for a small overview.
 
 ## Tables
 
-`gw-table` renders a window of rows at a time to keep long tables scrolling smoothly. Describe cells as data: text, a link, monospace, a quieter color, a second line, badges, chips or a breakdown bar. The page script draws the cells and uses `value` for sorting and searching, falling back to `text`.
+`gw-table` renders a window of rows at a time to keep long tables scrolling smoothly. Give each column an `id` and a `header`, and key each row's cells by that `id`. Describe rich cells as data: text, a link, monospace, a quieter color, a second line, badges, chips or a breakdown bar. The page script draws the cells and uses `value` for sorting and searching, falling back to `text`.
+
+```ts
+table({
+  label: "Checks",
+  columns: [
+    { id: "check", header: "Check", wide: true },
+    { id: "state", header: "State" },
+  ],
+  rows: [
+    {
+      check: "lint",
+      state: { value: "Failing", badges: [{ text: "Failing", tone: "danger" }] },
+    },
+  ],
+});
+```
 
 | Option | Effect |
 | --- | --- |

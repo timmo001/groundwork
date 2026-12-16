@@ -8,7 +8,7 @@ In a page written as HTML, use the elements; in code, the block functions from `
 | `gw-card` in `gw-grid` | `cards` | A part with a heading, linked or not | `heading`, `description`, `href` |
 | `gw-expansion` | `expansion` | Detail read only when wanted | `heading`, `description`, `open` |
 | `gw-facts` | `facts` | Label and value pairs | `items` (JSON `[{ label, value }]`) |
-| `gw-table` | `table` | Rows that sort, search, group and filter | In code only: `table({ label, columns, rows })` |
+| `gw-table` | `table` | Rows that sort, search, group and filter | In code: `table({ label, columns: [{ id, header, numeric?, wide? }], rows })` (rows key cells by column `id`) |
 | `gw-badge`, `gw-chip` | `badge`, `chip`, `picked`, `turnedDown` | A state, a count, a pick | `tone` |
 | `gw-steps` | `steps` | Steps with a state each | `items` (JSON `[{ label, detail?, state }]`; state `done`, `doing`, `todo`, `needs-you` or `dropped`) |
 | `gw-diagram` | `diagram` | Mermaid source as its text, or a small flow | text content or `source`; or `nodes`, `edges`, `direction`; `label` |

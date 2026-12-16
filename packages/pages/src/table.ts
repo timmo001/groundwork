@@ -6,10 +6,10 @@
  *
  * @module
  */
-import { Predicate } from "effect";
+import { Option, Predicate, Schema } from "effect";
 
 import type { Segment, Tone } from "./blocks.ts";
-import { html, json } from "./html.ts";
+import { html, json, type Json } from "./html.ts";
 
 /** A value a cell sorts and searches by. */
 export type CellValue = string | number | boolean | null | undefined;
@@ -151,8 +151,62 @@ const labelHash = (label: string) => {
   return hash.toString(36);
 };
 
+const ColumnEntry = Schema.Struct({
+  id: Schema.NonEmptyString,
+  header: Schema.String,
+});
+
+const decodeColumn = Schema.decodeUnknownOption(ColumnEntry);
+
+/**
+ * Checks a table's columns at runtime, so a `{ key, label }` typo in a script
+ * or raw HTML fails with a clear message instead of rendering blank cells.
+ */
+export const tableColumnProblems = (
+  columns: Json,
+  label: string,
+): readonly string[] => {
+  if (!Array.isArray(columns)) {
+    return [`${label}: "columns" must be an array of { id, header } objects`];
+  }
+
+  const problems: string[] = [];
+  const seen = new Set<string>();
+
+  for (const [index, entry] of columns.entries()) {
+    const decoded = decodeColumn(entry);
+
+    if (Option.isNone(decoded)) {
+      const keys = Predicate.isObject(entry)
+        ? Object.keys(entry).join(", ") || "none"
+        : "not an object";
+
+      problems.push(
+        `${label}: column ${index} needs a non-empty string "id" and a string "header" (got keys: ${keys})`,
+      );
+      continue;
+    }
+
+    if (seen.has(decoded.value.id)) {
+      problems.push(`${label}: duplicate column id "${decoded.value.id}"`);
+      continue;
+    }
+
+    seen.add(decoded.value.id);
+  }
+
+  return problems;
+};
+
 /** A table on `gw-table`, with filters in a sheet when it has any. */
 export const table = (options: TableOptions) => {
+  const problems = tableColumnProblems(
+    options.columns,
+    `table "${options.label}"`,
+  );
+
+  if (problems.length > 0) throw new Error(problems.join("; "));
+
   const rows = options.rows.map((row): TableRowData => {
     const plain: Record<string, CellValue | readonly string[]> = {};
     const cells: Record<string, TableCell> = {};
