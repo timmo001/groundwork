@@ -16,6 +16,16 @@ if (!("window" in globalThis))
 if (!("HTMLElement" in globalThis))
   Reflect.set(globalThis, "HTMLElement", class {});
 
+if (!("CSSStyleSheet" in globalThis)) {
+  Reflect.set(
+    globalThis,
+    "CSSStyleSheet",
+    class {
+      replaceSync() {}
+    },
+  );
+}
+
 if (!("customElements" in globalThis)) {
   Reflect.set(globalThis, "customElements", { get: () => undefined });
 }

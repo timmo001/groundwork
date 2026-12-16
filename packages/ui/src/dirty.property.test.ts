@@ -18,6 +18,16 @@ if (!("window" in globalThis))
 if (!("HTMLElement" in globalThis))
   Reflect.set(globalThis, "HTMLElement", class {});
 
+if (!("CSSStyleSheet" in globalThis)) {
+  Reflect.set(
+    globalThis,
+    "CSSStyleSheet",
+    class {
+      replaceSync() {}
+    },
+  );
+}
+
 const { DirtyState, hasUnsavedChanges } = await import("./dirty.js");
 
 interface Form {
