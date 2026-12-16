@@ -4,9 +4,9 @@
  * an attribute. Exactly one option is ever checked and never a disabled one,
  * the property, the attribute and the checked radio agree, an arrow moves to
  * the next option that can be picked with focus on it, and `change` fires
- * once per change a person makes and never when the app sets `value`. It
- * doesn't check the form's value: the radios sit in the shadow root, so a
- * form around it submits nothing for `name`, though the docs say it does.
+ * once per change a person makes and never when the app sets `value`. The
+ * form around it carries `value` under `name`, nothing while its fieldset is
+ * disabled, and resetting the form puts back the value it started with.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -18,6 +18,8 @@ import type { Segment } from "../src/gw-segmented.js";
 type Act =
   | { readonly op: "click"; readonly index: number }
   | { readonly op: "key"; readonly key: string }
+  /** The form around it is reset. */
+  | { readonly op: "reset" }
   /** The app sets `value`, as a property or as the attribute. */
   | {
       readonly op: "set";
@@ -34,6 +36,10 @@ interface Snap {
   readonly focused: string | null;
   /** How many `change` events have fired. */
   readonly changes: number;
+  /** What the form's data holds for `view`. */
+  readonly submitted: readonly string[];
+  /** What it holds for `view` while the fieldset around it is disabled. */
+  readonly submittedDisabled: readonly string[];
 }
 
 /** What showed before the step, and whether a person made it. */
@@ -41,6 +47,7 @@ interface State {
   before: { value: string; focused: string | null; changes: number } | null;
   user: boolean;
   arrow: boolean;
+  reset: boolean;
 }
 
 export const options: Segment[] = [
@@ -76,6 +83,8 @@ const page = browser<void, Act, string>({
         }
       });
       await tab.keyboard.press(action.key);
+    } else if (action.op === "reset") {
+      await tab.evaluate(() => document.querySelector("form")?.reset());
     } else {
       await tab.evaluate(({ value, as }) => {
         const segmented = document.querySelector("gw-segmented");
@@ -94,8 +103,28 @@ const page = browser<void, Act, string>({
       const root = segmented?.shadowRoot;
       const radios = [...(root?.querySelectorAll("input") ?? [])];
       const active = root?.activeElement;
+      const form = document.querySelector("form");
+      const fieldset = document.querySelector("fieldset");
+
+      const data = () =>
+        form === null
+          ? []
+          : new FormData(form)
+              .getAll("view")
+              .flatMap((entry) => (entry instanceof File ? [] : [entry]));
+
+      const submitted = data();
+
+      // Disabled only while it reads, so the steps still reach the options
+      if (fieldset !== null) fieldset.disabled = true;
+
+      const submittedDisabled = data();
+
+      if (fieldset !== null) fieldset.disabled = false;
 
       return JSON.stringify({
+        submitted,
+        submittedDisabled,
         checked: radios.flatMap((radio) =>
           radio.checked ? [radio.value] : [],
         ),
@@ -135,11 +164,12 @@ export default test<Step, State, { ui: typeof page }>({
   id: "segmented",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ before: null, user: false, arrow: false }),
+  state: () => ({ before: null, user: false, arrow: false, reset: false }),
   choices: (): Choice<Step>[] => [
     ...options.map((_, index) => step({ op: "click", index }, 2)),
     ...arrows.map((key) => step({ op: "key", key }, 3)),
     step({ op: "key", key: " " }, 2),
+    step({ op: "reset" }),
     ...options
       .filter(({ value }) => !disabled.has(value))
       .flatMap(({ value }) => [
@@ -154,8 +184,9 @@ export default test<Step, State, { ui: typeof page }>({
       snap === undefined
         ? null
         : { value: snap.value, focused: snap.focused, changes: snap.changes };
-    w.state.user = ui.op !== "set";
+    w.state.user = ui.op === "click" || ui.op === "key";
     w.state.arrow = ui.op === "key" && arrows.includes(ui.key);
+    w.state.reset = ui.op === "reset";
     w.hosts.ui.send(ui);
   },
   reply(w) {
@@ -178,6 +209,14 @@ export default test<Step, State, { ui: typeof page }>({
         fired === 0,
         "no-change-on-set",
         `${fired} change events when the app set ${snap.value}`,
+      );
+    }
+
+    if (w.state.reset) {
+      assert(
+        snap.value === "day",
+        "reset-restores",
+        `${snap.value} after the form was reset`,
       );
     }
 
@@ -218,6 +257,16 @@ export default test<Step, State, { ui: typeof page }>({
       "never-disabled",
       `${snap.value} is disabled`,
     );
+    assert(
+      snap.submitted.length === 1 && snap.submitted[0] === snap.value,
+      "form-agrees",
+      `the form holds ${JSON.stringify(snap.submitted)} with ${snap.value} chosen`,
+    );
+    assert(
+      snap.submittedDisabled.length === 0,
+      "disabled-sends-nothing",
+      `a disabled fieldset still sends ${JSON.stringify(snap.submittedDisabled)}`,
+    );
   },
 });
 
@@ -238,7 +287,9 @@ export async function mount(root: HTMLElement) {
   });
 
   const form = document.createElement("form");
+  const fieldset = document.createElement("fieldset");
 
-  form.append(segmented);
+  fieldset.append(segmented);
+  form.append(fieldset);
   root.append(form);
 }

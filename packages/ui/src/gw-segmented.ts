@@ -31,7 +31,9 @@ export interface Segment {
 
 /**
  * Picks one of a few options, as a row of native radio buttons, so arrow
- * keys move between them and a form submits the choice. Fires `change`.
+ * keys move between them and a form submits the choice under `name`. A
+ * form's reset puts back the value it first showed with, and a disabled
+ * fieldset around it disables it and leaves it out. Fires `change`.
  *
  * Options can carry icons. `labels` decides
  * whether their text shows: `show` (the default), `hide` (icons only, with
@@ -98,6 +100,10 @@ export interface Segment {
  * @fires {CustomEvent<{ value: string, checked: boolean }>} check - When a checkbox item in `menu-items` is toggled, with its `value` and the state it should change to in `detail`.
  */
 export class GwSegmented extends GwElement {
+  // The radios sit in the shadow root, out of the form's reach, so the
+  // control itself takes part in the form
+  static formAssociated = true;
+
   static override properties = {
     label: {},
     name: {},
@@ -385,6 +391,23 @@ export class GwSegmented extends GwElement {
     this.moreIcon = moreIcon;
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
+  }
+
+  readonly #internals = this.attachInternals();
+
+  /** The value it first showed with, which a form's reset puts back. */
+  #initial = "";
+
+  /** Whether a disabled fieldset or form around it disables it. */
+  #formDisabled = false;
+
+  formResetCallback() {
+    this.value = this.#initial;
+  }
+
+  formDisabledCallback(disabled: boolean) {
+    this.#formDisabled = disabled;
+    this.requestUpdate("value");
   }
 
   readonly #legend = h("legend");
@@ -741,6 +764,7 @@ export class GwSegmented extends GwElement {
   };
 
   protected override create(root: ShadowRoot) {
+    this.#initial = this.value;
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, this.#widths];
     this.#more.addEventListener("select", this.#onSelect);
     root.append(this.#fieldset);
@@ -790,7 +814,7 @@ export class GwSegmented extends GwElement {
       label.classList.toggle("compact", compact);
       input.name = this.name;
       input.checked = option.value === this.value;
-      input.disabled = option.disabled === true;
+      input.disabled = option.disabled === true || this.#formDisabled;
       setAttribute(
         label,
         "title",
@@ -799,6 +823,8 @@ export class GwSegmented extends GwElement {
       );
     }
 
+    // A form leaves it out of its data by itself while it's disabled
+    this.#internals.setFormValue(this.value === "" ? null : this.value);
     this.#fit();
     this.#place(true);
   }

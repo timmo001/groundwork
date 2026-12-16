@@ -188,13 +188,7 @@ It's a `<fieldset>` of native radio buttons, so the arrow keys move the choice b
 | `label` | The group's accessible name |
 | `more-label` | The More button's accessible name and tooltip (`More`) |
 
-The radios are inside the control's shadow root. To submit the choice with a form around it, give the control a `name` and add its `value` to the form data:
-
-```ts
-form.addEventListener("formdata", (event) => {
-  event.formData.set(view.name, view.value);
-});
-```
+The control takes part in a form around it: give it a `name` and the form's data carries the chosen `value` under it. Resetting the form puts back the value it first showed with, and a disabled fieldset around it disables its options and leaves it out of the form's data.
 
 ## API reference
 

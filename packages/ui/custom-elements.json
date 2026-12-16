@@ -34533,7 +34533,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Picks one of a few options, as a row of native radio buttons, so arrow\nkeys move between them and a form submits the choice. Fires `change`.\n\nOptions can carry icons. `labels` decides\nwhether their text shows: `show` (the default), `hide` (icons only, with\nthe text as a tooltip and accessible name) or `auto`, which shows the text\non wide screens and only the icons below `labels-below`. An option with\n`disabled` shows but can't be picked.\n\n`pick` fires on every pick, the chosen option included, so an option such\nas a Custom one can open a popover each time it's clicked. Open it beside\nthe option with `optionFor(value)`, which also takes the focus back when it\ncloses.\n\n`overflow` shows the options in order while they fit, and lists the rest\nin a More menu at the end of the row, as checkable choices: picking one\nfires `change` and `pick` as a click would. The chosen option always\nshows, taking the last slot when it would be in the menu. It decides again\nas it resizes, and in a flex row it gives up options first, down to the\nchosen one and More. `inlineWidth` is its width with every option showing,\nand `minInlineWidth` the least it can be,\nfor a bar that measures its controls before laying them out.\n`menu-items` adds the app's own items to the menu after the options, such\nas a group of modes, and keeps More showing: choosing one fires\n`menu-select` and leaves `value` alone. The menu is a bottom sheet on a\nnarrow or short screen, as `gw-menu-button`'s is.\n\nOn a touch screen each option's touch area is at least 44px top to bottom\nat medium, and each option and More are 44px across too, since they sit\nside by side.",
+          "description": "Picks one of a few options, as a row of native radio buttons, so arrow\nkeys move between them and a form submits the choice under `name`. A\nform's reset puts back the value it first showed with, and a disabled\nfieldset around it disables it and leaves it out. Fires `change`.\n\nOptions can carry icons. `labels` decides\nwhether their text shows: `show` (the default), `hide` (icons only, with\nthe text as a tooltip and accessible name) or `auto`, which shows the text\non wide screens and only the icons below `labels-below`. An option with\n`disabled` shows but can't be picked.\n\n`pick` fires on every pick, the chosen option included, so an option such\nas a Custom one can open a popover each time it's clicked. Open it beside\nthe option with `optionFor(value)`, which also takes the focus back when it\ncloses.\n\n`overflow` shows the options in order while they fit, and lists the rest\nin a More menu at the end of the row, as checkable choices: picking one\nfires `change` and `pick` as a click would. The chosen option always\nshows, taking the last slot when it would be in the menu. It decides again\nas it resizes, and in a flex row it gives up options first, down to the\nchosen one and More. `inlineWidth` is its width with every option showing,\nand `minInlineWidth` the least it can be,\nfor a bar that measures its controls before laying them out.\n`menu-items` adds the app's own items to the menu after the options, such\nas a group of modes, and keeps More showing: choosing one fires\n`menu-select` and leaves `value` alone. The menu is a bottom sheet on a\nnarrow or short screen, as `gw-menu-button`'s is.\n\nOn a touch screen each option's touch area is at least 44px top to bottom\nat medium, and each option and More are 44px across too, since they sit\nside by side.",
           "name": "GwSegmented",
           "cssProperties": [
             {
@@ -34588,6 +34588,15 @@
             }
           ],
           "members": [
+            {
+              "kind": "field",
+              "name": "formAssociated",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true"
+            },
             {
               "kind": "field",
               "name": "properties",
@@ -34723,6 +34732,48 @@
               },
               "description": "The viewport height in pixels below which the More menu is a bottom sheet.",
               "default": "defaultSheetBelowHeight"
+            },
+            {
+              "kind": "field",
+              "name": "#internals",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#initial",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "The value it first showed with, which a form's reset puts back."
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether a disabled fieldset or form around it disables it."
+            },
+            {
+              "kind": "method",
+              "name": "formResetCallback"
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
             },
             {
               "kind": "field",
