@@ -51,6 +51,7 @@ bunx @timmo001/groundwork-pages video render ./take/page.html -o ./take/out.mp4
 ```
 
   On Linux/Hyprland, `video perform` records one steady-frame-rate take with `gpu-screen-recorder` (cursor hidden), logs pointer positions from Hyprland and clicks, scrolls and keys from `/dev/input/event*` (no root; `--keys shortcuts` is the default, so plain typing and password fields are never logged), cuts still stretches and silence with `auto-editor` (ignoring the Hyprland bar clock), maps the events onto the cut, scaffolds `page.html` (flat for `technical`, `frame` for `release`) and runs `video check` for a contact sheet before rendering.
+
 - `<gw-video-stage duration="...">` exposes `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame hooks. Draw state as a function of `t`, with `window.gwVideo.tween` and `ease` along the motion token curves. Render user or benchmark data with `textContent`, never raw HTML.
 - Always run `video check` and look at `contact-sheet.png` before encoding. The sheet is titled with the video's name and length and shows each key frame with its time and moment name, so it can be shared as frames from that video. Fix overflow, clipping (including text an `overflow: hidden` container cuts off), overlaps, floor font size, axis collisions or blank frames first.
 - `video render` runs `check`, steps `renderAt(t)` on a stopped Playwright clock, and encodes H.264 MP4 (`yuv420p`, CRF 18, `+faststart`, silent).
