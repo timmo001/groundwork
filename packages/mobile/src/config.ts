@@ -14,6 +14,12 @@ export interface MobileLabels {
   readonly downloadFinished?: string;
   /** Shown once a file the page made is saved. Defaults to `Saved to Downloads`. */
   readonly fileSaved?: string;
+  /** Label for an inline reply button when the action omits a title. Defaults to `Reply`. */
+  readonly reply?: string;
+  /** Hint in an inline reply input when the action omits a placeholder. Defaults to `Write a reply`. */
+  readonly replyHint?: string;
+  /** Shown on a notification when an in-place action fails. Defaults to `Couldn't send`. */
+  readonly answerFailed?: string;
 }
 
 export type ResolvedMobileLabels = Required<MobileLabels>;
@@ -36,6 +42,11 @@ export interface MobileConfig {
   readonly notifications?: boolean;
   /** Pushes through UnifiedPush, with the embedded FCM distributor as the fallback. */
   readonly push?: boolean;
+  /**
+   * Runs notification actions with a `request` in the background, including
+   * inline replies, without opening the app. Defaults to off.
+   */
+  readonly answerInPlace?: boolean;
   /** Passes the app's deep links and App Links to the view. */
   readonly deepLinks?: boolean;
   /** Links outside the allowed origins open in the browser. */
@@ -68,6 +79,7 @@ export interface ResolvedMobileConfig {
   readonly shares: boolean;
   readonly notifications: boolean;
   readonly push: boolean;
+  readonly answerInPlace: boolean;
   readonly deepLinks: boolean;
   readonly externalLinks: boolean;
   readonly externalSchemes: readonly string[];
@@ -93,6 +105,7 @@ export const resolveConfig = (
   shares: config.shares ?? true,
   notifications: config.notifications ?? true,
   push: config.push ?? true,
+  answerInPlace: config.answerInPlace ?? false,
   deepLinks: config.deepLinks ?? true,
   externalLinks: config.externalLinks ?? true,
   externalSchemes: config.externalSchemes ?? ["mailto", "tel"],
@@ -107,6 +120,9 @@ export const resolveConfig = (
     ongoing: "Ongoing",
     downloadFinished: "Download finished",
     fileSaved: "Saved to Downloads",
+    reply: "Reply",
+    replyHint: "Write a reply",
+    answerFailed: "Couldn't send",
     ...config.labels,
   },
 });

@@ -25,8 +25,11 @@ const payload: PushPayload = {
 
 type Listener = (event: ShellNotificationEvent & ShellPushEvent) => void;
 
-/** Taps a notification for `payload`, on the button named `action` or on itself for none, and returns the page opened. */
-const tap = async (action: string) => {
+/** Taps a notification for `notificationPayload`, on the button named `action` or on itself for none, and returns the page opened. */
+const tap = async (
+  action: string,
+  notificationPayload: PushPayload = payload,
+) => {
   let click: Listener | undefined;
   let opened: string | undefined;
   const waits: Array<Promise<unknown>> = [];
@@ -63,7 +66,7 @@ const tap = async (action: string) => {
     Object.assign(new Event("notificationclick"), {
       action,
       data: null,
-      notification: { close: () => {}, data: payload },
+      notification: { close: () => {}, data: notificationPayload },
       waitUntil: (promise: Promise<unknown>) => waits.push(promise),
     }),
   );
@@ -84,6 +87,25 @@ describe("push buttons", () => {
   test("a button opens its own page and a tap the payload's", async () => {
     expect(await tap("1")).toBe("https://app.local/recordings?camera=door");
     expect(await tap("")).toBe("https://app.local/?camera=door");
+  });
+
+  test("a request-only action falls back to the payload link on the web", async () => {
+    const requestPayload: PushPayload = {
+      title: "Approve deploy?",
+      link: "./inbox/1",
+      actions: [{ title: "Approve", request: { path: "/api/approve" } }],
+    };
+
+    expect(pushNotification(requestPayload).options.actions).toEqual([
+      { action: "0", title: "Approve" },
+    ]);
+    expect(await tap("0", requestPayload)).toBe("https://app.local/inbox/1");
+    expect(
+      await tap("0", {
+        title: "Approve deploy?",
+        actions: [{ title: "Approve", request: { path: "/api/approve" } }],
+      }),
+    ).toBe("https://app.local/");
   });
 });
 

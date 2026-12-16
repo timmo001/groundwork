@@ -39,6 +39,7 @@ describe("resolveConfig", () => {
       shares: true,
       notifications: true,
       push: true,
+      answerInPlace: false,
       deepLinks: true,
       externalLinks: true,
       externalSchemes: ["mailto", "tel"],
@@ -53,8 +54,16 @@ describe("resolveConfig", () => {
         ongoing: "Ongoing",
         downloadFinished: "Download finished",
         fileSaved: "Saved to Downloads",
+        reply: "Reply",
+        replyHint: "Write a reply",
+        answerFailed: "Couldn't send",
       },
     });
+  });
+
+  test("answerInPlace defaults off and can be opted into", () => {
+    expect(asJson({}).answerInPlace).toBe(false);
+    expect(asJson({ answerInPlace: true }).answerInPlace).toBe(true);
   });
 
   test("each option can be turned off, and stays off in the JSON", () => {
@@ -77,6 +86,9 @@ describe("resolveConfig", () => {
       ongoing: "En cours",
       downloadFinished: "Download finished",
       fileSaved: "Saved to Downloads",
+      reply: "Reply",
+      replyHint: "Write a reply",
+      answerFailed: "Couldn't send",
     });
   });
 });

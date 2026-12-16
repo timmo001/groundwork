@@ -87,11 +87,13 @@ Only `title` is required. `decodePushPayload` returns `undefined` for invalid pa
 | Optional fields | What they control |
 | --- | --- |
 | `body`, `tone` | Supporting text and the notification's tone |
-| `link`, `actions` | The page a tap opens, relative to the app's scope, and buttons with their own `title` and `link` |
+| `link`, `actions` | The page a tap opens, relative to the app's scope, and buttons with a `title` plus a `link`, a background `request` (`path`, optional `method` and `body`), or an inline `reply` (`placeholder`, `field`) |
 | `image` | A large picture, relative to the scope and fetched with the app's sign-in |
 | `tag` | Replace the previous notification with the same tag |
 | `level` | `alert` or `passive`, as in [Notifications](#notifications) |
-| `ongoing` | Update one notification as work progresses |
+| `ongoing` | Update one notification as work progresses, or clear it with `cancel: true` |
 | `data` | The app's own string values, keyed by name |
 
-For ongoing work, send `id` and `status` in `ongoing`. Each push with that ID updates the same notification until `done` is true. Include `progress` as `{ value, max }` or `started` in Unix milliseconds when known. Android shows a running timer from `started`, while a browser shows the start time. Android 16 shows a Live Update and earlier versions show a regular ongoing notification.
+For ongoing work, send `id` and `status` in `ongoing`. Each push with that ID updates the same notification until `done` is true, or removes it immediately when `cancel` is true. Include `progress` as `{ value, max }` or `started` in Unix milliseconds when known. Android shows a running timer from `started`, while a browser shows the start time. Android 16 shows a Live Update and earlier versions show a regular ongoing notification.
+
+Actions with `request` (and optional `reply`) run in the background on Android when the app opts into `answerInPlace` in `mobile.config.ts`. On the web, or when `answerInPlace` is off, tapping an action falls back to its `link` and then the payload's `link`.

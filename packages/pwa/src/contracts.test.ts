@@ -68,4 +68,73 @@ describe("push payloads", () => {
     expect(decodePushPayload('{"title":1}')).toBeUndefined();
     expect(decodePushPayload("plain text")).toBeUndefined();
   });
+
+  test("reads link, request and reply actions and refuses invalid methods", () => {
+    const raw = JSON.stringify({
+      title: "Approve deploy?",
+      link: "./inbox/1",
+      actions: [
+        { title: "Open", link: "./inbox/1" },
+        {
+          title: "Approve",
+          request: {
+            path: "/api/approve",
+            method: "POST",
+            body: { id: 1, ok: true },
+          },
+        },
+        {
+          title: "Reply",
+          request: { path: "/api/reply", body: { id: 1 } },
+          reply: { placeholder: "Add a note", field: "message" },
+        },
+      ],
+    });
+
+    expect(decodePushPayload(raw)).toEqual({
+      title: "Approve deploy?",
+      link: "./inbox/1",
+      actions: [
+        { title: "Open", link: "./inbox/1" },
+        {
+          title: "Approve",
+          request: {
+            path: "/api/approve",
+            method: "POST",
+            body: { id: 1, ok: true },
+          },
+        },
+        {
+          title: "Reply",
+          request: { path: "/api/reply", body: { id: 1 } },
+          reply: { placeholder: "Add a note", field: "message" },
+        },
+      ],
+    });
+
+    expect(
+      decodePushPayload(
+        JSON.stringify({
+          title: "Bad method",
+          actions: [
+            { title: "Fetch", request: { path: "/api", method: "GET" } },
+          ],
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  test("reads ongoing cancel payloads", () => {
+    expect(
+      decodePushPayload(
+        JSON.stringify({
+          title: "Deploy",
+          ongoing: { id: "deploy-1", status: "", cancel: true },
+        }),
+      ),
+    ).toEqual({
+      title: "Deploy",
+      ongoing: { id: "deploy-1", status: "", cancel: true },
+    });
+  });
 });

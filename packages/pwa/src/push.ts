@@ -53,17 +53,49 @@ export const PushOngoing = Schema.Struct({
     Schema.Struct({ value: Schema.Number, max: Schema.Number }),
   ),
   done: Schema.optionalKey(Schema.Boolean),
+  /** Removes the ongoing notification with this id when true. */
+  cancel: Schema.optionalKey(Schema.Boolean),
   /** When the work started, in Unix milliseconds, for a running timer. */
   started: Schema.optionalKey(Schema.Number),
 });
 
 export interface PushOngoing extends Schema.Schema.Type<typeof PushOngoing> {}
 
-/** A button on the notification, opening its own page beside the tap's. */
+/** A background request a notification button sends back to its service. */
+export const PushActionRequest = Schema.Struct({
+  /** The route on the service's own origin, resolved against the service URL. */
+  path: Schema.String,
+  /** HTTP method; defaults to `POST`. */
+  method: Schema.optionalKey(Schema.Literals(["POST", "PUT", "DELETE"])),
+  /** JSON fields sent as the request body. */
+  body: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+});
+
+export interface PushActionRequest extends Schema.Schema.Type<
+  typeof PushActionRequest
+> {}
+
+/** Inline text input on a notification button, merged into the request body. */
+export const PushActionReply = Schema.Struct({
+  /** Hint shown in the reply input; falls back to the shell's `replyHint` label. */
+  placeholder: Schema.optionalKey(Schema.String),
+  /** JSON key the typed text is placed under in the request body; defaults to `reply`. */
+  field: Schema.optionalKey(Schema.String),
+});
+
+export interface PushActionReply extends Schema.Schema.Type<
+  typeof PushActionReply
+> {}
+
+/** A button on the notification, opening a page or sending a request in place. */
 export const PushAction = Schema.Struct({
   title: Schema.String,
   /** The page it opens, relative to the app's scope like the payload's `link`. */
-  link: Schema.String,
+  link: Schema.optionalKey(Schema.String),
+  /** Background request sent to the service when the shell enables `answerInPlace`. */
+  request: Schema.optionalKey(PushActionRequest),
+  /** Inline text input whose text is merged into `request.body`. */
+  reply: Schema.optionalKey(PushActionReply),
 });
 
 export interface PushAction extends Schema.Schema.Type<typeof PushAction> {}

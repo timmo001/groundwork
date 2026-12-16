@@ -75,6 +75,7 @@ export default defineMobileConfig({ origins: ["https://service.example"] });
 | `shares` | On | Shares from other apps, as `gw-share` |
 | `notifications` | On | System notifications from the view and from pushes |
 | `push` | On | UnifiedPush, with the embedded FCM distributor where there's no distributor |
+| `answerInPlace` | Off | Runs notification actions with a `request` in the background, including inline replies, without opening the app |
 | `deepLinks` | On | Deep links and App Links, passed to the view |
 | `externalLinks` | On | Links outside the allowed origins open in the browser |
 | `externalSchemes` | `mailto`, `tel` | Schemes besides http(s) that open outside the app |
@@ -84,7 +85,7 @@ export default defineMobileConfig({ origins: ["https://service.example"] });
 | `files` | On | The file chooser for `<input type="file">` |
 | `androidTheme` | On | The phone's dynamic color, passed to the view on start and on every change |
 | `devTools` | On | WebView debugging through Chrome, in debug builds only |
-| `labels` | English | The notification channels' names, the download notice and the saved file notice |
+| `labels` | English | The notification channels' names, the download and saved file notices, and the inline reply and action-failure labels |
 
 ## The bridge
 
@@ -243,7 +244,7 @@ The [template build](/platforms/phones/android#build-and-run) writes `mobile.con
 | Manifest | Declarations |
 | --- | --- |
 | App | Activity, deep link and App Link intent filters, camera or microphone for the page, camera for `scanQr` and `ACCESS_LOCAL_NETWORK` for the local network, as needed |
-| Shell | Internet, notifications and promoted notifications, scanner activity and `ShellPushService` |
+| Shell | Internet, notifications and promoted notifications, scanner activity, `ShellPushService` and `PushActionReceiver` |
 
 Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr` and `declares` too.
 
@@ -269,7 +270,7 @@ Android tints the white Groundwork mark in `gw_notification_icon`. `gw_notificat
 
 ### Live Updates
 
-An `ongoing` payload updates one notification per `id` until `done`. On Android 16 and later, the shell uses `ProgressStyle` and requests promotion to a Live Update. Earlier versions show an ongoing notification with a progress bar. Set `started` for a timer the system updates without another push.
+An `ongoing` payload updates one notification per `id` until `done`, or removes it immediately when `cancel` is true. On Android 16 and later, the shell uses `ProgressStyle` and requests promotion to a Live Update. Earlier versions show an ongoing notification with a progress bar. Set `started` for a timer the system updates without another push.
 
 For multiple services, call `Notifications.showOngoing` with a distinct `id` per service. Pass the service name as `subText` to show it beside the app name.
 
@@ -277,4 +278,6 @@ For multiple services, call `Notifications.showOngoing` with a distinct `id` per
 
 `subscribePush` asks for notification permission, fetches the service's VAPID key and registers with UnifiedPush under the service URL. The embedded FCM distributor takes over if the phone has no distributor app. The endpoint and keys go to `push/subscriptions` as the [push contract](/systems/behavior/notifications#push) describes. Subscribing again keeps `pushState` at `subscribed` while the new endpoint arrives.
 
-For a regular `PushPayload`, the notification shows up to three `actions` as buttons. With `image`, the notification appears immediately and updates quietly once the large picture loads. The shell fetches the picture with the WebView's cookies and the subscription's headers. Relative image URLs resolve against the service URL.
+For a regular `PushPayload`, the notification shows up to three `actions` as buttons. With `answerInPlace` enabled in `mobile.config.ts`, an action carrying a `request` posts to the service in the background through `PushActionReceiver` without opening the app, and one carrying `reply` attaches an inline `RemoteInput` field merged into the JSON body. Requests are restricted to the service's own origin and reuse the subscription's stored headers, falling back to WebView cookies only when no `Authorization` header is stored. A 2xx response clears the notification; any failure re-posts it with the `answerFailed` label and tap link so an answer is never silently lost. When `answerInPlace` is off, actions fall back to opening their `link` or the payload's `link`.
+
+With `image`, the notification appears immediately and updates quietly once the large picture loads. The shell fetches the picture with the WebView's cookies and the subscription's headers. Relative image URLs resolve against the service URL.
