@@ -207,12 +207,58 @@ bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4
 A real case is a recording of the real element, page or terminal, played in a `gw-video-clip` inside the A/B, with the annotations drawn over it by the video elements. These worked examples show the method:
 
 - **A layout shift while a page loads.** The docs Status page, loading on 0.74.5 and on 0.74.6, side by side in one frame. Build or serve each version, hold the page's scripts for a known time so the chips upgrade when you say, screenshot the page with its real timestamps and play the frames back at their real times (1x). Measure the paragraph that moves in the page itself: it moved 44 px on 0.74.5 and 0 px on 0.74.6. One caption gives the numbers. Nothing marks the paragraph: the jump is plain to see, so a plain A/B shows it.
+
+  <figure>
+    <video src="/videos/chip-layout-shift-ab.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
+    <figcaption>The Status page loading on 0.74.5 and 0.74.6 side by side: the paragraph jumps 44 px, then stays put.</figcaption>
+  </figure>
+
 - **An event firing twice.** The `gw-notification` Dismiss pressed twice 133 ms apart, 0.74.4 and then 0.74.5 in the same frame. Step the page's animations on a 60 fps clock, send real mouse input and log the element's own `dismiss` events with the same clock. A counter beside the clip shows the events, read from that log through `--data`: 2 on 0.74.4 and 1 on 0.74.5. A large cursor shows the clicks, and the highlight frames the count staying at 1, the proof of the fix.
+
+  <figure>
+    <video src="/videos/notification-double-dismiss.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
+    <figcaption>Dismiss pressed twice on 0.74.4 and then 0.74.5: two dismiss events, then one.</figcaption>
+  </figure>
+
 - **A control a form leaves out.** A form around `gw-segmented` on 0.74.2 and then 0.74.3: pick Grid, press Save. The page prints the `FormData` the form really built on submit, so the clip shows `Nothing` on 0.74.2 and `view = grid` on 0.74.3. The highlight frames that line on 0.74.3.
+
+  <figure>
+    <video src="/videos/segmented-form-submit.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
+    <figcaption>Grid picked and Save pressed: the form sends Nothing on 0.74.2 and view = grid on 0.74.3.</figcaption>
+  </figure>
+
 - **A test run.** `bun test` on one test file before and after the commit that let it run alone, recorded with `termctrl` on both sides and played side by side at 1x, with the Enter key shown. The highlight frames the `5 pass` lines of the after run. Export with `--font-family` set to a monospace font the machine has, or the terminal text renders blank.
+
+  <figure>
+    <video src="/videos/terminal-dirty-tests-alone.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
+    <figcaption>bun test on one file before and after the fix, side by side: the after run passes all 5 tests alone.</figcaption>
+  </figure>
+
 - **A still visual change.** An app tone that starts darker than Glazing's dark surfaces, solved by `appToneRoles` on 0.74.0 and 0.74.1, on each text surface with its contrast ratio read from the solver through `--data`. A split wipe crosses from 0.74.0 to 0.74.1 over the same view. A still picture of the two rows shows this just as well; send the picture unless the video is wanted.
+
+  <figure>
+    <img src="/videos/tone-contrast-picture.png" width="1280" height="1014" style="max-width: 100%; height: auto" alt="The two rows of text surfaces on 0.74.0 and 0.74.1, each with its contrast ratio" />
+    <figcaption>The same view as a picture: contrast ratios on 0.74.0 and 0.74.1.</figcaption>
+  </figure>
+
+  <figure>
+    <video src="/videos/tone-contrast-wipe.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
+    <figcaption>A split wipe crossing from 0.74.0 to 0.74.1 over the same view.</figcaption>
+  </figure>
+
 - **A release piece.** `video new --kind release` with a real capture of the 0.74.0 row menus, a right-click opening a row's menu, in a framed window on a calm canvas, the slow camera push and the end card with the version.
+
+  <figure>
+    <video src="/videos/groundwork-0.74-row-menus-framed.mp4" width="1080" height="1350" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
+    <figcaption>The 0.74.0 row menus in a framed window, as a release piece.</figcaption>
+  </figure>
+
 - **A looping clip.** A right-click opening a row's menu on `gw-option-list`, then Escape and an arrow key putting the list back as it began, captured at 30 fps with real input, played in a `loop` stage with the cursor returning to its start. 4.2 s and 30 KB.
+
+  <figure>
+    <video src="/videos/groundwork-row-menu-loop.mp4" width="1024" height="464" style="max-width: 100%; height: auto" aria-label="A right-click opening a row's menu on gw-option-list, then the list returning to its first state" autoplay muted loop playsinline></video>
+    <figcaption>A row menu opening and closing on gw-option-list, looping.</figcaption>
+  </figure>
 
 Keep the page or app at one fixed size and crop to the changed area before recording, so the clip plays at its own size.
 
