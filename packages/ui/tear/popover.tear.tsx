@@ -10,7 +10,7 @@
  *
  * @module
  */
-import { assert, choice, knownBug, test, type Choice } from "@anomaly/tear/mbt";
+import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
 type Act =
@@ -42,8 +42,6 @@ interface State {
   before: Snap | null;
   /** Whether it was opened from its button rather than in the middle. */
   anchored: boolean;
-  /** Whether the discard question's height glide has run on the surface. */
-  glided: boolean;
 }
 
 /** Where a click outside lands, on the button under it. */
@@ -148,7 +146,7 @@ export default test<Step, State, { ui: typeof ui }>({
   id: "popover",
   maxSteps: 14,
   hosts: { ui },
-  state: () => ({ act: null, before: null, anchored: false, glided: false }),
+  state: () => ({ act: null, before: null, anchored: false }),
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
@@ -185,21 +183,6 @@ export default test<Step, State, { ui: typeof ui }>({
     w.state.before = before;
 
     if (before?.shown !== true) w.state.anchored = action.op === "trigger";
-
-    const asks =
-      before?.dirty === true &&
-      ((action.op === "key" && action.key === "Escape") ||
-        (action.op === "part" &&
-          (action.part === "close" || action.part === "discard-keep")));
-
-    // Asking to discard glides the surface's height with `overflow: clip`,
-    // which crashes Chromium's renderer on a popover anchored to its button,
-    // and on one opened from its button once a glide has run
-    if (w.state.anchored && (asks || w.state.glided)) {
-      knownBug("anchored-discard-crashes");
-    }
-
-    if (asks) w.state.glided = true;
 
     w.hosts.ui.send(action);
   },
