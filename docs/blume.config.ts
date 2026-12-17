@@ -225,6 +225,7 @@ export default defineConfig(
                   "/components/app-bar",
                   "/components/page-header-and-section-title",
                   "/components/side-layout",
+                  "/components/resize-handle",
                   "/components/nav-list",
                   "/components/stack-row-and-grid",
                   "/components/control-bar",

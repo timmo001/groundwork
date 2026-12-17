@@ -37,12 +37,12 @@ import { dragScroll } from "./drag-scroll.js";
 import { GwElement, componentsLayer, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-chip.js";
-import type {} from "./gw-divider.js";
 import type {} from "./gw-input.js";
-import type { GwPopover } from "./gw-popover.js";
+import type { ResizeMenuItem } from "./gw-resize-handle.js";
 import type {} from "./gw-skeleton.js";
 import { isText, keep, keptAt, sizesOf, textsOf } from "./kept.js";
 import { measureLayout } from "./motion.js";
+import { on } from "./on.js";
 import {
   labelScrollButtons,
   type ScrollButtons,
@@ -108,18 +108,10 @@ const upIcon =
 const downIcon =
   "M11,4H13V16L18.5,10.5L19.92,11.92L12,19.84L4.08,11.92L5.5,10.5L11,16V4Z";
 
-// MDI's arrow-expand-horizontal, arrow-collapse-horizontal, table-column-width and restore
-const widerIcon =
-  "M9,11H15V8L19,12L15,16V13H9V16L5,12L9,8V11M2,20V4H4V20H2M20,20V4H22V20H20Z";
-
-const narrowerIcon =
-  "M13,20V4H15.03V20H13M10,20V4H12.03V20H10M5,8L9.03,12L5,16V13H2V11H5V8M20,16L16,12L20,8V11H23V13H20V16Z";
-
+// The resize menu's own entries, Fit to content (MDI's table-column-width)
+// and Reset all widths
 const fitIcon =
   "M5,8H19A2,2 0 0,1 21,10V20A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V10A2,2 0 0,1 5,8M5,12V15H11V12H5M13,12V15H19V12H13M5,17V20H11V17H5M13,17V20H19V17H13M11,2H21V6H19V4H13V6H11V2Z";
-
-const resetIcon =
-  "M13,3A9,9 0 0,0 4,12H1L4.89,15.89L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z";
 
 const resetAllIcon =
   "M18 14.5C19.11 14.5 20.11 14.95 20.83 15.67L22 14.5V18.5H18L19.77 16.73C19.32 16.28 18.69 16 18 16C16.62 16 15.5 17.12 15.5 18.5C15.5 19.88 16.62 21 18 21C18.82 21 19.55 20.61 20 20H21.71C21.12 21.47 19.68 22.5 18 22.5C15.79 22.5 14 20.71 14 18.5C14 16.29 15.79 14.5 18 14.5M4 3H18C19.11 3 20 3.9 20 5V12.17C19.5 12.06 19 12 18.5 12C17.23 12 16.04 12.37 15.04 13H12V17H12.18C12.06 17.5 12 18 12 18.5L12 19H4C2.9 19 2 18.11 2 17V5C2 3.9 2.9 3 4 3M4 7V11H10V7H4M12 7V11H18V7H12M4 13V17H10V13H4Z";
@@ -130,19 +122,12 @@ const searchIcon =
 /** From this many rows, `search="auto"` adds a search field by default. */
 const searchFrom = 8;
 
-/** How far an arrow key resizes a column, and with Shift. */
-const widthStep = 16;
-
-const bigWidthStep = 64;
-
-/** How far the resize menu's Wider and Narrower move a column. */
-const menuStep = 32;
-
 /** The widest a column can be set, in CSS pixels. */
 const widestColumn = 1200;
 
-/** How far a press on a resize handle may wander before it's a drag. */
-const resizeSlop = 4;
+/** The resize handles' own parts, named as the table's. */
+const handleParts =
+  "line: resize-line, menu: resize-menu, item-increase: resize-wider, item-decrease: resize-narrower, item-fit: resize-fit, item-reset: resize-reset, item-reset-all: resize-reset-all, divider: resize-divider";
 
 /** A table's view state as kept: only the parts someone has changed. */
 type Kept = {
@@ -152,17 +137,6 @@ type Kept = {
   readonly toggledGroups?: readonly string[];
   readonly columnWidths?: TableColumnWidths;
 };
-
-/** A drag of a column's resize handle, from its press to its release. */
-interface Resize {
-  readonly column: TableColumn;
-  readonly handle: HTMLElement;
-  readonly pointer: number;
-  readonly x: number;
-  readonly width: number;
-  readonly rtl: boolean;
-  moved: boolean;
-}
 
 /**
  * The text's own width, unrounded: `scrollWidth` rounds to a whole pixel,
@@ -241,16 +215,17 @@ type Shown =
  * and is `aria-busy` until its `rows` change: append the next page then, and
  * take `more` off once there's nothing left to load.
  *
- * `resizable` puts a handle on each column's end edge in the heading row.
- * Its line grows into view as the pointer comes over the headings, and
- * always shows on a touch screen. Dragging it sets the column's width, live,
- * with a line down through the rows showing the edge and the width; Esc puts
- * it back. Pressing it without a drag opens a menu with Wider, Narrower, Fit
- * to content, then, below a divider, Reset width and Reset all widths, the
- * way to resize without dragging, and a double click fits the column to its
- * content. The keyboard reaches each
+ * `resizable` puts a `gw-resize-handle` on each column's end edge in the
+ * heading row. Its line grows into view as the pointer comes over the
+ * headings, and always shows on a touch screen. Dragging it sets the
+ * column's width, live, with a line down through the rows showing the edge
+ * and the width; Esc puts it back. Pressing it without a drag opens a menu
+ * with Wider, Narrower, Fit to content, then, below a divider, Reset width
+ * and Reset all widths, the way to resize without dragging, and a double
+ * click fits the column to its content. The keyboard reaches each
  * handle after its heading: the left and right arrow keys resize, further
- * with Shift, and Enter or Space open the menu. No column goes narrower than
+ * with Shift, Home takes it to its heading's width, and Enter or Space open
+ * the menu. No column goes narrower than
  * its whole heading. A column given a width keeps it, and the rest share
  * what's left; when they don't fit, the table scrolls sideways. The widths
  * are `column-widths`, fire `change`, and are kept with `storage-key`.
@@ -325,7 +300,8 @@ type Shown =
  * @csspart skeleton-row - Each row standing in for the rows still to load, with `more`.
  * @csspart skeleton - Each cell's skeleton in those rows, a `gw-skeleton-text`.
  * @csspart scrollbar-thumb - A `contained` table's scrollbar thumb, drawn over the rows so the header and group headings run its full width.
- * @csspart resize-handle - Each column's resize handle, with `resizable`. Its line is its `::after`.
+ * @csspart resize-handle - Each column's resize handle, with `resizable`, a `gw-resize-handle`.
+ * @csspart resize-line - Its line.
  * @csspart resize-guide - The line down through the rows while a column is resized.
  * @csspart resize-width - The width on that line.
  * @csspart resize-menu - The menu a press on a handle opens, a `gw-popover`.
@@ -813,69 +789,33 @@ export class GwTable extends GwElement {
       }
 
       /* A handle on each column's end edge, as wide as the least target
-         WCAG 2.2 allows, over the heading's own sort hit area */
+         WCAG 2.2 allows, over the heading's own sort hit area, its line at
+         the column's edge */
       .resize-handle {
         position: absolute;
         inset-block: 0;
         inset-inline-end: 0;
         z-index: 1;
-        width: var(--gw-table-resize-handle-size, 1.5rem);
-        cursor: col-resize;
-        touch-action: none;
-        user-select: none;
+        --gw-resize-handle-size: var(--gw-table-resize-handle-size, 1.5rem);
+        --gw-resize-handle-line: var(
+          --gw-table-resize-line,
+          var(--gw-color-border-loud)
+        );
+        --gw-resize-handle-line-active: var(
+          --gw-table-resize-line-active,
+          var(--gw-color-accent)
+        );
       }
 
-      /* Its line at the column's edge, growing into view as the pointer
-         comes over the headings or the keyboard reaches them */
-      .resize-handle::after {
-        position: absolute;
-        inset-block: var(--gw-space-3);
-        inset-inline-end: 0;
-        width: 2px;
-        content: "";
-        background: var(--gw-table-resize-line, var(--gw-color-border-loud));
-        border-radius: var(--gw-radius-pill, 999px);
-        opacity: 0;
-        scale: 1 0.3;
-        transition:
-          opacity var(--gw-motion-fast) var(--gw-motion-easing),
-          scale var(--gw-motion-fast) var(--gw-motion-easing),
-          inset-block var(--gw-motion-fast) var(--gw-motion-easing),
-          width var(--gw-motion-fast) var(--gw-motion-easing),
-          background-color var(--gw-motion-fast) var(--gw-motion-easing);
+      /* Every line grows into view as the pointer comes over the headings
+         or the keyboard reaches them */
+      thead tr:is(:hover, :focus-within) .resize-handle {
+        --gw-resize-handle-line-opacity: 1;
+        --gw-resize-handle-line-scale: 1;
       }
 
-      thead tr:hover .resize-handle::after,
-      thead tr:focus-within .resize-handle::after {
-        opacity: 1;
-        scale: 1 1;
-      }
-
-      .resize-handle:hover::after,
-      .resize-handle:focus-visible::after,
-      .resize-handle.resizing::after {
-        inset-block: var(--gw-space-1);
-        width: 3px;
-        background: var(--gw-table-resize-line-active, var(--gw-color-accent));
-        opacity: 1;
-        scale: 1 1;
-      }
-
-      .resize-handle:focus-visible {
-        outline: var(--gw-focus-width) solid var(--gw-color-focus);
-        outline-offset: calc(-1 * var(--gw-focus-width));
-      }
-
-      /* A touch screen has no hover to reveal the lines */
-      @media (hover: none) {
-        .resize-handle::after {
-          opacity: 1;
-          scale: 1 1;
-        }
-      }
-
-      .frame.resizing,
-      .frame.resizing * {
+      .frame:has(.resize-handle[dragging]),
+      .frame:has(.resize-handle[dragging]) * {
         cursor: col-resize;
       }
 
@@ -915,36 +855,7 @@ export class GwTable extends GwElement {
         translate: -50% 0;
       }
 
-      .resize-menu-actions {
-        display: flex;
-        flex-direction: column;
-        gap: var(--gw-space-1);
-      }
-
-      .resize-menu-group {
-        display: flex;
-        flex-direction: column;
-        gap: var(--gw-space-1);
-      }
-
-      .resize-menu-actions gw-button {
-        justify-content: start;
-      }
-
-      /* The quiet border all but disappears on the menu's raised surface in
-         dark mode */
-      .resize-menu-actions gw-divider {
-        --gw-divider-color: var(--gw-color-border-normal);
-      }
-
       @media (forced-colors: active) {
-        .resize-handle::after {
-          background: GrayText;
-        }
-
-        .resize-handle:hover::after,
-        .resize-handle:focus-visible::after,
-        .resize-handle.resizing::after,
         .guide,
         .guide span {
           forced-color-adjust: none;
@@ -1156,14 +1067,11 @@ export class GwTable extends GwElement {
   #pinnedHeads: HTMLTableCellElement[] = [];
   #pinnedWidth = 0;
 
-  /** The width a column is being dragged to, until the drag ends. */
+  /** The width a column is being resized to, until it settles. */
   #live: { readonly id: string; readonly width: number } | undefined;
 
-  /** The drag of a resize handle under way. */
-  #resize: Resize | undefined;
-
-  /** The column the resize menu is open for. */
-  #menuColumn: TableColumn | undefined;
+  /** Whether the width being resized to comes from a drag. */
+  #dragged = false;
 
   readonly #guideWidth = h("span", { part: "resize-width" });
 
@@ -1176,34 +1084,6 @@ export class GwTable extends GwElement {
       "aria-hidden": "true",
     },
     this.#guideWidth,
-  );
-
-  readonly #wider = this.#menuButton("resize-wider", widerIcon);
-
-  readonly #narrower = this.#menuButton("resize-narrower", narrowerIcon);
-
-  readonly #fit = this.#menuButton("resize-fit", fitIcon);
-
-  readonly #reset = this.#menuButton("resize-reset", resetIcon);
-
-  readonly #resetAll = this.#menuButton("resize-reset-all", resetAllIcon);
-
-  readonly #menu: GwPopover = h(
-    "gw-popover",
-    { part: "resize-menu", fit: true },
-    h(
-      "div",
-      { class: "resize-menu-actions" },
-      h(
-        "div",
-        { class: "resize-menu-group" },
-        this.#wider,
-        this.#narrower,
-        this.#fit,
-      ),
-      h("gw-divider", { part: "resize-divider" }),
-      h("div", { class: "resize-menu-group" }, this.#reset, this.#resetAll),
-    ),
   );
 
   /** Watches what's scrolled out of view sideways, for `scroll-edges`. */
@@ -1946,37 +1826,78 @@ export class GwTable extends GwElement {
     );
   }
 
-  /** A column's resize handle: a separator the pointer and keyboard move. */
+  /** A column's resize handle, which sets its width as it's dragged, pressed or keyed. */
   #resizeHandle(column: TableColumn) {
-    const handle = h("div", {
+    const handle = h("gw-resize-handle", {
       class: "resize-handle",
       part: "resize-handle",
-      role: "separator",
-      tabindex: 0,
-      "aria-orientation": "vertical",
-      "aria-label": this.resizeLabel.replaceAll("{column}", column.header),
-      "aria-valuemax": widestColumn,
+      exportparts: handleParts,
+      line: "end",
+      "double-click": "fit",
     });
 
-    handle.addEventListener("pointerdown", (event) =>
-      this.#pressHandle(event, column, handle),
-    );
-    handle.addEventListener("pointermove", (event) => this.#dragHandle(event));
-    handle.addEventListener("pointerup", (event) => this.#releaseHandle(event));
-    handle.addEventListener("pointercancel", () => this.#endResize());
-    handle.addEventListener("click", () => this.#clickHandle());
-    handle.addEventListener("dblclick", () => {
-      clearTimeout(this.#pendingMenu);
-      this.#setWidth(column, this.#fitWidth(column));
+    handle.label = this.resizeLabel.replaceAll("{column}", column.header);
+    handle.heading = column.header;
+    handle.max = widestColumn;
+    handle.items = this.#menuItems();
+
+    handle.addEventListener("input", () => {
+      const value = handle.value;
+
+      if (value === undefined) return;
+
+      this.#dragged ||= handle.hasAttribute("dragging");
+      this.#live = { id: column.id, width: this.#clamp(column, value) };
+      this.#applyWidths();
+      this.#showGuide(column);
     });
-    handle.addEventListener("keydown", (event) =>
-      this.#handleKey(event, column, handle),
-    );
-    handle.addEventListener("blur", () => {
-      if (this.#resize === undefined) this.#guide.hidden = true;
+    handle.addEventListener("change", () => {
+      const dragged = this.#dragged;
+
+      this.#live = undefined;
+      this.#dragged = false;
+
+      if (handle.value !== undefined) this.#setWidth(column, handle.value);
+
+      // A drag's guide goes with the pointer; a key's stays while the
+      // handle has the focus
+      if (dragged) this.#guide.hidden = true;
+      else void this.updateComplete.then(() => this.#showGuide(column));
+    });
+    handle.addEventListener("cancel", () => {
+      this.#live = undefined;
+      this.#dragged = false;
+      this.#guide.hidden = true;
+      this.#applyWidths();
+    });
+    handle.addEventListener("reset", (event) => {
+      event.preventDefault();
+      this.#setWidth(column, undefined);
+    });
+    on(handle, "menu-select", (event) => {
+      if (event.detail.value === "fit")
+        this.#setWidth(column, this.#fitWidth(column));
+      else if (event.detail.value === "reset-all") this.#resetWidths();
+    });
+    handle.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") this.#guide.hidden = true;
+    });
+    handle.addEventListener("focusout", () => {
+      if (!handle.hasAttribute("dragging")) this.#guide.hidden = true;
     });
 
     return handle;
+  }
+
+  /** The resize menu's entries: the handle's own, and Fit and Reset all. */
+  #menuItems(): readonly ResizeMenuItem[] {
+    return [
+      { value: "increase", label: this.widerLabel },
+      { value: "decrease", label: this.narrowerLabel },
+      { value: "fit", label: this.fitLabel, icon: fitIcon },
+      { value: "reset", label: this.resetWidthLabel, separator: true },
+      { value: "reset-all", label: this.resetAllLabel, icon: resetAllIcon },
+    ];
   }
 
   /** The widths in effect: those set, and the one being dragged. */
@@ -2046,12 +1967,12 @@ export class GwTable extends GwElement {
     for (const column of this.#drawn()) {
       const handle = this.#headCells
         .get(column.id)
-        ?.querySelector(".resize-handle");
+        ?.querySelector("gw-resize-handle");
 
-      if (!(handle instanceof HTMLElement)) continue;
+      if (handle === null || handle === undefined) continue;
 
-      setAttribute(handle, "aria-valuenow", Math.round(this.#widthOf(column)));
-      setAttribute(handle, "aria-valuemin", this.#minWidth(column));
+      handle.value = Math.round(this.#widthOf(column));
+      handle.min = this.#minWidth(column);
     }
   }
 
@@ -2169,139 +2090,6 @@ export class GwTable extends GwElement {
     this.#change({ columnWidths: this.columnWidths });
   }
 
-  /** A press on a handle: a drag once it moves, else the menu. */
-  #pressHandle(event: PointerEvent, column: TableColumn, handle: HTMLElement) {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-
-    // No text selection, no scroll under a finger, and no drag of the row
-    event.preventDefault();
-    event.stopPropagation();
-    this.#pressed = undefined;
-    handle.setPointerCapture(event.pointerId);
-    window.addEventListener("keydown", this.#escapeResize);
-
-    this.#resize = {
-      column,
-      handle,
-      pointer: event.pointerId,
-      x: event.clientX,
-      width: this.#widthOf(column),
-      rtl: getComputedStyle(handle).direction === "rtl",
-      moved: false,
-    };
-  }
-
-  #dragHandle(event: PointerEvent) {
-    const resize = this.#resize;
-
-    if (resize === undefined || event.pointerId !== resize.pointer) return;
-
-    // Right to left, the column's end edge is its left one
-    const moved = (event.clientX - resize.x) * (resize.rtl ? -1 : 1);
-
-    if (!resize.moved) {
-      if (Math.abs(moved) < resizeSlop) return;
-
-      resize.moved = true;
-      resize.handle.classList.add("resizing");
-      this.#frame.classList.add("resizing");
-    }
-
-    this.#live = {
-      id: resize.column.id,
-      width: this.#clamp(resize.column, resize.width + moved),
-    };
-    this.#applyWidths();
-    this.#showGuide(resize.column);
-  }
-
-  #releaseHandle(event: PointerEvent) {
-    const resize = this.#resize;
-
-    if (resize === undefined || event.pointerId !== resize.pointer) return;
-
-    const width = this.#live?.width;
-
-    this.#endResize();
-
-    if (resize.moved) {
-      if (width !== undefined) this.#setWidth(resize.column, width);
-
-      return;
-    }
-
-    // The menu opens on the click this release fires: opened now, a tap's
-    // click would land on the menu's scrim and close it at once
-    this.#pressed = { ...resize, mouse: event.pointerType === "mouse" };
-  }
-
-  /** A press on a handle that didn't drag, until its click opens the menu. */
-  #pressed: (Resize & { readonly mouse: boolean }) | undefined;
-
-  #clickHandle() {
-    const pressed = this.#pressed;
-
-    this.#pressed = undefined;
-
-    if (pressed === undefined) return;
-
-    const { column, handle } = pressed;
-
-    // A mouse's second click might be a double click, which fits instead
-    if (pressed.mouse) {
-      clearTimeout(this.#pendingMenu);
-      this.#pendingMenu = setTimeout(() => this.#openMenu(column, handle), 250);
-    } else {
-      this.#openMenu(column, handle);
-    }
-  }
-
-  /** The menu a mouse press opens, held for a moment for a double click. */
-  #pendingMenu: ReturnType<typeof setTimeout> | undefined;
-
-  /** Ends a drag, putting the width back unless it's then set. */
-  #endResize() {
-    window.removeEventListener("keydown", this.#escapeResize);
-    this.#resize?.handle.classList.remove("resizing");
-    this.#frame.classList.remove("resizing");
-    this.#resize = undefined;
-    this.#live = undefined;
-    this.#guide.hidden = true;
-    this.#applyWidths();
-  }
-
-  /** Esc while dragging puts the column back as it was. */
-  readonly #escapeResize = (event: KeyboardEvent) => {
-    const resize = this.#resize;
-
-    if (event.key !== "Escape" || resize === undefined) return;
-
-    event.preventDefault();
-    this.#endResize();
-
-    if (resize.handle.hasPointerCapture(resize.pointer))
-      resize.handle.releasePointerCapture(resize.pointer);
-  };
-
-  #handleKey(event: KeyboardEvent, column: TableColumn, handle: HTMLElement) {
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-
-      const rtl = getComputedStyle(handle).direction === "rtl";
-      const wider = (event.key === "ArrowRight") !== rtl;
-      const step = event.shiftKey ? bigWidthStep : widthStep;
-
-      this.#setWidth(column, this.#widthOf(column) + (wider ? step : -step));
-      // Once the new width is drawn
-      void this.updateComplete.then(() => this.#showGuide(column));
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.#openMenu(column, handle);
-    } else if (event.key === "Escape") {
-      this.#guide.hidden = true;
-    }
-  }
-
   /** Shows the line through the rows at the column's end edge, with its width. */
   #showGuide(column: TableColumn) {
     const th = this.#headCells.get(column.id);
@@ -2317,59 +2105,6 @@ export class GwTable extends GwElement {
     this.#guide.style.left = `${Math.min(frame.width, Math.max(0, edge - frame.left))}px`;
     this.#guideWidth.textContent = String(Math.round(cell.width));
     this.#guide.hidden = false;
-  }
-
-  #menuButton(part: string, icon: string) {
-    const button = h("gw-button", {
-      part,
-      icon,
-      appearance: "plain",
-      variant: "neutral",
-    });
-
-    button.addEventListener("click", () => this.#menuAction(part));
-
-    return button;
-  }
-
-  /** Opens the resize menu beside a column's handle. */
-  #openMenu(column: TableColumn, handle: HTMLElement) {
-    this.#menuColumn = column;
-    setAttribute(this.#menu, "heading", column.header);
-    this.#wider.textContent = this.widerLabel;
-    this.#narrower.textContent = this.narrowerLabel;
-    this.#fit.textContent = this.fitLabel;
-    this.#reset.textContent = this.resetWidthLabel;
-    this.#resetAll.textContent = this.resetAllLabel;
-    this.#menu.show(handle);
-  }
-
-  /** Wider and Narrower keep the menu open to press again; the rest close it. */
-  #menuAction(part: string) {
-    if (part === "resize-reset-all") {
-      this.#resetWidths();
-      this.#menu.close();
-
-      return;
-    }
-
-    const column = this.#menuColumn;
-
-    if (column === undefined) return;
-
-    if (part === "resize-wider" || part === "resize-narrower") {
-      const step = part === "resize-wider" ? menuStep : -menuStep;
-
-      this.#setWidth(column, this.#widthOf(column) + step);
-
-      return;
-    }
-
-    this.#setWidth(
-      column,
-      part === "resize-fit" ? this.#fitWidth(column) : undefined,
-    );
-    this.#menu.close();
   }
 
   /** A group's heading: a button that folds it, its name and a chip counting its rows. */
@@ -2578,9 +2313,6 @@ export class GwTable extends GwElement {
     this.#thumb.addEventListener("pointerdown", (event) =>
       this.#dragThumb(event),
     );
-    this.#menu.addEventListener("close", () => {
-      this.#menuColumn = undefined;
-    });
 
     // With scroll-edges, a mouse drag on the heading row scrolls sideways,
     // but not one that starts on a resize handle, which resizes
@@ -2599,7 +2331,7 @@ export class GwTable extends GwElement {
     });
 
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, this.#sized];
-    root.append(this.#toolbar, this.#frame, this.#menu);
+    root.append(this.#toolbar, this.#frame);
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -2649,7 +2381,14 @@ export class GwTable extends GwElement {
       changed.has("descending") ||
       changed.has("group") ||
       changed.has("resizable") ||
-      changed.has("resizeLabel")
+      [
+        "resizeLabel",
+        "widerLabel",
+        "narrowerLabel",
+        "fitLabel",
+        "resetWidthLabel",
+        "resetAllLabel",
+      ].some((name) => changed.has(name))
     ) {
       this.#renderHead();
       this.#applyWidths();

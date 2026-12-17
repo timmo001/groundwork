@@ -66,7 +66,7 @@ for (const hasTouch of [false, true]) {
 
         await table.locator("[part=resize-handle]").first().tap();
         await frame(page);
-        await expect(table.locator("[part=resize-wider]")).toBeVisible();
+        await expect(table.getByRole("button", { name: "Wider", exact: true })).toBeVisible();
       });
     }
 
@@ -81,7 +81,8 @@ for (const hasTouch of [false, true]) {
           const headings = table.getByRole("columnheader");
           const heading = headings.nth(1);
           const handle = heading.locator("[part=resize-handle]");
-          const width = async () => Number(await handle.getAttribute("aria-valuenow"));
+          const separator = handle.getByRole("separator");
+          const width = async () => Number(await separator.getAttribute("aria-valuenow"));
           const end = dir === "rtl" ? -1 : 1;
 
           const capture = async (state: string) => {
@@ -122,7 +123,11 @@ for (const hasTouch of [false, true]) {
 
           const lines = () =>
             handles.evaluateAll((items) =>
-              items.map((item) => getComputedStyle(item, "::after").opacity),
+              items.map((item) => {
+                const line = item.shadowRoot?.querySelector("[part=line]");
+
+                return line ? getComputedStyle(line).opacity : "";
+              }),
             );
 
           const shown = Array<string>(await handles.count()).fill("1");
@@ -134,9 +139,9 @@ for (const hasTouch of [false, true]) {
           await capture("Heading row hovered");
           await page.mouse.move(0, 0);
           await heading.locator("[part=sort]").press("Tab");
-          await expect(handle).toBeFocused();
-          await expect(handle).toHaveRole("separator");
-          await expect(handle).toHaveAccessibleName(
+          await expect(separator).toBeFocused();
+          await expect(separator).toHaveRole("separator");
+          await expect(separator).toHaveAccessibleName(
             `Resize ${await heading.locator(".label").innerText()}`,
           );
           await expect.poll(lines).toEqual(shown);
@@ -155,8 +160,8 @@ for (const hasTouch of [false, true]) {
           await frame(page);
           expect((await width()) - before - step).toBeGreaterThan(step);
 
-          const menu = table.locator("[part=resize-menu]");
-          const wider = menu.locator("[part=resize-wider]");
+          const menu = handle.locator("[part~=menu]");
+          const wider = menu.getByRole("button", { name: "Wider", exact: true });
 
           await page.keyboard.press("Enter");
           await expect(wider).toBeVisible();
@@ -187,7 +192,7 @@ for (const hasTouch of [false, true]) {
           expect(await width()).toBe(original);
 
           await drag(handle, -end * (await width()), hasTouch);
-          expect(await width()).toBe(Number(await handle.getAttribute("aria-valuemin")));
+          expect(await width()).toBe(Number(await separator.getAttribute("aria-valuemin")));
           await capture("Minimum width");
 
           const label = await heading.locator(".label").evaluate((element) => {

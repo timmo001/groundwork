@@ -33567,6 +33567,1035 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-resize-handle.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A bar that resizes what's beside it, such as a side panel, a split\nview's two halves or a table's column, following WAI-ARIA's window\nsplitter. Drag it with a mouse, pen or finger, and Esc puts it back. Press\nit without dragging, or press Enter or Space on it, for a menu of Wider,\nNarrower and Reset size, the way to resize without a drag. While the\nmenu's open, J and L (I and K on a flat bar) step it live, further with\nShift, and 0 resets it. A double click resets it. Focused, the arrow keys\nstep it, further with Shift, and Home and End take it to `min` and `max`.\n\nThe handle keeps `value`, between `min` and `max`, and fires `input` as it\nchanges and `change` once it settles; the page sizes its panel from\n`value` and keeps it. `default-value` is where Reset goes: `reset` fires\nfirst, and a page that works the default out itself, such as from the\nlayout, calls `preventDefault()` and sets the size it wants. Steps from\nthe keys and the menu glide on `--gw-motion-fast`, and jump under reduced\nmotion; a drag follows the pointer, one update a frame.\n\n`orientation` is the bar's own: `vertical`, upright, moves sideways and\nsizes a width; `horizontal`, flat, moves up and down and sizes a height.\n`grow` says which way raises the value: toward the end (right in a\nleft-to-right page, or down), for a handle on a panel's end edge, or the\nstart, for one on its start edge. `items` replaces the menu's entries,\nmixing the handle's own with the page's, which fire `menu-select`.",
+          "name": "GwResizeHandle",
+          "cssProperties": [
+            {
+              "description": "The hit area's thickness. Defaults to `1.5rem`, the least target WCAG 2.2 allows.",
+              "name": "--gw-resize-handle-size"
+            },
+            {
+              "description": "The line's color. Defaults to `--gw-color-border-loud`.",
+              "name": "--gw-resize-handle-line"
+            },
+            {
+              "description": "The line under the pointer, focused, dragged or with its menu open. Defaults to `--gw-color-accent`.",
+              "name": "--gw-resize-handle-line-active"
+            },
+            {
+              "description": "The line's opacity at rest, such as `1` to show it while its panel is hovered. Defaults to `0`, or `1` on a touch screen.",
+              "name": "--gw-resize-handle-line-opacity"
+            },
+            {
+              "description": "The line's length at rest, as a share of its full length. Defaults to `0.3`, or `1` on a touch screen.",
+              "name": "--gw-resize-handle-line-scale"
+            },
+            {
+              "description": "How far the line stops short of the bar's ends at rest. Defaults to `--gw-space-3`.",
+              "name": "--gw-resize-handle-inset"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The focusable separator, the whole hit area.",
+              "name": "handle"
+            },
+            {
+              "description": "The line drawn on it.",
+              "name": "line"
+            },
+            {
+              "description": "The menu a press opens, a `gw-popover`.",
+              "name": "menu"
+            },
+            {
+              "description": "Each menu entry, a `gw-button`, also named `item-` and its value, such as `item-reset`.",
+              "name": "item"
+            },
+            {
+              "description": "The line before an entry with `separator`, a `gw-divider`.",
+              "name": "divider"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\", delegatesFocus: true, }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ value: { type: \"number\" }, min: { type: \"number\" }, max: { type: \"number\" }, defaultValue: { type: \"number\", attribute: \"default-value\" }, step: { type: \"number\" }, orientation: { reflect: true }, grow: { reflect: true }, line: { reflect: true }, label: {}, heading: {}, doubleClick: { attribute: \"double-click\" }, items: { type: \"json\" }, disabled: { type: \"boolean\", reflect: true }, increaseLabel: { attribute: \"increase-label\" }, decreaseLabel: { attribute: \"decrease-label\" }, resetLabel: { attribute: \"reset-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { position: relative; display: block; flex: none; inline-size: var(--gw-resize-handle-size, 1.5rem); touch-action: none; user-select: none; -webkit-user-select: none; } :host([orientation=\"horizontal\"]) { inline-size: auto; block-size: var(--gw-resize-handle-size, 1.5rem); } :host([disabled]) { pointer-events: none; } .handle { position: absolute; inset: 0; cursor: col-resize; touch-action: none; outline: none; } :host([orientation=\"horizontal\"]) .handle { cursor: row-resize; } :host([disabled]) .handle { cursor: default; } .handle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* The line grows into view under the pointer or the keyboard */ .line { position: absolute; inset-block: var(--gw-resize-handle-inset, var(--gw-space-3)); inset-inline-start: calc(50% - 1px); width: 2px; pointer-events: none; background: var(--gw-resize-handle-line, var(--gw-color-border-loud)); border-radius: var(--gw-radius-pill, 999px); opacity: var(--gw-resize-handle-line-opacity, 0); scale: 1 var(--gw-resize-handle-line-scale, 0.3); transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing), inset var(--gw-motion-fast) var(--gw-motion-easing), width var(--gw-motion-fast) var(--gw-motion-easing), height var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :host([line=\"start\"]) .line { inset-inline-start: 0; } :host([line=\"end\"]) .line { inset-inline: auto 0; } :host([orientation=\"horizontal\"]) .line { inset-block: calc(50% - 1px) auto; inset-inline: var(--gw-resize-handle-inset, var(--gw-space-3)); width: auto; height: 2px; scale: var(--gw-resize-handle-line-scale, 0.3) 1; } :host([orientation=\"horizontal\"][line=\"start\"]) .line { inset-block: 0 auto; } :host([orientation=\"horizontal\"][line=\"end\"]) .line { inset-block: auto 0; } :host(:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([dragging]) .line { inset-block: var(--gw-space-1); width: 3px; background: var(--gw-resize-handle-line-active, var(--gw-color-accent)); opacity: 1; scale: 1 1; } :host([orientation=\"horizontal\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][dragging]) .line { inset-block: calc(50% - 1.5px) auto; inset-inline: var(--gw-space-1); width: auto; height: 3px; } :host([orientation=\"horizontal\"][line=\"start\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][line=\"start\"][dragging]) .line { inset-block: 0 auto; } :host([orientation=\"horizontal\"][line=\"end\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][line=\"end\"][dragging]) .line { inset-block: auto 0; } /* A touch screen has no hover to reveal the line */ @media (hover: none) { .line { opacity: var(--gw-resize-handle-line-opacity, 1); scale: 1 var(--gw-resize-handle-line-scale, 1); } :host([orientation=\"horizontal\"]) .line { scale: var(--gw-resize-handle-line-scale, 1) 1; } } .actions { display: flex; flex-direction: column; gap: var(--gw-space-1); } .actions gw-button { justify-content: start; } /* The quiet border all but disappears on the menu's raised surface in dark mode */ .actions gw-divider { --gw-divider-color: var(--gw-color-border-normal); } @media (forced-colors: active) { .line { background: GrayText; } :host(:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([dragging]) .line { forced-color-adjust: none; background: Highlight; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "number | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "defaultValue",
+              "type": {
+                "text": "number | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "step",
+              "type": {
+                "text": "number"
+              },
+              "default": "16"
+            },
+            {
+              "kind": "field",
+              "name": "orientation",
+              "type": {
+                "text": "\"vertical\" | \"horizontal\""
+              },
+              "default": "\"vertical\""
+            },
+            {
+              "kind": "field",
+              "name": "grow",
+              "type": {
+                "text": "\"end\" | \"start\""
+              },
+              "default": "\"end\""
+            },
+            {
+              "kind": "field",
+              "name": "line",
+              "type": {
+                "text": "\"center\" | \"start\" | \"end\""
+              },
+              "default": "\"center\""
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Resize\""
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "doubleClick",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"reset\""
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "readonly ResizeMenuItem[] | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "increaseLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "decreaseLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "resetLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Reset size\""
+            },
+            {
+              "kind": "field",
+              "name": "#handle",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#menu",
+              "privacy": "private",
+              "type": {
+                "text": "GwPopover | undefined"
+              },
+              "description": "The menu, made on its first opening, so a table of handles pays nothing until then."
+            },
+            {
+              "kind": "field",
+              "name": "#drag",
+              "privacy": "private",
+              "type": {
+                "text": "Drag | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The frame booked to draw the pointer's latest place."
+            },
+            {
+              "kind": "field",
+              "name": "#pressed",
+              "privacy": "private",
+              "type": {
+                "text": "{ readonly mouse: boolean } | undefined"
+              },
+              "description": "A press that didn't drag, until its click opens the menu."
+            },
+            {
+              "kind": "field",
+              "name": "#pendingMenu",
+              "privacy": "private",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              },
+              "description": "The menu a mouse press opens, held for a moment for a double click."
+            },
+            {
+              "kind": "field",
+              "name": "#glide",
+              "privacy": "private",
+              "type": {
+                "text": "{ frame: number; readonly to: number } | undefined"
+              },
+              "description": "The glide under way, and where it ends."
+            },
+            {
+              "kind": "field",
+              "name": "menuOpen",
+              "description": "Whether its menu is open.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "clamp",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Keeps a value between `min` and `max`."
+            },
+            {
+              "kind": "method",
+              "name": "stepBy",
+              "parameters": [
+                {
+                  "name": "amount",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Resizes by `amount`, as an arrow key does, gliding there and firing\n`change` once it lands."
+            },
+            {
+              "kind": "method",
+              "name": "glideTo",
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Glides `value` to a new size, firing `input` on the way and `change` once it lands."
+            },
+            {
+              "kind": "method",
+              "name": "reset",
+              "description": "Runs Reset: fires `reset`, then glides to `default-value` unless the page took it."
+            },
+            {
+              "kind": "method",
+              "name": "showMenu",
+              "description": "Opens its menu, beside the bar."
+            },
+            {
+              "kind": "method",
+              "name": "closeMenu",
+              "description": "Closes its menu."
+            },
+            {
+              "kind": "method",
+              "name": "#stopGlide",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#fire",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "type",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#set",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Sets `value` and fires `input` when it changes."
+            },
+            {
+              "kind": "method",
+              "name": "#sign",
+              "privacy": "private",
+              "description": "Which way a positive move along the axis takes the value: 1 or -1."
+            },
+            {
+              "kind": "field",
+              "name": "#onPress",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#dragged",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "drag",
+                  "type": {
+                    "text": "Drag"
+                  }
+                }
+              ],
+              "description": "The value the pointer's place gives, along the bar's axis."
+            },
+            {
+              "kind": "field",
+              "name": "#onMove",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#endDrag",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onRelease",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onLost",
+              "privacy": "private",
+              "readonly": true,
+              "description": "A lost pointer, such as a cancelled touch, puts a drag back."
+            },
+            {
+              "kind": "method",
+              "name": "#putBack",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "drag",
+                  "type": {
+                    "text": "Drag"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onEscape",
+              "privacy": "private",
+              "readonly": true,
+              "description": "Esc while dragging puts it back as it was."
+            },
+            {
+              "kind": "field",
+              "name": "#onClick",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onDoubleClick",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#clearPendingMenu",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#stepAlong",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "direction",
+                  "type": {
+                    "text": "-1 | 1"
+                  }
+                },
+                {
+                  "name": "big",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Steps one way along the bar: -1 toward the left or top, 1 the other."
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onMenuKey",
+              "privacy": "private",
+              "readonly": true,
+              "description": "While the menu's open, J and L (I and K on a flat bar) step live,\nfurther with Shift, and 0 resets, leaving Tab and the arrow keys to\nmove through the menu."
+            },
+            {
+              "kind": "method",
+              "name": "#ensureMenu",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#entries",
+              "privacy": "private",
+              "description": "The menu's entries, with the handle's own text and icons filled in."
+            },
+            {
+              "kind": "method",
+              "name": "#renderMenu",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "menu",
+                  "type": {
+                    "text": "GwPopover"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#run",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs a menu entry: the handle's own act, the page's fire `menu-select`."
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "reset",
+              "type": {
+                "text": "Event"
+              },
+              "description": "Before Reset sets `default-value`, cancelable: call `preventDefault()` to set the size yourself."
+            },
+            {
+              "name": "type",
+              "type": {
+                "text": "Event"
+              }
+            },
+            {
+              "name": "menu-select",
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
+              },
+              "description": "When a menu entry of the page's own is pressed, or a double click runs one."
+            },
+            {
+              "type": {
+                "text": "Event"
+              },
+              "description": "As `value` changes during a drag or a glide, and when Esc puts a drag back.",
+              "name": "input"
+            },
+            {
+              "type": {
+                "text": "Event"
+              },
+              "description": "Once `value` settles at a new size. Keep it then.",
+              "name": "change"
+            },
+            {
+              "type": {
+                "text": "Event"
+              },
+              "description": "When Esc ends a drag, after `input` puts `value` back.",
+              "name": "cancel"
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The size it sets, in the page's own unit, such as pixels.",
+              "name": "value"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The least `value` goes. Defaults to `0`.",
+              "name": "min"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The most `value` goes. Defaults to no limit.",
+              "name": "max"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "Where Reset puts it.",
+              "name": "default-value"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "How far an arrow key moves it; Shift moves four times as far, and Wider and Narrower twice. Defaults to `16`.",
+              "name": "step"
+            },
+            {
+              "type": {
+                "text": "\"vertical\"|\"horizontal\""
+              },
+              "description": "The bar's own: `vertical` sizes a width, `horizontal` a height. Defaults to `vertical`.",
+              "name": "orientation"
+            },
+            {
+              "type": {
+                "text": "\"end\"|\"start\""
+              },
+              "description": "Which way raises the value: toward the inline end or the bottom, or the start or the top. Defaults to `end`.",
+              "name": "grow"
+            },
+            {
+              "type": {
+                "text": "\"center\"|\"start\"|\"end\""
+              },
+              "description": "Where its line sits across the hit area, such as `end` on a table column's edge. Defaults to `center`.",
+              "name": "line"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Its accessible name. Defaults to `Resize`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's heading. Defaults to `label`.",
+              "name": "heading"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu entry a double click runs, by value, or `none`. Defaults to `reset`.",
+              "name": "double-click"
+            },
+            {
+              "type": {
+                "text": "ResizeMenuItem[]"
+              },
+              "description": "The menu's entries in order, as JSON or a property. Defaults to Wider, Narrower and, after a line, Reset size.",
+              "name": "items"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Stops it resizing and takes it out of the tab order.",
+              "name": "disabled"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while it's dragged, such as to keep a resize cursor or stop transitions. Read-only.",
+              "name": "dragging"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's Wider entry. Defaults to `Wider`, or `Taller` on a flat bar.",
+              "name": "increase-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's Narrower entry. Defaults to `Narrower`, or `Shorter` on a flat bar.",
+              "name": "decrease-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The menu's Reset size entry. Defaults to `Reset size`.",
+              "name": "reset-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-resize-handle",
+          "customElement": true,
+          "summary": "A bar that resizes what's beside it, by drag, menu or keys."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwResizeHandle",
+          "declaration": {
+            "name": "GwResizeHandle",
+            "module": "src/gw-resize-handle.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-section-title.ts",
       "declarations": [
         {
@@ -41817,7 +42846,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Rows of data in a table that sorts by a header press and searches every\ncolumn, built on TanStack Table. Only the rows on screen are drawn, by\nTanStack Virtual against the window's scroll, so a table of thousands\nstays quick; rows can be any height. With `contained` it scrolls inside\nits own frame instead, up to `--gw-table-max-height`, with its header kept\nin view, and draws only the rows in that frame.\n\nGive it `columns` and `rows`, as JSON attributes for plain data or as\nproperties. Each column says how to read a row's value, which sorting and\nsearch use, and, set as a property, can draw its cell as any node, such as\na link or a `gw-chip`. `row-key` names the row property\nthat identifies it, so a row keeps its place across updates. Rows slide\nto their new places as they're sorted, searched, folded or new ones\narrive, and a new row fades in; give new data a `row-key` so each row is\nfollowed rather than its position. The sort and\nsearch are the table's own, set from their attributes to start with; it\nfires `change` when they change. With `storage-key` it keeps them, and the\nfolded groups, in this browser itself: only what someone changed, so the\npage's attributes still set the rest.\n\n`group` gathers the rows under a heading for each value of a column, such\nas a state, with its name (from the column's `groupLabel`) and a chip\ncounting its rows. Pressing a heading folds its rows away. That column\ndoesn't show, since each heading names its value. `toggled-groups` lists\nthe groups, by value, pressed from how they start, and fires `change` too,\nso the folded groups can be kept with the sort. In a `contained` table a\ngroup's heading stays pinned under the column headings while its rows\nscroll past.\n\n`more` says there are rows still to load after these, such as older pages\nfrom a server. Skeleton rows stand in for them after the last row, and as\nthey come within `more-margin` pixels of view the table fires `more`, once,\nand is `aria-busy` until its `rows` change: append the next page then, and\ntake `more` off once there's nothing left to load.\n\n`resizable` puts a handle on each column's end edge in the heading row.\nIts line grows into view as the pointer comes over the headings, and\nalways shows on a touch screen. Dragging it sets the column's width, live,\nwith a line down through the rows showing the edge and the width; Esc puts\nit back. Pressing it without a drag opens a menu with Wider, Narrower, Fit\nto content, then, below a divider, Reset width and Reset all widths, the\nway to resize without dragging, and a double click fits the column to its\ncontent. The keyboard reaches each\nhandle after its heading: the left and right arrow keys resize, further\nwith Shift, and Enter or Space open the menu. No column goes narrower than\nits whole heading. A column given a width keeps it, and the rest share\nwhat's left; when they don't fit, the table scrolls sideways. The widths\nare `column-widths`, fire `change`, and are kept with `storage-key`.\n\nColumns with `pinned: true` come first, in their original order. Their\nheadings and cells stay at the inline start as the rest scroll past. A\ndivider marks their end, where the start fade and scroll button appear\nwith `scroll-edges`. If the pinned columns leave too little room to scroll,\nall columns scroll together until there's room again.\n\n`scroll-edges` makes a table that's wider than its frame easier to scroll\nsideways: its edges fade where columns are out of view, and a mouse drag\non the heading row scrolls it, as a touch screen's swipe does. With a\nmouse or trackpad, hover over the headings or rows to see a ‹ or › button\nfor each direction with more to scroll (`scrollButtons`). Tab to a button\nto show it too. Each press scrolls about one view. The buttons replace\nthe sideways scrollbar; `no-scroll-buttons` keeps the scrollbar instead.",
+          "description": "Rows of data in a table that sorts by a header press and searches every\ncolumn, built on TanStack Table. Only the rows on screen are drawn, by\nTanStack Virtual against the window's scroll, so a table of thousands\nstays quick; rows can be any height. With `contained` it scrolls inside\nits own frame instead, up to `--gw-table-max-height`, with its header kept\nin view, and draws only the rows in that frame.\n\nGive it `columns` and `rows`, as JSON attributes for plain data or as\nproperties. Each column says how to read a row's value, which sorting and\nsearch use, and, set as a property, can draw its cell as any node, such as\na link or a `gw-chip`. `row-key` names the row property\nthat identifies it, so a row keeps its place across updates. Rows slide\nto their new places as they're sorted, searched, folded or new ones\narrive, and a new row fades in; give new data a `row-key` so each row is\nfollowed rather than its position. The sort and\nsearch are the table's own, set from their attributes to start with; it\nfires `change` when they change. With `storage-key` it keeps them, and the\nfolded groups, in this browser itself: only what someone changed, so the\npage's attributes still set the rest.\n\n`group` gathers the rows under a heading for each value of a column, such\nas a state, with its name (from the column's `groupLabel`) and a chip\ncounting its rows. Pressing a heading folds its rows away. That column\ndoesn't show, since each heading names its value. `toggled-groups` lists\nthe groups, by value, pressed from how they start, and fires `change` too,\nso the folded groups can be kept with the sort. In a `contained` table a\ngroup's heading stays pinned under the column headings while its rows\nscroll past.\n\n`more` says there are rows still to load after these, such as older pages\nfrom a server. Skeleton rows stand in for them after the last row, and as\nthey come within `more-margin` pixels of view the table fires `more`, once,\nand is `aria-busy` until its `rows` change: append the next page then, and\ntake `more` off once there's nothing left to load.\n\n`resizable` puts a `gw-resize-handle` on each column's end edge in the\nheading row. Its line grows into view as the pointer comes over the\nheadings, and always shows on a touch screen. Dragging it sets the\ncolumn's width, live, with a line down through the rows showing the edge\nand the width; Esc puts it back. Pressing it without a drag opens a menu\nwith Wider, Narrower, Fit to content, then, below a divider, Reset width\nand Reset all widths, the way to resize without dragging, and a double\nclick fits the column to its content. The keyboard reaches each\nhandle after its heading: the left and right arrow keys resize, further\nwith Shift, Home takes it to its heading's width, and Enter or Space open\nthe menu. No column goes narrower than\nits whole heading. A column given a width keeps it, and the rest share\nwhat's left; when they don't fit, the table scrolls sideways. The widths\nare `column-widths`, fire `change`, and are kept with `storage-key`.\n\nColumns with `pinned: true` come first, in their original order. Their\nheadings and cells stay at the inline start as the rest scroll past. A\ndivider marks their end, where the start fade and scroll button appear\nwith `scroll-edges`. If the pinned columns leave too little room to scroll,\nall columns scroll together until there's room again.\n\n`scroll-edges` makes a table that's wider than its frame easier to scroll\nsideways: its edges fade where columns are out of view, and a mouse drag\non the heading row scrolls it, as a touch screen's swipe does. With a\nmouse or trackpad, hover over the headings or rows to see a ‹ or › button\nfor each direction with more to scroll (`scrollButtons`). Tab to a button\nto show it too. Each press scrolls about one view. The buttons replace\nthe sideways scrollbar; `no-scroll-buttons` keeps the scrollbar instead.",
           "name": "GwTable",
           "cssProperties": [
             {
@@ -41971,8 +43000,12 @@
               "name": "scrollbar-thumb"
             },
             {
-              "description": "Each column's resize handle, with `resizable`. Its line is its `::after`.",
+              "description": "Each column's resize handle, with `resizable`, a `gw-resize-handle`.",
               "name": "resize-handle"
+            },
+            {
+              "description": "Its line.",
+              "name": "resize-line"
             },
             {
               "description": "The line down through the rows while a column is resized.",
@@ -42050,7 +43083,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: flex; flex-direction: column; gap: var(--gw-space-3); min-width: 0; } .toolbar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .toolbar[hidden] { display: none; } /* The search is a gw-input, a little smaller than a form's fields to sit in a toolbar */ .search { --gw-field-scale: var(--gw-table-search-scale, 0.9); flex: 1 1 var(--gw-table-search-width, 14rem); max-width: var(--gw-table-search-max-width, 24rem); } .search[hidden] { display: none; } .scroller { min-height: var(--gw-table-min-height, auto); overflow-x: auto; overscroll-behavior-x: contain; background: var(--gw-color-surface-raised); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([contained]) .scroller { max-height: var(--gw-table-max-height, 70vh); overflow-y: auto; } /* A contained table draws its own scrollbar thumb over the rows, so the header and group headings run its whole width rather than stopping at a gutter. Its track starts under them, and it takes the same --gw-table-scrollbar-* hooks as the native one. Browsers without WebKit scrollbar styling keep their native thin one */ .frame { position: relative; display: flex; flex-direction: column; min-width: 0; } :host([contained]) .scroller::-webkit-scrollbar:vertical { width: 0; } .thumb { position: absolute; inset-inline-end: 2px; top: 0; z-index: 2; width: ${scrollbarValues.size}; touch-action: none; background: ${scrollbarValues.thumb}; border-radius: ${scrollbarValues.radius}; transition: background-color var(--gw-motion-normal) var(--gw-motion-easing); } .thumb:hover, .thumb.dragging { background: ${scrollbarValues.thumbHovered}; } .thumb[hidden] { display: none; } @supports not selector(::-webkit-scrollbar) { .thumb { display: none; } } @media (forced-colors: active) { .thumb { background: GrayText; } .thumb:hover, .thumb.dragging { background: CanvasText; } } /* The header stays in view as a contained table scrolls */ :host([contained]) thead th { position: sticky; top: 0; z-index: 1; } :host([contained]) thead th, .pinning th.pinned { background: linear-gradient( var(--gw-color-surface-lower, transparent), var(--gw-color-surface-lower, transparent) ), var(--gw-color-surface-raised); } /* Whatever a cell raises with a z-index stays in its own row, under the header and the pinned group headings */ tbody { isolation: isolate; /* Solid, so the rows read against one color, which contrast checkers can resolve */ background: var(--gw-color-surface-raised); } tbody tr:not(.group) { isolation: isolate; } /* Keep each handle in its heading's stacking context, under the pinned headings. The body already isolates each row from the group headings. */ .pinning th { isolation: isolate; } .pinning thead th.pinned, .pinning tbody td.pinned { position: sticky; inset-inline-start: var(--_gw-table-offset); z-index: 2; } .pinning tr:has(> td.pinned) { background: var(--gw-color-surface-raised); } .pinning td.pinned { background: inherit; } /* Fade only the cells that scroll past. A mask across the whole frame here would cut a stripe out of each group heading. */ :host([scroll-edges]:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::after { position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--gw-table-edge-fade, 2rem); content: \"\"; pointer-events: none; background: inherit; mask-image: linear-gradient(to right, #000, transparent); } :host([scroll-edges]:state(more-start):dir(rtl)) .pinning .pinned:not(:has(+ .pinned))::after { mask-image: linear-gradient(to left, #000, transparent); } :host(:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::before { position: absolute; inset-block: 0; inset-inline-end: 0; content: \"\"; pointer-events: none; border-inline-end: var(--gw-border-width) solid var(--gw-table-pinned-divider, var(--gw-color-border-normal)); } @media (forced-colors: active) { .pinning { --gw-table-pinned-divider: CanvasText; } } .pinning .scroller { --_gw-table-fade-start: 0px; scroll-padding-inline-start: var(--_gw-table-pinned); } /* A group spans the table. Keep its label and count in the viewport even when its cell is pinned vertically under the header. */ .pinning .group-toggle { position: sticky; inset-inline-start: 0; max-width: var(--_gw-table-view); padding-inline-end: max( var(--gw-space-3), var(--_gw-table-fade-end, 0px) ); } .pinning .group-toggle span { overflow: hidden; text-overflow: ellipsis; } /* A group's heading stays pinned under the header while its rows scroll past, and the next group's heading takes its place */ :host([contained]) tr.group td { position: sticky; top: var( --_gw-table-head, var(--gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px))) ); z-index: 1; } /* Separate borders belong to their cells, so a pinned header or group heading takes its border with it; collapsed ones stay put and let the rows show through */ table { width: 100%; border-spacing: 0; border-collapse: separate; font-size: var(--gw-font-size-s); } th, td { padding: var(--gw-space-2) var(--gw-space-3); text-align: start; vertical-align: middle; white-space: nowrap; border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } td.wide { width: 100%; white-space: normal; } tbody tr:not(.spacer, .skeleton):hover { background: var(--gw-color-fill-neutral-hovered); } tr.spacer td { padding: 0; border: 0; } th { position: relative; height: var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); background: var(--gw-color-surface-lower, transparent); } /* A narrow column's heading is still wide enough to press */ th:has(> button) { min-width: var(--gw-target-min, 0px); } th button { display: inline-flex; gap: var(--gw-space-1); align-items: center; padding: 0; font: inherit; color: inherit; cursor: pointer; background: none; border: 0; --gw-icon-size: var(--gw-table-sort-icon-size, 0.875rem); } /* The whole heading cell is the sort button's hit area, which reaches --gw-target-min with the header's height without reaching into a neighbor or the first row */ th button::after { position: absolute; inset: 0; content: \"\"; } th button:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } th[aria-sort] button { color: var(--gw-color-text-primary); } .numeric { font-variant-numeric: tabular-nums; text-align: end; } th.numeric button { flex-direction: row-reverse; } /* A group's heading sits on the page's own surface, darker than the rows, so the groups read as sections */ tr.group td { padding: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: var(--gw-color-surface-default); border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); } tbody tr.group:hover { background: none; } .group-toggle { display: flex; gap: var(--gw-space-2); align-items: center; width: 100%; padding: var(--gw-space-3); font: inherit; color: inherit; text-align: start; cursor: pointer; background: none; border: 0; --gw-icon-size: 1.35em; } .group-toggle:hover { background: var(--gw-color-fill-neutral-hovered); } .group-toggle:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .group-toggle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .group-toggle .icon { color: var(--gw-color-accent); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .group-toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } .group-toggle gw-chip { --gw-chip-scale: var(--gw-table-count-scale, 0.8); margin-inline-start: auto; } tr.skeleton gw-skeleton-text { --gw-skeleton-width: 70%; } tr.skeleton td.wide gw-skeleton-text { --gw-skeleton-width: 50%; } tr.skeleton td.numeric gw-skeleton-text { --gw-skeleton-width: 2.5rem; } .none { padding: var(--gw-space-8) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } /* With resizable, a header's text sits in a span, measured for the narrowest its column goes */ th .label { white-space: nowrap; } /* A heading ends before its handle starts, so even one aligned to the end, a number's, stays clear of it */ th:has(> .resize-handle) { padding-inline-end: max( var(--gw-space-3, 0px), var(--gw-table-resize-handle-size, 1.5rem) ); } /* A handle on each column's end edge, as wide as the least target WCAG 2.2 allows, over the heading's own sort hit area */ .resize-handle { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 1; width: var(--gw-table-resize-handle-size, 1.5rem); cursor: col-resize; touch-action: none; user-select: none; } /* Its line at the column's edge, growing into view as the pointer comes over the headings or the keyboard reaches them */ .resize-handle::after { position: absolute; inset-block: var(--gw-space-3); inset-inline-end: 0; width: 2px; content: \"\"; background: var(--gw-table-resize-line, var(--gw-color-border-loud)); border-radius: var(--gw-radius-pill, 999px); opacity: 0; scale: 1 0.3; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing), inset-block var(--gw-motion-fast) var(--gw-motion-easing), width var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } thead tr:hover .resize-handle::after, thead tr:focus-within .resize-handle::after { opacity: 1; scale: 1 1; } .resize-handle:hover::after, .resize-handle:focus-visible::after, .resize-handle.resizing::after { inset-block: var(--gw-space-1); width: 3px; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); opacity: 1; scale: 1 1; } .resize-handle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* A touch screen has no hover to reveal the lines */ @media (hover: none) { .resize-handle::after { opacity: 1; scale: 1 1; } } .frame.resizing, .frame.resizing * { cursor: col-resize; } /* A line down through the rows at the edge being moved, with the width on it */ .guide { position: absolute; inset-block: 0; z-index: 3; width: 2px; pointer-events: none; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); translate: -1px 0; } .guide[hidden] { display: none; } .guide span { position: absolute; top: calc( var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) + var(--gw-space-2) ); left: 50%; padding: 0 var(--gw-space-2); font-size: var(--gw-font-size-xs); font-variant-numeric: tabular-nums; color: var(--gw-color-on-accent); white-space: nowrap; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); border-radius: var(--gw-radius-pill, 999px); translate: -50% 0; } .resize-menu-actions { display: flex; flex-direction: column; gap: var(--gw-space-1); } .resize-menu-group { display: flex; flex-direction: column; gap: var(--gw-space-1); } .resize-menu-actions gw-button { justify-content: start; } /* The quiet border all but disappears on the menu's raised surface in dark mode */ .resize-menu-actions gw-divider { --gw-divider-color: var(--gw-color-border-normal); } @media (forced-colors: active) { .resize-handle::after { background: GrayText; } .resize-handle:hover::after, .resize-handle:focus-visible::after, .resize-handle.resizing::after, .guide, .guide span { forced-color-adjust: none; color: HighlightText; background: Highlight; } } /* With scroll-edges, the frame draws the table's surface and border, so the scroller can fade its content at an edge without fading them */ :host([scroll-edges]) .frame { background: var(--gw-color-surface-raised); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .frame::after { position: absolute; inset: 0; z-index: 1; pointer-events: none; content: \"\"; border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .scroller { border-color: transparent; } :host([scroll-edges]:state(more-start)) { --_gw-table-fade-start: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(more-end)) { --_gw-table-fade-end: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(overflowing)) .scroller { --_gw-table-mask: transparent 0, #000 var(--_gw-table-fade-start, 0px), #000 calc(100% - var(--_gw-table-fade-end, 0px)), transparent 100%; mask-image: linear-gradient(to right, var(--_gw-table-mask)); } :host([scroll-edges]:state(overflowing):dir(rtl)) .scroller { mask-image: linear-gradient(to left, var(--_gw-table-mask)); } :host(:state(dragging)) thead, :host(:state(dragging)) thead * { cursor: grabbing; } /* A ‹ or › button over each end of the heading row */ .scroll-button { --gw-button-scale: var(--gw-table-scroll-button-scale, 0.8); position: absolute; z-index: 3; inset-block-start: calc( var( --_gw-table-head, var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) ) / 2 ); translate: 0 -50%; opacity: 1; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete; } /* Keep the buttons in the Tab order when the pointer leaves. */ .frame:not(:hover) .scroll-button:not(.keyboard-focus) { opacity: 0; } .scroll-button[hidden] { display: none; opacity: 0; } @starting-style { .scroll-button { opacity: 0; } } .scroll-start { inset-inline-start: calc( var(--_gw-table-pinned, 0px) + var(--gw-space-1) ); } .scroll-end { inset-inline-end: var(--gw-space-1); } :host(:not([scroll-edges])) .scroll-button, :host([no-scroll-buttons]) .scroll-button { display: none; } @media not ((hover: hover) and (pointer: fine)) { .scroll-button { display: none; } } /* Where the buttons show, they and the fade stand in for the sideways scrollbar. A contained table keeps Firefox's own scrollbar, which also scrolls it down */ @media (hover: hover) and (pointer: fine) { :host([scroll-edges]:not([no-scroll-buttons])) .scroller::-webkit-scrollbar:horizontal { height: 0; } @supports not selector(::-webkit-scrollbar) { :host([scroll-edges]:not([no-scroll-buttons], [contained])) .scroller { scrollbar-width: none; } } } `, ]",
+              "default": "[ base, css` :host { display: flex; flex-direction: column; gap: var(--gw-space-3); min-width: 0; } .toolbar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .toolbar[hidden] { display: none; } /* The search is a gw-input, a little smaller than a form's fields to sit in a toolbar */ .search { --gw-field-scale: var(--gw-table-search-scale, 0.9); flex: 1 1 var(--gw-table-search-width, 14rem); max-width: var(--gw-table-search-max-width, 24rem); } .search[hidden] { display: none; } .scroller { min-height: var(--gw-table-min-height, auto); overflow-x: auto; overscroll-behavior-x: contain; background: var(--gw-color-surface-raised); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([contained]) .scroller { max-height: var(--gw-table-max-height, 70vh); overflow-y: auto; } /* A contained table draws its own scrollbar thumb over the rows, so the header and group headings run its whole width rather than stopping at a gutter. Its track starts under them, and it takes the same --gw-table-scrollbar-* hooks as the native one. Browsers without WebKit scrollbar styling keep their native thin one */ .frame { position: relative; display: flex; flex-direction: column; min-width: 0; } :host([contained]) .scroller::-webkit-scrollbar:vertical { width: 0; } .thumb { position: absolute; inset-inline-end: 2px; top: 0; z-index: 2; width: ${scrollbarValues.size}; touch-action: none; background: ${scrollbarValues.thumb}; border-radius: ${scrollbarValues.radius}; transition: background-color var(--gw-motion-normal) var(--gw-motion-easing); } .thumb:hover, .thumb.dragging { background: ${scrollbarValues.thumbHovered}; } .thumb[hidden] { display: none; } @supports not selector(::-webkit-scrollbar) { .thumb { display: none; } } @media (forced-colors: active) { .thumb { background: GrayText; } .thumb:hover, .thumb.dragging { background: CanvasText; } } /* The header stays in view as a contained table scrolls */ :host([contained]) thead th { position: sticky; top: 0; z-index: 1; } :host([contained]) thead th, .pinning th.pinned { background: linear-gradient( var(--gw-color-surface-lower, transparent), var(--gw-color-surface-lower, transparent) ), var(--gw-color-surface-raised); } /* Whatever a cell raises with a z-index stays in its own row, under the header and the pinned group headings */ tbody { isolation: isolate; /* Solid, so the rows read against one color, which contrast checkers can resolve */ background: var(--gw-color-surface-raised); } tbody tr:not(.group) { isolation: isolate; } /* Keep each handle in its heading's stacking context, under the pinned headings. The body already isolates each row from the group headings. */ .pinning th { isolation: isolate; } .pinning thead th.pinned, .pinning tbody td.pinned { position: sticky; inset-inline-start: var(--_gw-table-offset); z-index: 2; } .pinning tr:has(> td.pinned) { background: var(--gw-color-surface-raised); } .pinning td.pinned { background: inherit; } /* Fade only the cells that scroll past. A mask across the whole frame here would cut a stripe out of each group heading. */ :host([scroll-edges]:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::after { position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--gw-table-edge-fade, 2rem); content: \"\"; pointer-events: none; background: inherit; mask-image: linear-gradient(to right, #000, transparent); } :host([scroll-edges]:state(more-start):dir(rtl)) .pinning .pinned:not(:has(+ .pinned))::after { mask-image: linear-gradient(to left, #000, transparent); } :host(:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::before { position: absolute; inset-block: 0; inset-inline-end: 0; content: \"\"; pointer-events: none; border-inline-end: var(--gw-border-width) solid var(--gw-table-pinned-divider, var(--gw-color-border-normal)); } @media (forced-colors: active) { .pinning { --gw-table-pinned-divider: CanvasText; } } .pinning .scroller { --_gw-table-fade-start: 0px; scroll-padding-inline-start: var(--_gw-table-pinned); } /* A group spans the table. Keep its label and count in the viewport even when its cell is pinned vertically under the header. */ .pinning .group-toggle { position: sticky; inset-inline-start: 0; max-width: var(--_gw-table-view); padding-inline-end: max( var(--gw-space-3), var(--_gw-table-fade-end, 0px) ); } .pinning .group-toggle span { overflow: hidden; text-overflow: ellipsis; } /* A group's heading stays pinned under the header while its rows scroll past, and the next group's heading takes its place */ :host([contained]) tr.group td { position: sticky; top: var( --_gw-table-head, var(--gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px))) ); z-index: 1; } /* Separate borders belong to their cells, so a pinned header or group heading takes its border with it; collapsed ones stay put and let the rows show through */ table { width: 100%; border-spacing: 0; border-collapse: separate; font-size: var(--gw-font-size-s); } th, td { padding: var(--gw-space-2) var(--gw-space-3); text-align: start; vertical-align: middle; white-space: nowrap; border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } td.wide { width: 100%; white-space: normal; } tbody tr:not(.spacer, .skeleton):hover { background: var(--gw-color-fill-neutral-hovered); } tr.spacer td { padding: 0; border: 0; } th { position: relative; height: var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); background: var(--gw-color-surface-lower, transparent); } /* A narrow column's heading is still wide enough to press */ th:has(> button) { min-width: var(--gw-target-min, 0px); } th button { display: inline-flex; gap: var(--gw-space-1); align-items: center; padding: 0; font: inherit; color: inherit; cursor: pointer; background: none; border: 0; --gw-icon-size: var(--gw-table-sort-icon-size, 0.875rem); } /* The whole heading cell is the sort button's hit area, which reaches --gw-target-min with the header's height without reaching into a neighbor or the first row */ th button::after { position: absolute; inset: 0; content: \"\"; } th button:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } th[aria-sort] button { color: var(--gw-color-text-primary); } .numeric { font-variant-numeric: tabular-nums; text-align: end; } th.numeric button { flex-direction: row-reverse; } /* A group's heading sits on the page's own surface, darker than the rows, so the groups read as sections */ tr.group td { padding: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: var(--gw-color-surface-default); border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); } tbody tr.group:hover { background: none; } .group-toggle { display: flex; gap: var(--gw-space-2); align-items: center; width: 100%; padding: var(--gw-space-3); font: inherit; color: inherit; text-align: start; cursor: pointer; background: none; border: 0; --gw-icon-size: 1.35em; } .group-toggle:hover { background: var(--gw-color-fill-neutral-hovered); } .group-toggle:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .group-toggle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .group-toggle .icon { color: var(--gw-color-accent); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .group-toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } .group-toggle gw-chip { --gw-chip-scale: var(--gw-table-count-scale, 0.8); margin-inline-start: auto; } tr.skeleton gw-skeleton-text { --gw-skeleton-width: 70%; } tr.skeleton td.wide gw-skeleton-text { --gw-skeleton-width: 50%; } tr.skeleton td.numeric gw-skeleton-text { --gw-skeleton-width: 2.5rem; } .none { padding: var(--gw-space-8) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } /* With resizable, a header's text sits in a span, measured for the narrowest its column goes */ th .label { white-space: nowrap; } /* A heading ends before its handle starts, so even one aligned to the end, a number's, stays clear of it */ th:has(> .resize-handle) { padding-inline-end: max( var(--gw-space-3, 0px), var(--gw-table-resize-handle-size, 1.5rem) ); } /* A handle on each column's end edge, as wide as the least target WCAG 2.2 allows, over the heading's own sort hit area, its line at the column's edge */ .resize-handle { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 1; --gw-resize-handle-size: var(--gw-table-resize-handle-size, 1.5rem); --gw-resize-handle-line: var( --gw-table-resize-line, var(--gw-color-border-loud) ); --gw-resize-handle-line-active: var( --gw-table-resize-line-active, var(--gw-color-accent) ); } /* Every line grows into view as the pointer comes over the headings or the keyboard reaches them */ thead tr:is(:hover, :focus-within) .resize-handle { --gw-resize-handle-line-opacity: 1; --gw-resize-handle-line-scale: 1; } .frame:has(.resize-handle[dragging]), .frame:has(.resize-handle[dragging]) * { cursor: col-resize; } /* A line down through the rows at the edge being moved, with the width on it */ .guide { position: absolute; inset-block: 0; z-index: 3; width: 2px; pointer-events: none; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); translate: -1px 0; } .guide[hidden] { display: none; } .guide span { position: absolute; top: calc( var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) + var(--gw-space-2) ); left: 50%; padding: 0 var(--gw-space-2); font-size: var(--gw-font-size-xs); font-variant-numeric: tabular-nums; color: var(--gw-color-on-accent); white-space: nowrap; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); border-radius: var(--gw-radius-pill, 999px); translate: -50% 0; } @media (forced-colors: active) { .guide, .guide span { forced-color-adjust: none; color: HighlightText; background: Highlight; } } /* With scroll-edges, the frame draws the table's surface and border, so the scroller can fade its content at an edge without fading them */ :host([scroll-edges]) .frame { background: var(--gw-color-surface-raised); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .frame::after { position: absolute; inset: 0; z-index: 1; pointer-events: none; content: \"\"; border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .scroller { border-color: transparent; } :host([scroll-edges]:state(more-start)) { --_gw-table-fade-start: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(more-end)) { --_gw-table-fade-end: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(overflowing)) .scroller { --_gw-table-mask: transparent 0, #000 var(--_gw-table-fade-start, 0px), #000 calc(100% - var(--_gw-table-fade-end, 0px)), transparent 100%; mask-image: linear-gradient(to right, var(--_gw-table-mask)); } :host([scroll-edges]:state(overflowing):dir(rtl)) .scroller { mask-image: linear-gradient(to left, var(--_gw-table-mask)); } :host(:state(dragging)) thead, :host(:state(dragging)) thead * { cursor: grabbing; } /* A ‹ or › button over each end of the heading row */ .scroll-button { --gw-button-scale: var(--gw-table-scroll-button-scale, 0.8); position: absolute; z-index: 3; inset-block-start: calc( var( --_gw-table-head, var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) ) / 2 ); translate: 0 -50%; opacity: 1; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete; } /* Keep the buttons in the Tab order when the pointer leaves. */ .frame:not(:hover) .scroll-button:not(.keyboard-focus) { opacity: 0; } .scroll-button[hidden] { display: none; opacity: 0; } @starting-style { .scroll-button { opacity: 0; } } .scroll-start { inset-inline-start: calc( var(--_gw-table-pinned, 0px) + var(--gw-space-1) ); } .scroll-end { inset-inline-end: var(--gw-space-1); } :host(:not([scroll-edges])) .scroll-button, :host([no-scroll-buttons]) .scroll-button { display: none; } @media not ((hover: hover) and (pointer: fine)) { .scroll-button { display: none; } } /* Where the buttons show, they and the fade stand in for the sideways scrollbar. A contained table keeps Firefox's own scrollbar, which also scrolls it down */ @media (hover: hover) and (pointer: fine) { :host([scroll-edges]:not([no-scroll-buttons])) .scroller::-webkit-scrollbar:horizontal { height: 0; } @supports not selector(::-webkit-scrollbar) { :host([scroll-edges]:not([no-scroll-buttons], [contained])) .scroller { scrollbar-width: none; } } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -42399,25 +43432,17 @@
               "type": {
                 "text": "{ readonly id: string; readonly width: number } | undefined"
               },
-              "description": "The width a column is being dragged to, until the drag ends."
+              "description": "The width a column is being resized to, until it settles."
             },
             {
               "kind": "field",
-              "name": "#resize",
+              "name": "#dragged",
               "privacy": "private",
               "type": {
-                "text": "Resize | undefined"
+                "text": "boolean"
               },
-              "description": "The drag of a resize handle under way."
-            },
-            {
-              "kind": "field",
-              "name": "#menuColumn",
-              "privacy": "private",
-              "type": {
-                "text": "TableColumn | undefined"
-              },
-              "description": "The column the resize menu is open for."
+              "default": "false",
+              "description": "Whether the width being resized to comes from a drag."
             },
             {
               "kind": "field",
@@ -42431,45 +43456,6 @@
               "privacy": "private",
               "type": {
                 "text": "HTMLDivElement"
-              },
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#wider",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#narrower",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#fit",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#reset",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#resetAll",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#menu",
-              "privacy": "private",
-              "type": {
-                "text": "GwPopover"
               },
               "readonly": true
             },
@@ -42967,7 +43953,18 @@
                   }
                 }
               ],
-              "description": "A column's resize handle: a separator the pointer and keyboard move."
+              "description": "A column's resize handle, which sets its width as it's dragged, pressed or keyed."
+            },
+            {
+              "kind": "method",
+              "name": "#menuItems",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "readonly ResizeMenuItem[]"
+                }
+              },
+              "description": "The resize menu's entries: the handle's own, and Fit and Reset all."
             },
             {
               "kind": "method",
@@ -43103,119 +44100,6 @@
             },
             {
               "kind": "method",
-              "name": "#pressHandle",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                },
-                {
-                  "name": "column",
-                  "type": {
-                    "text": "TableColumn"
-                  }
-                },
-                {
-                  "name": "handle",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "A press on a handle: a drag once it moves, else the menu."
-            },
-            {
-              "kind": "method",
-              "name": "#dragHandle",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#releaseHandle",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "PointerEvent"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "field",
-              "name": "#pressed",
-              "privacy": "private",
-              "type": {
-                "text": "(Resize & { readonly mouse: boolean }) | undefined"
-              },
-              "description": "A press on a handle that didn't drag, until its click opens the menu."
-            },
-            {
-              "kind": "method",
-              "name": "#clickHandle",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#pendingMenu",
-              "privacy": "private",
-              "type": {
-                "text": "ReturnType<typeof setTimeout> | undefined"
-              },
-              "description": "The menu a mouse press opens, held for a moment for a double click."
-            },
-            {
-              "kind": "method",
-              "name": "#endResize",
-              "privacy": "private",
-              "description": "Ends a drag, putting the width back unless it's then set."
-            },
-            {
-              "kind": "field",
-              "name": "#escapeResize",
-              "privacy": "private",
-              "readonly": true,
-              "description": "Esc while dragging puts the column back as it was."
-            },
-            {
-              "kind": "method",
-              "name": "#handleKey",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                },
-                {
-                  "name": "column",
-                  "type": {
-                    "text": "TableColumn"
-                  }
-                },
-                {
-                  "name": "handle",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "#showGuide",
               "privacy": "private",
               "parameters": [
@@ -43227,59 +44111,6 @@
                 }
               ],
               "description": "Shows the line through the rows at the column's end edge, with its width."
-            },
-            {
-              "kind": "method",
-              "name": "#menuButton",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "part",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "icon",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "#openMenu",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "column",
-                  "type": {
-                    "text": "TableColumn"
-                  }
-                },
-                {
-                  "name": "handle",
-                  "type": {
-                    "text": "HTMLElement"
-                  }
-                }
-              ],
-              "description": "Opens the resize menu beside a column's handle."
-            },
-            {
-              "kind": "method",
-              "name": "#menuAction",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "part",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ],
-              "description": "Wider and Narrower keep the menu open to press again; the rest close it."
             },
             {
               "kind": "method",
@@ -47445,6 +48276,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-resize-handle.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-section.js"
           }
         },
@@ -47713,7 +48552,7 @@
           "type": {
             "text": "string"
           },
-          "default": "\"gw-segmented, gw-table, gw-menu-button, gw-option-list, gw-range, gw-calendar, gw-sortable, input[type=range], input[type=radio], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=slider], [role=tablist], [role=grid], [role=tree]\"",
+          "default": "\"gw-segmented, gw-table, gw-menu-button, gw-option-list, gw-range, gw-calendar, gw-sortable, gw-resize-handle, input[type=range], input[type=radio], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=slider], [role=tablist], [role=grid], [role=tree]\"",
           "description": "Controls that move between their own parts with the arrow keys."
         },
         {
@@ -52124,6 +52963,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-range.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-resize-handle.ts",
       "declarations": [],
       "exports": []
     },

@@ -68,6 +68,26 @@ const draggables: readonly Draggable[] = [
     },
   },
   {
+    name: "gw-resize-handle",
+    route: "/components/resize-handle",
+    alternative: "pressing the handle and then Wider widens its panel",
+    check: async (page) => {
+      const demo = page.locator("#demo-resize-handle");
+      const handle = demo.locator("gw-resize-handle");
+      const panel = demo.locator("gw-card").first();
+      const width = () => panel.evaluate((card) => card.getBoundingClientRect().width);
+      const before = await width();
+
+      await handle.click();
+
+      const wider = handle.getByRole("button", { name: "Wider", exact: true });
+
+      await expect(wider).toBeVisible({ timeout: 15_000 });
+      await wider.click();
+      await expect.poll(width).toBeGreaterThan(before);
+    },
+  },
+  {
     name: "gw-range",
     route: "/components/settings-controls",
     alternative: "a click on the track moves the thumb there",

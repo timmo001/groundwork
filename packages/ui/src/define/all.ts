@@ -50,6 +50,7 @@ import "./gw-pairing.js";
 import "./gw-popover.js";
 import "./gw-qr.js";
 import "./gw-range.js";
+import "./gw-resize-handle.js";
 import "./gw-section.js";
 import "./gw-section-title.js";
 import "./gw-segmented.js";

@@ -80,6 +80,14 @@ export interface GwEventMap {
   "gw-popover": {
     close: Event;
   };
+  "gw-resize-handle": {
+    reset: Event;
+    type: Event;
+    "menu-select": CustomEvent<{ value: string }>;
+    input: Event;
+    change: Event;
+    cancel: Event;
+  };
   "gw-section": {
     toggle: Event;
   };

@@ -1,0 +1,160 @@
+---
+title: Resize handle
+search:
+  keywords:
+    - gw-resize-handle
+    - splitter
+    - window splitter
+    - resize bar
+    - draggable divider
+    - sidebar width
+    - reset size
+description: A bar that resizes the panel beside it, by dragging, a menu of Wider, Narrower and Reset size, or the keyboard.
+---
+
+<Demo id="resize-handle" layout="stack">
+  <div style="display: flex; height: 12rem; --panel-width: 240px">
+    <gw-card heading="Sessions" style="flex: none; width: var(--panel-width)">The panel this handle sizes.</gw-card>
+    <gw-resize-handle data-sample label="Resize Sessions" min="160" max="400" value="240" default-value="240"></gw-resize-handle>
+    <gw-card heading="Chat" style="flex: 1; min-width: 0">What's left takes the rest.</gw-card>
+  </div>
+</Demo>
+
+A bar between a panel and what's beside it, such as a side panel and a page's content, or a table's column and the next. Drag it with a mouse, pen or finger, and Esc puts it back. Press it without dragging for a menu of Wider, Narrower and Reset size, so a single tap or click resizes it too. A double click resets it. It follows WAI-ARIA's [window splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
+
+```html
+<div class="row">
+  <aside class="panel">Sessions</aside>
+  <gw-resize-handle label="Resize Sessions" min="160" max="400" value="240" default-value="240"></gw-resize-handle>
+  <main>Chat</main>
+</div>
+```
+
+The handle keeps `value`, between `min` and `max`, but sizes nothing itself: the page sizes its panel from it. It fires `input` as the value changes, during a drag or a glide, and `change` once it settles, so draw on `input` and keep the size on `change`. A drag updates once a frame, however often the pointer reports, so set one style per `input`.
+
+```ts
+import "@timmo001/groundwork-ui/define/gw-resize-handle.ts";
+
+const handle = document.querySelector("gw-resize-handle")!;
+const row = handle.parentElement!;
+const kept = Number(localStorage.getItem("sessions-width"));
+
+if (kept) handle.value = handle.clamp(kept);
+
+const draw = () => row.style.setProperty("--panel-width", `${handle.value}px`);
+
+draw();
+handle.addEventListener("input", draw);
+handle.addEventListener("change", () => {
+  localStorage.setItem("sessions-width", String(handle.value));
+});
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `value` | The size it sets, in the page's own unit, such as pixels |
+| `min`, `max` | The least and most it goes; `min` is `0` and `max` has no limit by default |
+| `default-value` | Where Reset puts it |
+| `step` | How far an arrow key moves it (`16`). Shift moves four times as far, and Wider and Narrower twice |
+| `disabled` | Stops it resizing and takes it out of the Tab order |
+
+## A panel on the end side
+
+`grow` says which way raises the value. It's `end` by default, for a handle on a panel's end edge, where dragging toward the end widens it. A panel on the end side has its handle on its start edge, so `grow="start"`: dragging toward the start widens it. The arrow keys move the bar the way they point, whichever way that sizes the panel.
+
+<Demo id="resize-handle-end" layout="stack">
+  <div style="display: flex; height: 12rem; --panel-width: 288px">
+    <gw-card heading="Chat" style="flex: 1; min-width: 0">What's left takes the rest.</gw-card>
+    <gw-resize-handle data-sample grow="start" label="Resize the rail" min="240" max="560" value="288" default-value="288"></gw-resize-handle>
+    <gw-card heading="Rail" style="flex: none; width: var(--panel-width)">A rail on the end side.</gw-card>
+  </div>
+</Demo>
+
+```html
+<gw-resize-handle grow="start" label="Resize the rail" min="240" max="560" value="288" default-value="288"></gw-resize-handle>
+```
+
+## A default the page works out
+
+Reset fires `reset` first, and goes to `default-value` unless the page calls `preventDefault()`. A page whose default depends on the layout, such as one column wide while its content fits and two when it doesn't, works it out there and sets the size with `glideTo()`, which glides there and fires `change` as Reset would:
+
+```ts
+handle.addEventListener("reset", (event) => {
+  event.preventDefault();
+  localStorage.removeItem("rail-width");
+  handle.glideTo(defaultRailWidth());
+});
+```
+
+`stepBy()` moves it as an arrow key does, `showMenu()` and `closeMenu()` open and close its menu, and `clamp()` keeps a size you set within `min` and `max`.
+
+## The menu
+
+`items` replaces the menu's entries, in order. `increase`, `decrease` and `reset` are the handle's own and act by themselves; give any other value and pressing it fires `menu-select` with it. `separator` draws a line above an entry, and `keepOpen` keeps the menu open after it, as Wider and Narrower do. `double-click` names the entry a double click runs (`reset`), or `none`. A [table](/components/table)'s handles add Fit to content and Reset all widths, and fit on a double click:
+
+```ts
+handle.items = [
+  { value: "increase" },
+  { value: "decrease" },
+  { value: "fit", label: "Fit to content", icon: fitIcon },
+  { value: "reset", label: "Reset width", separator: true },
+];
+handle.doubleClick = "fit";
+
+on(handle, "menu-select", (event) => {
+  if (event.detail.value === "fit") fitColumn();
+});
+```
+
+## A flat bar
+
+`orientation="horizontal"` makes a flat bar that moves up and down and sizes a height, such as between an editor and its output. Its menu says Taller and Shorter.
+
+## Styling
+
+`--gw-resize-handle-size` sets the hit area's thickness (`1.5rem`). The line in it is the `line` part, `2px` and a third of the bar long at rest, hidden until the pointer or the keyboard reaches it and always shown on a touch screen. `line` puts it in the `center` of the hit area, or at its `start` or `end`, such as on a table column's edge. `--gw-resize-handle-line` and `--gw-resize-handle-line-active` color it at rest and under the pointer, focused, dragged or with the menu open, and `--gw-resize-handle-inset` sets how far it stops short of the bar's ends. Set `--gw-resize-handle-line-opacity` and `--gw-resize-handle-line-scale` to `1` to show it at rest, such as while its panel is hovered:
+
+```css
+.row:hover gw-resize-handle {
+  --gw-resize-handle-line-opacity: 1;
+  --gw-resize-handle-line-scale: 1;
+}
+```
+
+The handle sets `dragging` while it's dragged, to keep a resize cursor over the page or stop a panel's own width transition:
+
+```css
+.row:has(gw-resize-handle[dragging]) {
+  cursor: col-resize;
+}
+```
+
+| Part | What it is |
+| --- | --- |
+| `handle`, `line` | The focusable separator, the whole hit area, and the line on it |
+| `menu` | The menu, a `gw-popover` |
+| `item`, `item-` and its value | Each entry, a `gw-button`, such as `item-reset` |
+| `divider` | The line before an entry with `separator`, a `gw-divider` |
+
+## Accessibility and other languages
+
+The handle is a focusable `separator` named by `label`, with `aria-valuenow`, `aria-valuemin` and `aria-valuemax` from its value. The left and right arrow keys move it, up and down on a flat bar, further with Shift, and Home and End take it to `min` and `max`. Enter or Space open the menu, as does a screen reader's click. While the menu is open, J and L (I and K on a flat bar) step it live, further with Shift, and 0 resets it, leaving Tab and the arrow keys to move through the menu.
+
+The menu is the single-pointer way to resize, which meets WCAG 2.2's [Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html), and the hit area meets [Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). Steps from the keys and the menu glide on `--gw-motion-fast`, and jump under reduced motion. In forced colors the line takes system colors.
+
+| Attribute | Its words |
+| --- | --- |
+| `label` | The handle's accessible name (`Resize`) |
+| `heading` | The menu's heading, `label` by default |
+| `increase-label`, `decrease-label` | The menu's Wider and Narrower, or Taller and Shorter on a flat bar |
+| `reset-label` | The menu's Reset size |
+
+## API reference
+
+<ElementApi tags={["gw-resize-handle"]} />
+
+## References
+
+- WAI-ARIA: [Window splitter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/)
+- Web Awesome: [Split panel](https://webawesome.com/docs/components/split-panel/) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/components/split-panel)
+- Home Assistant: [Code](https://github.com/home-assistant/frontend/tree/dev/src/components)

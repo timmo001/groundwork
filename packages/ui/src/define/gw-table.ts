@@ -5,9 +5,8 @@
  */
 import "./gw-button.js";
 import "./gw-chip.js";
-import "./gw-divider.js";
 import "./gw-input.js";
-import "./gw-popover.js";
+import "./gw-resize-handle.js";
 import "./gw-skeleton.js";
 import { GwTable } from "../gw-table.js";
 

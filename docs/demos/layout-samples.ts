@@ -1,5 +1,6 @@
 /**
- * The Layout demos' controls that need a click handler.
+ * The Layout demos' controls that need a click handler, and the resize
+ * handle demos' panels.
  *
  * @module
  */
@@ -10,5 +11,17 @@ export const fillSampleLayouts = (frame: HTMLElement) => {
     const browse = layout.querySelector('gw-button[data-sample="browse"]');
 
     browse?.addEventListener("click", () => layout.toggleSide());
+  }
+
+  // A resize handle's panel takes its width from `--panel-width` on the row
+  for (const handle of frame.querySelectorAll("gw-resize-handle")) {
+    if (!handle.hasAttribute("data-sample")) continue;
+
+    handle.addEventListener("input", () => {
+      handle.parentElement?.style.setProperty(
+        "--panel-width",
+        `${handle.value ?? 0}px`,
+      );
+    });
   }
 };

@@ -131,9 +131,9 @@ const page = browser<void, Act, string>({
     } else if (action.op === "key" || action.op === "menu") {
       await tab.evaluate((step) => {
         const root = document.querySelector("gw-table")?.shadowRoot;
-        const handle = root?.querySelectorAll(".resize-handle")[step.column];
+        const handle = root?.querySelectorAll("gw-resize-handle")[step.column];
 
-        if (root === undefined || root === null || handle === undefined) return;
+        if (handle === undefined) return;
 
         const press = (key: string, shiftKey = false) =>
           handle.dispatchEvent(
@@ -149,11 +149,20 @@ const page = browser<void, Act, string>({
         // Enter opens the menu, as a press on the handle does
         press("Enter");
 
-        const button = root.querySelector(`[part="resize-${step.action}"]`);
+        const entry = {
+          wider: "increase",
+          narrower: "decrease",
+          fit: "fit",
+          reset: "reset",
+        }[step.action];
+
+        const button = handle.shadowRoot?.querySelector(
+          `[part~="item-${entry}"]`,
+        );
 
         if (button instanceof HTMLElement) button.click();
 
-        root.querySelector("gw-popover")?.close();
+        handle.closeMenu();
       }, action);
     } else {
       await tab.evaluate((step) => {
@@ -245,10 +254,7 @@ const page = browser<void, Act, string>({
       // A column given a width keeps room for its sort arrow too; one without
       // sizes to its content, which makes room for the arrow when it shows
       const narrow = heads.flatMap((th) => {
-        const least = Number(
-          th.querySelector(".resize-handle")?.getAttribute("aria-valuemin") ??
-            0,
-        );
+        const least = th.querySelector("gw-resize-handle")?.min ?? 0;
 
         return getComputedStyle(th).maxWidth === "0px" &&
           th.getBoundingClientRect().width + 0.5 < least

@@ -244,7 +244,7 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 | `group`, `group-toggle`, `group-chevron`, `group-label`, `group-count` | A group's heading row and its pieces; the count is a `gw-chip` |
 | `none`, `skeleton-row`, `skeleton` | The empty or no-match text, and the rows standing in for rows still to load |
 | `scrollbar-thumb` | A `contained` table's scrollbar thumb |
-| `resize-handle`, `resize-guide`, `resize-width` | The handles, whose line is their `::after`, the line through the rows while resizing and its width |
+| `resize-handle`, `resize-line`, `resize-guide`, `resize-width` | The handles, each a [`gw-resize-handle`](/components/resize-handle), their lines, the line through the rows while resizing and its width |
 | `resize-menu`, `resize-wider`, `resize-narrower`, `resize-fit`, `resize-reset`, `resize-reset-all`, `resize-divider` | The menu a handle opens and its buttons |
 | `scroll-button`, `scroll-start`, `scroll-end` | The scroll buttons, with `scroll-edges` |
 
@@ -252,7 +252,7 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 
 ## Accessibility and other languages
 
-It's a native table, so a screen reader moves through it by row and column and hears each heading. The heading it sorts by says which way, through `aria-sort`. Each resize handle is a focusable `separator` named by `resize-label` (`Resize {column}`), and comes right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, and Enter or Space open the menu. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
+It's a native table, so a screen reader moves through it by row and column and hears each heading. The heading it sorts by says which way, through `aria-sort`. Each resize handle is a [`gw-resize-handle`](/components/resize-handle): a focusable `separator` named by `resize-label` (`Resize {column}`), right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, Home takes it to its heading's width, and Enter or Space open the menu, where J and L step it while it's open and 0 resets it. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
 
 | Attribute | Its words |
 | --- | --- |

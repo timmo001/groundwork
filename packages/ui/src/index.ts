@@ -157,6 +157,8 @@ export * from "./gw-qr.js";
 
 export * from "./gw-range.js";
 
+export * from "./gw-resize-handle.js";
+
 export * from "./gw-section.js";
 
 export * from "./gw-section-title.js";
