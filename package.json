@@ -20,6 +20,6 @@
     "typescript-6": "npm:typescript@6.0.3"
   },
   "patchedDependencies": {
-    "@anomaly/tear@0.3.1": "patches/@anomaly%2Ftear@0.3.1.patch"
+    "@anomaly/tear@0.4.0": "patches/@anomaly%2Ftear@0.4.0.patch"
   }
 }

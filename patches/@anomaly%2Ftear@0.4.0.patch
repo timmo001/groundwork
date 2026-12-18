@@ -1,5 +1,5 @@
 diff --git a/dist/mbt/ast-split.js b/dist/mbt/ast-split.js
-index 8fb7771ab0bf5d8d9ac1590cd18c54a44103180b..d509aeb8538bd1eb4ffedd1b0359b798196eeb7e 100644
+index 9b0199129b21b7b832e9e9f4df45cd35ce4f624a..f36d9471b5a876f4e0331cc897609cc5d9554d60 100644
 --- a/dist/mbt/ast-split.js
 +++ b/dist/mbt/ast-split.js
 @@ -16,7 +16,8 @@
