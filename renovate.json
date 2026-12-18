@@ -27,6 +27,11 @@
       "description": "typescript-6 is TypeScript 6 on purpose: tear's browser suites need its compiler API, which TypeScript 7 lacks (patches/@anomaly%2Ftear@0.3.1.patch)",
       "matchDepNames": ["typescript-6"],
       "allowedVersions": "<7"
+    },
+    {
+      "description": "jactionlint 3.0.0 is the project renamed to arbitre, which mise can't verify under the jactionlint name. Hold on 2.x until the move to arbitre.",
+      "matchPackageNames": ["jactionlint", "jdx/jactionlint"],
+      "allowedVersions": "<3"
     }
   ]
 }
