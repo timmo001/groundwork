@@ -2,7 +2,7 @@
 name: groundwork-goals
 description: Bring Groundwork back in line with its own goals, fixing whatever goes against them (customizability, extensibility, being a base rather than a framework, composable down to base components, accessibility and the rest of the Principles page) and documenting every part fully with examples and explainers. Use ONLY as an explicitly invoked OpenCode `/goal` objective, such as `/goal @groundwork-goals`, optionally followed by an area to focus on, usually alongside `inbox-reporting` and one review mode.
 license: Apache-2.0
-compatibility: Runs from the groundwork repository root with mise, Bun and Git. Designed for OpenCode 2 `/goal` with background shells; relies on Upkeep to roll releases out to consumers and heal breaks, and uses Herdr workers and the Plannotator Inbox checklist when available.
+compatibility: Runs from the groundwork repository root with mise, Bun and Git. Designed for OpenCode 2 `/goal` with background shells; relies on Upkeep to roll releases out to consumers and heal breaks, and uses Herdr workers (herdr-core's `hc`) and the Plannotator Inbox checklist when available.
 disable-model-invocation: true
 ---
 
@@ -54,7 +54,7 @@ Every consumer must still work once the break reaches it. For each break, choose
 
 - **Upkeep.** The default. Release it with the break in the notes, under a `Breaking` heading that says what was removed or renamed and what replaces it, as a migration someone can follow without this session. Below 1.0 a break is a minor release, and with those notes Upkeep's `bump` runs each consumer's checks, CI and regression check before it keeps the update. A consumer that fails gets a heal, where one agent session applies the migration to every consumer that broke the same way. Follow the heal runs (`upkeep runs --job heal` or its dashboard) and fix anything they leave for you.
 - **This session.** For a few consumers, or a migration that needs judgement: after the release, move the session into each consumer as `groundwork-changes` describes, take the release, migrate, check, commit and push, then move back.
-- **Spawned sessions.** For many consumers at once, start Herdr workers through `session-coordination`, one per consumer or group of consumers. Give each one the release, the migration notes, and the instruction to check, commit and push. Starting this goal agrees to spawning workers for consumer migrations, but not for other work.
+- **Spawned sessions.** For many consumers at once, start Herdr workers with `hc run --bg` through `session-coordination`, one per consumer or group of consumers. Give each one the release, the migration notes, and the instruction to check, commit and push. Starting this goal agrees to spawning workers for consumer migrations, but not for other work.
 
 Find consumers with code search for the package or tag across the owner's repositories, and the apps with a `sync.json` for registry items. Before migrating a consumer directly, check that Upkeep has no heal working on it, so the two don't collide.
 
