@@ -489,6 +489,22 @@ export class GwDiagram extends GwElement {
       const template = document.createElement("template");
 
       template.innerHTML = result.svg;
+
+      // Mermaid 13 gives its svg role="img", named only by an accTitle in
+      // the source. The label names the view instead, and without either
+      // the svg's own text is left for assistive tech to read.
+      const svg = template.content.querySelector("svg");
+
+      if (this.label) {
+        svg?.setAttribute("aria-hidden", "true");
+      } else if (
+        svg?.getAttribute("role") === "img" &&
+        !svg.hasAttribute("aria-labelledby") &&
+        !svg.hasAttribute("aria-label")
+      ) {
+        svg.removeAttribute("role");
+      }
+
       this.#view.replaceChildren(template.content);
 
       if (this.label) {
