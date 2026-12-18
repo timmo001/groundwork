@@ -310,6 +310,7 @@ run = "bun run build:test"
 
 [tasks."test:docs:install"]
 description = "Install the Chromium the docs site's Playwright specs run in"
+depends = ["install"]
 dir = "docs"
 run = "bun x playwright install ${CI:+--with-deps} chromium"
 
