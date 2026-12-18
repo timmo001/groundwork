@@ -33571,7 +33571,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A bar that resizes what's beside it, such as a side panel, a split\nview's two halves or a table's column, following WAI-ARIA's window\nsplitter. Drag it with a mouse, pen or finger, and Esc puts it back. Press\nit without dragging, or press Enter or Space on it, for a menu of Wider,\nNarrower and Reset size, the way to resize without a drag. While the\nmenu's open, J and L (I and K on a flat bar) step it live, further with\nShift, and 0 resets it. A double click resets it. Focused, the arrow keys\nstep it, further with Shift, and Home and End take it to `min` and `max`.\n\nThe handle keeps `value`, between `min` and `max`, and fires `input` as it\nchanges and `change` once it settles; the page sizes its panel from\n`value` and keeps it. `default-value` is where Reset goes: `reset` fires\nfirst, and a page that works the default out itself, such as from the\nlayout, calls `preventDefault()` and sets the size it wants. Steps from\nthe keys and the menu glide on `--gw-motion-fast`, and jump under reduced\nmotion; a drag follows the pointer, one update a frame.\n\n`orientation` is the bar's own: `vertical`, upright, moves sideways and\nsizes a width; `horizontal`, flat, moves up and down and sizes a height.\n`grow` says which way raises the value: toward the end (right in a\nleft-to-right page, or down), for a handle on a panel's end edge, or the\nstart, for one on its start edge. `items` replaces the menu's entries,\nmixing the handle's own with the page's, which fire `menu-select`.",
+          "description": "A bar that resizes what's beside it, such as a side panel, a split\nview's two halves or a table's column, following WAI-ARIA's window\nsplitter. Drag it with a mouse, pen or finger, and Esc puts it back. Press\nit without dragging, or press Enter or Space on it, for a menu of Wider,\nNarrower and Reset size, the way to resize without a drag. The menu opens\nbeside the bar where it was pressed along it, so a tall bar's menu stays\nby the pointer; from the keys or a screen reader, it opens from the\nmiddle of the bar's part in view. While the\nmenu's open, J and L (I and K on a flat bar) step it live, further with\nShift, and 0 resets it. A double click resets it. Focused, the arrow keys\nstep it, further with Shift, and Home and End take it to `min` and `max`.\n\nThe handle keeps `value`, between `min` and `max`, and fires `input` as it\nchanges and `change` once it settles; the page sizes its panel from\n`value` and keeps it. `default-value` is where Reset goes: `reset` fires\nfirst, and a page that works the default out itself, such as from the\nlayout, calls `preventDefault()` and sets the size it wants. Steps from\nthe keys and the menu glide on `--gw-motion-fast`, and jump under reduced\nmotion; a drag follows the pointer, one update a frame.\n\n`orientation` is the bar's own: `vertical`, upright, moves sideways and\nsizes a width; `horizontal`, flat, moves up and down and sizes a height.\n`grow` says which way raises the value: toward the end (right in a\nleft-to-right page, or down), for a handle on a panel's end edge, or the\nstart, for one on its start edge. `items` replaces the menu's entries,\nmixing the handle's own with the page's, which fire `menu-select`.",
           "name": "GwResizeHandle",
           "cssProperties": [
             {
@@ -33609,7 +33609,7 @@
               "name": "line"
             },
             {
-              "description": "The menu a press opens, a `gw-popover`.",
+              "description": "The menu a press opens, a `gw-popover`, placed from the point pressed along the bar.",
               "name": "menu"
             },
             {
@@ -33656,7 +33656,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { position: relative; display: block; flex: none; inline-size: var(--gw-resize-handle-size, 1.5rem); touch-action: none; user-select: none; -webkit-user-select: none; } :host([orientation=\"horizontal\"]) { inline-size: auto; block-size: var(--gw-resize-handle-size, 1.5rem); } :host([disabled]) { pointer-events: none; } .handle { position: absolute; inset: 0; cursor: col-resize; touch-action: none; outline: none; } :host([orientation=\"horizontal\"]) .handle { cursor: row-resize; } :host([disabled]) .handle { cursor: default; } .handle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* The line grows into view under the pointer or the keyboard */ .line { position: absolute; inset-block: var(--gw-resize-handle-inset, var(--gw-space-3)); inset-inline-start: calc(50% - 1px); width: 2px; pointer-events: none; background: var(--gw-resize-handle-line, var(--gw-color-border-loud)); border-radius: var(--gw-radius-pill, 999px); opacity: var(--gw-resize-handle-line-opacity, 0); scale: 1 var(--gw-resize-handle-line-scale, 0.3); transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing), inset var(--gw-motion-fast) var(--gw-motion-easing), width var(--gw-motion-fast) var(--gw-motion-easing), height var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :host([line=\"start\"]) .line { inset-inline-start: 0; } :host([line=\"end\"]) .line { inset-inline: auto 0; } :host([orientation=\"horizontal\"]) .line { inset-block: calc(50% - 1px) auto; inset-inline: var(--gw-resize-handle-inset, var(--gw-space-3)); width: auto; height: 2px; scale: var(--gw-resize-handle-line-scale, 0.3) 1; } :host([orientation=\"horizontal\"][line=\"start\"]) .line { inset-block: 0 auto; } :host([orientation=\"horizontal\"][line=\"end\"]) .line { inset-block: auto 0; } :host(:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([dragging]) .line { inset-block: var(--gw-space-1); width: 3px; background: var(--gw-resize-handle-line-active, var(--gw-color-accent)); opacity: 1; scale: 1 1; } :host([orientation=\"horizontal\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][dragging]) .line { inset-block: calc(50% - 1.5px) auto; inset-inline: var(--gw-space-1); width: auto; height: 3px; } :host([orientation=\"horizontal\"][line=\"start\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][line=\"start\"][dragging]) .line { inset-block: 0 auto; } :host([orientation=\"horizontal\"][line=\"end\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][line=\"end\"][dragging]) .line { inset-block: auto 0; } /* A touch screen has no hover to reveal the line */ @media (hover: none) { .line { opacity: var(--gw-resize-handle-line-opacity, 1); scale: 1 var(--gw-resize-handle-line-scale, 1); } :host([orientation=\"horizontal\"]) .line { scale: var(--gw-resize-handle-line-scale, 1) 1; } } .actions { display: flex; flex-direction: column; gap: var(--gw-space-1); } .actions gw-button { justify-content: start; } /* The quiet border all but disappears on the menu's raised surface in dark mode */ .actions gw-divider { --gw-divider-color: var(--gw-color-border-normal); } @media (forced-colors: active) { .line { background: GrayText; } :host(:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([dragging]) .line { forced-color-adjust: none; background: Highlight; } } `, ]",
+              "default": "[ base, css` :host { position: relative; display: block; flex: none; inline-size: var(--gw-resize-handle-size, 1.5rem); touch-action: none; user-select: none; -webkit-user-select: none; } :host([orientation=\"horizontal\"]) { inline-size: auto; block-size: var(--gw-resize-handle-size, 1.5rem); } :host([disabled]) { pointer-events: none; } .handle { position: absolute; inset: 0; cursor: col-resize; touch-action: none; outline: none; } :host([orientation=\"horizontal\"]) .handle { cursor: row-resize; } :host([disabled]) .handle { cursor: default; } /* The point the menu opens from: where the bar was pressed, or the middle of its part in view, across its whole thickness */ .point { position: absolute; inset: var(--at, 50%) 0 auto; pointer-events: none; anchor-name: --gw-resize-handle-point; } :host([orientation=\"horizontal\"]) .point { inset: 0 auto 0 var(--at, 50%); } gw-popover::part(surface) { position-anchor: --gw-resize-handle-point; } .handle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* The line grows into view under the pointer or the keyboard */ .line { position: absolute; inset-block: var(--gw-resize-handle-inset, var(--gw-space-3)); inset-inline-start: calc(50% - 1px); width: 2px; pointer-events: none; background: var(--gw-resize-handle-line, var(--gw-color-border-loud)); border-radius: var(--gw-radius-pill, 999px); opacity: var(--gw-resize-handle-line-opacity, 0); scale: 1 var(--gw-resize-handle-line-scale, 0.3); transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing), inset var(--gw-motion-fast) var(--gw-motion-easing), width var(--gw-motion-fast) var(--gw-motion-easing), height var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :host([line=\"start\"]) .line { inset-inline-start: 0; } :host([line=\"end\"]) .line { inset-inline: auto 0; } :host([orientation=\"horizontal\"]) .line { inset-block: calc(50% - 1px) auto; inset-inline: var(--gw-resize-handle-inset, var(--gw-space-3)); width: auto; height: 2px; scale: var(--gw-resize-handle-line-scale, 0.3) 1; } :host([orientation=\"horizontal\"][line=\"start\"]) .line { inset-block: 0 auto; } :host([orientation=\"horizontal\"][line=\"end\"]) .line { inset-block: auto 0; } :host(:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([dragging]) .line { inset-block: var(--gw-space-1); width: 3px; background: var(--gw-resize-handle-line-active, var(--gw-color-accent)); opacity: 1; scale: 1 1; } :host([orientation=\"horizontal\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][dragging]) .line { inset-block: calc(50% - 1.5px) auto; inset-inline: var(--gw-space-1); width: auto; height: 3px; } :host([orientation=\"horizontal\"][line=\"start\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][line=\"start\"][dragging]) .line { inset-block: 0 auto; } :host([orientation=\"horizontal\"][line=\"end\"]:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([orientation=\"horizontal\"][line=\"end\"][dragging]) .line { inset-block: auto 0; } /* A touch screen has no hover to reveal the line */ @media (hover: none) { .line { opacity: var(--gw-resize-handle-line-opacity, 1); scale: 1 var(--gw-resize-handle-line-scale, 1); } :host([orientation=\"horizontal\"]) .line { scale: var(--gw-resize-handle-line-scale, 1) 1; } } .actions { display: flex; flex-direction: column; gap: var(--gw-space-1); } .actions gw-button { justify-content: start; } /* The quiet border all but disappears on the menu's raised surface in dark mode */ .actions gw-divider { --gw-divider-color: var(--gw-color-border-normal); } @media (forced-colors: active) { .line { background: GrayText; } :host(:not([disabled])) .handle:is(:hover, :focus-visible, .open) .line, :host([dragging]) .line { forced-color-adjust: none; background: Highlight; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -33792,6 +33792,13 @@
             },
             {
               "kind": "field",
+              "name": "#point",
+              "privacy": "private",
+              "readonly": true,
+              "description": "Where along the bar the menu opens from, such as the point pressed."
+            },
+            {
+              "kind": "field",
               "name": "#handle",
               "privacy": "private",
               "readonly": true
@@ -33828,9 +33835,9 @@
               "name": "#pressed",
               "privacy": "private",
               "type": {
-                "text": "{ readonly mouse: boolean } | undefined"
+                "text": "| { readonly mouse: boolean; readonly x: number; readonly y: number }\n    | undefined"
               },
-              "description": "A press that didn't drag, until its click opens the menu."
+              "description": "A press that didn't drag, and where, until its click opens the menu there."
             },
             {
               "kind": "field",
@@ -33903,12 +33910,35 @@
             {
               "kind": "method",
               "name": "showMenu",
-              "description": "Opens its menu, beside the bar."
+              "parameters": [
+                {
+                  "name": "at",
+                  "optional": true,
+                  "type": {
+                    "text": "{ readonly x: number; readonly y: number }"
+                  }
+                }
+              ],
+              "description": "Opens its menu beside the bar, from `at` along it, a point in the\nwindow such as where it was pressed, or from the middle of the bar's\npart in view without one."
             },
             {
               "kind": "method",
               "name": "closeMenu",
               "description": "Closes its menu."
+            },
+            {
+              "kind": "method",
+              "name": "#placePoint",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "at",
+                  "type": {
+                    "text": "{ readonly x: number; readonly y: number } | undefined"
+                  }
+                }
+              ],
+              "description": "Moves the point the menu opens from to `at` along the bar, or to the\nmiddle of its part in view, so a tall bar's menu opens where it was\npressed rather than past its far end."
             },
             {
               "kind": "method",

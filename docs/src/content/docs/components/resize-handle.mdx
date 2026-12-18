@@ -86,9 +86,11 @@ handle.addEventListener("reset", (event) => {
 });
 ```
 
-`stepBy()` moves it as an arrow key does, `showMenu()` and `closeMenu()` open and close its menu, and `clamp()` keeps a size you set within `min` and `max`.
+`stepBy()` moves it as an arrow key does, `showMenu()` and `closeMenu()` open and close its menu, and `clamp()` keeps a size you set within `min` and `max`. `showMenu()` takes a point in the window, such as a pointer event's `{ x: event.clientX, y: event.clientY }`, to open the menu from that spot along the bar.
 
 ## The menu
+
+The menu opens beside the bar, from the spot it was pressed along it, so on a tall bar, such as one the height of the window beside a side panel, it opens by the pointer rather than past the bar's far end. A press on a flat bar opens it from the spot pressed across. From Enter, Space or a screen reader's click, it opens from the middle of the bar's part in view. It flips to whichever side has room, and stays inside the window, as a [popover](/components/popover) does; focus goes back to the handle when it closes.
 
 `items` replaces the menu's entries, in order. `increase`, `decrease` and `reset` are the handle's own and act by themselves; give any other value and pressing it fires `menu-select` with it. `separator` draws a line above an entry, and `keepOpen` keeps the menu open after it, as Wider and Narrower do. `double-click` names the entry a double click runs (`reset`), or `none`. A [table](/components/table)'s handles add Fit to content and Reset all widths, and fit on a double click:
 
@@ -132,7 +134,7 @@ The handle sets `dragging` while it's dragged, to keep a resize cursor over the 
 | Part | What it is |
 | --- | --- |
 | `handle`, `line` | The focusable separator, the whole hit area, and the line on it |
-| `menu` | The menu, a `gw-popover` |
+| `menu` | The menu, a `gw-popover`, placed from the spot pressed along the bar |
 | `item`, `item-` and its value | Each entry, a `gw-button`, such as `item-reset` |
 | `divider` | The line before an entry with `separator`, a `gw-divider` |
 

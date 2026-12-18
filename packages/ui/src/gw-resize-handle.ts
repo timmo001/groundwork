@@ -84,7 +84,10 @@ interface Drag {
  * view's two halves or a table's column, following WAI-ARIA's window
  * splitter. Drag it with a mouse, pen or finger, and Esc puts it back. Press
  * it without dragging, or press Enter or Space on it, for a menu of Wider,
- * Narrower and Reset size, the way to resize without a drag. While the
+ * Narrower and Reset size, the way to resize without a drag. The menu opens
+ * beside the bar where it was pressed along it, so a tall bar's menu stays
+ * by the pointer; from the keys or a screen reader, it opens from the
+ * middle of the bar's part in view. While the
  * menu's open, J and L (I and K on a flat bar) step it live, further with
  * Shift, and 0 resets it. A double click resets it. Focused, the arrow keys
  * step it, further with Shift, and Home and End take it to `min` and `max`.
@@ -127,7 +130,7 @@ interface Drag {
  *
  * @csspart handle - The focusable separator, the whole hit area.
  * @csspart line - The line drawn on it.
- * @csspart menu - The menu a press opens, a `gw-popover`.
+ * @csspart menu - The menu a press opens, a `gw-popover`, placed from the point pressed along the bar.
  * @csspart item - Each menu entry, a `gw-button`, also named `item-` and its value, such as `item-reset`.
  * @csspart divider - The line before an entry with `separator`, a `gw-divider`.
  *
@@ -205,6 +208,23 @@ export class GwResizeHandle extends GwElement {
 
       :host([disabled]) .handle {
         cursor: default;
+      }
+
+      /* The point the menu opens from: where the bar was pressed, or the
+         middle of its part in view, across its whole thickness */
+      .point {
+        position: absolute;
+        inset: var(--at, 50%) 0 auto;
+        pointer-events: none;
+        anchor-name: --gw-resize-handle-point;
+      }
+
+      :host([orientation="horizontal"]) .point {
+        inset: 0 auto 0 var(--at, 50%);
+      }
+
+      gw-popover::part(surface) {
+        position-anchor: --gw-resize-handle-point;
       }
 
       .handle:focus-visible {
@@ -348,10 +368,14 @@ export class GwResizeHandle extends GwElement {
   declare decreaseLabel: string | undefined;
   declare resetLabel: string;
 
+  /** Where along the bar the menu opens from, such as the point pressed. */
+  readonly #point = h("span", { class: "point", "aria-hidden": "true" });
+
   readonly #handle = h(
     "div",
     { class: "handle", part: "handle", role: "separator" },
     h("span", { class: "line", part: "line", "aria-hidden": "true" }),
+    this.#point,
   );
 
   /** The menu, made on its first opening, so a table of handles pays nothing until then. */
@@ -362,8 +386,10 @@ export class GwResizeHandle extends GwElement {
   /** The frame booked to draw the pointer's latest place. */
   #frame = 0;
 
-  /** A press that didn't drag, until its click opens the menu. */
-  #pressed: { readonly mouse: boolean } | undefined;
+  /** A press that didn't drag, and where, until its click opens the menu there. */
+  #pressed:
+    | { readonly mouse: boolean; readonly x: number; readonly y: number }
+    | undefined;
 
   /** The menu a mouse press opens, held for a moment for a double click. */
   #pendingMenu: ReturnType<typeof setTimeout> | undefined;
@@ -456,13 +482,18 @@ export class GwResizeHandle extends GwElement {
     if (this.defaultValue !== undefined) this.glideTo(this.defaultValue);
   }
 
-  /** Opens its menu, beside the bar. */
-  showMenu() {
+  /**
+   * Opens its menu beside the bar, from `at` along it, a point in the
+   * window such as where it was pressed, or from the middle of the bar's
+   * part in view without one.
+   */
+  showMenu(at?: { readonly x: number; readonly y: number }) {
     if (this.disabled) return;
 
     const menu = this.#ensureMenu();
 
     this.#renderMenu(menu);
+    this.#placePoint(at);
     this.#handle.classList.add("open");
     menu.show(this.#handle);
   }
@@ -470,6 +501,31 @@ export class GwResizeHandle extends GwElement {
   /** Closes its menu. */
   closeMenu() {
     this.#menu?.close();
+  }
+
+  /**
+   * Moves the point the menu opens from to `at` along the bar, or to the
+   * middle of its part in view, so a tall bar's menu opens where it was
+   * pressed rather than past its far end.
+   */
+  #placePoint(at: { readonly x: number; readonly y: number } | undefined) {
+    const rect = this.#handle.getBoundingClientRect();
+    const flat = this.orientation === "horizontal";
+    const start = flat ? rect.left : rect.top;
+    const length = flat ? rect.width : rect.height;
+    const view = flat ? window.innerWidth : window.innerHeight;
+
+    const from =
+      at === undefined
+        ? (Math.max(start, 0) + Math.min(start + length, view)) / 2
+        : flat
+          ? at.x
+          : at.y;
+
+    this.#point.style.setProperty(
+      "--at",
+      `${Math.min(length, Math.max(0, from - start))}px`,
+    );
   }
 
   #stopGlide() {
@@ -608,8 +664,13 @@ export class GwResizeHandle extends GwElement {
 
     // The menu opens on the click this release fires: opened now, a tap's
     // click would land on the menu's scrim and close it at once
-    if (!drag.closesMenu)
-      this.#pressed = { mouse: event.pointerType === "mouse" };
+    if (!drag.closesMenu) {
+      this.#pressed = {
+        mouse: event.pointerType === "mouse",
+        x: drag.x,
+        y: drag.y,
+      };
+    }
   };
 
   /** A lost pointer, such as a cancelled touch, puts a drag back. */
@@ -665,10 +726,10 @@ export class GwResizeHandle extends GwElement {
     if (pressed.mouse && this.doubleClick !== "none") {
       this.#pendingMenu = setTimeout(() => {
         this.#pendingMenu = undefined;
-        this.showMenu();
+        this.showMenu(pressed);
       }, doubleClickDelay);
     } else {
-      this.showMenu();
+      this.showMenu(pressed);
     }
   };
 

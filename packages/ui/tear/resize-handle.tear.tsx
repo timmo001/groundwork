@@ -1,12 +1,16 @@
 /**
  * A tear model test for `gw-resize-handle` in Chromium, on the start edge
- * of a panel it sizes, as a side panel at the end of a page has it:
- * dragging it with the mouse (and Esc part way), the arrow keys with and
- * without Shift, Home and End, Wider, Narrower and Reset size from its
- * menu, 0 while the menu's open, and a double click. Its value always
- * stays between its least and most, lands where the step says, matches
- * its separator's `aria-valuenow`, the size the page drew and the size the
- * page kept from `change`, and a drag put back with Esc changes nothing.
+ * of a panel it sizes, as a side panel at the end of a page has it, as tall
+ * as the window: dragging it with the mouse (and Esc part way), the arrow
+ * keys with and without Shift, Home and End, Wider, Narrower and Reset size
+ * from its menu, 0 while the menu's open, a double click, and opening the
+ * menu with a click along the bar or with Enter. Its value always stays
+ * between its least and most, lands where the step says, matches its
+ * separator's `aria-valuenow`, the size the page drew and the size the page
+ * kept from `change`, and a drag put back with Esc changes nothing. A
+ * click's menu opens, once the double click's wait is over, beside the bar
+ * by the spot clicked, and Enter's by the middle of the bar, inside the
+ * window; Esc closes it and focus goes back to the handle.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -22,7 +26,22 @@ type Act =
       readonly entry: "increase" | "decrease" | "reset";
     }
   | { readonly op: "menu-key"; readonly key: "j" | "l" | "0" }
-  | { readonly op: "double-click" };
+  | { readonly op: "double-click" }
+  /** A click at `at` of the way down the bar, which opens the menu once the double click's wait is over. */
+  | { readonly op: "press"; readonly at: number }
+  /** Enter on the focused handle, which opens the menu at once. */
+  | { readonly op: "open-key" }
+  /** tear's clock moves past the double click's wait. */
+  | { readonly op: "wait" }
+  /** Esc in the open menu. */
+  | { readonly op: "escape" };
+
+interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
 
 interface Snap {
   readonly value: number;
@@ -34,6 +53,16 @@ interface Snap {
   readonly kept: number;
   readonly cancels: number;
   readonly dragging: boolean;
+  /** The bar's box. */
+  readonly bar: Box;
+  /** The open menu's box, or `null` while it's closed. */
+  readonly menu: Box | null;
+  /** Where the last click went down the bar, or `null` after Enter. */
+  readonly pressed: number | null;
+  /** The window's height. */
+  readonly view: number;
+  /** Whether the handle has focus. */
+  readonly focused: boolean;
 }
 
 /** The handle's least, most, starting and default size, and its step. */
@@ -47,6 +76,8 @@ const clamp = (value: number) => Math.min(most, Math.max(least, value));
 interface State {
   prev: Snap | null;
   last: Act | null;
+  /** A click is in, and its menu may still be waiting out the double click. */
+  pending: boolean;
 }
 
 const page = browser<void, Act, string>({
@@ -54,7 +85,26 @@ const page = browser<void, Act, string>({
   act: async (tab, action) => {
     const handle = tab.locator("gw-resize-handle");
 
-    if (action.op === "drag" || action.op === "double-click") {
+    if (action.op === "press") {
+      const box = await handle.boundingBox();
+
+      if (box === null) return;
+
+      const y = box.y + box.height * action.at;
+
+      await tab.evaluate((at) => {
+        document.body.dataset["pressed"] = String(at);
+      }, y);
+      await tab.mouse.click(box.x + box.width / 2, y);
+    } else if (action.op === "open-key") {
+      await tab.evaluate(() => {
+        delete document.body.dataset["pressed"];
+      });
+      await handle.evaluate((element) => element.focus());
+      await tab.keyboard.press("Enter");
+    } else if (action.op === "escape") {
+      await tab.keyboard.press("Escape");
+    } else if (action.op === "drag" || action.op === "double-click") {
       // With the mouse itself, as a person drags, since the handle holds
       // the pointer and reads where it moves
       const box = await handle.boundingBox();
@@ -81,7 +131,7 @@ const page = browser<void, Act, string>({
     } else if (action.op === "key") {
       await handle.evaluate((element) => element.focus());
       await tab.keyboard.press(action.key);
-    } else {
+    } else if (action.op === "menu" || action.op === "menu-key") {
       // Clicked by event: the menu opens on the page's animation frames,
       // which tear holds while an action runs, so Playwright's wait for a
       // still target would never end
@@ -115,18 +165,41 @@ const page = browser<void, Act, string>({
     tab.evaluate(() => {
       const element = document.querySelector("gw-resize-handle");
       const panel = document.querySelector("#panel");
+      const handle = element?.shadowRoot?.querySelector("[part=handle]");
+
+      const surface = element?.shadowRoot
+        ?.querySelector("gw-popover")
+        ?.shadowRoot?.querySelector("[part=surface]");
+
+      const boxOf = (rect: DOMRect | undefined) =>
+        rect === undefined
+          ? null
+          : {
+              left: rect.left,
+              top: rect.top,
+              right: rect.right,
+              bottom: rect.bottom,
+            };
+
+      const pressed = document.body.dataset["pressed"];
 
       return JSON.stringify({
         value: element?.value ?? Number.NaN,
-        now: Number(
-          element?.shadowRoot
-            ?.querySelector("[role=separator]")
-            ?.getAttribute("aria-valuenow"),
-        ),
+        now: Number(handle?.getAttribute("aria-valuenow")),
         drawn: panel?.getBoundingClientRect().width ?? Number.NaN,
         kept: Number(panel?.getAttribute("data-kept")),
         cancels: Number(panel?.getAttribute("data-cancels")),
         dragging: element?.hasAttribute("dragging") ?? false,
+        bar: boxOf(handle?.getBoundingClientRect()),
+        menu: boxOf(
+          surface?.matches(":popover-open") === true
+            ? surface.getBoundingClientRect()
+            : undefined,
+        ),
+        pressed: pressed === undefined ? null : Number(pressed),
+        view: window.innerHeight,
+        focused:
+          element?.shadowRoot?.activeElement?.getAttribute("part") === "handle",
       });
     }),
 });
@@ -178,11 +251,24 @@ const expected = (action: Act, from: number) => {
       return clamp(from + (action.key === "j" ? 1 : -1) * step);
     }
 
-    default: {
+    case "double-click": {
       return start;
+    }
+
+    // Opening and closing the menu leaves the size alone
+    default: {
+      return from;
     }
   }
 };
+
+/** How far the menu's near edge may sit from its point: the popover's 8px gap, and some. */
+const nearby = 16;
+
+/** Where along the bar the menu should open: the spot clicked, or the middle of the bar in view. */
+const menuPoint = (snap: Snap) =>
+  snap.pressed ??
+  (Math.max(snap.bar.top, 0) + Math.min(snap.bar.bottom, snap.view)) / 2;
 
 /** An action for the page, routed to its node by the `ui` key. */
 interface Step {
@@ -196,29 +282,50 @@ export default test<Step, State, { ui: typeof page }>({
   id: "resize-handle",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ prev: null, last: null }),
-  choices: (): Choice<Step>[] => [
-    ...[-400, -60, 30, 250].flatMap((by) => [
-      pick({ op: "drag", by, escape: false }, 2),
-      pick({ op: "drag", by, escape: true }),
-    ]),
-    ...[
-      "ArrowLeft",
-      "ArrowRight",
-      "Shift+ArrowLeft",
-      "Shift+ArrowRight",
-      "Home",
-      "End",
-    ].map((key) => pick({ op: "key", key })),
-    ...(["increase", "decrease", "reset"] as const).map((entry) =>
-      pick({ op: "menu", entry }),
-    ),
-    ...(["j", "l", "0"] as const).map((key) => pick({ op: "menu-key", key })),
-    pick({ op: "double-click" }),
-  ],
+  state: () => ({ prev: null, last: null, pending: false }),
+  choices: (w): Choice<Step>[] => {
+    const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
+
+    if (snap?.menu !== null && snap?.menu !== undefined) {
+      return [pick({ op: "escape" })];
+    }
+
+    if (w.state.pending) return [pick({ op: "wait" })];
+
+    return [
+      ...[-400, -60, 30, 250].flatMap((by) => [
+        pick({ op: "drag", by, escape: false }, 2),
+        pick({ op: "drag", by, escape: true }),
+      ]),
+      ...[
+        "ArrowLeft",
+        "ArrowRight",
+        "Shift+ArrowLeft",
+        "Shift+ArrowRight",
+        "Home",
+        "End",
+      ].map((key) => pick({ op: "key", key })),
+      ...(["increase", "decrease", "reset"] as const).map((entry) =>
+        pick({ op: "menu", entry }),
+      ),
+      ...(["j", "l", "0"] as const).map((key) => pick({ op: "menu-key", key })),
+      pick({ op: "double-click" }),
+      ...[0.1, 0.5, 0.9].map((at) => pick({ op: "press", at })),
+      pick({ op: "open-key" }),
+    ];
+  },
   act(w, { ui }) {
     w.state.prev = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
     w.state.last = ui;
+    w.state.pending = ui.op === "press";
+
+    // The click's menu opens once the double click's wait is over
+    if (ui.op === "wait") {
+      w.env.advance(400);
+
+      return;
+    }
+
     w.hosts.ui.send(ui);
   },
   check(w) {
@@ -267,23 +374,73 @@ export default test<Step, State, { ui: typeof page }>({
         `${snap.cancels - prev.cancels} cancel events from Esc`,
       );
     }
+
+    if (
+      (last.op === "press" && snap.menu !== null) ||
+      last.op === "wait" ||
+      last.op === "open-key"
+    ) {
+      const menu = snap.menu;
+
+      assert(
+        menu !== null,
+        "menu-opens",
+        `${last.op === "open-key" ? "Enter" : "a click"} left the menu closed`,
+      );
+
+      if (menu === null) return;
+
+      const point = menuPoint(snap);
+
+      assert(
+        Math.min(Math.abs(menu.top - point), Math.abs(point - menu.bottom)) <=
+          nearby,
+        "menu-opens-by-the-point",
+        `the menu runs ${menu.top} to ${menu.bottom}, not from ${point} on a bar ${snap.bar.top} to ${snap.bar.bottom}`,
+      );
+      assert(
+        menu.left <= snap.bar.right + 1 && menu.right >= snap.bar.left - 1,
+        "menu-opens-beside-the-bar",
+        `the menu runs ${menu.left} to ${menu.right} across a bar ${snap.bar.left} to ${snap.bar.right}`,
+      );
+      assert(
+        menu.top >= -0.5 && menu.bottom <= snap.view + 0.5,
+        "menu-in-the-window",
+        `the menu runs ${menu.top} to ${menu.bottom} in a window ${snap.view} tall`,
+      );
+    }
+
+    if (last.op === "escape") {
+      assert(
+        snap.menu === null,
+        "escape-closes-menu",
+        "Esc left the menu open",
+      );
+      assert(
+        snap.focused,
+        "focus-returns",
+        "focus didn't go back to the handle when the menu closed",
+      );
+    }
   },
 });
 
 /**
- * Runs in the page: a panel at the end of a row, sized by a handle on its
- * start edge, as an app's side panel is. The motion tokens are cut to 1ms,
- * as reduced motion has them, so a step lands at once.
+ * Runs in the page: a panel at the end of a row as tall as the window,
+ * sized by a handle on its start edge, as an app's side panel is. The
+ * motion tokens are cut to 1ms, as reduced motion has them, so a step lands
+ * and the menu opens at once.
  */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-resize-handle.js");
 
   document.documentElement.style.setProperty("--gw-motion-fast", "1ms");
+  document.documentElement.style.setProperty("--gw-motion-normal", "1ms");
 
   const row = document.createElement("div");
 
-  row.style.cssText = "display: flex; height: 400px; width: 900px;";
+  row.style.cssText = "display: flex; height: 100vh; width: 900px;";
 
   const rest = document.createElement("div");
 
