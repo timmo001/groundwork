@@ -39,6 +39,7 @@ A proposal points at what it means: it links to the detail, marks the pick where
 
 - Name a thread `<repository or area>: <the work>`; the same name finds it later.
 - Taking over a thread: read it first, then one sentence, "Picked up from the earlier session.", and where things stand.
+- An agent working for a coordinator that owns the thread posts nothing in it, questions included: it reports to the coordinator.
 - Every message names its thing: no "this", "the above" or "see chat".
 - Full links only: `owner/repo#123` or an address, never a bare `#123` or another machine's `localhost`.
 
@@ -60,3 +61,5 @@ A browser review opens only when the reader asks, or when the Inbox can't show t
 | The main branch, or a branch with an open pull request | Commits and pushes, unless "Commit only, don't push" is ticked |
 | A repository whose own rules set what approval does | What those rules say |
 | A release, or anything outside the repository | Nothing: ask it as its own question |
+
+When a review agent checks the change meanwhile, the box also offers "Don't review, I'm happy with it" (`references/questions.md`).

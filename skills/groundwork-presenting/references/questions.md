@@ -95,6 +95,17 @@ Anything other than commit and push?
 
 Unticked, Approve commits and pushes. Before pushing, read the thread: a ticked box means commit only.
 
+When a review agent checks the change while the guided review waits, the box also offers to skip it, and a branch with no pull request gets the box with only that choice:
+
+```markdown
+:::question-multi
+Anything other than commit and push?
+
+- [ ] Commit only, don't push
+- [ ] Don't review, I'm happy with it
+:::
+```
+
 ## The plan card
 
 When the reader asked to plan first, or to give the go-ahead before building:
