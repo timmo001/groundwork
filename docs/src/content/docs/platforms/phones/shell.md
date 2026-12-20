@@ -307,4 +307,3 @@ class App : Application() {
 ```
 
 The sender runs on the shell's push I/O thread, so it can block on the request. The shell still refuses methods other than `POST`, `PUT` and `DELETE` and passes the method in upper case, but keeping requests on the service's own origin is the sender's job, since it sends with its own client. Its result works as the shell's own: a 2xx status clears the notification, anything else or a thrown exception shows the `answerFailed` notification. Leave it unset to keep the shell's sender.
-
