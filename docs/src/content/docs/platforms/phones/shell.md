@@ -284,3 +284,27 @@ For multiple services, call `Notifications.showOngoing` with a distinct `id` per
 For a regular `PushPayload`, the notification shows up to three `actions` as buttons. With `answerInPlace` enabled in `mobile.config.ts`, an action carrying a `request` posts to the service in the background through `PushActionReceiver` without opening the app, and one carrying `reply` attaches an inline `RemoteInput` field merged into the JSON body. Requests are restricted to the service's own origin and reuse the subscription's stored headers, falling back to WebView cookies only when no `Authorization` header is stored. A 2xx response clears the notification; any failure re-posts it with the `answerFailed` label and tap link so an answer is never silently lost. When `answerInPlace` is off, actions fall back to opening their `link` or the payload's `link`. A `PushClose` cancels the notifications with its tags, as [Taking notifications back](/systems/behavior/notifications#taking-notifications-back) describes.
 
 With `image`, the notification appears immediately and updates quietly once the large picture loads. The shell fetches the picture with the WebView's cookies and the subscription's headers. Relative image URLs resolve against the service URL.
+
+#### Send actions with the app's own client
+
+An app that keeps its own client and sign-in, rather than headers stored with the subscription, can send in-place actions itself. Set `Push.actionSender` in `Application.onCreate`, so it's in place before any push arrives. Here `api` stands for the app's own client:
+
+```kotlin
+class App : Application() {
+  override fun onCreate() {
+    super.onCreate()
+    Push.actionSender = Push.ActionSender { _, service, method, path, bodyJson ->
+      val base = URL(service)
+      val target = URL(base, path)
+      require(target.protocol == base.protocol && target.authority == base.authority) {
+        "Cross-origin action refused"
+      }
+      val response = api.send(method, target, bodyJson)
+      response.status to response.text
+    }
+  }
+}
+```
+
+The sender runs on the shell's push I/O thread, so it can block on the request. The shell still refuses methods other than `POST`, `PUT` and `DELETE` and passes the method in upper case, but keeping requests on the service's own origin is the sender's job, since it sends with its own client. Its result works as the shell's own: a 2xx status clears the notification, anything else or a thrown exception shows the `answerFailed` notification. Leave it unset to keep the shell's sender.
+
