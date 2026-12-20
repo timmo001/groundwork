@@ -121,7 +121,9 @@ export default test<Step, State, { ui: typeof page }>({
       // the sheet's
       const expanded =
         last?.op === "expand" ||
-        (last?.op === "key" && last.key === "Space" && prev.focus === "summary");
+        (last?.op === "key" &&
+          last.key === "Space" &&
+          prev.focus === "summary");
 
       assert(
         !expanded,

@@ -33,8 +33,7 @@ export const motionDuration = (
   element: Element,
   token: string,
   fallback: number,
-) =>
-  parseDuration(getComputedStyle(element).getPropertyValue(token), fallback);
+) => parseDuration(getComputedStyle(element).getPropertyValue(token), fallback);
 
 /**
  * The curve for fades. A decelerating curve lands most of an opacity change
