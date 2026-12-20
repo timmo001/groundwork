@@ -25,9 +25,15 @@ test("reads seconds and milliseconds", () => {
   expect(parseDuration(" 1ms", 0)).toBe(1);
 });
 
+test("reads a zero time as zero", () => {
+  expect(parseDuration("0ms", 250)).toBe(0);
+  expect(parseDuration("0s", 250)).toBe(0);
+});
+
 test("falls back on anything that isn't a time", () => {
   expect(parseDuration("", 250)).toBe(250);
   expect(parseDuration("fast", 250)).toBe(250);
   expect(parseDuration("150", 250)).toBe(250);
   expect(parseDuration("150px", 250)).toBe(250);
+  expect(parseDuration("-150ms", 250)).toBe(250);
 });
