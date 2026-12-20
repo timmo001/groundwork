@@ -50794,6 +50794,25 @@
         },
         {
           "kind": "function",
+          "name": "parseDuration",
+          "parameters": [
+            {
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "fallback",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "description": "A CSS time, such as `150ms` or `.15s`, in milliseconds, or `fallback` when\nit isn't one. A minified build writes the motion tokens in seconds, so the\nunit has to be read rather than assumed."
+        },
+        {
+          "kind": "function",
           "name": "motionDuration",
           "parameters": [
             {
@@ -50971,6 +50990,14 @@
           "name": "reducedMotion",
           "declaration": {
             "name": "reducedMotion",
+            "module": "src/motion.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "parseDuration",
+          "declaration": {
+            "name": "parseDuration",
             "module": "src/motion.ts"
           }
         },

@@ -11,6 +11,21 @@ export const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
+ * A CSS time, such as `150ms` or `.15s`, in milliseconds, or `fallback` when
+ * it isn't one. A minified build writes the motion tokens in seconds, so the
+ * unit has to be read rather than assumed.
+ */
+export const parseDuration = (value: string, fallback: number) => {
+  const match = /^\s*(\d*\.?\d+)(ms|s)\s*$/iu.exec(value);
+
+  if (match === null) return fallback;
+
+  const amount = Number(match[1]);
+
+  return match[2]?.toLowerCase() === "s" ? amount * 1000 : amount;
+};
+
+/**
  * Reads a motion duration token in milliseconds, such as
  * `--gw-motion-slow`, falling back when the tokens aren't loaded.
  */
@@ -19,8 +34,7 @@ export const motionDuration = (
   token: string,
   fallback: number,
 ) =>
-  Number.parseFloat(getComputedStyle(element).getPropertyValue(token)) ||
-  fallback;
+  parseDuration(getComputedStyle(element).getPropertyValue(token), fallback);
 
 /**
  * The curve for fades. A decelerating curve lands most of an opacity change
@@ -121,8 +135,10 @@ export const measureLayout = (
           : document.documentElement,
     );
 
-    const duration =
-      Number.parseFloat(style.getPropertyValue("--gw-motion-normal")) || 250;
+    const duration = parseDuration(
+      style.getPropertyValue("--gw-motion-normal"),
+      250,
+    );
 
     const easing =
       style.getPropertyValue("--gw-motion-easing").trim() ||
