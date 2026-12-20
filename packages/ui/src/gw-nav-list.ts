@@ -26,6 +26,10 @@ export interface NavItem {
   readonly icon?: string;
   /** A count at the end of the row, such as how many pages a group holds. */
   readonly count?: string | number;
+  /** A short tag before the label, such as the project a row belongs to. */
+  readonly tag?: string;
+  /** The tag's tone. Defaults to `neutral`. */
+  readonly tagTone?: Tone;
   /** A chip's text after the label, such as "2 to file". */
   readonly chip?: string;
   /** The chip's tone. Defaults to `neutral`. */
@@ -50,7 +54,10 @@ const holds = (item: NavItem, current: string): boolean =>
 /**
  * A list of links down the side of a page, such as a knowledge base's
  * groups and pages: headings over groups, and rows with an icon, a label, an
- * optional chip and a count at the end. A row with `children` has a chevron
+ * optional chip and a count at the end. A row's `tag` is a chip before its
+ * label, such as the project it belongs to; when the row is too narrow for
+ * both, the label moves onto its own line under the tag rather than
+ * shrinking away. A row with `children` has a chevron
  * that folds them open, and Left and Right fold and open it from the
  * keyboard. `current`, an item's `href` or `value`, marks the page you're on
  * with `aria-current="page"` and opens it and every row above it, so the
@@ -80,6 +87,8 @@ const holds = (item: NavItem, current: string): boolean =>
  * @csspart toggle - A row's chevron button that folds its children.
  * @csspart link - A row's link or button.
  * @csspart icon - A row's icon.
+ * @csspart text - A row's tag and label together, in a row with a `tag`.
+ * @csspart tag - A row's tag before its label, a `gw-chip`.
  * @csspart label - A row's label.
  * @csspart chip - A row's chip, a `gw-chip`.
  * @csspart count - A row's count.
@@ -89,6 +98,7 @@ const holds = (item: NavItem, current: string): boolean =>
  * @cssprop --gw-nav-list-current-background - The current row's fill. Defaults to `--gw-color-fill-accent-quiet`.
  * @cssprop --gw-nav-list-current-color - The current row's text. Defaults to `--gw-color-text-strong`.
  * @cssprop --gw-nav-list-chip-scale - Scales the chips, around 1 for medium. Defaults to `0.6`, xs.
+ * @cssprop --gw-nav-list-label-min - The least width a label keeps beside a tag before it moves under it. Defaults to `6em`.
  * @cssprop --gw-target-min - A row's least hit area on a touch screen. The theme sets it; `0px` turns it off.
  *
  * @fires {CustomEvent<{ value: string, href: string | undefined }>} pick - When a row is pressed, with its `value` and `href`. A link still follows its `href` unless the listener prevents it.
@@ -245,6 +255,23 @@ export class GwNavList extends GwElement {
         white-space: nowrap;
       }
 
+      /* A tag and its label share a line while the label keeps its least
+         width, and the label moves under the tag when it can't */
+      .text {
+        display: flex;
+        flex: 1;
+        flex-wrap: wrap;
+        gap: 2px var(--gw-space-2);
+        align-items: center;
+        min-width: 0;
+        padding-block: var(--gw-space-1);
+      }
+
+      .text .label {
+        flex-basis: 0;
+        min-width: min(var(--gw-nav-list-label-min, 6em), 100%);
+      }
+
       gw-chip {
         flex: none;
         --gw-chip-scale: var(--gw-nav-list-chip-scale, 0.6);
@@ -337,9 +364,22 @@ export class GwNavList extends GwElement {
     const current = this.current !== "" && key === this.current;
     const open = children.length > 0 && this.#isOpen(item);
 
+    const label = h("span", { class: "label", part: "label" }, item.label);
+
     const content = [
       item.icon === undefined ? null : createIcon(item.icon, { part: "icon" }),
-      h("span", { class: "label", part: "label" }, item.label),
+      item.tag === undefined
+        ? label
+        : h(
+            "span",
+            { class: "text", part: "text" },
+            h(
+              "gw-chip",
+              { part: "tag", tone: item.tagTone ?? "neutral" },
+              item.tag,
+            ),
+            label,
+          ),
       item.chip === undefined
         ? null
         : h(

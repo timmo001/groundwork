@@ -16,7 +16,7 @@ description: Links and buttons in groups that fold open, with icons, chips and c
   <gw-nav-list label="Wiki" current="#wcag" style="max-width: 16rem" items='[{"label":"All pages","href":"#all","count":35},{"label":"Sent","href":"#sent","chip":"2 to file","chipTone":"accent"},{"label":"Sources","heading":true,"children":[{"label":"Specs","href":"#specs","count":3,"children":[{"label":"CSS alpha() relative color","href":"#alpha"},{"label":"WCAG 2.2","href":"#wcag","children":[{"label":"Summary","href":"#summary"},{"label":"Changes","href":"#changes"}]}]},{"label":"Tools","href":"#tools","count":15,"children":[{"label":"Alchemy","href":"#alchemy"}]}]},{"label":"Repositories","heading":true,"children":[{"label":"timmo001","href":"#owner","count":11}]}]'></gw-nav-list>
 </Demo>
 
-Links down the side of a page, on their own or in a [side layout](/components/side-layout). Set `items` as a property or as JSON. Each item has a `label`, and an `href`, an `icon`, a `count` at the end of its row and a `chip` with its `chipTone` when it needs them.
+Links down the side of a page, on their own or in a [side layout](/components/side-layout). Set `items` as a property or as JSON. Each item has a `label`, and an `href`, an `icon`, a `tag` before its label, a `count` at the end of its row and a `chip` with its `chipTone` when it needs them.
 
 ```html
 <gw-nav-list label="Wiki" current="#wcag" style="max-width: 16rem" items='[
@@ -64,15 +64,31 @@ Links and buttons both fire `pick` with the item's `value` (its `href`, or else 
 
 Folding or opening a row fires `toggle` with `value` and `open`. With `storage-key` the list keeps which rows someone folded or opened in this browser through the shared store. That choice wins over how `open` and `current` would start the row. Give each row a distinct `value` that stays the same when its label changes.
 
+## Tags
+
+`tag` puts a small chip before the label, in `tagTone` (`neutral` by default), such as the project each row belongs to when rows from several sit together. When the row is too narrow for the tag and the label's least width, `--gw-nav-list-label-min` (`6em`), the label moves onto its own line under the tag rather than shrinking to nothing.
+
+<Demo id="nav-list-tags" layout="stack">
+  <gw-nav-list label="Repositories" style="max-width: 16rem" items='[{"label":"Frontend","value":"frontend","tag":"HA","tagTone":"info"},{"label":"Core","value":"core","tag":"HA","tagTone":"info"},{"label":"Groundwork components and tokens","value":"groundwork","tag":"timmo001"}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list label="Repositories" style="max-width: 16rem" items='[
+  {"label":"Frontend","value":"frontend","tag":"HA","tagTone":"info"},
+  {"label":"Core","value":"core","tag":"HA","tagTone":"info"},
+  {"label":"Groundwork components and tokens","value":"groundwork","tag":"timmo001"}
+]'></gw-nav-list>
+```
+
 ## Styling
 
 | Part | What it is |
 | --- | --- |
 | `nav`, `list`, `heading` | The `<nav>`, each list and each heading over a group |
 | `row`, `current`, `toggle`, `link` | Each row, the current row, the chevron button and the link or button beside it |
-| `icon`, `label`, `chip`, `count` | The pieces of a row's link or button |
+| `icon`, `text`, `tag`, `label`, `chip`, `count` | The pieces of a row's link or button; `text` holds a tag and its label |
 
-`--gw-nav-list-row-height` sets a row's least height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, and `--gw-nav-list-chip-scale` the chips (`0.6`).
+`--gw-nav-list-row-height` sets a row's least height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, `--gw-nav-list-chip-scale` the chips and tags (`0.6`), and `--gw-nav-list-label-min` the width a label keeps beside a tag (`6em`).
 
 ## Accessibility and other languages
 
