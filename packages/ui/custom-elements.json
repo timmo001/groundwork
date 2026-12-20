@@ -17971,7 +17971,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; block-size: 100%; min-block-size: 0; } .layout { position: relative; block-size: 100%; overflow: hidden; } .main { position: absolute; inset-block: 0; inset-inline: var(--start-size, 0px) var(--end-size, 0px); overflow: auto; } .pane { position: absolute; inset-block: 0; z-index: 1; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; background: var( --gw-dock-layout-background, var(--gw-color-surface-lower, var(--gw-color-surface-default)) ); border: 0 solid var(--gw-dock-layout-border-color, var(--gw-color-border-quiet)); } .pane.start { --away: -100%; inset-inline-start: 0; inline-size: var(--start-pane, 0px); border-inline-end-width: max(var(--gw-border-width, 1px), 1px); } .pane.end { --away: 100%; inset-inline-end: 0; inline-size: var(--end-pane, 0px); border-inline-start-width: max(var(--gw-border-width, 1px), 1px); } :host(:dir(rtl)) .pane.start { --away: 100%; } :host(:dir(rtl)) .pane.end { --away: -100%; } /* Dragged under half its least width, about to snap shut */ .pane.snapped { visibility: hidden; } /* Over the pane's edge, without a column of its own */ .handle { position: absolute; inset-block: 0; z-index: 2; } .handle.start { inset-inline-start: calc( var(--start-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2 ); } .handle.end { inset-inline-end: calc( var(--end-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2 ); } /* A drag keeps its cursor over the whole frame, selects nothing, and an iframe in a pane can't take the pointer from it */ .layout:has(> .handle[dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; } .layout:has(> .handle[dragging]) > :is(.main, .pane) { pointer-events: none; } /* A pane shown or hidden by someone slides from its edge; one that comes back as the window widens or the page loads doesn't */ @media (prefers-reduced-motion: no-preference) { .pane.slide { transition: translate var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)); transition: translate var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)), display var(--gw-motion-slow) allow-discrete; } .pane.slide[hidden] { translate: var(--away) 0; transition-timing-function: var( --gw-motion-easing-exit, var(--gw-motion-easing) ); } @starting-style { .pane.slide { translate: var(--away) 0; } } /* The main area and the handles glide with a pane shown or hidden by someone, never while a handle's dragged or the window crosses a breakpoint */ .layout.glide > :is(.main, .handle) { transition: inset-inline-start var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)), inset-inline-end var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)); } .layout.glide.closing > :is(.main, .handle) { transition-timing-function: var( --gw-motion-easing-exit, var(--gw-motion-easing) ); } } .probe { position: absolute; block-size: 0; visibility: hidden; pointer-events: none; } @media (forced-colors: active) { .pane { border-color: CanvasText; } } `, ]",
+              "default": "[ base, css` :host { display: block; block-size: 100%; min-block-size: 0; } .layout { position: relative; block-size: 100%; overflow: hidden; } .main { position: absolute; inset-block: 0; inset-inline: var(--start-size, 0px) var(--end-size, 0px); overflow: auto; } .pane { position: absolute; inset-block: 0; z-index: 1; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; background: var( --gw-dock-layout-background, var(--gw-color-surface-lower, var(--gw-color-surface-default)) ); border: 0 solid var(--gw-dock-layout-border-color, var(--gw-color-border-quiet)); } .pane.start { --away: -100%; inset-inline-start: 0; inline-size: var(--start-pane, 0px); border-inline-end-width: max(var(--gw-border-width, 1px), 1px); } .pane.end { --away: 100%; inset-inline-end: 0; inline-size: var(--end-pane, 0px); border-inline-start-width: max(var(--gw-border-width, 1px), 1px); } :host(:dir(rtl)) .pane.start { --away: 100%; } :host(:dir(rtl)) .pane.end { --away: -100%; } /* Dragged under half its least width, about to snap shut */ .pane.snapped { visibility: hidden; } /* Over the pane's edge, without a column of its own */ .handle { position: absolute; inset-block: 0; z-index: 2; } .handle.start { inset-inline-start: calc( var(--start-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2 ); } .handle.end { inset-inline-end: calc( var(--end-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2 ); } /* A drag keeps its cursor over the whole frame, selects nothing, and an iframe in a pane can't take the pointer from it */ .layout:has(> .handle[dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; } .layout:has(> .handle[dragging]) > :is(.main, .pane) { pointer-events: none; } /* A pane shown or hidden by someone slides from its edge; one that comes back as the window widens or the page loads doesn't */ @media (prefers-reduced-motion: no-preference) { .pane.slide { transition: translate var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)); transition: translate var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)), display var(--gw-motion-slow) allow-discrete; } .pane.slide[hidden] { translate: var(--away) 0; transition-timing-function: var( --gw-motion-easing-exit, var(--gw-motion-easing) ); } @starting-style { .pane.slide { translate: var(--away) 0; } } /* The main area and the handles glide with a pane shown or hidden by someone, never while a handle's dragged or the window crosses a breakpoint */ .layout.glide > :is(.main, .handle) { transition: inset-inline-start var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)), inset-inline-end var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)); } .layout.glide.closing > :is(.main, .handle) { transition-timing-function: var( --gw-motion-easing-exit, var(--gw-motion-easing) ); } /* A handle shown with its pane sets off from the frame's edge, as the pane and the main area's edge do */ @starting-style { .layout.glide > .handle.start { inset-inline-start: calc( 0px - var(--gw-resize-handle-size, 1.5rem) / 2 ); } .layout.glide > .handle.end { inset-inline-end: calc( 0px - var(--gw-resize-handle-size, 1.5rem) / 2 ); } } } .probe { position: absolute; block-size: 0; visibility: hidden; pointer-events: none; } @media (forced-colors: active) { .pane { border-color: CanvasText; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -18478,6 +18478,11 @@
             },
             {
               "kind": "method",
+              "name": "#focusMain",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "#px",
               "privacy": "private",
               "parameters": [
@@ -18495,6 +18500,26 @@
               "name": "#measure",
               "privacy": "private",
               "description": "Works out the widths in pixels from their lengths, and the frame's width."
+            },
+            {
+              "kind": "method",
+              "name": "#snaps",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Whether a drag that has a side's handle at `value` would snap it shut: under half its least width, narrowing it."
             },
             {
               "kind": "method",

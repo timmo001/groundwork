@@ -46,6 +46,8 @@ interface Pane {
   passing: number | undefined;
   /** Whether a press holds its handle, which may then drag it shut. */
   held: boolean;
+  /** The width it was drawn at as the press began, since only narrowing it drags it shut. */
+  from: number;
   /** The control outside the pane that last showed or hid it, for focus to go back to. */
   toggler: HTMLElement | undefined;
   /** What `toggle` last said, so it fires only on a change. */
@@ -339,6 +341,22 @@ export class GwDockLayout extends GwElement {
             var(--gw-motion-easing)
           );
         }
+
+        /* A handle shown with its pane sets off from the frame's edge, as
+           the pane and the main area's edge do */
+        @starting-style {
+          .layout.glide > .handle.start {
+            inset-inline-start: calc(
+              0px - var(--gw-resize-handle-size, 1.5rem) / 2
+            );
+          }
+
+          .layout.glide > .handle.end {
+            inset-inline-end: calc(
+              0px - var(--gw-resize-handle-size, 1.5rem) / 2
+            );
+          }
+        }
       }
 
       .probe {
@@ -594,6 +612,7 @@ export class GwDockLayout extends GwElement {
       drawn: 0,
       passing: undefined,
       held: false,
+      from: 0,
       toggler: undefined,
       said: undefined,
     };
@@ -635,7 +654,11 @@ export class GwDockLayout extends GwElement {
   #holdsFocus(pane: Pane) {
     const active = this.#active();
 
-    return active !== null && this.#inside(pane, active);
+    return (
+      active !== null &&
+      (this.#inside(pane, active) ||
+        (active === this && this.shadowRoot?.activeElement === pane.handle))
+    );
   }
 
   /** Remembers the control that showed or hid a pane, outside it, for focus to go back to. */
@@ -662,6 +685,10 @@ export class GwDockLayout extends GwElement {
       if (!this.#holdsFocus(pane)) return;
     }
 
+    this.#focusMain();
+  }
+
+  #focusMain() {
     const main = this.#main;
 
     main.tabIndex = -1;
@@ -709,6 +736,13 @@ export class GwDockLayout extends GwElement {
     this.#room = this.#layout.getBoundingClientRect().width;
   }
 
+  /** Whether a drag that has a side's handle at `value` would snap it shut: under half its least width, narrowing it. */
+  #snaps(pane: Pane, value: number) {
+    return (
+      pane.held && value < this.#limits[pane.side].min / 2 && value < pane.from
+    );
+  }
+
   /** The width a side asks for now: 0 while it's hidden or being dragged shut. */
   #wanted(pane: Pane) {
     const limits = this.#limits[pane.side];
@@ -717,7 +751,7 @@ export class GwDockLayout extends GwElement {
       !this.#filled(pane) ||
       pane.narrow ||
       this.#collapsed(pane.side) ||
-      (pane.held && pane.passing !== undefined && pane.passing < limits.min / 2)
+      (pane.passing !== undefined && this.#snaps(pane, pane.passing))
     ) {
       return 0;
     }
@@ -768,8 +802,17 @@ export class GwDockLayout extends GwElement {
       const width = drawn[side];
       const other = drawn[side === "start" ? "end" : "start"];
 
+      // Squeezed to nothing, it leaves the frame, unless a drag holds it
+      // there about to snap shut
       const docked =
-        this.#filled(pane) && !pane.narrow && !this.#collapsed(side);
+        this.#filled(pane) &&
+        !pane.narrow &&
+        !this.#collapsed(side) &&
+        (width > 0 || pane.held);
+
+      // Squeezed out with the focus in it, by the window and not by
+      // anyone's control
+      if (!docked && !pane.narrow && this.#holdsFocus(pane)) this.#focusMain();
 
       pane.drawn = width;
       this.#layout.style.setProperty(`--${side}-size`, `${width}px`);
@@ -777,15 +820,19 @@ export class GwDockLayout extends GwElement {
       if (width > 0)
         this.#layout.style.setProperty(`--${side}-pane`, `${width}px`);
 
+      // No more than the room the main area and the other pane leave, and
+      // no less than that either, so its separator never says min > max
+      const most = Math.max(
+        0,
+        Math.min(limits.max, this.#room - this.#mainMin - other),
+      );
+
       aside.hidden = !docked;
       aside.inert = !docked;
       aside.classList.toggle("snapped", docked && width === 0 && pane.held);
       handle.hidden = !docked && !pane.held;
-      handle.min = pane.held ? 0 : limits.min;
-      handle.max = Math.max(
-        0,
-        Math.min(limits.max, this.#room - this.#mainMin - other),
-      );
+      handle.max = most;
+      handle.min = pane.held ? 0 : Math.min(limits.min, most);
       handle.defaultValue = limits.width;
 
       if (!pane.held && pane.passing === undefined) handle.value = width;
@@ -925,20 +972,40 @@ export class GwDockLayout extends GwElement {
     };
 
     // Before the handle's own press, so a drag can go under the least
-    // width and snap the pane shut
+    // width and snap the pane shut. Only on its bar: a press in its open
+    // menu isn't a drag
     handle.addEventListener(
       "pointerdown",
       (event) => {
-        if (event.pointerType === "mouse" && event.button !== 0) return;
+        const bar = handle.shadowRoot?.querySelector("[part=handle]");
+
+        if (
+          (event.pointerType === "mouse" && event.button !== 0) ||
+          bar == null ||
+          !event.composedPath().includes(bar)
+        ) {
+          return;
+        }
 
         pane.held = true;
+        pane.from = pane.drawn;
         handle.min = 0;
         this.#stopGlide();
+
+        // Wherever the press ends, after the handle has had its release
+        const ended = new AbortController();
+
+        const end = () => {
+          ended.abort();
+          release();
+        };
+
+        for (const type of ["pointerup", "pointercancel"]) {
+          window.addEventListener(type, end, { signal: ended.signal });
+        }
       },
       { capture: true },
     );
-    handle.addEventListener("pointerup", release);
-    handle.addEventListener("pointercancel", release);
     handle.addEventListener("lostpointercapture", release);
 
     // The handle glides or follows the pointer itself, so the main area
@@ -962,7 +1029,7 @@ export class GwDockLayout extends GwElement {
         pane.chosen = undefined;
         this.#keep(side);
         this.#resized(side, limits.width, true);
-      } else if (pane.held && value < limits.min / 2) {
+      } else if (this.#snaps(pane, value)) {
         this.#snapped.add(side);
         this.#setCollapsed(side, true);
       } else {
@@ -1076,6 +1143,16 @@ export class GwDockLayout extends GwElement {
 
     this.#measure();
     this.#arrange();
+
+    // Asked to glide, but nothing moved, such as a side with nothing in
+    // it. Reading the animations starts any transition first
+    if (
+      this.#layout.classList.contains("glide") &&
+      this.#main.getAnimations().length === 0
+    ) {
+      this.#stopGlide();
+    }
+
     this.#ready = true;
   }
 }

@@ -6,17 +6,21 @@
  * main area, from a close button inside it, from its shortcut, from its
  * `*-collapsed` attribute and with `resetWidth()`, Esc in a sheet, focusing
  * into a pane, typing into a pane's field, resizing the window across both
- * breakpoints and below the room both panes need, switching to
- * right-to-left, and putting a new layout in its place with the same
- * `storage-key`, as a reload would.
+ * breakpoints and below the room both panes need, keeping both panes
+ * docked at every size with `*-below="0"`, pressing inside a handle's menu
+ * and letting go elsewhere, switching to right-to-left, and putting a new
+ * layout in its place with the same `storage-key`, as a reload would.
  *
  * Whatever happens, each pane is a sheet exactly below its breakpoint; the
  * panes are drawn at the widths kept under `storage-key`, squeezed end
- * first so the main area keeps `main-min`; what's kept is the width someone
- * chose, which a smaller window never changes; a hidden pane holds no
- * focus, and focus leaving one never drops to the page; what's in a pane
- * stays the same element with what was typed in it; and at most one sheet
- * is open. `mise run test:browser dock-layout` runs it.
+ * first so the main area keeps `main-min`, and a pane squeezed to nothing
+ * leaves the frame with its handle; a handle's separator never says its
+ * least is over its most; what's kept is the width someone chose, which a
+ * smaller window never changes; only a drag narrowing a pane snaps it
+ * shut; a hidden pane holds no focus, its handle included, and focus
+ * leaving one never drops to the page; what's in a pane stays the same
+ * element with what was typed in it; and at most one sheet is open.
+ * `mise run test:browser dock-layout` runs it.
  *
  * @module
  */
@@ -46,6 +50,13 @@ type Act =
   | { readonly op: "viewport"; readonly width: number; readonly height: number }
   | { readonly op: "direction"; readonly rtl: boolean }
   | { readonly op: "motion"; readonly reduce: boolean }
+  /** Sets both `*-below` to `0`, so the panes stay docked at every size, or back. */
+  | { readonly op: "breakpoints"; readonly always: boolean }
+  /**
+   * Opens a handle's menu, presses inside it, then lets go over the main
+   * area, which is no drag.
+   */
+  | { readonly op: "menu"; readonly side: Side }
   /** A new layout with the same `storage-key` and content, as after a reload. */
   | { readonly op: "remount" };
 
@@ -62,6 +73,11 @@ interface PaneSnap {
   /** The docked pane's box, while it's docked. */
   readonly left: number;
   readonly right: number;
+  /** Whether its handle is in the frame, not `hidden`. */
+  readonly handleShown: boolean;
+  /** Its handle's separator's `aria-valuemin` and `aria-valuemax`. */
+  readonly valueMin: number | null;
+  readonly valueMax: number | null;
   /** Its field's text, and whether it's still the element first put in. */
   readonly text: string;
   readonly same: boolean;
@@ -85,6 +101,8 @@ interface Snap {
   readonly end: PaneSnap;
   readonly view: { readonly width: number; readonly height: number };
   readonly rtl: boolean;
+  /** Whether both `*-below` are `0`, so neither pane becomes a sheet. */
+  readonly always: boolean;
   /** The frame's and the main area's widths. */
   readonly frame: number;
   readonly main: number;
@@ -136,14 +154,18 @@ const fit = (room: number, wanted: Record<Side, number>) => {
 };
 
 /** Whether a side's pane is a sheet in a window this size. */
-const narrowAt = (side: Side, view: Snap["view"]) =>
-  view.height < 500 || view.width < (side === "start" ? 600 : 960);
+const narrowAt = (side: Side, view: Snap["view"], always: boolean) =>
+  !always && (view.height < 500 || view.width < (side === "start" ? 600 : 960));
 
 const other = (side: Side): Side => (side === "start" ? "end" : "start");
 
 /** Whether a pane shows: docked and not hidden, or as an open sheet. */
 const showing = (pane: PaneSnap) =>
   pane.narrow ? pane.sheetOpen : !pane.collapsed;
+
+/** Whether a pane is in sight: in the frame, or as an open sheet. */
+const inSight = (pane: PaneSnap) =>
+  pane.narrow ? pane.sheetOpen : pane.docked;
 
 /** Whether a pane takes a drag or keys: docked, shown and wide enough to grab. */
 const grabbable = (pane: PaneSnap) =>
@@ -179,10 +201,19 @@ declare global {
   }
 }
 
+/**
+ * Where a side's handle is, once any glide has landed: tear's clock holds
+ * a glide at its start, where a person would have seen it land before
+ * reaching for the handle.
+ */
 const handleBox = (side: Side) => {
-  const layout = document.querySelector("gw-dock-layout");
+  const root = document.querySelector("gw-dock-layout")?.shadowRoot;
 
-  const rect = layout?.shadowRoot
+  for (const animation of root?.getAnimations() ?? []) {
+    if (animation instanceof CSSTransition) animation.finish();
+  }
+
+  const rect = root
     ?.querySelector(`[part="${side}-handle"]`)
     ?.getBoundingClientRect();
 
@@ -204,28 +235,7 @@ const page = browser<void, Act, string>({
         if (at === null) return;
 
         if (action.op === "double-click") {
-          // Tear's clock holds a glide at its start, and the first press
-          // ends it, moving the handle from under the second, where a
-          // person would have seen it land first
-          const settled = await tab.evaluate((side) => {
-            const root = document.querySelector("gw-dock-layout")?.shadowRoot;
-
-            for (const animation of root?.getAnimations() ?? []) {
-              if (animation instanceof CSSTransition) animation.finish();
-            }
-
-            const rect = root
-              ?.querySelector(`[part="${side}-handle"]`)
-              ?.getBoundingClientRect();
-
-            return rect === undefined
-              ? null
-              : { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-          }, action.side);
-
-          if (settled === null) return;
-
-          await tab.mouse.dblclick(settled.x, settled.y);
+          await tab.mouse.dblclick(at.x, at.y);
 
           return;
         }
@@ -351,6 +361,78 @@ const page = browser<void, Act, string>({
         return;
       }
 
+      case "breakpoints": {
+        await tab.evaluate(async (always) => {
+          const layout = document.querySelector("gw-dock-layout");
+
+          for (const name of ["start-below", "end-below"]) {
+            if (always) layout?.setAttribute(name, "0");
+            else layout?.removeAttribute(name);
+          }
+
+          await layout?.updateComplete;
+        }, action.always);
+
+        return;
+      }
+
+      case "menu": {
+        const item = await tab.evaluate(async (side) => {
+          const handle = [
+            ...(document
+              .querySelector("gw-dock-layout")
+              ?.shadowRoot?.querySelectorAll("gw-resize-handle") ?? []),
+          ].find((each) => each.getAttribute("part") === `${side}-handle`);
+
+          if (handle === undefined) return null;
+
+          handle.showMenu();
+          await handle.updateComplete;
+
+          const rect = handle.shadowRoot
+            ?.querySelector('[part~="item-reset"]')
+            ?.getBoundingClientRect();
+
+          return rect === undefined || rect.width === 0
+            ? null
+            : { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+        }, action.side);
+
+        if (item !== null) {
+          await tab.mouse.move(item.x, item.y);
+          await tab.mouse.down();
+          // Esc while pressed closes the menu and its scrim, so the
+          // release lands outside the handle altogether
+          await tab.keyboard.press("Escape");
+
+          // Let go over the main area, away from the menu
+          const away = await tab.evaluate(() => {
+            const rect = document
+              .querySelector("gw-dock-layout")
+              ?.shadowRoot?.querySelector("[part=main]")
+              ?.getBoundingClientRect();
+
+            return rect === undefined
+              ? null
+              : { x: rect.x + rect.width / 2, y: rect.y + rect.height - 4 };
+          });
+
+          if (away !== null) await tab.mouse.move(away.x, away.y);
+
+          await tab.mouse.up();
+        }
+
+        await tab.evaluate(() => {
+          for (const handle of document
+            .querySelector("gw-dock-layout")
+            ?.shadowRoot?.querySelectorAll("gw-resize-handle") ?? []) {
+            handle.closeMenu();
+          }
+        });
+
+        return;
+      }
+
       case "remount": {
         await tab.evaluate(() => {
           const old = document.querySelector("gw-dock-layout");
@@ -360,8 +442,12 @@ const page = browser<void, Act, string>({
             "storage-key",
             "start-shortcut",
             "end-shortcut",
+            "start-below",
+            "end-below",
           ]) {
-            layout.setAttribute(name, old?.getAttribute(name) ?? "");
+            const value = old?.getAttribute(name);
+
+            if (value != null) layout.setAttribute(name, value);
           }
 
           // The same content moves over, as a page drawing it again would
@@ -390,6 +476,14 @@ const page = browser<void, Act, string>({
         // Its place in the frame, leaving out a slide's translate
         const left = aside instanceof HTMLElement ? aside.offsetLeft : 0;
         const width = aside instanceof HTMLElement ? aside.offsetWidth : 0;
+        const handle = root?.querySelector(`[part=${side}-handle]`);
+        const separator = handle?.shadowRoot?.querySelector("[role=separator]");
+
+        const bound = (name: string) => {
+          const value = separator?.getAttribute(name);
+
+          return value == null ? null : Number(value);
+        };
 
         return {
           narrow: layout?.hasAttribute(`${side}-narrow`) ?? false,
@@ -405,6 +499,9 @@ const page = browser<void, Act, string>({
           ),
           left,
           right: left + width,
+          handleShown: handle instanceof HTMLElement && !handle.hidden,
+          valueMin: bound("aria-valuemin"),
+          valueMax: bound("aria-valuemax"),
           text: field instanceof HTMLInputElement ? field.value : "",
           same: field !== null && field === firsts[side],
           sliding: aside?.classList.contains("slide") ?? false,
@@ -422,8 +519,9 @@ const page = browser<void, Act, string>({
 
         focus = part === "main" ? "main" : part || "layout";
 
-        if (part.startsWith("start-sheet")) focusSide = "start";
-        else if (part.startsWith("end-sheet")) focusSide = "end";
+        // A pane's sheet or its handle
+        if (part.startsWith("start-")) focusSide = "start";
+        else if (part.startsWith("end-")) focusSide = "end";
       } else if (active !== null && active !== document.body) {
         focus = active.id || active.localName;
 
@@ -440,6 +538,9 @@ const page = browser<void, Act, string>({
         end: paneOf("end"),
         view: { width: window.innerWidth, height: window.innerHeight },
         rtl: document.documentElement.dir === "rtl",
+        always:
+          layout?.getAttribute("start-below") === "0" &&
+          layout.getAttribute("end-below") === "0",
         frame: frame?.getBoundingClientRect().width ?? 0,
         main: main?.width ?? 0,
         kept: stored === null ? null : JSON.parse(stored),
@@ -492,7 +593,10 @@ const settled = (action: Act, prev: Snap): number | "shut" | undefined => {
   if (action.op === "drag") {
     const raw = Math.min(most, Math.max(0, from + action.by * sign));
 
-    return raw < least[side] / 2 ? "shut" : Math.max(least[side], raw);
+    // Only a drag narrowing it under half its least width snaps it shut
+    return raw < least[side] / 2 && raw < from
+      ? "shut"
+      : Math.max(least[side], raw);
   }
 
   const clampTo = (value: number) =>
@@ -520,8 +624,13 @@ const views = [
   { width: 1400, height: 800 },
   { width: 1000, height: 800 },
   { width: 900, height: 800 },
+  // Docked at every size, these squeeze the end pane under half its
+  // least width, then the start, then both to nothing
+  { width: 800, height: 800 },
   { width: 700, height: 800 },
+  { width: 650, height: 800 },
   { width: 500, height: 800 },
+  { width: 375, height: 800 },
   { width: 1400, height: 450 },
 ] as const;
 
@@ -559,6 +668,7 @@ export default test<Step, State, { ui: typeof page }>({
                 pick({ op: "key", side, key }),
               ),
               pick({ op: "double-click", side }),
+              pick({ op: "menu", side }),
             ]
           : []),
       ];
@@ -570,6 +680,7 @@ export default test<Step, State, { ui: typeof page }>({
       ...views.map((view) => pick({ op: "viewport", ...view })),
       pick({ op: "direction", rtl: !snap.rtl }),
       pick({ op: "motion", reduce: !snap.reduced }),
+      pick({ op: "breakpoints", always: !snap.always }, 2),
       pick({ op: "remount" }),
     ];
   },
@@ -594,9 +705,9 @@ export default test<Step, State, { ui: typeof page }>({
       const pane = snap[side];
 
       assert(
-        pane.narrow === narrowAt(side, snap.view),
+        pane.narrow === narrowAt(side, snap.view, snap.always),
         "narrow-below-breakpoint",
-        `${side} narrow=${pane.narrow} at ${snap.view.width}x${snap.view.height}`,
+        `${side} narrow=${pane.narrow} at ${snap.view.width}x${snap.view.height}, always docked=${snap.always}`,
       );
       assert(
         !pane.sheetOpen || pane.narrow,
@@ -608,11 +719,34 @@ export default test<Step, State, { ui: typeof page }>({
         "open-reflects",
         `${side}-open=${pane.open} while ${JSON.stringify(pane)}`,
       );
+      // In the frame only with room to be drawn: squeezed to nothing, it
+      // leaves, rather than lying over the main area
       assert(
-        pane.docked === (!pane.narrow && !pane.collapsed),
+        pane.docked === (!pane.narrow && !pane.collapsed && pane.drawn > 0),
         "docked-matches",
-        `${side} docked=${pane.docked} while narrow=${pane.narrow} collapsed=${pane.collapsed}`,
+        `${side} docked=${pane.docked} while narrow=${pane.narrow} collapsed=${pane.collapsed} drawn=${pane.drawn}`,
       );
+      assert(
+        pane.handleShown === pane.docked,
+        "handle-with-pane",
+        `${side}'s handle shown=${pane.handleShown} while its pane docked=${pane.docked}`,
+      );
+
+      if (pane.handleShown) {
+        // Never min > max, and no press left holding it at 0
+        const most = mostOf(snap, side);
+
+        assert(
+          pane.valueMin !== null &&
+            pane.valueMax !== null &&
+            pane.valueMin <= pane.valueMax &&
+            Math.abs(pane.valueMin - Math.min(least[side], most)) <= 1 &&
+            Math.abs(pane.valueMax - most) <= 1,
+          "separator-bounds",
+          `${side}'s separator runs ${pane.valueMin} to ${pane.valueMax}, not ${Math.min(least[side], most)} to ${most}`,
+        );
+      }
+
       assert(
         (snap.kept?.[side]?.collapsed ?? false) === pane.collapsed,
         "collapsed-kept",
@@ -624,7 +758,7 @@ export default test<Step, State, { ui: typeof page }>({
         `${side}'s field is ${pane.same ? "the same" : "a new one"} with "${pane.text}", not "${w.state.typed[side]}"`,
       );
 
-      if (!showing(pane)) {
+      if (!inSight(pane)) {
         assert(
           snap.focusSide !== side,
           "hidden-holds-no-focus",
@@ -632,17 +766,18 @@ export default test<Step, State, { ui: typeof page }>({
         );
       }
 
-      if (pane.docked && pane.drawn > 0) {
+      if (pane.docked) {
         // The start pane sits at the inline start: the left, or the right
-        // in right-to-left
+        // in right-to-left, as wide as it's drawn
         const atLeft = (side === "start") !== snap.rtl;
 
         assert(
-          atLeft
+          (atLeft
             ? Math.abs(pane.left) < 0.5
-            : Math.abs(pane.right - snap.frame) < 0.5,
+            : Math.abs(pane.right - snap.frame) < 0.5) &&
+            Math.abs(pane.right - pane.left - pane.drawn) < 1,
           "pane-on-its-edge",
-          `${side} runs ${pane.left} to ${pane.right} in a frame ${snap.frame} wide, rtl=${snap.rtl}`,
+          `${side} runs ${pane.left} to ${pane.right}, drawn ${pane.drawn}, in a frame ${snap.frame} wide, rtl=${snap.rtl}`,
         );
       }
     }
@@ -678,14 +813,15 @@ export default test<Step, State, { ui: typeof page }>({
       );
     }
 
-    // A docked pane focus was in, now hidden or a sheet: focus went
-    // somewhere, not the page. A sheet hands focus back itself
+    // A docked pane focus was in, its handle too, now hidden, squeezed out
+    // or a sheet: focus went somewhere, not the page. A sheet hands focus
+    // back itself
     for (const side of sides) {
       if (
         prev.focusSide === side &&
         !prev[side].narrow &&
         last.op !== "remount" &&
-        !(showing(snap[side]) && !snap[side].narrow)
+        !snap[side].docked
       ) {
         assert(
           snap.focus !== "body",
@@ -812,10 +948,13 @@ export default test<Step, State, { ui: typeof page }>({
       }
     }
 
+    // The window's width changing, or a pane crossing its breakpoint. A
+    // glide carries on through a change of height alone, which moves
+    // nothing it moves
     const resized =
       last.op === "viewport" &&
       (prev.view.width !== snap.view.width ||
-        prev.view.height !== snap.view.height);
+        sides.some((side) => prev[side].narrow !== snap[side].narrow));
 
     if (last.op === "drag" || resized) {
       assert(
