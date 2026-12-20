@@ -357,6 +357,9 @@ export class GwSheet extends GwElement {
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
+    // A `toggle` from content inside, such as a gw-expansion, isn't its own
+    if (event.target !== this.#surface) return;
+
     if (event.newState === "open") {
       this.#narrow.addEventListener("change", this.#place);
       this.#closeButton.focus();

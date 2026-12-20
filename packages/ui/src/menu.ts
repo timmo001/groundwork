@@ -403,6 +403,9 @@ export class Menu {
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
+    // A `toggle` from content inside the menu isn't the menu's own
+    if (event.target !== this.popover) return;
+
     const open = event.newState === "open";
 
     if (!open) {

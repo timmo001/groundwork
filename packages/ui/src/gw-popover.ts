@@ -425,6 +425,9 @@ export class GwPopover extends GwElement {
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
+    // A `toggle` from content inside, such as a gw-expansion, isn't its own
+    if (event.target !== this.#popover) return;
+
     if (event.newState === "open") {
       this.#position();
       window.addEventListener("resize", this.#position);

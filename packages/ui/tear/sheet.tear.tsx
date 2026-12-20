@@ -1,9 +1,10 @@
 /**
  * A tear model test for `gw-sheet` in Chromium: opening it from a button,
- * then Tab, Shift+Tab, the arrow keys, Space and Esc. While it's open the
- * focus never leaves it, since the page behind isn't inert, and when it
- * closes the focus goes back to the button that opened it. `mise run
- * test:browser` runs it.
+ * pressing a `gw-expansion` inside it, then Tab, Shift+Tab, the arrow keys,
+ * Space and Esc. While it's open the focus never leaves it, since the page
+ * behind isn't inert; only Esc closes it, never the expansion's own
+ * `toggle`; and when it closes the focus goes back to the button that
+ * opened it. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -11,7 +12,9 @@ import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
 type Act =
-  { readonly op: "open" } | { readonly op: "key"; readonly key: string };
+  | { readonly op: "open" }
+  | { readonly op: "expand" }
+  | { readonly op: "key"; readonly key: string };
 
 interface Snap {
   readonly open: boolean;
@@ -21,15 +24,17 @@ interface Snap {
   readonly focus: string;
 }
 
-/** Whether the sheet was open before this step, so a close shows in `check`. */
+/** The snapshot before this step and the step, so a close shows in `check`. */
 interface State {
-  wasOpen: boolean;
+  prev: Snap | null;
+  last: Act | null;
 }
 
 const page = browser<void, Act, string>({
   viewport: { width: 900, height: 600 },
   act: async (tab, action) => {
     if (action.op === "open") await tab.click("#opener");
+    else if (action.op === "expand") await tab.click("gw-expansion summary");
     else await tab.keyboard.press(action.key);
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
@@ -84,12 +89,14 @@ export default test<Step, State, { ui: typeof page }>({
   id: "sheet-focus",
   maxSteps: 16,
   hosts: { ui: page },
-  state: () => ({ wasOpen: false }),
+  state: () => ({ prev: null, last: null }),
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
     return [
-      ...(snap?.open === true ? [] : [step({ op: "open" }, 3)]),
+      ...(snap?.open === true
+        ? [step({ op: "expand" }, 3)]
+        : [step({ op: "open" }, 3)]),
       ...["Tab", "Shift+Tab"].map((key) => step({ op: "key", key }, 4)),
       ...["ArrowDown", "ArrowUp", "Space", "Escape"].map((key) =>
         step({ op: "key", key }),
@@ -97,18 +104,31 @@ export default test<Step, State, { ui: typeof page }>({
     ];
   },
   act(w, { ui }) {
-    w.state.wasOpen =
-      snapOf(JSON.stringify(w.snapshots.ui ?? null))?.open ?? false;
+    w.state.prev = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+    w.state.last = ui;
     w.hosts.ui.send(ui);
   },
   check(w) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
+    const { prev, last } = w.state;
 
     if (snap === undefined) return;
 
     if (snap.open) {
       assert(snap.inside, "focus-stays-inside", `focus left for ${snap.focus}`);
-    } else if (w.state.wasOpen) {
+    } else if (prev?.open === true) {
+      // Pressing the expansion inside fires its own `toggle`, which isn't
+      // the sheet's
+      const expanded =
+        last?.op === "expand" ||
+        (last?.op === "key" && last.key === "Space" && prev.focus === "summary");
+
+      assert(
+        !expanded,
+        "expansion-keeps-it-open",
+        `it closed on ${JSON.stringify(last)} with ${prev.focus} focused`,
+      );
+
       // It only ever opens from its button, so that's where the focus returns
       assert(
         snap.focus === "opener",
@@ -119,10 +139,11 @@ export default test<Step, State, { ui: typeof page }>({
   },
 });
 
-/** Runs in the page: buttons around a sheet of a field and three radios. */
+/** Runs in the page: buttons around a sheet of a field, an expansion and three radios. */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-sheet.js");
+  await import("@timmo001/groundwork-ui/define/gw-expansion.js");
 
   const opener = document.createElement("button");
 
@@ -148,8 +169,13 @@ export async function mount(root: HTMLElement) {
     return radio;
   });
 
+  const expansion = document.createElement("gw-expansion");
+
+  expansion.setAttribute("heading", "More");
+  expansion.append("Hidden until it opens");
+
   // The radios end the sheet, so Tab leaves the group last
-  sheet.append(name, ...radios);
+  sheet.append(name, expansion, ...radios);
 
   const after = document.createElement("button");
 

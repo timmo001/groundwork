@@ -328,6 +328,9 @@ export class GwSelect extends LightElement {
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
+    // A `toggle` from content inside the popup isn't the popup's own
+    if (event.target !== this.#popup) return;
+
     this.open = event.newState === "open";
 
     if (this.open) {
