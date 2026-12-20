@@ -17834,6 +17834,1337 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-dock-layout.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "An app's frame: a main area between side panes docked at its edges, such\nas a list of conversations at the start and a details panel at the end,\neach a scroller of its own. It fills its container, so give that a\nheight, such as the window's below an app bar. For a column beside a\nscrolling page, such as a wiki's, use `gw-side-layout` instead.\n\nEach pane has a `gw-resize-handle` on its inner edge: drag it, press it\nfor a menu, or use the arrow keys, and double click it to reset. Dragged\nunder half its least width, a pane snaps shut. `start-collapsed` and\n`end-collapsed` hide a pane, sliding it out, and the main area glides\ninto the room; `toggle()`, `show()` and `close()` do the same from an app's own\nbuttons, and `start-shortcut` and `end-shortcut` from a key. When the\nwindow is too narrow for both panes at their widths and `main-min` for\nthe main area, the end pane gives way first, then the start, without\nforgetting the width someone chose.\n\nBelow a side's breakpoint, its pane leaves the frame and opens as a\n`gw-sheet` from its edge instead; what's in it stays mounted as it moves.\n`storage-key` keeps each side's width and whether it's hidden.",
+          "name": "GwDockLayout",
+          "cssProperties": [
+            {
+              "description": "The panes' surface. Defaults to `--gw-color-surface-lower`.",
+              "name": "--gw-dock-layout-background"
+            },
+            {
+              "description": "The line on each pane's inner edge. Defaults to `--gw-color-border-quiet`.",
+              "name": "--gw-dock-layout-border-color"
+            },
+            {
+              "description": "The start pane's default width, where `start-width` isn't set. Defaults to `16rem`.",
+              "name": "--gw-dock-layout-start-width"
+            },
+            {
+              "description": "The end pane's default width, where `end-width` isn't set. Defaults to `24rem`.",
+              "name": "--gw-dock-layout-end-width"
+            },
+            {
+              "description": "The main area's least room, where `main-min` isn't set. Defaults to `36rem`.",
+              "name": "--gw-dock-layout-main-min"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The frame holding the panes and the main area.",
+              "name": "layout"
+            },
+            {
+              "description": "The main area's wrapper, which scrolls.",
+              "name": "main"
+            },
+            {
+              "description": "The docked start pane, an `<aside>`, which scrolls.",
+              "name": "start"
+            },
+            {
+              "description": "The docked end pane, an `<aside>`, which scrolls.",
+              "name": "end"
+            },
+            {
+              "description": "The start pane's `gw-resize-handle`, which takes its `--gw-resize-handle-*` properties.",
+              "name": "start-handle"
+            },
+            {
+              "description": "The end pane's `gw-resize-handle`.",
+              "name": "end-handle"
+            },
+            {
+              "description": "The sheet the start pane opens in when narrow, a `gw-sheet`, which takes its `--gw-sheet-*` properties.",
+              "name": "start-sheet"
+            },
+            {
+              "description": "The start sheet's surface.",
+              "name": "start-sheet-surface"
+            },
+            {
+              "description": "The start sheet's header.",
+              "name": "start-sheet-header"
+            },
+            {
+              "description": "The start sheet's close button, a `gw-button`.",
+              "name": "start-sheet-close"
+            },
+            {
+              "description": "The start sheet's heading.",
+              "name": "start-sheet-heading"
+            },
+            {
+              "description": "The start sheet's content.",
+              "name": "start-sheet-body"
+            },
+            {
+              "description": "The sheet the end pane opens in when narrow, a `gw-sheet`.",
+              "name": "end-sheet"
+            },
+            {
+              "description": "The end sheet's surface.",
+              "name": "end-sheet-surface"
+            },
+            {
+              "description": "The end sheet's header.",
+              "name": "end-sheet-header"
+            },
+            {
+              "description": "The end sheet's close button, a `gw-button`.",
+              "name": "end-sheet-close"
+            },
+            {
+              "description": "The end sheet's heading.",
+              "name": "end-sheet-heading"
+            },
+            {
+              "description": "The end sheet's content.",
+              "name": "end-sheet-body"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The main area, which always stays in place.",
+              "name": ""
+            },
+            {
+              "description": "The start pane's content, such as a `gw-nav-list`.",
+              "name": "start"
+            },
+            {
+              "description": "The end pane's content.",
+              "name": "end"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ startLabel: { attribute: \"start-label\" }, endLabel: { attribute: \"end-label\" }, startWidth: { attribute: \"start-width\" }, endWidth: { attribute: \"end-width\" }, startMin: { attribute: \"start-min\" }, endMin: { attribute: \"end-min\" }, startMax: { attribute: \"start-max\" }, endMax: { attribute: \"end-max\" }, mainMin: { attribute: \"main-min\" }, startCollapsed: { type: \"boolean\", attribute: \"start-collapsed\", reflect: true, }, endCollapsed: { type: \"boolean\", attribute: \"end-collapsed\", reflect: true, }, startBelow: { attribute: \"start-below\" }, endBelow: { attribute: \"end-below\" }, startShortcut: { attribute: \"start-shortcut\" }, endShortcut: { attribute: \"end-shortcut\" }, storageKey: { attribute: \"storage-key\" }, live: { type: \"boolean\", reflect: true }, closeLabel: { attribute: \"close-label\" }, increaseLabel: { attribute: \"increase-label\" }, decreaseLabel: { attribute: \"decrease-label\" }, resetLabel: { attribute: \"reset-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: block; block-size: 100%; min-block-size: 0; } .layout { position: relative; block-size: 100%; overflow: hidden; } .main { position: absolute; inset-block: 0; inset-inline: var(--start-size, 0px) var(--end-size, 0px); overflow: auto; } .pane { position: absolute; inset-block: 0; z-index: 1; box-sizing: border-box; overflow: hidden auto; overscroll-behavior: contain; background: var( --gw-dock-layout-background, var(--gw-color-surface-lower, var(--gw-color-surface-default)) ); border: 0 solid var(--gw-dock-layout-border-color, var(--gw-color-border-quiet)); } .pane.start { --away: -100%; inset-inline-start: 0; inline-size: var(--start-pane, 0px); border-inline-end-width: max(var(--gw-border-width, 1px), 1px); } .pane.end { --away: 100%; inset-inline-end: 0; inline-size: var(--end-pane, 0px); border-inline-start-width: max(var(--gw-border-width, 1px), 1px); } :host(:dir(rtl)) .pane.start { --away: 100%; } :host(:dir(rtl)) .pane.end { --away: -100%; } /* Dragged under half its least width, about to snap shut */ .pane.snapped { visibility: hidden; } /* Over the pane's edge, without a column of its own */ .handle { position: absolute; inset-block: 0; z-index: 2; } .handle.start { inset-inline-start: calc( var(--start-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2 ); } .handle.end { inset-inline-end: calc( var(--end-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2 ); } /* A drag keeps its cursor over the whole frame, selects nothing, and an iframe in a pane can't take the pointer from it */ .layout:has(> .handle[dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; } .layout:has(> .handle[dragging]) > :is(.main, .pane) { pointer-events: none; } /* A pane shown or hidden by someone slides from its edge; one that comes back as the window widens or the page loads doesn't */ @media (prefers-reduced-motion: no-preference) { .pane.slide { transition: translate var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)); transition: translate var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)), display var(--gw-motion-slow) allow-discrete; } .pane.slide[hidden] { translate: var(--away) 0; transition-timing-function: var( --gw-motion-easing-exit, var(--gw-motion-easing) ); } @starting-style { .pane.slide { translate: var(--away) 0; } } /* The main area and the handles glide with a pane shown or hidden by someone, never while a handle's dragged or the window crosses a breakpoint */ .layout.glide > :is(.main, .handle) { transition: inset-inline-start var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)), inset-inline-end var(--gw-motion-slow) var(--gw-motion-easing-enter, var(--gw-motion-easing)); } .layout.glide.closing > :is(.main, .handle) { transition-timing-function: var( --gw-motion-easing-exit, var(--gw-motion-easing) ); } } .probe { position: absolute; block-size: 0; visibility: hidden; pointer-events: none; } @media (forced-colors: active) { .pane { border-color: CanvasText; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "startLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The start pane's accessible name, its handle's and its sheet's heading.",
+              "default": "\"Navigation\""
+            },
+            {
+              "kind": "field",
+              "name": "endLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The end pane's accessible name, its handle's and its sheet's heading.",
+              "default": "\"Panel\""
+            },
+            {
+              "kind": "field",
+              "name": "startWidth",
+              "type": {
+                "text": "string"
+              },
+              "description": "The start pane's default width, as a CSS length, or `\"\"` for `--gw-dock-layout-start-width`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "endWidth",
+              "type": {
+                "text": "string"
+              },
+              "description": "The end pane's default width, as a CSS length, or `\"\"` for `--gw-dock-layout-end-width`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "startMin",
+              "type": {
+                "text": "string"
+              },
+              "description": "The least the start pane is dragged to, as a CSS length.",
+              "default": "\"12rem\""
+            },
+            {
+              "kind": "field",
+              "name": "endMin",
+              "type": {
+                "text": "string"
+              },
+              "description": "The least the end pane is dragged to, as a CSS length.",
+              "default": "\"18rem\""
+            },
+            {
+              "kind": "field",
+              "name": "startMax",
+              "type": {
+                "text": "string"
+              },
+              "description": "The most the start pane is dragged to, as a CSS length, or `\"\"` for no limit.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "endMax",
+              "type": {
+                "text": "string"
+              },
+              "description": "The most the end pane is dragged to, as a CSS length, or `\"\"` for no limit.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "mainMin",
+              "type": {
+                "text": "string"
+              },
+              "description": "The least room the main area keeps, as a CSS length, or `\"\"` for `--gw-dock-layout-main-min`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "startCollapsed",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "endCollapsed",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "startBelow",
+              "type": {
+                "text": "string"
+              },
+              "description": "Where the start pane becomes a sheet, as a CSS length; `\"\"` for the shared rule, `0` never.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "endBelow",
+              "type": {
+                "text": "string"
+              },
+              "description": "Where the end pane becomes a sheet, as a CSS length; `\"\"` for `60rem`, `0` never.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "startShortcut",
+              "type": {
+                "text": "string"
+              },
+              "description": "A key that shows or hides the start pane, or `\"\"` for none.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "endShortcut",
+              "type": {
+                "text": "string"
+              },
+              "description": "A key that shows or hides the end pane, or `\"\"` for none.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "storageKey",
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps each pane's width and whether it's hidden under this key.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "live",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The sheets' backdrop is lighter, for panes over something being watched.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "closeLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The sheets' close button's name, for an app in another language.",
+              "default": "\"Close\""
+            },
+            {
+              "kind": "field",
+              "name": "increaseLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The handles' Wider entry, for an app in another language.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "decreaseLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The handles' Narrower entry, for an app in another language.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "resetLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The handles' Reset size entry, for an app in another language.",
+              "default": "\"Reset size\""
+            },
+            {
+              "kind": "field",
+              "name": "#main",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#probe",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#panes",
+              "privacy": "private",
+              "type": {
+                "text": "Readonly<Record<DockSide, Pane>>"
+              },
+              "readonly": true,
+              "default": "{ start: this.#pane(\"start\"), end: this.#pane(\"end\"), }"
+            },
+            {
+              "kind": "field",
+              "name": "#layout",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#resizes",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver(() => { const room = this.#room; this.#measure(); // A window resizing isn't someone showing a pane, so nothing glides if (this.#room !== room) this.#stopGlide(); this.#arrange(); })"
+            },
+            {
+              "kind": "method",
+              "name": "#stopGlide",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#limits",
+              "privacy": "private",
+              "type": {
+                "text": "Readonly<Record<DockSide, Limits>>"
+              },
+              "default": "{ start: { width: 256, min: 192, max: Infinity }, end: { width: 384, min: 288, max: Infinity }, }"
+            },
+            {
+              "kind": "field",
+              "name": "#room",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The frame's width and the main area's least room, in pixels."
+            },
+            {
+              "kind": "field",
+              "name": "#mainMin",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "576"
+            },
+            {
+              "kind": "field",
+              "name": "#ready",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the first update has run, after which a change is someone's."
+            },
+            {
+              "kind": "field",
+              "name": "#restored",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "description": "Properties whose next change is put back from storage, not someone's."
+            },
+            {
+              "kind": "field",
+              "name": "#snapped",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<DockSide>()",
+              "description": "Sides whose next hiding is a drag snapping them shut, which doesn't slide."
+            },
+            {
+              "kind": "field",
+              "name": "startNarrow",
+              "description": "Whether the start pane is a sheet, below `start-below`.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "endNarrow",
+              "description": "Whether the end pane is a sheet, below `end-below`.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "startOpen",
+              "description": "Whether the start pane shows, docked or as an open sheet.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "endOpen",
+              "description": "Whether the end pane shows, docked or as an open sheet.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "toggle",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ],
+              "description": "Shows a side's pane, or hides it if it shows, as the button that opens it would."
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ],
+              "description": "Shows a side's pane: docked, or as a sheet, closing the other side's, below its breakpoint."
+            },
+            {
+              "kind": "method",
+              "name": "close",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ],
+              "description": "Hides a side's pane, or closes its sheet below its breakpoint."
+            },
+            {
+              "kind": "method",
+              "name": "resetWidth",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ],
+              "description": "Puts a side's pane back to its default width, forgetting the one kept."
+            },
+            {
+              "kind": "method",
+              "name": "#pane",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Pane"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#collapsed",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#setCollapsed",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                },
+                {
+                  "name": "collapsed",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#filled",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#showing",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#active",
+              "privacy": "private",
+              "description": "The focused element in this layout's own tree, such as the document."
+            },
+            {
+              "kind": "method",
+              "name": "#inside",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                },
+                {
+                  "name": "node",
+                  "type": {
+                    "text": "Node"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#holdsFocus",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#noteToggler",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ],
+              "description": "Remembers the control that showed or hid a pane, outside it, for focus to go back to."
+            },
+            {
+              "kind": "method",
+              "name": "#moveFocusOut",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ],
+              "description": "Moves focus out of a pane that's going: to what toggled it, else the main area."
+            },
+            {
+              "kind": "method",
+              "name": "#px",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "length",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A CSS length in pixels, measured in the frame so `%` works too."
+            },
+            {
+              "kind": "method",
+              "name": "#measure",
+              "privacy": "private",
+              "description": "Works out the widths in pixels from their lengths, and the frame's width."
+            },
+            {
+              "kind": "method",
+              "name": "#wanted",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ],
+              "description": "The width a side asks for now: 0 while it's hidden or being dragged shut."
+            },
+            {
+              "kind": "method",
+              "name": "#arrange",
+              "privacy": "private",
+              "description": "Puts each side's slot in its pane or its sheet, fits the panes to the\nframe, and sets what follows from that."
+            },
+            {
+              "kind": "method",
+              "name": "#announce",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ],
+              "description": "Fires `toggle` when a side shows, hides or crosses its breakpoint."
+            },
+            {
+              "kind": "method",
+              "name": "#resized",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                },
+                {
+                  "name": "width",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "reset",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#keep",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ],
+              "description": "Keeps a side's chosen width and whether it's hidden under `storage-key`."
+            },
+            {
+              "kind": "method",
+              "name": "#restore",
+              "privacy": "private",
+              "description": "Puts back what was kept under `storage-key`, checked against what each\npart can be, since anyone can edit what's kept."
+            },
+            {
+              "kind": "method",
+              "name": "#queryOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DockSide"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "description": "Follows each side's breakpoint."
+            },
+            {
+              "kind": "field",
+              "name": "#onBreakpoint",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#wire",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ],
+              "description": "Wires a side's handle: a drag passes through widths, and its release settles one."
+            },
+            {
+              "kind": "field",
+              "name": "#onGlideEnd",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "toggle",
+              "type": {
+                "text": "CustomEvent<{ side: \"start\" | \"end\", showing: boolean, narrow: boolean }>"
+              },
+              "description": "When a pane shows or hides, docked or as a sheet, or crosses its breakpoint."
+            },
+            {
+              "name": "resize",
+              "type": {
+                "text": "CustomEvent<{ side: \"start\" | \"end\", width: number, reset: boolean }>"
+              },
+              "description": "When someone settles a pane's width, in pixels, or resets it to its default."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The start pane's accessible name, its handle's and its sheet's heading. Defaults to `Navigation`.",
+              "name": "start-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The end pane's accessible name, its handle's and its sheet's heading. Defaults to `Panel`.",
+              "name": "end-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The start pane's default width, as a CSS length. Defaults to `--gw-dock-layout-start-width`, or `16rem`.",
+              "name": "start-width"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The end pane's default width, as a CSS length. Defaults to `--gw-dock-layout-end-width`, or `24rem`.",
+              "name": "end-width"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The least the start pane is dragged to. Defaults to `12rem`.",
+              "name": "start-min"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The least the end pane is dragged to. Defaults to `18rem`.",
+              "name": "end-min"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The most the start pane is dragged to. Defaults to no limit but the room.",
+              "name": "start-max"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The most the end pane is dragged to. Defaults to no limit but the room.",
+              "name": "end-max"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The least room the main area keeps while panes are docked. Defaults to `--gw-dock-layout-main-min`, or `36rem`.",
+              "name": "main-min"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the docked start pane.",
+              "name": "start-collapsed"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the docked end pane.",
+              "name": "end-collapsed"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The viewport width, as a CSS length, below which the start pane is a sheet; it's one under 500px tall too. Defaults to 600px; `0` keeps it docked.",
+              "name": "start-below"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The viewport width, as a CSS length, below which the end pane is a sheet; it's one under 500px tall too. Defaults to `60rem`; `0` keeps it docked.",
+              "name": "end-below"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A key that shows or hides the start pane, such as `[`, never while typing. Defaults to none.",
+              "name": "start-shortcut"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A key that shows or hides the end pane, such as `]`, never while typing. Defaults to none.",
+              "name": "end-shortcut"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps each pane's width and whether it's hidden under this key, and puts them back.",
+              "name": "storage-key"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "For panes over something being watched: the sheets' backdrop dims the page by 15% rather than 40%.",
+              "name": "live"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The sheets' close button's name, for an app in another language. Defaults to `Close`.",
+              "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handles' Wider entry. Defaults to `Wider`.",
+              "name": "increase-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handles' Narrower entry. Defaults to `Narrower`.",
+              "name": "decrease-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handles' Reset size entry. Defaults to `Reset size`.",
+              "name": "reset-label"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while the start pane is a sheet. Read-only.",
+              "name": "start-narrow"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while the end pane is a sheet. Read-only.",
+              "name": "end-narrow"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while the start pane shows, docked or as an open sheet, such as for a button's `aria-expanded`. Read-only.",
+              "name": "start-open"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while the end pane shows, docked or as an open sheet. Read-only.",
+              "name": "end-open"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-dock-layout",
+          "customElement": true,
+          "summary": "An app's frame: a main area between resizable side panes, sheets on a phone."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwDockLayout",
+          "declaration": {
+            "name": "GwDockLayout",
+            "module": "src/gw-dock-layout.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-dot.ts",
       "declarations": [
         {
@@ -33865,9 +35196,9 @@
               "name": "#glide",
               "privacy": "private",
               "type": {
-                "text": "{ frame: number; readonly to: number } | undefined"
+                "text": "{ frame: number; readonly to: number; readonly reset: boolean } | undefined"
               },
-              "description": "The glide under way, and where it ends."
+              "description": "The glide under way, where it ends, and whether Reset started it."
             },
             {
               "kind": "field",
@@ -33913,6 +35244,25 @@
                 }
               ],
               "description": "Glides `value` to a new size, firing `input` on the way and `change` once it lands."
+            },
+            {
+              "kind": "method",
+              "name": "#glideTo",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "reset",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -33969,6 +35319,20 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#fireChange",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reset",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Fires `change`, saying whether Reset set the size."
             },
             {
               "kind": "method",
@@ -34467,6 +35831,13 @@
               }
             },
             {
+              "name": "change",
+              "type": {
+                "text": "CustomEvent<{ reset: boolean }>"
+              },
+              "description": "Once `value` settles at a new size. Keep it then; `detail.reset` is true when Reset set it, to forget a kept size rather than keep the default."
+            },
+            {
               "name": "menu-select",
               "type": {
                 "text": "CustomEvent<{ value: string }>"
@@ -34479,13 +35850,6 @@
               },
               "description": "As `value` changes during a drag or a glide, and when Esc puts a drag back.",
               "name": "input"
-            },
-            {
-              "type": {
-                "text": "Event"
-              },
-              "description": "Once `value` settles at a new size. Keep it then.",
-              "name": "change"
             },
             {
               "type": {
@@ -48118,6 +49482,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-dock-layout.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-dot.js"
           }
         },
@@ -52888,6 +54260,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-divider.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-dock-layout.ts",
       "declarations": [],
       "exports": []
     },

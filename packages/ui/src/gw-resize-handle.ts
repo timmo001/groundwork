@@ -142,7 +142,7 @@ interface Drag {
  * @cssprop --gw-resize-handle-inset - How far the line stops short of the bar's ends at rest. Defaults to `--gw-space-3`.
  *
  * @fires {Event} input - As `value` changes during a drag or a glide, and when Esc puts a drag back.
- * @fires {Event} change - Once `value` settles at a new size. Keep it then.
+ * @fires {CustomEvent<{ reset: boolean }>} change - Once `value` settles at a new size. Keep it then; `detail.reset` is true when Reset set it, to forget a kept size rather than keep the default.
  * @fires {Event} cancel - When Esc ends a drag, after `input` puts `value` back.
  * @fires {Event} reset - Before Reset sets `default-value`, cancelable: call `preventDefault()` to set the size yourself.
  * @fires {CustomEvent<{ value: string }>} menu-select - When a menu entry of the page's own is pressed, or a double click runs one.
@@ -394,8 +394,9 @@ export class GwResizeHandle extends GwElement {
   /** The menu a mouse press opens, held for a moment for a double click. */
   #pendingMenu: ReturnType<typeof setTimeout> | undefined;
 
-  /** The glide under way, and where it ends. */
-  #glide: { frame: number; readonly to: number } | undefined;
+  /** The glide under way, where it ends, and whether Reset started it. */
+  #glide:
+    { frame: number; readonly to: number; readonly reset: boolean } | undefined;
 
   constructor() {
     super();
@@ -437,6 +438,10 @@ export class GwResizeHandle extends GwElement {
 
   /** Glides `value` to a new size, firing `input` on the way and `change` once it lands. */
   glideTo(target: number) {
+    this.#glideTo(target, false);
+  }
+
+  #glideTo(target: number, reset: boolean) {
     const to = this.clamp(target);
     const from = this.value ?? to;
 
@@ -448,7 +453,7 @@ export class GwResizeHandle extends GwElement {
 
     if (duration <= 16 || Math.abs(to - from) < 0.5) {
       this.#set(to);
-      this.#fire("change");
+      this.#fireChange(reset);
 
       return;
     }
@@ -469,17 +474,17 @@ export class GwResizeHandle extends GwElement {
       }
 
       this.#glide = undefined;
-      this.#fire("change");
+      this.#fireChange(reset);
     };
 
-    this.#glide = { frame: requestAnimationFrame(frame), to };
+    this.#glide = { frame: requestAnimationFrame(frame), to, reset };
   }
 
   /** Runs Reset: fires `reset`, then glides to `default-value` unless the page took it. */
   reset() {
     if (!this.dispatchEvent(new Event("reset", { cancelable: true }))) return;
 
-    if (this.defaultValue !== undefined) this.glideTo(this.defaultValue);
+    if (this.defaultValue !== undefined) this.#glideTo(this.defaultValue, true);
   }
 
   /**
@@ -536,6 +541,17 @@ export class GwResizeHandle extends GwElement {
 
   #fire(type: string) {
     this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+  }
+
+  /** Fires `change`, saying whether Reset set the size. */
+  #fireChange(reset: boolean) {
+    this.dispatchEvent(
+      new CustomEvent("change", {
+        detail: { reset },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   /** Sets `value` and fires `input` when it changes. */
@@ -657,7 +673,7 @@ export class GwResizeHandle extends GwElement {
     if (drag.moved) {
       drag.at = { x: event.clientX, y: event.clientY };
       this.#set(this.#dragged(drag));
-      this.#fire("change");
+      this.#fireChange(false);
 
       return;
     }

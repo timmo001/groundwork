@@ -26,6 +26,7 @@ import "./gw-decision.js";
 import "./gw-diagram.js";
 import "./gw-dialog.js";
 import "./gw-divider.js";
+import "./gw-dock-layout.js";
 import "./gw-dot.js";
 import "./gw-empty-state.js";
 import "./gw-expansion.js";

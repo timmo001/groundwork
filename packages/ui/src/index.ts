@@ -107,6 +107,8 @@ export * from "./gw-dialog.js";
 
 export * from "./gw-divider.js";
 
+export * from "./gw-dock-layout.js";
+
 export * from "./gw-dot.js";
 
 export * from "./gw-empty-state.js";

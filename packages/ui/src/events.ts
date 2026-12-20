@@ -37,6 +37,10 @@ export interface GwEventMap {
   "gw-dialog": {
     close: Event;
   };
+  "gw-dock-layout": {
+    toggle: CustomEvent<{ side: "start" | "end", showing: boolean, narrow: boolean }>;
+    resize: CustomEvent<{ side: "start" | "end", width: number, reset: boolean }>;
+  };
   "gw-expansion": {
     toggle: Event;
   };
@@ -83,9 +87,9 @@ export interface GwEventMap {
   "gw-resize-handle": {
     reset: Event;
     type: Event;
+    change: CustomEvent<{ reset: boolean }>;
     "menu-select": CustomEvent<{ value: string }>;
     input: Event;
-    change: Event;
     cancel: Event;
   };
   "gw-section": {
