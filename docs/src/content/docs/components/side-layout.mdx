@@ -22,6 +22,8 @@ description: A column beside a page's content that opens as a sheet on a narrow 
 
 A column down the side of a page's content, such as the groups and pages of a knowledge base or the sections of a settings page. What goes down the side goes in the `side` slot, usually a [nav list](/components/nav-list), and the content in the default slot. The column sits on the start edge and keeps its place under the app bar as the page scrolls, scrolling on its own when it's taller than the window.
 
+It's for a page that scrolls as a whole. For an app's frame, with panes at both edges that someone resizes and hides and a main area that scrolls on its own, use a [dock layout](/components/dock-layout).
+
 ```html
 <gw-side-layout label="Wiki" style="--gw-side-layout-width: 14rem">
   <gw-nav-list slot="side" label="Wiki" current="#wcag" items='[

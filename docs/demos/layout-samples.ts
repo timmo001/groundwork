@@ -13,6 +13,31 @@ export const fillSampleLayouts = (frame: HTMLElement) => {
     browse?.addEventListener("click", () => layout.toggleSide());
   }
 
+  // A dock layout demo's buttons show and hide its panes, and say which show
+  for (const layout of frame.querySelectorAll("gw-dock-layout")) {
+    const buttons = (["start", "end"] as const).flatMap((side) => {
+      const button = layout.querySelector(`gw-button[data-sample="dock-${side}"]`);
+
+      if (button === null) return [];
+
+      button.addEventListener("click", () => layout.toggle(side));
+
+      return [{ side, button }];
+    });
+
+    const sync = () => {
+      for (const { side, button } of buttons) {
+        button.setAttribute(
+          "aria-expanded",
+          String(side === "start" ? layout.startOpen : layout.endOpen),
+        );
+      }
+    };
+
+    layout.addEventListener("toggle", sync);
+    void layout.updateComplete.then(sync);
+  }
+
   // A resize handle's panel takes its width from `--panel-width` on the row
   for (const handle of frame.querySelectorAll("gw-resize-handle")) {
     if (!handle.hasAttribute("data-sample")) continue;

@@ -1,0 +1,125 @@
+---
+title: Dock layout
+search:
+  keywords:
+    - gw-dock-layout
+    - app frame
+    - docked panel
+    - side panel
+    - drawer
+    - split view
+    - resizable sidebar
+    - inspector
+description: An app's frame, a main area between side panes someone resizes and hides, which open as sheets on a narrow screen.
+---
+
+<Demo id="dock-layout" layout="stack">
+  <div style="block-size: 24rem; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-dock-layout start-label="Sessions" end-label="Details" start-width="12rem" start-min="9rem" end-width="14rem" end-min="10rem" main-min="14rem" start-below="0" end-below="0">
+      <gw-nav-list slot="start" label="Sessions" current="#deploy" items='[{"label":"Deploy the docs","href":"#deploy"},{"label":"Fix the sheet","href":"#sheet"},{"label":"Release","href":"#release"}]'></gw-nav-list>
+      <gw-stack slot="end" style="padding: var(--gw-space-4)">
+        <gw-input label="Note" placeholder="Type here, then hide the pane"></gw-input>
+        <gw-card heading="Status">Running for 4 minutes.</gw-card>
+      </gw-stack>
+      <gw-stack style="padding: var(--gw-space-4)">
+        <gw-row gap="s">
+          <gw-button data-sample="dock-start" size="small" appearance="outlined" variant="neutral">Sessions</gw-button>
+          <gw-button data-sample="dock-end" size="small" appearance="outlined" variant="neutral">Details</gw-button>
+        </gw-row>
+        <p>The main area. Drag a pane's edge, press it for a menu, or hide a pane with the buttons.</p>
+      </gw-stack>
+    </gw-dock-layout>
+  </div>
+</Demo>
+
+An app's frame: a main area between side panes docked at its edges, such as a list of conversations at the start and a details panel at the end. Each pane and the main area scroll on their own. The start pane's content goes in the `start` slot, the end pane's in `end`, and the main area in the default slot. A side with nothing in its slot draws no pane.
+
+It fills its container, so give that a height, such as the window's below an app bar. For a column beside a page that scrolls as a whole, such as a wiki or a settings page, use a [side layout](/components/side-layout) instead.
+
+```html
+<div style="block-size: calc(100dvh - var(--gw-app-bar-height))">
+  <gw-dock-layout start-label="Sessions" end-label="Details" storage-key="app.dock">
+    <gw-nav-list slot="start" label="Sessions" items="..."></gw-nav-list>
+    <section slot="end">...</section>
+    <main>...</main>
+  </gw-dock-layout>
+</div>
+```
+
+## Resizing
+
+Each pane has a [resize handle](/components/resize-handle) on its inner edge, over the pane's border. Drag it, press it for a menu of Wider, Narrower and Reset size, or focus it and use the arrow keys, Home and End. A double click puts the pane back to its default width. Dragged under half its least width, a pane snaps shut.
+
+| Attribute | What it sets |
+| --- | --- |
+| `start-width`, `end-width` | The default widths, as CSS lengths (`16rem` and `24rem`) |
+| `start-min`, `end-min` | The least a pane is dragged to (`12rem` and `18rem`) |
+| `start-max`, `end-max` | The most a pane is dragged to, with no limit but the room by default |
+| `main-min` | The least room the main area keeps while panes are docked (`36rem`) |
+
+When the window is too narrow for both panes at their widths and `main-min` for the main area, the end pane gives way first, down to its least, then the start. The width someone chose stays as it was, so the panes come back to it as the window widens. The layout fires `resize` with `{ side, width, reset }` when someone settles a width.
+
+While a handle is dragged, the whole frame keeps the resize cursor, nothing in it gets selected, and the panes and main area ignore the pointer, so an iframe or webview in one can't take the drag.
+
+## Showing and hiding
+
+`start-collapsed` and `end-collapsed` hide a pane, and the main area takes its room. `toggle(side)`, `show(side)` and `close(side)` do the same from an app's own buttons, and `resetWidth(side)` puts a pane back to its default width. The layout reflects `start-open` and `end-open` while a pane shows, and fires `toggle` with `{ side, showing, narrow }`, so a button can keep its `aria-expanded`:
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const layout = document.querySelector("gw-dock-layout")!;
+const button = document.querySelector("#sessions")!;
+
+button.addEventListener("click", () => layout.toggle("start"));
+on(layout, "toggle", () => {
+  button.setAttribute("aria-expanded", String(layout.startOpen));
+});
+```
+
+`start-shortcut` and `end-shortcut` give each pane a key, such as `[` and `]`. They're off by default, and never act while someone types in a field or an overlay is open.
+
+`storage-key` keeps each pane's chosen width and whether it's hidden under one key, and puts them back when the page loads again. A reset forgets the kept width.
+
+## On a narrow screen
+
+Below a side's breakpoint, its pane leaves the frame and opens as a [sheet](/components/sheet) from the same edge instead, from the same `toggle()` or `show()`. Only one sheet is open at a time. The content moves with it rather than being drawn again, so a field keeps what was typed in it.
+
+The start pane becomes a sheet where popups do, under 600px wide or 500px tall, and the end pane under `60rem` wide or 500px tall. `start-below` and `end-below` take another width as a CSS length, and `0` keeps a pane docked at every size. The layout reflects `start-narrow` and `end-narrow` while a pane is a sheet. `live` gives the sheets a lighter backdrop, for panes over something being watched.
+
+## Motion
+
+A pane someone shows or hides slides in or out from its edge, and the main area glides with it, on `--gw-motion-slow` with the enter and exit easings. A pane that comes back as the window widens, or as the page loads, appears in place, and nothing glides while a handle is dragged. Under reduced motion nothing moves.
+
+## Styling
+
+`--gw-dock-layout-background` colors the panes (`--gw-color-surface-lower`) and `--gw-dock-layout-border-color` the line on each one's inner edge (`--gw-color-border-quiet`). `--gw-dock-layout-start-width`, `--gw-dock-layout-end-width` and `--gw-dock-layout-main-min` set the default widths and the main area's room where the attributes aren't set.
+
+| Part | What it is |
+| --- | --- |
+| `layout`, `main` | The frame and the main area's wrapper |
+| `start`, `end` | The docked panes, each an `<aside>` |
+| `start-handle`, `end-handle` | Each pane's `gw-resize-handle` |
+| `start-sheet`, `end-sheet` | Each pane's `gw-sheet` on a narrow screen |
+| `start-sheet-surface`, `start-sheet-header`, `start-sheet-close`, `start-sheet-heading`, `start-sheet-body` | The start sheet's pieces, and the same for `end-sheet-` |
+
+## Accessibility and other languages
+
+Each docked pane is an `<aside>` named by its label, and its handle is a focusable separator named the same. A hidden pane is out of the page entirely, so Tab can't reach it, and when focus was in a pane as it hides, it moves to the control that hid it, or else to the main area. A pane as a sheet is a dialog: it takes the focus, keeps Tab inside, and Esc closes it and returns focus to the control that opened it. In forced colors the panes' borders take the text color.
+
+| Attribute | Its words |
+| --- | --- |
+| `start-label`, `end-label` | The panes' names, their handles' and their sheets' headings (`Navigation` and `Panel`) |
+| `close-label` | The sheets' close button (`Close`) |
+| `increase-label`, `decrease-label`, `reset-label` | The handles' menu (`Wider`, `Narrower` and `Reset size`) |
+
+## API reference
+
+<ElementApi tags={["gw-dock-layout"]} />
+
+## References
+
+- WAI-ARIA: [Window splitter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/) · [Landmark regions](https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/)
+- Fluent 2: [Drawer](https://fluent2.microsoft.design/components/web/react/drawer/usage) · Code: [react-drawer](https://github.com/microsoft/fluentui/tree/master/packages/react-components/react-drawer)
+- libadwaita: [AdwOverlaySplitView](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1.7/class.OverlaySplitView.html)
+- Spectrum: [Split view](https://opensource.adobe.com/spectrum-web-components/components/split-view/) · Code: [split-view](https://github.com/adobe/spectrum-web-components/tree/main/1st-gen/packages/split-view)
