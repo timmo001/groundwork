@@ -27000,7 +27000,7 @@
         },
         {
           "kind": "class",
-          "description": "A list of links down the side of a page, such as a knowledge base's\ngroups and pages: headings over groups, and rows with an icon, a label, an\noptional chip and a count at the end. A row's `tag` is a chip before its\nlabel, such as the project it belongs to; when the row is too narrow for\nboth, the label moves onto its own line under the tag rather than\nshrinking away. A row with `children` has a chevron\nthat folds them open, and Left and Right fold and open it from the\nkeyboard. `current`, an item's `href` or `value`, marks the page you're on\nwith `aria-current=\"page\"` and opens it and every row above it, so the\npage's own children, such as its headings, show under it.\n\nRows with an `href` are real links, so they open in a new tab, crawl and\nroute like any other; rows without one are buttons. Both fire `pick`. The\narrow keys, Home and End move between the rows that show. With\n`storage-key` it keeps which rows someone folded or opened in this\nbrowser, so the list comes back as they left it.\n\nSet `items` as a property, or as JSON in the attribute.",
+          "description": "A list of links down the side of a page, such as a knowledge base's\ngroups and pages: headings over groups, and rows with an icon, a label, an\noptional chip and a count at the end, plain or, with `countTone`, a chip\nof that tone. A row's `tag` is a chip before its\nlabel, such as the project it belongs to; when the row is too narrow for\nboth, the label moves onto its own line under the tag rather than\nshrinking away. A row with `children` has a chevron\nthat folds them open, and Left and Right fold and open it from the\nkeyboard. `current`, an item's `href` or `value`, marks the page you're on\nwith `aria-current=\"page\"` and opens it and every row above it, so the\npage's own children, such as its headings, show under it.\n\nRows with an `href` are real links, so they open in a new tab, crawl and\nroute like any other; rows without one are buttons. Both fire `pick`. The\narrow keys, Home and End move between the rows that show. With\n`storage-key` it keeps which rows someone folded or opened in this\nbrowser, so the list comes back as they left it.\n\nSet `items` as a property, or as JSON in the attribute.",
           "name": "GwNavList",
           "cssProperties": [
             {
@@ -27082,7 +27082,7 @@
               "name": "chip"
             },
             {
-              "description": "A row's count.",
+              "description": "A row's count, a `gw-chip` when it has a `countTone`.",
               "name": "count"
             }
           ],

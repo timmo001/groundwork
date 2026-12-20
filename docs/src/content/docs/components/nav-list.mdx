@@ -16,7 +16,7 @@ description: Links and buttons in groups that fold open, with icons, chips and c
   <gw-nav-list label="Wiki" current="#wcag" style="max-width: 16rem" items='[{"label":"All pages","href":"#all","count":35},{"label":"Sent","href":"#sent","chip":"2 to file","chipTone":"accent"},{"label":"Sources","heading":true,"children":[{"label":"Specs","href":"#specs","count":3,"children":[{"label":"CSS alpha() relative color","href":"#alpha"},{"label":"WCAG 2.2","href":"#wcag","children":[{"label":"Summary","href":"#summary"},{"label":"Changes","href":"#changes"}]}]},{"label":"Tools","href":"#tools","count":15,"children":[{"label":"Alchemy","href":"#alchemy"}]}]},{"label":"Repositories","heading":true,"children":[{"label":"timmo001","href":"#owner","count":11}]}]'></gw-nav-list>
 </Demo>
 
-Links down the side of a page, on their own or in a [side layout](/components/side-layout). Set `items` as a property or as JSON. Each item has a `label`, and an `href`, an `icon`, a `tag` before its label, a `count` at the end of its row and a `chip` with its `chipTone` when it needs them.
+Links down the side of a page, on their own or in a [side layout](/components/side-layout). Set `items` as a property or as JSON. Each item has a `label`, and an `href`, an `icon`, a `tag` before its label, a `count` at the end of its row, toned with `countTone`, and a `chip` with its `chipTone` when it needs them.
 
 ```html
 <gw-nav-list label="Wiki" current="#wcag" style="max-width: 16rem" items='[
@@ -64,18 +64,20 @@ Links and buttons both fire `pick` with the item's `value` (its `href`, or else 
 
 Folding or opening a row fires `toggle` with `value` and `open`. With `storage-key` the list keeps which rows someone folded or opened in this browser through the shared store. That choice wins over how `open` and `current` would start the row. Give each row a distinct `value` that stays the same when its label changes.
 
-## Tags
+## Tags and toned counts
 
 `tag` puts a small chip before the label, in `tagTone` (`neutral` by default), such as the project each row belongs to when rows from several sit together. When the row is too narrow for the tag and the label's least width, `--gw-nav-list-label-min` (`6em`), the label moves onto its own line under the tag rather than shrinking to nothing.
 
+`countTone` draws the count as a chip of that tone, such as a count of failures in `danger`. Without it the count stays plain text.
+
 <Demo id="nav-list-tags" layout="stack">
-  <gw-nav-list label="Repositories" style="max-width: 16rem" items='[{"label":"Frontend","value":"frontend","tag":"HA","tagTone":"info"},{"label":"Core","value":"core","tag":"HA","tagTone":"info"},{"label":"Groundwork components and tokens","value":"groundwork","tag":"timmo001"}]'></gw-nav-list>
+  <gw-nav-list label="Repositories" style="max-width: 16rem" items='[{"label":"Frontend","value":"frontend","tag":"HA","tagTone":"info","count":3,"countTone":"danger"},{"label":"Core","value":"core","tag":"HA","tagTone":"info","count":12},{"label":"Groundwork components and tokens","value":"groundwork","tag":"timmo001"}]'></gw-nav-list>
 </Demo>
 
 ```html
 <gw-nav-list label="Repositories" style="max-width: 16rem" items='[
-  {"label":"Frontend","value":"frontend","tag":"HA","tagTone":"info"},
-  {"label":"Core","value":"core","tag":"HA","tagTone":"info"},
+  {"label":"Frontend","value":"frontend","tag":"HA","tagTone":"info","count":3,"countTone":"danger"},
+  {"label":"Core","value":"core","tag":"HA","tagTone":"info","count":12},
   {"label":"Groundwork components and tokens","value":"groundwork","tag":"timmo001"}
 ]'></gw-nav-list>
 ```

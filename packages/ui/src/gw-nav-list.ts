@@ -26,6 +26,8 @@ export interface NavItem {
   readonly icon?: string;
   /** A count at the end of the row, such as how many pages a group holds. */
   readonly count?: string | number;
+  /** The count's tone. Set, the count draws as a chip of that tone; unset, as plain text. */
+  readonly countTone?: Tone;
   /** A short tag before the label, such as the project a row belongs to. */
   readonly tag?: string;
   /** The tag's tone. Defaults to `neutral`. */
@@ -54,7 +56,8 @@ const holds = (item: NavItem, current: string): boolean =>
 /**
  * A list of links down the side of a page, such as a knowledge base's
  * groups and pages: headings over groups, and rows with an icon, a label, an
- * optional chip and a count at the end. A row's `tag` is a chip before its
+ * optional chip and a count at the end, plain or, with `countTone`, a chip
+ * of that tone. A row's `tag` is a chip before its
  * label, such as the project it belongs to; when the row is too narrow for
  * both, the label moves onto its own line under the tag rather than
  * shrinking away. A row with `children` has a chevron
@@ -91,7 +94,7 @@ const holds = (item: NavItem, current: string): boolean =>
  * @csspart tag - A row's tag before its label, a `gw-chip`.
  * @csspart label - A row's label.
  * @csspart chip - A row's chip, a `gw-chip`.
- * @csspart count - A row's count.
+ * @csspart count - A row's count, a `gw-chip` when it has a `countTone`.
  *
  * @cssprop --gw-nav-list-row-height - A row's height. Defaults to `2.25rem`.
  * @cssprop --gw-nav-list-indent - How far each level of children steps in. Defaults to `1.25rem`.
@@ -389,7 +392,13 @@ export class GwNavList extends GwElement {
           ),
       item.count === undefined
         ? null
-        : h("span", { class: "count", part: "count" }, String(item.count)),
+        : item.countTone === undefined
+          ? h("span", { class: "count", part: "count" }, String(item.count))
+          : h(
+              "gw-chip",
+              { part: "count", tone: item.countTone },
+              String(item.count),
+            ),
     ];
 
     const link =
