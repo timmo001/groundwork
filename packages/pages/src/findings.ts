@@ -23,6 +23,7 @@ import {
   type Tone,
 } from "./blocks.ts";
 import { escape, raw, type Content } from "./html.ts";
+import type { LinkPreview } from "./link-preview.ts";
 import {
   markdownRenderer,
   parseMarkdown,
@@ -45,7 +46,7 @@ export const findingTags: ReadonlyMap<string, Tone> = new Map([
   ["secondary", "warning"],
 ]);
 
-export interface FindingsOptions {
+export interface FindingsOptions extends LinkPreview {
   /** The page's script and themes, from `assets`. */
   readonly assets: PageAssets;
   /** The date chip under the title. Defaults to today. */
@@ -330,6 +331,11 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
         ? shortened(plainMarkdown(firstParagraph.text), descriptionLimit)
         : pageTitle,
     assets: options.assets,
+    url: options.url,
+    image: options.image,
+    imageAlt: options.imageAlt,
+    imageSize: options.imageSize,
+    siteName: options.siteName,
     meta: [chip(options.date ?? new Date().toISOString().slice(0, 10))],
     body: [
       intro.flatMap((block) =>

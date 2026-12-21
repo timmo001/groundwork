@@ -13,6 +13,7 @@ import type { OmarchyCurrentTheme } from "@timmo001/groundwork-tokens/runtime";
 import { themeBootScript } from "@timmo001/groundwork-tokens/choices";
 
 import { html, raw, render, type Content } from "./html.ts";
+import { linkPreviewTags, type LinkPreview } from "./link-preview.ts";
 import { reportCss } from "./styles.ts";
 
 /** The theme CSS and the page script, from `assets`. */
@@ -69,7 +70,7 @@ export const desktopStyleId = "gw-desktop-theme";
 const desktopBootScript = (key: string) =>
   `(()=>{try{const t=document.documentElement.getAttribute("data-gw-theme");const css=t&&localStorage.getItem(${JSON.stringify(desktopCssKey(key, ""))}+t);if(css){const e=document.createElement("style");e.id=${JSON.stringify(desktopStyleId)};e.textContent=css;document.head.append(e)}}catch{}})();`;
 
-export interface PageOptions {
+export interface PageOptions extends LinkPreview {
   readonly title: string;
   /** The kind of page, written as `data-kind` on `<body>`. Defaults to `report`. */
   readonly kind?: PageKind | undefined;
@@ -175,6 +176,7 @@ export const page = (options: PageOptions) => {
             ? ""
             : html`<meta name="description" content="${options.description}" />`
         }
+        ${linkPreviewTags(options)}
         <script>
           ${raw(inline(themeBootScript({ key, defaultTheme }) + desktopBootScript(key), "script"))};
         </script>

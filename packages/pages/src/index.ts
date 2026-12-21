@@ -50,6 +50,13 @@ export {
 
 export { checkPage, type PageProblems } from "./check.ts";
 
+export {
+  absoluteUrl,
+  linkPreviewTags,
+  previewImageSize,
+  type LinkPreview,
+} from "./link-preview.ts";
+
 export { findingsPage, findingTags, type FindingsOptions } from "./findings.ts";
 
 export {

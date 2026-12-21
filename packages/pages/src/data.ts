@@ -146,6 +146,12 @@ export const PageData = Schema.Struct({
   title: Schema.String,
   description: Schema.optionalKey(Schema.String),
   meta: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** Where the page is published, absolute, for its link preview. */
+  url: Schema.optionalKey(Schema.String),
+  /** The link preview's image, an absolute address. */
+  image: Schema.optionalKey(Schema.String),
+  imageAlt: Schema.optionalKey(Schema.String),
+  siteName: Schema.optionalKey(Schema.String),
   outcome: Schema.String,
   tone: Schema.optionalKey(Schema.Literals(["success", "warning", "danger"])),
   sections: Schema.Array(PageSection),
