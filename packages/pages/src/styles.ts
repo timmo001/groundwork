@@ -47,12 +47,14 @@ code {
 }
 
 .gw-report-brand {
-  display: inline-flex;
-  gap: var(--gw-space-2);
-  align-items: center;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
   color: var(--gw-color-text-strong);
   font-weight: var(--gw-font-weight-strong);
   text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .gw-report-meta {

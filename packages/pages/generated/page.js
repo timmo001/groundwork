@@ -736,10 +736,13 @@ ${String.raw({raw:e},...t)}
       }
 
       /* A one-column grid, so a hidden brand can fold its width to nothing
-         and the nav slides over as it opens, rather than leaving a gap */
+         and the nav slides over as it opens, rather than leaving a gap. It
+         shrinks below its content, so a long brand gives way rather than
+         widening the page on a phone */
       .brand {
         display: grid;
-        flex: none;
+        flex: 0 1 auto;
+        min-width: 0;
         grid-template-columns: 1fr;
         align-items: center;
         transition:
