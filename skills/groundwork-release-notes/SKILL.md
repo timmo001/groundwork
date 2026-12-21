@@ -1,6 +1,6 @@
 ---
 name: groundwork-release-notes
-description: Write release notes in the Groundwork format for any repository: a one-sentence summary, Highlights, Breaking, sections for changes worth explaining and Other changes. Use when writing release notes or a changelog entry for a release, or from a repository's own release skill.
+description: Write release notes in the Groundwork format for any repository, with a one-sentence summary, Highlights, Breaking, sections for changes worth explaining and Other changes. Use when writing release notes or a changelog entry for a release, or from a repository's own release skill.
 license: Apache-2.0
 compatibility: Needs git to read a repository's commits, and the GitHub CLI where it publishes GitHub releases. Reads the format from https://groundwork.timmo.dev/workflow/conventions/release-notes.
 ---
