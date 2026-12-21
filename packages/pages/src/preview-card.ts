@@ -24,6 +24,8 @@ export interface PageCard {
   readonly date?: string | undefined;
   /** The theme the page starts on. */
   readonly theme?: string | undefined;
+  /** The site name the page's `og:site_name` gives. */
+  readonly siteName?: string | undefined;
 }
 
 const decodeConfig = Schema.decodeUnknownOption(
@@ -38,11 +40,15 @@ const unescapeText = (text: string) =>
     .replaceAll("&#39;", "'")
     .replaceAll("&amp;", "&");
 
+const blankAsAbsent = (text: string | undefined) =>
+  text === undefined || text.trim() === "" ? undefined : text.trim();
+
 /** Reads a page's title, description, kind, date and starting theme from its markup. */
 export const readPageCard = (source: string): PageCard => {
   let title = "";
   let config = "";
   let description: string | undefined;
+  let siteName: string | undefined;
   let kind: string | undefined;
 
   new HTMLRewriter()
@@ -56,6 +62,13 @@ export const readPageCard = (source: string): PageCard => {
         const content = element.getAttribute("content");
 
         description = content === null ? undefined : unescapeText(content);
+      },
+    })
+    .on('meta[property="og:site_name"]', {
+      element(element) {
+        const content = element.getAttribute("content");
+
+        siteName = content === null ? undefined : unescapeText(content);
       },
     })
     .on("body[data-kind]", {
@@ -76,7 +89,8 @@ export const readPageCard = (source: string): PageCard => {
 
   return {
     title: unescapeText(title.trim()),
-    description,
+    description: blankAsAbsent(description),
+    siteName: blankAsAbsent(siteName),
     kind,
     date:
       metaRow === undefined
@@ -86,13 +100,17 @@ export const readPageCard = (source: string): PageCard => {
   };
 };
 
-/** A smaller title for a longer one, so it fits the card in at most four lines. */
+/**
+ * The title's size for its length, so the longest of each tier fits in the
+ * three lines it's clamped to: at most 3 lines plus the description's 2
+ * need 506px less the pill row, the brand row and the gaps, about 356px.
+ */
 const titleSize = (title: string) =>
   title.length > 100
-    ? 48
-    : title.length > 70
+    ? 50
+    : title.length > 60
       ? 58
-      : title.length > 40
+      : title.length > 30
         ? 68
         : 80;
 
@@ -104,11 +122,25 @@ export interface CardOptions {
   readonly siteName?: string | undefined;
 }
 
+/**
+ * Gives the description two lines instead of three when the title takes
+ * three, so both always end on a whole line. Defined on the page for
+ * `renderPreview` to run again once the fonts are in.
+ */
+const fitScript = `window.fitCard = () => {
+  const title = document.querySelector("h1");
+  const line = parseFloat(getComputedStyle(title).lineHeight);
+
+  document.body.classList.toggle("tall", title.scrollHeight / line > 2.5);
+};
+document.fonts.ready.then(window.fitCard);`;
+
 /** The card's HTML, with the theme CSS inside it. Text is escaped. */
 export const cardMarkup = (card: PageCard, options: CardOptions) => {
   const mode = options.mode ?? "dark";
   const theme = options.theme ?? card.theme ?? "glazing";
   const { width, height } = previewImageSize;
+  const description = blankAsAbsent(card.description);
 
   return `<!doctype html>
 <html lang="en" data-gw-theme="${escape(theme)}" data-gw-mode="${mode}" style="color-scheme: ${mode === "light" ? "light" : "dark"}">
@@ -121,14 +153,15 @@ export const cardMarkup = (card: PageCard, options: CardOptions) => {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 28px;
-    padding: 64px 72px;
+    gap: 24px;
+    padding: 56px 72px;
     border-top: 12px solid var(--gw-color-accent);
     background: var(--gw-color-surface-default);
     color: var(--gw-color-text-primary);
     font-family: var(--gw-font-sans);
   }
-  .top { display: flex; gap: 20px; align-items: center; font-size: 26px; }
+  .top, h1, p, .brand { flex-shrink: 0; }
+  .top { display: flex; gap: 20px; align-items: center; min-height: 44px; font-size: 26px; }
   .kind {
     padding: 4px 18px;
     border: 2px solid var(--gw-color-accent);
@@ -144,7 +177,7 @@ export const cardMarkup = (card: PageCard, options: CardOptions) => {
     margin: 0;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 3;
     color: var(--gw-color-text-strong);
     font-size: ${titleSize(card.title)}px;
     font-weight: 700;
@@ -157,9 +190,10 @@ export const cardMarkup = (card: PageCard, options: CardOptions) => {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     color: var(--gw-color-text-secondary);
-    font-size: 32px;
+    font-size: 30px;
     line-height: 1.35;
   }
+  body.tall p { -webkit-line-clamp: 2; }
   .brand {
     display: flex;
     gap: 14px;
@@ -175,8 +209,9 @@ export const cardMarkup = (card: PageCard, options: CardOptions) => {
 <body>
 <div class="top">${card.kind === undefined ? "" : `<span class="kind">${escape(card.kind)}</span>`}${card.date === undefined ? "" : `<span class="date">${escape(card.date)}</span>`}</div>
 <h1>${escape(card.title)}</h1>
-${card.description === undefined || card.description === card.title ? "" : `<p>${escape(card.description)}</p>`}
-<div class="brand"><span class="mark"></span>${escape(options.siteName ?? "Groundwork")}</div>
+${description === undefined || description === card.title ? "" : `<p>${escape(description)}</p>`}
+<div class="brand"><span class="mark"></span>${escape(options.siteName ?? card.siteName ?? "Groundwork")}</div>
+<script>${fitScript}</script>
 </body>
 </html>`;
 };
@@ -212,6 +247,7 @@ export const renderPreview = async (
 
     await tab.setContent(markup, { waitUntil: "load" });
     await tab.evaluate(() => document.fonts.ready);
+    await tab.evaluate("window.fitCard()");
 
     return await tab.screenshot({
       type: "png",

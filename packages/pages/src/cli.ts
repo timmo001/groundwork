@@ -50,7 +50,7 @@ const usage = `Usage:
   groundwork-pages findings <findings.md> [-o out.html] [link options]
   groundwork-pages render <data.json> [-o out.html] [--message out.md] [link options]
   groundwork-pages check <page.html>
-  groundwork-pages preview <page.html> [-o out.png] [--theme id] [--mode dark|darker|light]
+  groundwork-pages preview <page.html> [-o out.png] [--theme id] [--mode dark|darker|light] [--site-name name]
   groundwork-pages video new <folder> [--kind technical|release]
   groundwork-pages video perform <shot-list.json|yaml> [-o dir] [options]
   groundwork-pages video cut <take-dir> [options]

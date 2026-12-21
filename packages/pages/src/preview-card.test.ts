@@ -11,8 +11,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { findingsPage } from "./findings.ts";
+import { findingsPage, type FindingsOptions } from "./findings.ts";
+import { previewImageSize } from "./link-preview.ts";
 import { cardMarkup, readPageCard, renderPreview } from "./preview-card.ts";
+import { launchVideoBrowser, readGenerated } from "./video-browser.ts";
 
 const dirs: string[] = [];
 
@@ -33,21 +35,134 @@ afterAll(async () => {
 const source =
   '# Findings: A & B <c>\n\nWhat was "read".\n\n## Summary\n\n- One.\n';
 
-const built = (title = source) =>
+const built = (title = source, extra: Partial<FindingsOptions> = {}) =>
   findingsPage(title, {
     assets: { css: "", script: "" },
     date: "2026-12-21",
+    ...extra,
   });
 
-test("the card reads the title, description, kind, date and theme from a built page", () => {
+test("the card reads the title, description, site name, kind, date and theme from a built page", () => {
   expect(readPageCard(built())).toEqual({
     title: "Findings: A & B <c>",
     description: 'What was "read".',
+    siteName: "Groundwork",
     kind: "findings",
     date: "2026-12-21",
     theme: "glazing",
   });
 });
+
+test("the card names the page's site, unless it's told another", () => {
+  const card = readPageCard(built(source, { siteName: "Notes & more" }));
+
+  const markup = (name?: string) =>
+    cardMarkup(card, { css: "", siteName: name });
+
+  expect(card.siteName).toBe("Notes & more");
+  expect(markup()).toContain("</span>Notes &amp; more</div>");
+  expect(markup("Elsewhere")).toContain("</span>Elsewhere</div>");
+  expect(cardMarkup({ title: "T" }, { css: "" })).toContain(
+    "</span>Groundwork</div>",
+  );
+});
+
+test("a blank description is no description", () => {
+  expect(
+    cardMarkup({ title: "T", description: "  \n " }, { css: "" }),
+  ).not.toContain("<p>");
+  expect(
+    readPageCard('<title>T</title><meta name="description" content="   " />')
+      .description,
+  ).toBeUndefined();
+});
+
+const words = (length: number) =>
+  "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod "
+    .repeat(Math.ceil(length / 10))
+    .slice(0, length)
+    .trim();
+
+test(
+  "titles and descriptions end on a whole line and every part stays inside the card",
+  async () => {
+    const css = await readGenerated("themes.css");
+    const browser = await launchVideoBrowser(undefined, "the preview card");
+
+    try {
+      const tab = await browser.newPage({
+        viewport: previewImageSize,
+        deviceScaleFactor: 1,
+      });
+
+      for (const length of [20, 60, 90, 200]) {
+        await tab.setContent(
+          cardMarkup(
+            {
+              title: words(length),
+              description: words(400),
+              kind: "findings",
+              date: "2026-12-21",
+            },
+            { css },
+          ),
+          { waitUntil: "load" },
+        );
+        await tab.evaluate(() => document.fonts.ready);
+        await tab.evaluate("window.fitCard()");
+
+        const parts = await tab.evaluate(() =>
+          [...document.querySelectorAll(".top, h1, p, .brand")].map((part) => {
+            const box = part.getBoundingClientRect();
+            const style = getComputedStyle(part);
+            const line = parseFloat(style.lineHeight);
+
+            return {
+              name: part.tagName.toLowerCase() + part.className,
+              top: box.top,
+              bottom: box.bottom,
+              height: box.height,
+              clamp: Number(style.getPropertyValue("-webkit-line-clamp")),
+              lines: Math.round(part.scrollHeight / line),
+              line,
+            };
+          }),
+        );
+
+        expect(parts.map((part) => part.name)).toEqual([
+          "divtop",
+          "h1",
+          "p",
+          "divbrand",
+        ]);
+
+        let previous = 0;
+
+        for (const part of parts) {
+          expect(part.bottom).toBeLessThanOrEqual(630 - 56 + 0.5);
+          expect(part.top).toBeGreaterThanOrEqual(previous - 0.5);
+          previous = part.bottom;
+
+          if (part.clamp > 0) {
+            const shown = Math.min(part.clamp, part.lines);
+
+            expect(Math.abs(part.height - shown * part.line)).toBeLessThan(1);
+          }
+        }
+
+        const [, title, description] = parts;
+
+        expect(title?.clamp).toBe(3);
+        expect(description?.clamp).toBe((title?.lines ?? 0) > 2 ? 2 : 3);
+        // A 400-character description always runs past its lines
+        expect(description?.lines).toBeGreaterThan(description?.clamp ?? 0);
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+  { timeout: 60_000 },
+);
 
 test("the card's text is escaped and the theme and mode are set", () => {
   const markup = cardMarkup(
@@ -59,7 +174,7 @@ test("the card's text is escaped and the theme and mode are set", () => {
     { css: "", theme: "slate", mode: "light" },
   );
 
-  expect(markup).not.toContain("<script>");
+  expect(markup).not.toContain("<script>alert");
   expect(markup).not.toContain("<img");
   expect(markup).toContain(
     "&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;",
