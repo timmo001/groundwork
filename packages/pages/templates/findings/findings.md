@@ -24,10 +24,10 @@ Every point carries a source link and a tag, so a reader can tell how far to tru
 
 Short prose is fine before a table. A column headed Tag draws its cells as chips.
 
-| Part   | What it does                                              | Tag           |
-| ------ | --------------------------------------------------------- | ------------- |
-| First  | One line on it                                            | `documented`  |
-| Second | One line on it, with a [link](https://example.com/second) | `implemented` |
+| Part   | What it does                                                       | Tag           |
+| ------ | ------------------------------------------------------------------ | ------------- |
+| First  | One line on it                                                     | `documented`  |
+| Second | One line on it, from [the second part](https://example.com/second) | `implemented` |
 
 ### One finding with its evidence
 
