@@ -6,7 +6,8 @@
  * accessible name holds its status label once; a row with a menu opens it, a
  * row without one keeps the browser's own; the ⋮ never follows the link or
  * fires `pick`; choosing fires `menu-select` or `menu-check` with the row's
- * `value` and the item's, for a link row and a button row alike; and the
+ * `value` and the item's, for a link row and a button row alike, with the
+ * list's `items` set again on each check as the docs say; and the
  * focus goes back to the row's link when the menu closes. `mise run
  * test:browser` runs it.
  *
@@ -293,13 +294,10 @@ export default test<Step, State, { ui: typeof ui }>({
       (last.op === "press" && last.key === "Escape")
     ) {
       assert(!snap.open, "dismiss-closes", `${last.op} left the menu open`);
-    }
-
-    if (last.op === "press" && last.key === "Escape") {
       assert(
         snap.focus.kind === "link" && snap.focus.key === target,
         "focus-returns-to-link",
-        `Esc left the focus on ${snap.focus.kind} ${snap.focus.key}, not ${target}'s link`,
+        `${last.op} left the focus on ${snap.focus.kind} ${snap.focus.key}, not ${target}'s link`,
       );
     }
 
@@ -311,6 +309,11 @@ export default test<Step, State, { ui: typeof ui }>({
       const flag = prev.itemFocus === "flag";
 
       if (flag) {
+        // Each choice flips what the list was last given for that row
+        const before =
+          prev.checks.filter((check) => check.value === target).at(-1)
+            ?.checked ?? false;
+
         assert(
           snap.open && snap.checks.length === prev.checks.length + 1,
           "check-keeps-open",
@@ -318,7 +321,7 @@ export default test<Step, State, { ui: typeof ui }>({
         );
         assert(
           JSON.stringify(snap.checks.at(-1)) ===
-            JSON.stringify({ value: target, item: "flag", checked: true }),
+            JSON.stringify({ value: target, item: "flag", checked: !before }),
           "check-detail",
           `menu-check carried ${JSON.stringify(snap.checks.at(-1))} for ${target}`,
         );
@@ -416,11 +419,31 @@ export async function mount(root: HTMLElement) {
   document.addEventListener("menu-select", (event) => {
     record("selects", event);
   });
+  const list = document.createElement("gw-nav-list");
+
+  // The documented flow: the menu stays open, and the page sets `items`
+  // again with the new state, which draws the list anew under it
+  let current: NavItem[] = items;
+
   document.addEventListener("menu-check", (event) => {
     record("checks", event);
-  });
 
-  const list = document.createElement("gw-nav-list");
+    if (!(event instanceof CustomEvent)) return;
+
+    current = current.map((item) =>
+      (item.value ?? item.label) === event.detail.value
+        ? {
+            ...item,
+            menu: item.menu?.map((entry) =>
+              entry.value === event.detail.item
+                ? { ...entry, checked: event.detail.checked }
+                : entry,
+            ),
+          }
+        : item,
+    );
+    list.items = current;
+  });
 
   list.setAttribute("label", "Sessions");
   list.setAttribute("items", JSON.stringify(items));

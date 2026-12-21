@@ -419,6 +419,13 @@ export class GwNavList extends GwElement {
         overflow-wrap: anywhere;
       }
 
+      /* The quiet accent fill is too close to the secondary text for it to
+         read, so the current row's own small text steps up to the primary */
+      .row.current .meta,
+      .row.current .detail {
+        color: var(--gw-color-text-primary);
+      }
+
       /* The label and the chip and count share a line while the label keeps
          its least width, and they move under it when they can't */
       .line {
@@ -564,6 +571,9 @@ export class GwNavList extends GwElement {
 
   /** The key of the row whose menu is open. */
   #menuFor: string | undefined;
+
+  /** Whether the list was drawn again while that menu was open. */
+  #drawnWhileOpen = false;
 
   /** Whether any row has a status, so every row keeps its column. */
   #hasStatus = false;
@@ -857,6 +867,8 @@ export class GwNavList extends GwElement {
 
   /** Draws the list again, keeping the focus on the same row's control. */
   #render(focusKey?: string, focusClass?: string) {
+    if (this.#menuFor !== undefined) this.#drawnWhileOpen = true;
+
     const active = this.shadowRoot?.activeElement;
     const key = focusKey ?? active?.getAttribute("data-key") ?? undefined;
 
@@ -966,6 +978,7 @@ export class GwNavList extends GwElement {
       }
 
       this.#menuFor = key;
+      this.#drawnWhileOpen = false;
       menu.items = item.menu ?? [];
       menu.label = item.label;
       // The menu gives the focus back to what had it as it opened: the row's
@@ -1011,7 +1024,26 @@ export class GwNavList extends GwElement {
 
     menu.addEventListener("close", (event) => {
       event.stopPropagation();
+
+      const key = this.#menuFor;
+      const redrawn = this.#drawnWhileOpen;
+
       this.#menuFor = undefined;
+      this.#drawnWhileOpen = false;
+
+      // The menu gave the focus back to the link it was opened on, and a list
+      // drawn again since replaced that link: the new one takes the focus,
+      // unless it has gone somewhere else. The focus can still be in the
+      // menu just closed, until the page next draws
+      if (
+        key !== undefined &&
+        redrawn &&
+        (document.activeElement === null ||
+          document.activeElement === document.body ||
+          this.shadowRoot?.activeElement === this.#contextMenu)
+      ) {
+        this.#controlFor(key, "link")?.focus({ preventScroll: true });
+      }
 
       // A row drawn while the menu was open still says it is
       for (const row of this.#nav.querySelectorAll("[data-menu-open]")) {
