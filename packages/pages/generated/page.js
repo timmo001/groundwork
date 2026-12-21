@@ -7060,6 +7060,19 @@ ${String.raw({raw:e},...t)}
         stroke-linecap: square;
       }
 
+      /* The quiet border is too close to the current row's fill to read, and
+         the loud one not far enough from it, so its lines take the secondary
+         text color, unless an app set its own color */
+      .row.current .tree line {
+        stroke: var(
+          --gw-nav-list-tree-color,
+          var(
+            --gw-option-list-tree-color,
+            alpha(from var(--gw-color-text-secondary) / calc(alpha * 0.7))
+          )
+        );
+      }
+
       @media (forced-colors: active) {
         .row.current {
           outline: var(--gw-border-width) solid Highlight;

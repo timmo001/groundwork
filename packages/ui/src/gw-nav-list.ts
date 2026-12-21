@@ -209,7 +209,7 @@ const treeSlot = (kind: TreeSlotKind) => {
  * @cssprop --gw-nav-list-label-min - The least width a label keeps beside a tag, or beside the chip and count in a list with `wrap`, before they move under it. Defaults to `6em`.
  * @cssprop --gw-nav-list-status-width - The width of the column a status dot sits in. Defaults to `1rem`.
  * @cssprop --gw-nav-list-lines - How many lines a label wraps to in a list with `wrap`. Defaults to `2`.
- * @cssprop --gw-nav-list-tree-color - Stroke color of the tree lines. Defaults to `--gw-option-list-tree-color`, then `--gw-color-border-quiet`.
+ * @cssprop --gw-nav-list-tree-color - Stroke color of the tree lines. Defaults to `--gw-option-list-tree-color`, then `--gw-color-border-quiet`, or the secondary text color at 70% on the current row.
  * @cssprop --gw-nav-list-tree-stroke - Stroke width of the tree lines. Defaults to `--gw-option-list-tree-stroke`, then `1.5px`.
  * @cssprop --gw-nav-list-tree-dash - Stroke dash pattern of the tree lines, such as `2 3`. Defaults to `--gw-option-list-tree-dash`, then `none`.
  * @cssprop --gw-target-min - A row's least hit area on a touch screen. The theme sets it; `0px` turns it off.
@@ -626,6 +626,19 @@ export class GwNavList extends GwElement {
           var(--gw-option-list-tree-dash, none)
         );
         stroke-linecap: square;
+      }
+
+      /* The quiet border is too close to the current row's fill to read, and
+         the loud one not far enough from it, so its lines take the secondary
+         text color, unless an app set its own color */
+      .row.current .tree line {
+        stroke: var(
+          --gw-nav-list-tree-color,
+          var(
+            --gw-option-list-tree-color,
+            alpha(from var(--gw-color-text-secondary) / calc(alpha * 0.7))
+          )
+        );
       }
 
       @media (forced-colors: active) {
