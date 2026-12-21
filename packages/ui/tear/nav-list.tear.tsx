@@ -5,8 +5,10 @@
  * would. Each row's chevron says through `aria-expanded` whether its
  * children show, a row opens as its docs say (what someone folded or opened
  * and kept, else `open` or holding `current`), only the current link has
- * `aria-current`, and the keys move between the rows that show. `mise run
- * test:browser` runs it.
+ * `aria-current`, and the keys move between the rows that show. With `tree`
+ * (which it turns off and on) each nested row draws the connectors its
+ * place in the list calls for, as tall as its row and unbroken down to the
+ * next, and no row draws any without it. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -27,7 +29,12 @@ export const items: NavItem[] = [
         value: "saved",
         open: true,
         children: [
-          { label: "Articles", href: "#articles", value: "articles" },
+          {
+            label: "Articles",
+            href: "#articles",
+            value: "articles",
+            children: [{ label: "Pinned", href: "#pinned", value: "pinned" }],
+          },
           { label: "Videos", href: "#videos", value: "videos" },
         ],
       },
@@ -66,8 +73,17 @@ type Act =
   | { readonly op: "link"; readonly key: string }
   | { readonly op: "toggle"; readonly key: string }
   | { readonly op: "key"; readonly key: string }
+  /** Turns `tree` off or on. */
+  | { readonly op: "tree" }
   /** A new list with the same items, `current` and `storage-key`. */
   | { readonly op: "remount" };
+
+interface Stem {
+  /** `guide`, `branch` or `end`. */
+  readonly kind: string;
+  readonly top: number;
+  readonly bottom: number;
+}
 
 interface Link {
   readonly key: string;
@@ -75,6 +91,14 @@ interface Link {
   readonly ariaCurrent: string | null;
   /** Whether its row has the `current` part. */
   readonly partCurrent: boolean;
+  /** Its row's edges. */
+  readonly top: number;
+  readonly bottom: number;
+  /** The kind of each level of its row's tree lines, or null when it has none. */
+  readonly slots: readonly string[] | null;
+  readonly stems: readonly Stem[];
+  /** The middle of its branch or end's arm, when it has one. */
+  readonly arm: number | null;
 }
 
 interface Toggle {
@@ -86,6 +110,8 @@ interface Toggle {
 
 interface Snap {
   readonly current: string;
+  /** Whether the list has `tree`. */
+  readonly tree: boolean;
   readonly links: readonly Link[];
   readonly toggles: readonly Toggle[];
   /** What's kept under `storage-key`, by row. */
@@ -107,12 +133,22 @@ const page = browser<void, Act, string>({
     } else if (action.op === "toggle") {
       await tab.click(`gw-nav-list .toggle[data-key="${action.key}"]`);
     } else if (action.op === "key") await tab.keyboard.press(action.key);
-    else {
+    else if (action.op === "tree") {
+      await tab.evaluate(() => {
+        document.querySelector("gw-nav-list")?.toggleAttribute("tree");
+      });
+    } else {
       await tab.evaluate(() => {
         const old = document.querySelector("gw-nav-list");
         const list = document.createElement("gw-nav-list");
 
-        for (const name of ["label", "items", "current", "storage-key"]) {
+        for (const name of [
+          "label",
+          "items",
+          "current",
+          "storage-key",
+          "tree",
+        ]) {
           const value = old?.getAttribute(name);
 
           if (value != null) list.setAttribute(name, value);
@@ -147,12 +183,43 @@ const page = browser<void, Act, string>({
 
       return JSON.stringify({
         current: list?.current ?? "",
-        links: controls("link").map((link) => ({
-          key: link.dataset["key"] ?? "",
-          visible: link.checkVisibility(),
-          ariaCurrent: link.getAttribute("aria-current"),
-          partCurrent: link.closest(".row")?.part.contains("current") ?? false,
-        })),
+        tree: list?.hasAttribute("tree") ?? false,
+        links: controls("link").map((link) => {
+          const row = link.closest(".row");
+          const rect = row?.getBoundingClientRect();
+          const tree = row?.querySelector(":scope > .tree");
+          const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
+
+          return {
+            key: link.dataset["key"] ?? "",
+            visible: link.checkVisibility(),
+            ariaCurrent: link.getAttribute("aria-current"),
+            partCurrent: row?.part.contains("current") ?? false,
+            top: rect?.top ?? 0,
+            bottom: rect?.bottom ?? 0,
+            slots:
+              tree == null
+                ? null
+                : [...tree.children].map((slot) => slot.classList[1] ?? ""),
+            stems:
+              tree == null
+                ? []
+                : [...tree.querySelectorAll(".tree-stem")].map((stem) => {
+                    const box = stem.getBoundingClientRect();
+
+                    return {
+                      kind: stem.parentElement?.classList[1] ?? "",
+                      top: box.top,
+                      bottom: box.bottom,
+                    };
+                  }),
+            arm: (() => {
+              const arm = tree?.querySelector(".tree-arm");
+
+              return arm == null ? null : middle(arm.getBoundingClientRect());
+            })(),
+          };
+        }),
         toggles: controls("toggle").map((toggle) => {
           const id = toggle.getAttribute("aria-controls");
           const target = id === null ? null : root?.getElementById(id);
@@ -208,6 +275,47 @@ const byKey = new Map(rows(items).map((item) => [keyOf(item), item]));
 
 const hasChildren = (key: string) =>
   (byKey.get(key)?.children ?? []).length > 0;
+
+/**
+ * The tree lines each nested row should draw, by key, from the docs' account:
+ * a guide for each ancestor below the top level that has a row after it (an
+ * empty level when it hasn't), then a branch when a row follows this one at
+ * its level, else an end. Top-level rows, and those under a heading, draw
+ * none. Only rows count as siblings, not headings.
+ */
+const later = (list: readonly NavItem[], item: NavItem) =>
+  list.slice(list.indexOf(item) + 1).some((next) => next.heading !== true);
+
+const linesOf = (
+  list: readonly NavItem[],
+  path: readonly (readonly [readonly NavItem[], NavItem])[],
+): [string, string[]][] =>
+  list.flatMap((item): [string, string[]][] => {
+    if (item.heading === true) return linesOf(item.children ?? [], path);
+
+    const here = [...path, [list, item] as const];
+
+    const own: [string, string[]][] =
+      here.length > 1
+        ? [
+            [
+              keyOf(item),
+              [
+                ...here
+                  .slice(1, -1)
+                  .map(([siblings, ancestor]) =>
+                    later(siblings, ancestor) ? "guide" : "empty",
+                  ),
+                later(list, item) ? "branch" : "end",
+              ],
+            ],
+          ]
+        : [];
+
+    return [...own, ...linesOf(item.children ?? [], here)];
+  });
+
+const treeLines = new Map(linesOf(items, []));
 
 /**
  * Whether a row with children opens, as the docs have it: what someone
@@ -274,6 +382,7 @@ export default test<Step, State, { ui: typeof page }>({
         "Tab",
       ].map((key) => step({ op: "key", key }, 3)),
       ...["Enter", "Space", "Shift+Tab"].map((key) => step({ op: "key", key })),
+      step({ op: "tree" }, 2),
       step({ op: "remount" }),
     ];
   },
@@ -314,6 +423,56 @@ export default test<Step, State, { ui: typeof page }>({
       "folded-children-hidden",
       `showing ${visible.join()} rather than ${expected.join()}`,
     );
+
+    const rowsShowing = snap.links.filter((link) => link.visible);
+
+    for (const link of snap.links) {
+      const expected = snap.tree ? (treeLines.get(link.key) ?? null) : null;
+
+      assert(
+        JSON.stringify(link.slots) === JSON.stringify(expected),
+        "tree-lines-shape",
+        `${link.key} draws ${JSON.stringify(link.slots)} with tree ${snap.tree ? "on" : "off"}, not ${JSON.stringify(expected)}`,
+      );
+
+      if (!link.visible) continue;
+
+      // The lines are as tall as the row, an arm meets it at the middle, and
+      // a line that goes on reaches the top of the row after this one, so a
+      // guide is unbroken across the gap
+      const next = rowsShowing[rowsShowing.indexOf(link) + 1];
+      const middle = (link.top + link.bottom) / 2;
+
+      for (const stem of link.stems) {
+        assert(
+          Math.abs(stem.top - link.top) <= 0.5,
+          "tree-lines-start-at-the-top",
+          `${link.key}'s ${stem.kind} starts at ${stem.top}, its row at ${link.top}`,
+        );
+
+        if (stem.kind === "end") {
+          assert(
+            Math.abs(stem.bottom - middle) <= 1,
+            "tree-end-stops-at-the-middle",
+            `${link.key}'s end stops at ${stem.bottom}, its row's middle is ${middle}`,
+          );
+        } else {
+          assert(
+            next !== undefined && stem.bottom >= next.top - 0.5,
+            "tree-lines-unbroken",
+            `${link.key}'s ${stem.kind} stops at ${stem.bottom}, the next row starts at ${next?.top}`,
+          );
+        }
+      }
+
+      if (link.arm !== null) {
+        assert(
+          Math.abs(link.arm - middle) <= 1,
+          "tree-arm-at-the-middle",
+          `${link.key}'s arm is at ${link.arm}, its row's middle is ${middle}`,
+        );
+      }
+    }
 
     for (const link of snap.links) {
       const current = link.key === snap.current;
@@ -407,6 +566,8 @@ export default test<Step, State, { ui: typeof page }>({
 
       return;
     }
+
+    if (last.op === "tree") return;
 
     const { kind, key } = prev.focus;
 
@@ -512,6 +673,7 @@ export async function mount(root: HTMLElement) {
   list.setAttribute("label", "Wiki");
   list.setAttribute("current", start);
   list.setAttribute("storage-key", storageKey);
+  list.setAttribute("tree", "");
   list.setAttribute("items", JSON.stringify(items));
   root.append(before, list);
 }
