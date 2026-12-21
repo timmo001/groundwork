@@ -90,6 +90,30 @@ bunx @timmo001/groundwork-pages check page.html
 
 The tags are `documented` and `measured` (info), `template` (accent), `implemented` (success), `maintainer practice` and `secondary` (warning), and `one-off` and `opinion` (neutral). Links keep their address only for web, mail, relative and in-page addresses. A table cell is text or only a link: a table can't link part of a cell, so a link among other text is dropped and `findings` warns. The intro's first paragraph is the page's description, shown once under the title. Emphasis is `*text*` or `_text_`; underscores inside a word are left alone.
 
+## Link previews [#previews]
+
+When a page's link is pasted into a chat, Discord, Slack, GitHub or the Inbox, the card is made from tags in its head. Every page has `og:title`, `og:description`, `og:type` (`article`) and `og:site_name` (`Groundwork`) from its title and description. The address and image are known only once the page is uploaded, so you add them:
+
+| Option | Flag | Adds |
+| --- | --- | --- |
+| `url` | `--url` | `og:url`, where the page is published |
+| `image` | `--image` | `og:image` with `og:image:width`, `og:image:height` and `og:image:alt`, and makes the card `summary_large_image` |
+| `imageAlt` | `--image-alt` | The image's alt text. Defaults to the title. |
+| `siteName` | `--site-name` | `og:site_name` in place of `Groundwork` |
+
+Without an image the card is the small `summary` type. Addresses must be absolute `http` or `https`; a relative one fails with what's wrong, since the service that fetches the preview can't resolve it. The flags work on `build` for an HTML source, on `findings` and on `render`; in code `page` and `findingsPage` take the options, and `PageData` takes `url`, `image`, `imageAlt` and `siteName`.
+
+`preview` draws the image, a 1200x630 PNG with the page's kind, date, title and description in its theme. It's a small HTML card rendered in the headless Chromium the video commands use, so it runs with no display. Set `CHROMIUM_PATH` or run `bunx playwright-core install chromium` where there isn't one. Publish in this order:
+
+```sh
+bunx @timmo001/groundwork-pages findings findings.md -o findings.html
+bunx @timmo001/groundwork-pages preview findings.html -o findings.png
+# upload findings.png, then rebuild with where each ended up
+bunx @timmo001/groundwork-pages findings findings.md -o findings.html \
+  --url https://example.com/findings.html --image https://example.com/findings.png
+# upload findings.html
+```
+
 ## Kinds of page
 
 Lead with the outcome, follow with the detail and fold away anything the reader may want to skip.

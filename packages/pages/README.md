@@ -13,6 +13,7 @@ bunx @timmo001/groundwork-pages build ./plan/page.html # Groundwork inside, one 
 bunx @timmo001/groundwork-pages findings findings.md   # findings from Markdown
 bunx @timmo001/groundwork-pages render data.json --message message.md
 bunx @timmo001/groundwork-pages check page.html        # what the Inbox would block
+bunx @timmo001/groundwork-pages preview page.html      # a 1200x630 link preview card
 ```
 
 - `new <report|findings|mockup|plan|explainer> <folder>` copies a template, in
@@ -37,6 +38,21 @@ bunx @timmo001/groundwork-pages check page.html        # what the Inbox would bl
   its Inbox message, from the same data.
 - `check` fails on a script, stylesheet or frame from outside the page, which
   an Inbox attachment can't load, and warns on pictures beside it.
+- `--url <address>`, `--image <address>`, `--image-alt <text>` and
+  `--site-name <name>` on `build` (an HTML source), `findings` and `render`
+  set the page's link preview. Every page already has Open Graph and Twitter
+  tags from its title and description (`og:type` is `article`, the site name
+  `Groundwork`); the address and image add `og:url`, `og:image` with its
+  size and alt text, and make the card `summary_large_image`. Addresses must
+  be absolute `http` or `https`. In code, `page` and `findingsPage` take
+  `url`, `image`, `imageAlt`, `imageSize` and `siteName`, and `PageData` takes
+  `url`, `image`, `imageAlt` and `siteName`.
+- `preview <page.html> [-o out.png] [--theme id] [--mode dark|darker|light]`
+  draws a 1200x630 PNG card from the page's title, kind, description and date
+  in its theme, to use as `--image`. It's a small HTML card rendered in
+  headless Chromium, the same browser the video commands use, so it needs no
+  display; set `CHROMIUM_PATH` or run `bunx playwright-core install chromium`
+  where there isn't one.
 
 ## In code
 

@@ -18,4 +18,5 @@ Each kind's structure, top to bottom. `new` copies a template for report, findin
 - A summary links to its parts (`pointsTo`), each part links back (`backTo`), and options are marked in place (`picked`, `turnedDown`).
 - Long lists and evidence go in folds (`gw-expansion`), so the page reads top to bottom in a minute.
 - Pictures are embedded, never linked beside the page.
+- A page published as a link has a preview: its title and description are the card's text, `--url` and `--image` (a 1200x630 PNG from `groundwork-pages preview`) complete it. Build the card first, upload it, then build the page pointing at it; `SKILL.md` has the order.
 - No personal paths or machine names in a page that may be shared.

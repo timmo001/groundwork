@@ -24,6 +24,18 @@ bunx @timmo001/groundwork-pages check <folder>/plan.html
 - `check` fails on anything an Inbox attachment can't load: scripts, stylesheets or frames from outside the page. Fix every error before sending.
 - For a page drawn from data, such as a tool's report, write `PageData` JSON and run `render data.json --message message.md`: it writes the page and its Inbox message from the same data.
 - `bunx` keeps the package in Bun's cache, so later runs are quick, also after a restart. Pin the version once a release is out: `bunx @timmo001/groundwork-pages@<version>`.
+- A page that will be published as a link (a chat, Discord, Slack, GitHub, the Inbox) needs a link preview: Open Graph and Twitter tags with a title, description and image. Every page has the title and description. The address and image are known only once it's uploaded, so publish in this order:
+
+  ```sh
+  bunx @timmo001/groundwork-pages findings <folder>/findings.md -o findings.html   # or build <folder>/page.html
+  bunx @timmo001/groundwork-pages preview findings.html -o findings.png            # a 1200x630 card, headless
+  # upload findings.png, then rebuild the page pointing at it and at its own address
+  bunx @timmo001/groundwork-pages findings <folder>/findings.md -o findings.html \
+    --url https://host/findings.html --image https://host/findings.png
+  # upload findings.html
+  ```
+
+  `--url`, `--image`, `--image-alt` (defaults to the title) and `--site-name` (defaults to Groundwork) work on `build` for an HTML source, `findings` and `render`; addresses must be absolute `http` or `https`. `preview` needs Chromium (`CHROMIUM_PATH`, or `bunx playwright-core install chromium`) and no display. Without `--image` a page still previews with its title and description, and its card is the small `summary` type.
 
 ## Structure
 
