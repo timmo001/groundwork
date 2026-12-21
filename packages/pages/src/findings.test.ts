@@ -218,7 +218,9 @@ test("tags in a Tag cell split on a comma with or without a space", () => {
 test("the first intro paragraph is the header's description and isn't repeated in the body", () => {
   const markup = build();
 
-  expect(markup.match(/What was read, on a day\./g)).toHaveLength(2);
+  expect(
+    markup.match(/<gw-page-header[^>]*description="What was read/g),
+  ).toHaveLength(1);
   expect(markup).toContain(
     '<meta name="description" content="What was read, on a day." />',
   );
