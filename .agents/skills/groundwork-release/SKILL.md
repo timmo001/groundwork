@@ -86,26 +86,13 @@ Check the packed file lists: ui must ship `custom-elements.json`, pages its
 
 1. Commit only the version files and `bun.lock` through `dot git commit` as
    `Release <version>`, and push.
-2. Write the release notes yourself, never `--generate-notes`, which only
-   lists merged pull requests and misses the direct commits. Read the commits
-   since the last tag and write them in the
-   [release notes format](../../../docs/src/content/docs/workflow/conventions/release-notes.md),
-   following the `writing-style` skill in US English, since the notes become
-   pages in the docs site's changelog:
-   - A one-sentence summary of what the release means for someone using it.
-   - `### Highlights`: one to five `- **Kind:** text` lines (New, Changed,
-     Fixed, Removed or Security), biggest first, each under about ten words
-     with no links. Leave the heading out when nothing stands out.
-   - `### Breaking`, only when something breaks: what was removed or renamed
-     and what replaces it, as a migration someone can follow.
-   - A `###` section for each change worth explaining.
-   - `### Other changes`: one bullet per package, prefixed `**tokens**:`,
-     `**ui**:`, `**tui**:`, `**pages**:`, `**pwa**:`, `**mobile**:`,
-     `**auth**:`, `**desktop**:` or `**docs-kit**:`, saying what changed for
-     someone using it. Packages with nothing new share one bullet: "released
-     at the same version, with no changes".
-
-   Leave out repository-only work such as skills, CI and demos. Save the
+2. Write the release notes with `groundwork-release-notes`, in US English,
+   since they become pages in the docs site's changelog. In
+   `### Other changes`, give each package one bullet, prefixed `**tokens**:`,
+   `**ui**:`, `**tui**:`, `**pages**:`, `**pwa**:`, `**mobile**:`,
+   `**auth**:`, `**desktop**:` or `**docs-kit**:`. Packages with nothing new
+   share one bullet: "released at the same version, with no changes". Leave
+   out skills and demos as well as the other repository-only work. Save the
    notes to the release's scratch directory.
 3. Resolve the target after the push with `git rev-parse HEAD`, and create the
    release with that full 40-character SHA, never an abbreviated one:
