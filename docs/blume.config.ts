@@ -216,6 +216,7 @@ export default defineConfig(
                   "/components/sheet",
                   "/components/dialog",
                   "/components/command-menu",
+                  "/components/image-viewer",
                 ],
               },
               {

@@ -10,6 +10,7 @@ import {
   GwCommandMenu,
   GwDialog,
   GwElement,
+  GwImageViewer,
   GwPopover,
   GwSegmented,
   GwSheet,
@@ -22,6 +23,7 @@ import { fillSampleActions } from "./action-samples.ts";
 import { fillSampleButtonFeedback } from "./actions-samples.ts";
 import { fillSampleExpansions } from "./display-samples.ts";
 import { fillSampleFeedback } from "./feedback-samples.ts";
+import { fillSampleImages } from "./image-viewer-samples.ts";
 import { fillSampleInputs } from "./inputs-samples.ts";
 import { fillSampleInstallBanners } from "./install-samples.ts";
 import { fillSampleLayouts } from "./layout-samples.ts";
@@ -239,6 +241,8 @@ export class GwDemoFrame extends GwElement {
         // stands in for something nothing on screen started
         if (dialog instanceof GwPopover) {
           dialog.show(target.dataset.centered === undefined ? target : undefined);
+        } else if (dialog instanceof GwImageViewer) {
+          dialog.show(dialog.images, Number(target.dataset.index ?? 0));
         } else if (
           dialog instanceof GwDialog ||
           dialog instanceof GwSheet ||
@@ -351,6 +355,7 @@ export class GwDemoFrame extends GwElement {
     fillSampleExpansions(this);
     fillSampleLists(this);
     fillSampleInputs(this);
+    fillSampleImages(this);
 
     this.#select.options = tokens.themes.map((theme) => ({
       value: theme.id,

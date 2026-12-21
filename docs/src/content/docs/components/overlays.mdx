@@ -25,6 +25,7 @@ Use one overlay at a time. Replace its content for a follow-up question or the n
     "/components/sheet",
     "/components/dialog",
     "/components/command-menu",
+    "/components/image-viewer",
   ]}
 />
 
@@ -37,6 +38,7 @@ Choose by how much room the task needs. Reserve a dialog for a decision that blo
 | One small task tied to a button: a confirmation, a rename, or a few controls that set one thing, such as four sliders and a Reset | A [popover](/components/popover) by its button, which is a bottom sheet on a phone |
 | Enough to need sections, a list, or scrolling on a desktop window, such as filters with many options or a device's setup | A [sheet](/components/sheet) from the edge, `side="auto"` so it comes up from the bottom on a phone |
 | A decision that must be made before anything else | A [dialog](/components/dialog) |
+| A picture, such as a screenshot, to read at the largest size the window allows | An [image viewer](/components/image-viewer) |
 | More than one screenful, or a flow of several steps | A page |
 
 If a popover needs headings, scrolls at full desktop height or covers the thing someone is adjusting, use a sheet.
@@ -71,6 +73,7 @@ A click or tap outside closes the overlay unless it has unsaved edits. It closes
 | [Popover](/components/popover), [sheet](/components/sheet), [menu button](/components/menu-button) and [app bar](/components/app-bar) navigation | A clear layer over the page, the `scrim` part |
 | [Select](/components/select) list and [date picker](/components/date-picker) calendar | `.gw-scrim` in light DOM |
 | [Dialog](/components/dialog) and [command menu](/components/command-menu) | The browser's modal `<dialog>` and its backdrop |
+| [Image viewer](/components/image-viewer) | Its modal `<dialog>`: the margin around it and the empty space around a picture |
 
 Where the browser supports `CloseWatcher`, such as Chromium on Android, `Scrim` handles the back gesture like an outside click. It closes the popup instead of leaving the page. A popover with edits stays open. A dialog or command menu handles it like Esc.
 

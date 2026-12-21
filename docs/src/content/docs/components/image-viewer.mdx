@@ -1,0 +1,164 @@
+---
+title: Image viewer
+search:
+  keywords:
+    - gw-image-viewer
+    - screenshot
+    - picture
+    - lightbox
+    - actual size
+    - zoom
+    - GwImage
+    - original size
+description: A modal that shows pictures as large as the window allows, with a step to each, the actual size a press away, and the original to open or save.
+---
+
+<Demo id="image-viewer">
+  <gw-button data-opens="viewer-demo">Open the pictures</gw-button>
+  <gw-button variant="neutral" appearance="outlined" data-opens="viewer-demo" data-index="1">Open the screenshot</gw-button>
+  <gw-image-viewer id="viewer-demo" data-sample="pictures"></gw-image-viewer>
+</Demo>
+
+For a picture someone needs to read, such as a screenshot in a chat, a report or an issue. A thumbnail in the page stays small, and pressing it opens the viewer at the largest size the window fits. The first button in the demo opens three pictures of different sizes; the second opens the wide screenshot. Try each in a narrow window too.
+
+```ts
+const viewer = document.createElement("gw-image-viewer");
+
+document.body.append(viewer);
+
+viewer.show(
+  [
+    { src: "data:image/png;base64,…", name: "Settings" },
+    { src: "/screenshots/menu.png", name: "Menu", original: "/screenshots/menu@2x.png" },
+    "https://example.com/photo.jpg",
+  ],
+  1,
+);
+```
+
+`show(images, index = 0)` opens it on one picture. A picture is a `GwImage`, or just its address. It's a native `<dialog>` opened as a modal, so focus is trapped, returns to what opened it, and the page behind is inert. It's not a mode of the [dialog](/components/dialog): the dialog is for a decision, and this is for looking.
+
+| `GwImage` | What it is |
+| --- | --- |
+| `src` | The picture: a `data:`, `blob:` or `http(s):` address |
+| `name` | The heading while it shows, and its alternative text |
+| `original` | What Open original opens and Download saves. Defaults to `src` |
+| `width`, `height` | The picture's size, for one with none of its own, such as an SVG with no `width` |
+
+`images`, `index` and `open` are properties. `close()` closes it. It fires `gw-image-change` with `{ index }` when someone steps to another picture, and `close` as the dialog does, so listen to it to put focus or the scroll back.
+
+## Fit and actual size
+
+Each picture shows at the largest size that fits, with the window's [margin](#styling) around it, and never larger than the picture itself, so a 400px picture stays 400px, centered and crisp, even on a wide window.
+
+A picture bigger than that shows an Actual size button in the header. It's a [toggle button](/components/button): on, the picture is shown at one picture pixel to one CSS pixel, and it pans. Pressing the picture does the same, around the point pressed, so the detail under the pointer stays under it. A picture that already fits has no button, and no zoom cursor.
+
+| At actual size | Moves the picture |
+| --- | --- |
+| Drag, with a mouse or a finger | Any direction |
+| The wheel, or two-finger scroll | As it scrolls |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Up and down |
+| <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> | Left and right |
+
+The arrow keys without Shift step through the pictures, even at actual size, so Left and Right never pan on their own. <kbd>+</kbd>, <kbd>-</kbd> and <kbd>0</kbd> zoom in, out and back to whole, as [zooming a picture](/design/interfaces/zooming-a-picture) describes, and Ctrl and the wheel zoom around the pointer.
+
+## Several pictures
+
+With more than one picture, Previous and Next sit in the header, and the heading, the picture's `name`, has a count beside it, such as `2 / 5`. Both buttons stay in place and disable at either end. If the one with focus disables, focus moves to the picture so the keys keep working. Stepping shows the next picture whole. With one picture there are no buttons and no count.
+
+## Loading
+
+The last picture stays, dimmed, while the next loads, and a [spinner](/components/spinners-fades-and-empty-states#spinner) shows only if it takes longer than 200ms. A slow load that's been passed by, such as one for a picture stepped over, never replaces a later one. A picture that fails to load says so in a short message and leaves the buttons, so someone can still step on, or open or save the original.
+
+## Closing
+
+Esc, the close button, a press on the backdrop or on the empty space around a picture that's shown whole, and the back gesture on Android all close it, and focus returns to what opened it. A press that starts on the picture and ends outside, such as a drag, doesn't. See [Clicks outside](/components/overlays#clicks-outside).
+
+## Open original and Download
+
+Open original opens `original`, or `src`, in a new tab, and Download saves it. Both work for a `data:` address, which browsers won't open in a tab from a link: it goes through a `blob:` address made when the button is pressed, and revoked afterward. A picture from another site that doesn't allow it to be read is opened in a new tab instead of saved.
+
+## On a phone
+
+Under **600px wide or 500px tall**, the same sizes as [every overlay](/components/overlays#bottom-sheets-on-phones), it fills the screen with no margin and square corners, clear of the safe areas. The header goes over the bottom of the picture, as a [player's controls](/design/interfaces/controls-over-a-picture) do, and slides away after a few seconds; a tap on the picture brings it back and hides it again, so there Actual size is the button and not a press on the picture.
+
+| Gesture | What it does |
+| --- | --- |
+| Swipe left or right | Steps to the next or previous picture while it's shown whole (mirrored in a right-to-left page) |
+| Swipe down | Closes it |
+| Pinch | The browser's own zoom, which the viewer never blocks |
+| Drag | Pans a picture at actual size |
+
+## Keys
+
+Help lists them as a [key list](/components/text-keys-and-codes#key-list), and the dialog names them in `aria-keyshortcuts`.
+
+<Demo id="image-viewer-keys">
+  <gw-key-list input="keys">
+    <h3>Pictures</h3>
+    <dl>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+      <dd>Previous or next picture</dd>
+      <dt><kbd>Z</kbd></dt>
+      <dd>Whole picture or actual size</dd>
+      <dt><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></dt>
+      <dd>Zoom in, out or back to whole</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt>
+      <dd>Move a picture at actual size</dd>
+      <dt><kbd>Esc</kbd></dt>
+      <dd>Close</dd>
+    </dl>
+  </gw-key-list>
+  <gw-key-list input="touch">
+    <h3>Pictures</h3>
+    <dl>
+      <dt>Swipe left or right</dt>
+      <dd>Previous or next picture</dd>
+      <dt>Swipe down</dt>
+      <dd>Close</dd>
+    </dl>
+  </gw-key-list>
+</Demo>
+
+Keys leave a field in the `actions` slot alone, and ignore a press with Ctrl, Cmd or Alt held.
+
+## Styling
+
+| Part | Properties |
+| --- | --- |
+| `dialog` | `--gw-image-viewer-backdrop` (`rgb(0 0 0 / 85%)`), `--gw-image-viewer-margin` (`--gw-space-3`, none on a phone) |
+| `header` | `--gw-image-viewer-bar-background` (`--gw-color-surface-overlay`, a little see-through over the picture on a phone) |
+| `image` | `--gw-image-viewer-radius` (`--gw-radius-control`, none on a phone), `--gw-image-viewer-dimmed` (`0.45`, while the next loads) |
+
+The `heading` and `count` parts are in the header with `previous`, `next`, `actual`, `open-original`, `download` and `close`, each a `gw-button`. The `surface` part is the area the picture shows in. `spinner` and `message` are what show while it loads and when it fails. Put your own buttons, such as Share or Delete, in the `actions` slot of the header.
+
+## Accessibility and other languages
+
+The dialog is named by the picture's name, or `heading` when it has none. Name the pictures: it's their alternative text too. Every button is named, and the count is announced as it changes.
+
+| Attribute | Default |
+| --- | --- |
+| `heading` | Image |
+| `close-label` | Close |
+| `previous-label` | Previous image |
+| `next-label` | Next image |
+| `actual-label` | Actual size |
+| `fit-label` | Fit to window |
+| `open-label` | Open original |
+| `download-label` | Download |
+| `loading-label` | Loading |
+| `failed-label` | This image couldn't be loaded |
+| `controls-label` | Show the controls |
+
+`fit-label` is the Actual size button's tooltip while it's on. `sheet-below` and `sheet-below-height` change where it fills the screen, as on the [dialog](/components/overlays#bottom-sheets-on-phones). Nothing moves under `prefers-reduced-motion: reduce`.
+
+## API reference
+
+<ElementApi tags={["gw-image-viewer"]} />
+
+## References
+
+- Home Assistant: [Media browser pictures at their original size](https://github.com/home-assistant/frontend/pull/55888)
+- PhotoSwipe: [Documentation](https://photoswipe.com/getting-started/)
+- Material Design 3: [Carousel](https://m3.material.io/components/carousel/overview)
+- Apple Human Interface Guidelines: [Image views](https://developer.apple.com/design/human-interface-guidelines/image-views)
