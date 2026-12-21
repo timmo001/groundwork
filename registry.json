@@ -161,7 +161,9 @@
         "packages/ui/src/state.ts",
         "packages/ui/src/styles.ts",
         "packages/ui/src/fields.ts",
-        "packages/ui/src/motion.ts"
+        "packages/ui/src/motion.ts",
+        "packages/ui/src/adaptive.ts",
+        "packages/ui/src/placement.ts"
       ]
     },
     {
@@ -184,6 +186,20 @@
       "description": "Scrim, the clear layer under an open overlay that keeps a click outside it from reaching the page",
       "files": ["packages/ui/src/scrim.ts"],
       "needs": ["ui-base"]
+    },
+    {
+      "name": "ui-keys",
+      "kind": "element",
+      "description": "listIndex, the moves of a menu or list on the arrow keys, Home, End and Page Up or Down, and shortcutKey, which reads a page's own shortcut without taking a key from what uses it",
+      "files": ["packages/ui/src/keys.ts"],
+      "needs": []
+    },
+    {
+      "name": "ui-menu",
+      "kind": "element",
+      "description": "Menu, the popover of items and actions, moved through with the keys, that gw-menu-button and gw-context-menu open, and the ⋮ icon for a row's menu",
+      "files": ["packages/ui/src/menu.ts"],
+      "needs": ["ui-base", "ui-keys", "ui-scrim"]
     },
     {
       "name": "gw-layout",
@@ -284,7 +300,7 @@
       "kind": "element",
       "description": "A ranked command menu on Cmd or Ctrl+K that remembers what's picked, a bottom sheet on phones",
       "files": ["packages/ui/src/gw-command-menu.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts"],
-      "needs": ["ui-base", "ui-storage"]
+      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-context-menu"]
     },
     {
       "name": "gw-command-button",
@@ -292,6 +308,13 @@
       "description": "The button that opens a command menu, showing the current page and the menu's shortcut",
       "files": ["packages/ui/src/gw-command-button.ts"],
       "needs": ["ui-base", "gw-button", "gw-command-menu"]
+    },
+    {
+      "name": "gw-context-menu",
+      "kind": "element",
+      "description": "A menu of actions for what's under the pointer, opened by right-click, the menu key or a long press",
+      "files": ["packages/ui/src/gw-context-menu.ts"],
+      "needs": ["ui-base", "ui-keys", "ui-menu"]
     },
     {
       "name": "gw-dialog",
@@ -354,7 +377,7 @@
       "kind": "element",
       "description": "A button that opens a menu on the Popover API",
       "files": ["packages/ui/src/gw-menu-button.ts"],
-      "needs": ["ui-base", "ui-scrim"]
+      "needs": ["ui-base", "ui-keys", "ui-menu", "ui-scrim"]
     },
     {
       "name": "gw-meter",
@@ -366,9 +389,9 @@
     {
       "name": "gw-nav-list",
       "kind": "element",
-      "description": "Links down the side of a page in groups under headings, each with an icon and a count, folding open to their children, with the current page marked",
+      "description": "Links down the side of a page in groups under headings, each with an icon, a count, a status dot, a detail line and a menu of actions, folding open to their children, with the current page marked",
       "files": ["packages/ui/src/gw-nav-list.ts"],
-      "needs": ["ui-base", "ui-storage", "gw-chip"]
+      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-dot"]
     },
     {
       "name": "gw-page-header",
