@@ -2,8 +2,9 @@
 /**
  * `groundwork-pages`: makes Groundwork pages from the command line, the way
  * an agent works. `new` copies a template, `build` puts Groundwork inside a
- * page so it's one file, `render` turns data into a page and its Inbox
- * message, and `check` lists what the Inbox would block. Run it with
+ * page so it's one file, `findings` builds a findings page from Markdown,
+ * `render` turns data into a page and its Inbox message, and `check` lists
+ * what the Inbox would block. Run it with
  * `bunx @timmo001/groundwork-pages`, which keeps it in Bun's cache.
  *
  * @module
@@ -18,12 +19,19 @@ import { alert, chip, paragraph } from "./blocks.ts";
 import { checkPage, type PageProblems } from "./check.ts";
 import { decodePageData, sectionsContent, type PageData } from "./data.ts";
 import { embed, pictureType } from "./files.ts";
+import { findingsPage } from "./findings.ts";
 import { raw } from "./html.ts";
 import { renderMessage } from "./message.ts";
 import { page, type PageKind } from "./page.ts";
 import { parseVideoMode, videoModes, type VideoMode } from "./video-sweep.ts";
 
-const templates = ["report", "mockup", "plan", "explainer"] as const;
+const templates = [
+  "report",
+  "findings",
+  "mockup",
+  "plan",
+  "explainer",
+] as const;
 
 const pageKinds: readonly PageKind[] = [
   "report",
@@ -35,8 +43,9 @@ const pageKinds: readonly PageKind[] = [
 ];
 
 const usage = `Usage:
-  groundwork-pages new <report|mockup|plan|explainer> <folder>
+  groundwork-pages new <report|findings|mockup|plan|explainer> <folder>
   groundwork-pages build <page.html|page.ts> [-o out.html]
+  groundwork-pages findings <findings.md> [-o out.html]
   groundwork-pages render <data.json> [-o out.html] [--message out.md]
   groundwork-pages check <page.html>
   groundwork-pages video new <folder> [--kind technical|release]
@@ -141,6 +150,16 @@ const newPage = async (
     await Bun.write(target, Bun.file(new URL(name, from)));
   }
 
+  if (template === "findings") {
+    const entry = join(folder, "findings.md");
+
+    console.log(
+      `Wrote the findings template to ${folder}. Edit it, then run: groundwork-pages findings ${entry}`,
+    );
+
+    return;
+  }
+
   const entry = join(folder, template === "report" ? "page.ts" : "page.html");
 
   console.log(
@@ -232,6 +251,24 @@ const buildScript = async (input: string, output: string) => {
   if (await Bun.file(output).exists()) {
     report(output, checkPage(await Bun.file(output).text()));
   }
+};
+
+const buildFindings = async (input: string, output: string) => {
+  let markup: string;
+
+  try {
+    markup = findingsPage(await Bun.file(input).text(), {
+      assets: await assets(),
+    });
+  } catch (error) {
+    return fail(
+      `${input}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  await Bun.write(output, markup);
+  console.log(`Wrote ${output}`);
+  report(output, checkPage(markup));
 };
 
 const picturesIn = (data: PageData) =>
@@ -637,6 +674,8 @@ if (
       first,
       values.out ?? outputFor(first).replace(/\.html$/, ".built.html"),
     );
+} else if (command === "findings") {
+  await buildFindings(first, outputFor(first));
 } else if (command === "render") {
   await render(first, outputFor(first), values.message);
 } else if (command === "check") {
