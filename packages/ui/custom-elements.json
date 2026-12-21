@@ -23683,6 +23683,1123 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-image-viewer.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Pictures on a modal `<dialog>` that covers the window, edge to edge on a\nphone and with a small margin elsewhere, over a dark backdrop. Open it with\n`show(images, index)`. Each picture shows at the largest size that fits and\nnever past its own, so a small one stays small and crisp. One bigger than\nthe window has Actual size beside its name, which shows it at one picture\npixel to one CSS pixel; there it pans by dragging, with the wheel or with\nthe keys. A press on the picture, or Z, switches between the two.\n\nWith more than one picture, Previous and Next, the Left and Right keys, or\na swipe on a touch screen step through them (Right goes back in a\nright-to-left page), and a count such as `2 / 5` sits beside the name.\nStepping shows the next picture whole. A picture that's slow to load keeps\nthe last one dimmed under a spinner that shows after 200ms, and one that\nfails says so and keeps the buttons.\n\nEsc, the close button, a press on the backdrop or the empty space around\na picture, and the back gesture on Android close it. On a narrow or short\nscreen, under 600px wide or 500px tall, it fills the screen with the\ncontrols over the picture, which hide when left alone, and a swipe down\ncloses it. Open original opens the picture in a new tab and Download saves\nit, both for a `data:` address too.\n\nKeys: Left and Right step, Z toggles Actual size, `+`, `-` and `0` zoom\nin, out and back to whole, and at Actual size Up and Down, or Shift with\nany arrow, pan.",
+          "name": "GwImageViewer",
+          "cssProperties": [
+            {
+              "description": "The backdrop over the page. Defaults to `rgb(0 0 0 / 85%)`.",
+              "name": "--gw-image-viewer-backdrop"
+            },
+            {
+              "description": "The gap between the window's edge and the picture's area, except on a phone. Defaults to `--gw-space-3`.",
+              "name": "--gw-image-viewer-margin"
+            },
+            {
+              "description": "The header's fill. Defaults to `--gw-color-surface-overlay`, and over the picture on a phone a little see-through.",
+              "name": "--gw-image-viewer-bar-background"
+            },
+            {
+              "description": "The picture's corners, except on a phone. Defaults to `--gw-radius-control`.",
+              "name": "--gw-image-viewer-radius"
+            },
+            {
+              "description": "How dim the last picture is while the next loads. Defaults to `0.45`.",
+              "name": "--gw-image-viewer-dimmed"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The dialog, covering the window.",
+              "name": "dialog"
+            },
+            {
+              "description": "The bar with the heading, count and buttons.",
+              "name": "header"
+            },
+            {
+              "description": "The picture's name.",
+              "name": "heading"
+            },
+            {
+              "description": "The count, such as `2 / 5`.",
+              "name": "count"
+            },
+            {
+              "description": "The Previous button, a `gw-button`.",
+              "name": "previous"
+            },
+            {
+              "description": "The Next button, a `gw-button`.",
+              "name": "next"
+            },
+            {
+              "description": "The Actual size toggle, a `gw-button`.",
+              "name": "actual"
+            },
+            {
+              "description": "The Open original button, a `gw-button`.",
+              "name": "open-original"
+            },
+            {
+              "description": "The Download button, a `gw-button`.",
+              "name": "download"
+            },
+            {
+              "description": "The close button, a `gw-button`.",
+              "name": "close"
+            },
+            {
+              "description": "The area the picture shows in, which clips it.",
+              "name": "surface"
+            },
+            {
+              "description": "The picture.",
+              "name": "image"
+            },
+            {
+              "description": "The spinner, a `gw-spinner`.",
+              "name": "spinner"
+            },
+            {
+              "description": "What it says when a picture won't load.",
+              "name": "message"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Buttons beside the others in the header, such as Share or Delete.",
+              "name": "actions"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ images: { attribute: false }, index: { type: \"number\" }, open: { type: \"boolean\", reflect: true }, heading: {}, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, closeLabel: { attribute: \"close-label\" }, previousLabel: { attribute: \"previous-label\" }, nextLabel: { attribute: \"next-label\" }, fitLabel: { attribute: \"fit-label\" }, actualLabel: { attribute: \"actual-label\" }, openLabel: { attribute: \"open-label\" }, downloadLabel: { attribute: \"download-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, controlsLabel: { attribute: \"controls-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` dialog { inset: 0; /* A page wider than a phone's screen widens what fixed elements fill, so it keeps to the screen's width, as a bottom sheet does */ inset-inline-end: max(0px, 100% - 100vw); inset-block-end: max(0px, 100% - 100dvh); box-sizing: border-box; width: auto; max-width: none; height: auto; max-height: none; padding: var(--gw-image-viewer-margin, var(--gw-space-3)); margin: 0; overflow: hidden; color: var(--gw-color-text-primary); background: transparent; border: 0; } dialog::backdrop { background: var(--gw-image-viewer-backdrop, rgb(0 0 0 / 85%)); } /* Fades in and out, the backdrop with it */ dialog, dialog::backdrop { opacity: 0; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } dialog[open], dialog[open]::backdrop { opacity: 1; } dialog[open] { display: block; } @starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } } .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gw-space-2); block-size: 100%; min-block-size: 0; } .bar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2) var(--gw-space-3); align-items: center; padding: var(--gw-space-2) var(--gw-space-3); background: var( --gw-image-viewer-bar-background, var(--gw-color-surface-overlay) ); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .title { display: flex; flex: 1 1 10rem; gap: var(--gw-space-2); align-items: baseline; min-inline-size: 0; } h2 { min-inline-size: 0; margin: 0; overflow: hidden; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-overflow: ellipsis; white-space: nowrap; } .count { flex: none; font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); font-variant-numeric: tabular-nums; } .tools { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .tools slot { display: contents; } .close { --gw-button-scale: 0.8; } .surface { position: relative; display: grid; place-items: center; min-block-size: 0; overflow: hidden; outline: none; border-radius: var(--gw-radius-panel); user-select: none; /* The browser's own pinch zoom stays; a finger's drag is the picture's own, or a swipe, never a scroll */ touch-action: pinch-zoom; } /* Zoomed, a pinch is the picture's own too */ .surface[data-zoomed] { touch-action: none; } .surface > * { grid-area: 1 / 1; } .picture { display: block; max-inline-size: none; max-block-size: none; border-radius: var(--gw-image-viewer-radius, var(--gw-radius-control)); -webkit-user-drag: none; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing); } .surface[data-zoomable] .picture { cursor: zoom-in; } .surface[data-zoomed] .picture { cursor: zoom-out; } .surface[data-movable] .picture { cursor: grab; } .surface[data-movable] .picture:active { cursor: grabbing; } .surface[data-loading] .picture { opacity: var(--gw-image-viewer-dimmed, 0.45); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; pointer-events: none; } .message { padding: var(--gw-space-2) var(--gw-space-4); margin: 0; font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border-radius: var(--gw-radius-pill); } /* A phone fills the screen, clear of its cutouts and corners, with the controls over the picture */ dialog[data-placement=\"phone\"] { padding: 0; } [data-placement=\"phone\"] .stage { position: relative; display: block; } [data-placement=\"phone\"] .surface { position: absolute; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); border-radius: 0; } [data-placement=\"phone\"] .picture { border-radius: 0; } [data-placement=\"phone\"] .bar { --gw-overlay-controls-background: var( --gw-image-viewer-bar-background, alpha(from var(--gw-color-surface-overlay) / 0.88) ); border: 0; border-radius: 0; } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "images",
+              "type": {
+                "text": "readonly (GwImage | string)[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "index",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Image\""
+            },
+            {
+              "kind": "field",
+              "name": "sheetBelow",
+              "type": {
+                "text": "number"
+              },
+              "default": "defaultSheetBelow"
+            },
+            {
+              "kind": "field",
+              "name": "sheetBelowHeight",
+              "type": {
+                "text": "number"
+              },
+              "default": "defaultSheetBelowHeight"
+            },
+            {
+              "kind": "field",
+              "name": "closeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Close\""
+            },
+            {
+              "kind": "field",
+              "name": "previousLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Previous image\""
+            },
+            {
+              "kind": "field",
+              "name": "nextLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Next image\""
+            },
+            {
+              "kind": "field",
+              "name": "fitLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Fit to window\""
+            },
+            {
+              "kind": "field",
+              "name": "actualLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Actual size\""
+            },
+            {
+              "kind": "field",
+              "name": "openLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Open original\""
+            },
+            {
+              "kind": "field",
+              "name": "downloadLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Download\""
+            },
+            {
+              "kind": "field",
+              "name": "loadingLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Loading\""
+            },
+            {
+              "kind": "field",
+              "name": "failedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"This image couldn't be loaded\""
+            },
+            {
+              "kind": "field",
+              "name": "controlsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Show the controls\""
+            },
+            {
+              "kind": "field",
+              "name": "#heading",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#count",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#previous",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#next",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#actual",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#openOriginal",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#download",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#closeButton",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#spinner",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#message",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#surface",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#bar",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#stage",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#dialog",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#picture",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLImageElement | undefined"
+              },
+              "description": "The picture showing, or the last that did while the next loads."
+            },
+            {
+              "kind": "field",
+              "name": "#natural",
+              "privacy": "private",
+              "type": {
+                "text": "ImageSize"
+              },
+              "default": "{ width: 0, height: 0 }",
+              "description": "The picture's own size, in CSS pixels, or `0` where it has none."
+            },
+            {
+              "kind": "field",
+              "name": "#fitted",
+              "privacy": "private",
+              "type": {
+                "text": "ImageSize"
+              },
+              "default": "{ width: 0, height: 0 }",
+              "description": "The size it shows at whole, the most the window fits."
+            },
+            {
+              "kind": "field",
+              "name": "#loading",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The address showing or loading, so the same one isn't loaded again."
+            },
+            {
+              "kind": "field",
+              "name": "#request",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "Counts loads, so a slow one that's been passed by never shows."
+            },
+            {
+              "kind": "field",
+              "name": "#spinnerTimer",
+              "privacy": "private",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#zoom",
+              "privacy": "private",
+              "type": {
+                "text": "PictureZoom | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#stopControls",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#press",
+              "privacy": "private",
+              "type": {
+                "text": "{ readonly id: number; readonly x: number; readonly y: number } | undefined"
+              },
+              "description": "Where a press on the picture began."
+            },
+            {
+              "kind": "field",
+              "name": "#items",
+              "privacy": "private",
+              "type": {
+                "text": "readonly GwImage[]"
+              },
+              "description": "The pictures, as `GwImage`s.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#clamped",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "count",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "`index`, held to the pictures there are."
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "parameters": [
+                {
+                  "name": "images",
+                  "type": {
+                    "text": "readonly (GwImage | string)[]"
+                  }
+                },
+                {
+                  "name": "index",
+                  "default": "0"
+                }
+              ],
+              "description": "Opens it on the picture at `index` of `images`. Addresses alone are pictures too."
+            },
+            {
+              "kind": "method",
+              "name": "close"
+            },
+            {
+              "kind": "field",
+              "name": "#rtl",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#go",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "by",
+                  "type": {
+                    "text": "ImageStep"
+                  }
+                }
+              ],
+              "description": "Steps to the picture `by` away, if there is one, and shows it whole."
+            },
+            {
+              "kind": "field",
+              "name": "#area",
+              "privacy": "private",
+              "type": {
+                "text": "ImageSize"
+              },
+              "description": "The size of the area the picture shows in.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#fit",
+              "privacy": "private",
+              "description": "Sizes the picture to the window and shows its zoom again, keeping it at\nactual size if that's where it was, so a window that changes size never\nleaves it between the two."
+            },
+            {
+              "kind": "method",
+              "name": "#reflect",
+              "privacy": "private",
+              "description": "Shows whether the picture is zoomed on its toggle."
+            },
+            {
+              "kind": "method",
+              "name": "#toggleActual",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "at",
+                  "default": "{ x: 0, y: 0 }"
+                }
+              ],
+              "description": "Switches between the whole picture and its actual size, around a point from the middle of the area."
+            },
+            {
+              "kind": "method",
+              "name": "#pan",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "dx",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "dy",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Moves a zoomed picture by `dx` and `dy` CSS pixels."
+            },
+            {
+              "kind": "method",
+              "name": "#fromMiddle",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onKeydown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onWheel",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerDown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerUp",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#clearLoad",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#load",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "GwImage | undefined"
+                  }
+                }
+              ],
+              "description": "Loads a picture, keeping the last one dimmed under it until it's ready."
+            },
+            {
+              "kind": "method",
+              "name": "#show",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "image",
+                  "type": {
+                    "text": "HTMLImageElement | undefined"
+                  }
+                },
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "GwImage | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#fail",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#openOriginalInTab",
+              "privacy": "private",
+              "description": "Opens an address in a new tab, a `data:` one through a blob, which browsers allow."
+            },
+            {
+              "kind": "method",
+              "name": "#save",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onClose",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "description": "A phone fills the screen with the controls over the picture; elsewhere there's a margin."
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "gw-image-change",
+              "type": {
+                "text": "CustomEvent<{ index: number }>"
+              },
+              "description": "When someone steps to another picture; `index` is the new one's."
+            },
+            {
+              "type": {
+                "text": "Event"
+              },
+              "description": "When it closes.",
+              "name": "close"
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Whether it shows.",
+              "name": "open"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The picture showing, from `0`.",
+              "name": "index"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The heading for a picture with no `name`. Defaults to `Image`.",
+              "name": "heading"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "Overrides the viewport width in pixels below which it fills the screen with the controls over the picture; `0` turns the width rule off. Defaults to `600`.",
+              "name": "sheet-below"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "Overrides the viewport height in pixels below which it does, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.",
+              "name": "sheet-below-height"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The close button's name, for an app in another language. Defaults to `Close`.",
+              "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button back to the picture before. Defaults to `Previous image`.",
+              "name": "previous-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button on to the next picture. Defaults to `Next image`.",
+              "name": "next-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the Actual size button's tooltip says while it's on, which fits the picture to the window again. Defaults to `Fit to window`.",
+              "name": "fit-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The Actual size button's name. Defaults to `Actual size`.",
+              "name": "actual-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that opens the original in a new tab. Defaults to `Open original`.",
+              "name": "open-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that saves the original. Defaults to `Download`.",
+              "name": "download-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the spinner announces. Defaults to `Loading`.",
+              "name": "loading-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What it says when a picture won't load. Defaults to `This image couldn't be loaded`.",
+              "name": "failed-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle that brings the controls back over the picture on a phone. Defaults to `Show the controls`.",
+              "name": "controls-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-image-viewer",
+          "customElement": true,
+          "summary": "A modal that shows pictures as large as the window allows."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwImageViewer",
+          "declaration": {
+            "name": "GwImageViewer",
+            "module": "src/gw-image-viewer.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-input.ts",
       "declarations": [
         {
@@ -49289,6 +50406,298 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/image-view.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "fitImage",
+          "return": {
+            "type": {
+              "text": "ImageSize"
+            }
+          },
+          "parameters": [
+            {
+              "name": "natural",
+              "type": {
+                "text": "ImageSize"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "ImageSize"
+              }
+            }
+          ],
+          "description": "The size a picture shows at in a window: the largest that fits, and never\npast its own size, so a small picture stays small and crisp. A picture\nof no known size takes the window's."
+        },
+        {
+          "kind": "function",
+          "name": "actualLevel",
+          "parameters": [
+            {
+              "name": "natural",
+              "type": {
+                "text": "ImageSize"
+              }
+            },
+            {
+              "name": "fitted",
+              "type": {
+                "text": "ImageSize"
+              }
+            }
+          ],
+          "description": "The zoom level, from the picture shown whole, at which one picture pixel is\none CSS pixel. `1` where it's already shown at its own size."
+        },
+        {
+          "kind": "function",
+          "name": "canActualSize",
+          "parameters": [
+            {
+              "name": "natural",
+              "type": {
+                "text": "ImageSize"
+              }
+            },
+            {
+              "name": "fitted",
+              "type": {
+                "text": "ImageSize"
+              }
+            }
+          ],
+          "description": "Whether there's more of a picture to see at its own size than whole."
+        },
+        {
+          "kind": "function",
+          "name": "zoomAround",
+          "return": {
+            "type": {
+              "text": "PictureView"
+            }
+          },
+          "parameters": [
+            {
+              "name": "view",
+              "type": {
+                "text": "PictureView"
+              }
+            },
+            {
+              "name": "scale",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "level",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "at",
+              "type": {
+                "text": "{ readonly x: number; readonly y: number }"
+              }
+            }
+          ],
+          "description": "The view that shows a picture at `level`, keeping the point `at`, from the\nmiddle of the surface as a share of it, where it is. `scale` is the level\nof `view` now. Unlike `zoomPictureTo`, it's not held to 800%, so a picture\nmuch bigger than its window still reaches its actual size."
+        },
+        {
+          "kind": "function",
+          "name": "stepIndex",
+          "parameters": [
+            {
+              "name": "index",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "by",
+              "type": {
+                "text": "ImageStep"
+              }
+            },
+            {
+              "name": "count",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "description": "The index `by` away from `index` among `count`, or `undefined` past either end."
+        },
+        {
+          "kind": "function",
+          "name": "stepOfKey",
+          "return": {
+            "type": {
+              "text": "ImageStep | undefined"
+            }
+          },
+          "parameters": [
+            {
+              "name": "key",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "rtl",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "description": "The step an arrow key makes. Left goes back and Right goes on, the other\nway round in a right-to-left page, so the keys follow what's on screen."
+        },
+        {
+          "kind": "function",
+          "name": "stepOfSwipe",
+          "return": {
+            "type": {
+              "text": "ImageStep | undefined"
+            }
+          },
+          "parameters": [
+            {
+              "name": "direction",
+              "type": {
+                "text": "SwipeDirection"
+              }
+            },
+            {
+              "name": "rtl",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "description": "The step a swipe makes: the picture follows the finger, so a swipe left\nbrings the next one in, mirrored in a right-to-left page."
+        },
+        {
+          "kind": "function",
+          "name": "dataUrlBlob",
+          "return": {
+            "type": {
+              "text": "Blob | undefined"
+            }
+          },
+          "parameters": [
+            {
+              "name": "src",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "The blob a `data:` address holds, read at once so it can go straight to a\nwindow or a download from a click, or `undefined` for any other address or\na malformed one."
+        },
+        {
+          "kind": "function",
+          "name": "downloadName",
+          "parameters": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "src",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "type",
+              "default": "\"\""
+            }
+          ],
+          "description": "The file name to save a picture under: its name, or the last part of its\naddress, with the extension its type gives when it has none of its own."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "fitImage",
+          "declaration": {
+            "name": "fitImage",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "actualLevel",
+          "declaration": {
+            "name": "actualLevel",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "canActualSize",
+          "declaration": {
+            "name": "canActualSize",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "zoomAround",
+          "declaration": {
+            "name": "zoomAround",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "stepIndex",
+          "declaration": {
+            "name": "stepIndex",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "stepOfKey",
+          "declaration": {
+            "name": "stepOfKey",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "stepOfSwipe",
+          "declaration": {
+            "name": "stepOfSwipe",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "dataUrlBlob",
+          "declaration": {
+            "name": "dataUrlBlob",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "downloadName",
+          "declaration": {
+            "name": "downloadName",
+            "module": "src/image-view.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/index.ts",
       "declarations": [],
       "exports": [
@@ -49754,6 +51163,14 @@
           "declaration": {
             "name": "*",
             "module": "src/gw-gauge.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-image-viewer.js"
           }
         },
         {
@@ -54537,6 +55954,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-gauge.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-image-viewer.ts",
       "declarations": [],
       "exports": []
     },

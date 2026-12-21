@@ -48,6 +48,10 @@ export interface GwEventMap {
     change: Event;
     toggle: Event;
   };
+  "gw-image-viewer": {
+    "gw-image-change": CustomEvent<{ index: number }>;
+    close: Event;
+  };
   "gw-install-banner": {
     install: CustomEvent<{ outcome: "accepted" | "dismissed" | "unavailable" }>;
     dismiss: Event;

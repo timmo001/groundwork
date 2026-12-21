@@ -35,6 +35,7 @@ import "./gw-fade-in.js";
 import "./gw-filter.js";
 import "./gw-frame.js";
 import "./gw-gauge.js";
+import "./gw-image-viewer.js";
 import "./gw-input.js";
 import "./gw-install-banner.js";
 import "./gw-key-list.js";

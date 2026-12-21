@@ -125,6 +125,8 @@ export * from "./gw-frame.js";
 
 export * from "./gw-gauge.js";
 
+export * from "./gw-image-viewer.js";
+
 export * from "./gw-input.js";
 
 export * from "./gw-install-banner.js";

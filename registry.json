@@ -202,6 +202,18 @@
       "needs": ["ui-base", "ui-keys", "ui-scrim"]
     },
     {
+      "name": "ui-picture",
+      "kind": "element",
+      "description": "zoomPicture, onSwipe and overlayControls: the zoom of a picture, the touch swipes of a surface, and controls over a picture that slide away",
+      "files": [
+        "packages/ui/src/picture-zoom.ts",
+        "packages/ui/src/swipe.ts",
+        "packages/ui/src/overlay-controls.ts",
+        "packages/ui/src/pressed.ts"
+      ],
+      "needs": ["ui-base", "gw-button"]
+    },
+    {
       "name": "gw-layout",
       "kind": "element",
       "description": "gw-page, gw-stack, gw-row and gw-grid, and scrollButtons for any horizontal scroller",
@@ -317,6 +329,13 @@
       "needs": ["ui-base", "ui-keys", "ui-menu"]
     },
     {
+      "name": "gw-control-group",
+      "kind": "element",
+      "description": "Controls that work together on one pill, such as a day with its arrows or a zoom with its steps",
+      "files": ["packages/ui/src/gw-control-group.ts"],
+      "needs": ["ui-base"]
+    },
+    {
       "name": "gw-dialog",
       "kind": "element",
       "description": "A modal on the native dialog element, with a close button, that asks before discarding edits",
@@ -364,6 +383,13 @@
       "description": "A reading on a dial, colored by warning and danger levels",
       "files": ["packages/ui/src/gw-gauge.ts"],
       "needs": ["ui-base", "gw-skeleton"]
+    },
+    {
+      "name": "gw-image-viewer",
+      "kind": "element",
+      "description": "A modal that shows pictures as large as the window allows, with a step to each, actual size a press away and the original to open or save",
+      "files": ["packages/ui/src/gw-image-viewer.ts", "packages/ui/src/image-view.ts"],
+      "needs": ["ui-base", "ui-keys", "ui-scrim", "ui-picture", "gw-button", "gw-control-group", "gw-spinner"]
     },
     {
       "name": "gw-input",
