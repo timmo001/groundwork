@@ -28,7 +28,7 @@ import {
   type ImageSize,
   type ImageStep,
 } from "./image-view.js";
-import { arrowOwners, typingTargets } from "./keys.js";
+import { arrowOwners, keyOverlays, typingTargets } from "./keys.js";
 import { overlayControls } from "./overlay-controls.js";
 import {
   pictureZoomed,
@@ -747,6 +747,18 @@ export class GwImageViewer extends GwElement {
       .composedPath()
       .filter((target) => target instanceof Element);
 
+    // An overlay opened above the viewer has its own keys
+    if (
+      path.some(
+        (target) =>
+          target !== this &&
+          target !== this.#dialog &&
+          target.matches(keyOverlays),
+      )
+    ) {
+      return;
+    }
+
     const inside = (selector: string) =>
       path.some((target) => target.matches(selector));
 
@@ -935,10 +947,14 @@ export class GwImageViewer extends GwElement {
 
     if (blob === undefined) {
       try {
-        blob = await (await fetch(url)).blob();
+        const response = await fetch(url);
+
+        if (!response.ok) throw new Error(`${response.status}`);
+
+        blob = await response.blob();
       } catch {
-        // Another site that doesn't allow reading it: the browser's own
-        // download, in a tab of its own so the page stays
+        // Another site that doesn't allow reading it, or an error page: the
+        // browser's own download, in a tab of its own so the page stays
         window.open(url, "_blank", "noopener,noreferrer");
 
         return;
@@ -1083,6 +1099,8 @@ export class GwImageViewer extends GwElement {
   override disconnectedCallback() {
     super.disconnectedCallback();
     document.removeEventListener("keydown", this.#onKeydown);
+    this.#stopControls?.();
+    this.#stopControls = undefined;
     this.#clearLoad();
   }
 
@@ -1095,6 +1113,15 @@ export class GwImageViewer extends GwElement {
     const rtl = this.#rtl;
 
     this.#heading.textContent = item?.name ?? this.heading;
+
+    // The same source under another name loads nothing, so the name follows here
+    if (
+      this.#picture?.getAttribute("src") === item?.src &&
+      this.#picture !== undefined
+    ) {
+      this.#picture.alt = item?.name ?? "";
+    }
+
     this.#count.textContent = `${index + 1} / ${count}`;
     this.#count.hidden = count < 2;
 

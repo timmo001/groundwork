@@ -20,6 +20,7 @@ type Act =
   | { readonly op: "step"; readonly by: -1 | 1; readonly via: "key" | "button" }
   | { readonly op: "toggle"; readonly via: "key" | "button" | "press" }
   | { readonly op: "pan" }
+  | { readonly op: "above" }
   | { readonly op: "resize"; readonly width: number; readonly height: number }
   | { readonly op: "close"; readonly via: "key" | "button" | "margin" };
 
@@ -103,6 +104,17 @@ const page = browser<void, Act, string>({
       }
     } else if (action.op === "pan") {
       await tab.keyboard.press("ArrowDown");
+    } else if (action.op === "above") {
+      // A dialog opened over the viewer takes the keys, and Esc closes only it
+      await tab.evaluate(() => {
+        document.querySelector("gw-dialog")?.show();
+      });
+
+      for (const key of ["ArrowRight", "ArrowLeft", "z", "ArrowDown"]) {
+        await tab.keyboard.press(key);
+      }
+
+      await tab.keyboard.press("Escape");
     } else if (action.op === "resize") {
       await tab.setViewportSize({
         width: action.width,
@@ -231,6 +243,7 @@ export default test<Step, State, { ui: typeof page }>({
         : []),
       ...(snap.phone ? [] : [step({ op: "toggle", via: "press" }, 2)]),
       step({ op: "pan" }),
+      step({ op: "above" }),
       step({ op: "close", via: "key" }),
       ...(buttons ? [step({ op: "close", via: "button" })] : []),
       ...(snap.phone || snap.pressed
@@ -352,6 +365,14 @@ export default test<Step, State, { ui: typeof page }>({
       }
     }
 
+    if (last.op === "above" && prev?.open === true) {
+      assert(
+        snap.index === prev.index && snap.pressed === prev.pressed,
+        "overlay-above-eats-no-keys",
+        `a dialog over it let the keys through: ${prev.index} to ${snap.index}, ${prev.pressed ? "actual" : "whole"} to ${snap.pressed ? "actual" : "whole"}`,
+      );
+    }
+
     if (last.op === "toggle" && prev?.open === true && prev.toggle) {
       assert(
         snap.pressed !== prev.pressed,
@@ -400,6 +421,7 @@ const drawn = (width: number, height: number, hue: number) => {
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-image-viewer.js");
+  await import("@timmo001/groundwork-ui/define/gw-dialog.js");
 
   const opener = document.createElement("button");
 
@@ -407,6 +429,11 @@ export async function mount(root: HTMLElement) {
   opener.textContent = "Open";
 
   const viewer = document.createElement("gw-image-viewer");
+
+  const above = document.createElement("gw-dialog");
+
+  above.heading = "Above";
+  above.textContent = "Over the viewer";
 
   const images = [
     { src: drawn(3000, 1800, 200), name: "A large screenshot" },
@@ -418,5 +445,5 @@ export async function mount(root: HTMLElement) {
   opener.addEventListener("click", () => {
     viewer.show(images, Number(opener.dataset.index ?? 0));
   });
-  root.append(opener, viewer);
+  root.append(opener, viewer, above);
 }
