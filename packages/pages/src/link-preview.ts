@@ -65,14 +65,15 @@ export const linkPreviewTags = (
     page.image === undefined ? undefined : absoluteUrl("image", page.image);
 
   const size = page.imageSize ?? previewImageSize;
+  const description = page.description?.trim();
 
   return html`<meta property="og:title" content="${page.title}" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="${page.siteName ?? "Groundwork"}" />
     ${
-      page.description === undefined
+      description === undefined || description === ""
         ? ""
-        : html`<meta property="og:description" content="${page.description}" />`
+        : html`<meta property="og:description" content="${description}" />`
     }${url === undefined ? "" : html`<meta property="og:url" content="${url}" />`}${
       image === undefined
         ? ""

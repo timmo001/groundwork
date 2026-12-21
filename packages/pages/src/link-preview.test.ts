@@ -118,6 +118,16 @@ test("every value is escaped, so none can close its attribute", () => {
   );
 });
 
+test("a blank description leaves og:description out", () => {
+  for (const description of ["", "   ", "\n"]) {
+    expect(
+      tags(headOf(page({ title: "T", description, assets, body: "" }))).map(
+        ([name]) => name,
+      ),
+    ).not.toContain("og:description");
+  }
+});
+
 test("an address that isn't absolute http or https is refused with why", () => {
   for (const bad of [
     "logo.png",
