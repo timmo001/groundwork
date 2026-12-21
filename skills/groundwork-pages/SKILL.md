@@ -12,13 +12,14 @@ A page is one HTML file with Groundwork inside it: the standard header, every th
 Work in a scratch folder, then:
 
 ```sh
-bunx @timmo001/groundwork-pages new <report|mockup|plan|explainer> <folder>
-# edit <folder>/page.html (or page.ts for the report)
+bunx @timmo001/groundwork-pages new <report|findings|mockup|plan|explainer> <folder>
+# edit <folder>/page.html (or page.ts for the report, findings.md for findings)
 bunx @timmo001/groundwork-pages build <folder>/page.html -o <folder>/plan.html
 bunx @timmo001/groundwork-pages check <folder>/plan.html
 ```
 
 - Write the page with Groundwork's elements, starting from the template. `references/blocks.md` lists them, with their attributes.
+- Findings are Markdown, not HTML: edit `<folder>/findings.md`, then `findings <folder>/findings.md -o <folder>/findings.html` builds the page (`check` it the same way). `# Title`, an intro with the tag legend, `## Summary` opening with a list (the top alert, linked from every section), other `##` sections, `## Gaps` as numbered items, `## Sources` with a `###` group per tag. Tag code spans (`documented`, `template`, `maintainer practice`, `one-off`, `implemented`, `measured`, `opinion`, `secondary`) draw as chips, and so does a column headed Tag. A `mermaid` fence draws a diagram and an optional `## Stats` list (`- Label: value`) a strip of numbers. The starter shows each.
 - `build` puts Groundwork inside the page and embeds each local picture. Its `<title>`, `<meta name="description">` and `<meta name="groundwork-kind">` set the header and the kind.
 - `check` fails on anything an Inbox attachment can't load: scripts, stylesheets or frames from outside the page. Fix every error before sending.
 - For a page drawn from data, such as a tool's report, write `PageData` JSON and run `render data.json --message message.md`: it writes the page and its Inbox message from the same data.

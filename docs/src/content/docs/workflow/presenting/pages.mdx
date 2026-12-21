@@ -27,7 +27,7 @@ Run `groundwork-pages` with `bunx`, which caches the package. Start with a templ
 <Steps>
   <Step title="Copy a template">
 
-Use `new <report|mockup|plan|explainer> <folder>`. For example:
+Use `new <report|findings|mockup|plan|explainer> <folder>`. For example:
 
 ```sh
 bunx @timmo001/groundwork-pages new plan ./plan
@@ -46,6 +46,8 @@ bunx @timmo001/groundwork-pages build ./plan/page.html
 ```
 
 This writes `./plan/page.built.html` with Groundwork's script, themes and local pictures embedded. For a TypeScript source, `build` runs the script and passes it the output path.
+
+For findings, write Markdown instead: `new findings <folder>` copies a `findings.md`, and `findings <folder>/findings.md -o <folder>/findings.html` builds the page. See [Findings from Markdown](#findings).
 
   </Step>
 </Steps>
@@ -70,6 +72,24 @@ bunx @timmo001/groundwork-pages check page.html
 
 `check` fails on external scripts, stylesheets, frames, media and embeds that an attachment can't load. It warns about pictures in neighboring files because those files won't travel with the attachment.
 
+## Findings from Markdown [#findings]
+
+`findings` reads a Markdown file and builds one findings page from Groundwork's own blocks. `new findings <folder>` copies a starter that shows each part:
+
+| Markdown | On the page |
+| --- | --- |
+| `# Title` and the text before the first `##` | The header, then the intro, usually with a legend of the tags |
+| `## Summary`, opening with a list | The top alert, linked from every section |
+| Any other `##` | A section with a link back to the summary |
+| `## Gaps`, as numbered items | A headed block for each gap |
+| `## Sources`, with a `###` group each | A fold for each group, with its tag as a chip |
+| `## Stats`, as `- Label: value` items | A strip of numbers under the summary |
+| `` `documented` ``, or a trailing (`` `documented`, `opinion` ``) | A chip, or bare chips |
+| A table column headed Tag | Chips in the cells |
+| A `mermaid` fence | A diagram |
+
+The tags are `documented` and `measured` (info), `template` (accent), `implemented` (success), `maintainer practice` and `secondary` (warning), and `one-off` and `opinion` (neutral). Links keep their address only for web, mail, relative and in-page addresses.
+
 ## Kinds of page
 
 Lead with the outcome, follow with the detail and fold away anything the reader may want to skip.
@@ -77,7 +97,7 @@ Lead with the outcome, follow with the detail and fold away anything the reader 
 | Kind | Structure |
 | --- | --- |
 | `report` | Outcome, headline numbers, linked summary and sections. Fold long details. |
-| `findings` | Each finding with its evidence. Fold what you ruled out. |
+| `findings` | Written as Markdown: the summary as the top alert, each finding with its evidence, the gaps and the sources folded with their tags. |
 | `review` | What changed and why, parts worth a close read and checks. Fold the rest. |
 | `plan` | One sentence, an [overview diagram](/workflow/presenting/visuals#diagrams), steps and decisions already made. Fold the details. |
 | `explainer` | Two sentences, an overview diagram and one card per part. Fold each part's details with its own diagram. |

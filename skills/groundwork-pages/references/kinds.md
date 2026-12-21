@@ -1,11 +1,11 @@
 # Kinds of page
 
-Each kind's structure, top to bottom. `new` copies a template for report, mockup, plan and explainer; findings and review use the report template with their own structure.
+Each kind's structure, top to bottom. `new` copies a template for report, findings, mockup, plan and explainer; review uses the report template with its own structure.
 
 | Kind | Structure | App bar |
 | --- | --- | --- |
 | `report` | The outcome in an alert, the headline numbers (`stats`), a summary that points at each part, the parts as sections, the long detail folded | Yes |
-| `findings` | What was found, each finding as a section with its evidence (`facts`, a picture, a table), what was ruled out, folded | Yes |
+| `findings` | Written as Markdown (`new findings`, then `findings`): the question and a tag legend, the summary as the top alert linking to each section, each section with its evidence and a link back, the gaps as headed blocks, the sources folded with their tag | Yes |
 | `review` | What changed and why, the parts worth a close read, the checks run, the rest folded | Yes |
 | `plan` | The plan in a sentence, an overview diagram, the steps (`gw-steps`), the decisions already made (`gw-decision`), the detail folded | No |
 | `explainer` | The idea in two sentences, an overview diagram, a card for each part, each part's detail folded with its own diagram | Yes |

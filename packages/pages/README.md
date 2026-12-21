@@ -10,12 +10,22 @@ it to an Inbox message; it needs no server.
 ```sh
 bunx @timmo001/groundwork-pages new plan ./plan        # copy a template
 bunx @timmo001/groundwork-pages build ./plan/page.html # Groundwork inside, one file
+bunx @timmo001/groundwork-pages findings findings.md   # findings from Markdown
 bunx @timmo001/groundwork-pages render data.json --message message.md
 bunx @timmo001/groundwork-pages check page.html        # what the Inbox would block
 ```
 
-- `new <report|mockup|plan|explainer> <folder>` copies a template, in the
-  standard's order: the outcome first, the detail next, folds for the rest.
+- `new <report|findings|mockup|plan|explainer> <folder>` copies a template, in
+  the standard's order: the outcome first, the detail next, folds for the rest.
+  The findings template is a `findings.md`.
+- `findings <findings.md> [-o out.html]` builds a findings page from Markdown:
+  a title and intro with the tag legend, a `## Summary` that opens with a
+  list (the top alert, linked from every section), `##` sections that link
+  back to it, `## Gaps` as headed blocks and `## Sources` as folds with their
+  tag as a chip. A known tag in code (`documented`, `template`,
+  `maintainer practice`, `one-off`, `implemented`, `measured`, `opinion`,
+  `secondary`) and a column headed Tag draw as chips, a `mermaid` fence as a
+  diagram, and an optional `## Stats` list of `Label: value` items as a strip.
 - `build` takes a page written with Groundwork's elements (`gw-card`,
   `gw-steps`, `gw-diagram`, `gw-compare`, `gw-frame` and the rest) and puts
   Groundwork's script and themes inside it, embedding each local picture. A
@@ -59,6 +69,8 @@ const html = page({
 - `diagram` takes Mermaid source, the better choice for reports and
   explainers, or nodes and edges for a small overview. A page carries Mermaid
   only when one of its diagrams uses it.
+- `findingsPage(markdown, { assets })` is what the `findings` command runs,
+  and `parseMarkdown` and `markdownRenderer` are the Markdown reader under it.
 - `embed` from `@timmo001/groundwork-pages/files` reads a local picture as a
   `data:` URL, so the page still shows it once the folder is gone.
 - `assets` reads the generated page script and theme CSS, and Mermaid's
