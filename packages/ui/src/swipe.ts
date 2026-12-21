@@ -142,7 +142,7 @@ const recognize = (element: HTMLElement): Recognizer => {
   /** Whether the browser took this touch over, such as to scroll. */
   let cancelled = false;
   /** Until when a click is a swipe's lift, and does nothing. */
-  let swallowUntil = 0;
+  let swallowUntil = Number.NEGATIVE_INFINITY;
 
   element.addEventListener(
     "pointerdown",
@@ -153,7 +153,7 @@ const recognize = (element: HTMLElement): Recognizer => {
         fingers = [];
         started = [];
         cancelled = false;
-        swallowUntil = 0;
+        swallowUntil = Number.NEGATIVE_INFINITY;
       }
 
       started.push(
