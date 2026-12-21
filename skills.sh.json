@@ -10,6 +10,7 @@
         "groundwork-themes",
         "groundwork-interfaces",
         "groundwork-conventions",
+        "groundwork-release-notes",
         "docs-kit"
       ]
     },

@@ -12,9 +12,10 @@ search:
     - docsReleases
     - parseReleaseNotes
     - RSS
+    - groundwork-release-notes
 ---
 
-Write the notes once at release time. The docs site shows the full entry, and apps can extract the summary, highlights and breaking changes for [What's new](/systems/behavior/notifications#whats-new).
+Write the notes once at release time. The docs site shows the full entry, and apps can extract the summary, highlights and breaking changes for [What's new](/systems/behavior/notifications#whats-new). Agents write them with the `groundwork-release-notes` skill.
 
 ## Release notes example [#the-format]
 
