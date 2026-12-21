@@ -202,6 +202,20 @@ test("a cell that is only a link keeps it, and a link among text is dropped with
   expect(warnings[0]).toContain("Text with a link");
 });
 
+test("a link-only cell with an unsafe address isn't a mixed cell, so it doesn't warn", () => {
+  const warnings: string[] = [];
+
+  build(
+    source.replace(
+      "| Part | Tag |\n| --- | --- |\n| Breaking change | `template`, `opinion` |",
+      "| Part | Tag |\n| --- | --- |\n| [Odd](javascript:alert(1)) | `template` |",
+    ),
+    { warn: (message) => warnings.push(message) },
+  );
+
+  expect(warnings).toEqual([]);
+});
+
 test("tags in a Tag cell split on a comma with or without a space", () => {
   const markup = build(
     source.replace(

@@ -189,7 +189,7 @@ export const plainMarkdown = (text: string) =>
     .replaceAll("`", "")
     .replaceAll("**", "")
     .replace(/\*([^*\n]+)\*/g, "$1")
-    .replace(/(?<!\w)_([^_\n]+)_(?!\w)/g, "$1");
+    .replace(/(?<!\w)_((?:[^_\n]|(?<=\w)_(?=\w))+)_(?!\w)/g, "$1");
 
 /** A link's address when it's safe to follow: no scheme, or http, https or mailto. */
 export const safeHref = (href: string) => {
@@ -201,7 +201,7 @@ export const safeHref = (href: string) => {
 };
 
 const token =
-  /`([^`]+)`|\*\*(.+?)\*\*|\[((?:[^\][]|\[[^\]]*\])+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*([^*\n]+)\*|(?<!\w)_([^_\n]+)_(?!\w)/g;
+  /`([^`]+)`|\*\*(.+?)\*\*|\[((?:[^\][]|\[[^\]]*\])+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*([^*\n]+)\*|(?<!\w)_((?:[^_\n]|(?<=\w)_(?=\w))+)_(?!\w)/g;
 
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

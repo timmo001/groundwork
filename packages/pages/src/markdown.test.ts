@@ -142,6 +142,10 @@ test("underscore emphasis renders, and snake_case and URLs keep their underscore
     '<a href="https://x.test/a_b_c_d">a_b_c</a>',
   );
   expect(md.inline("`_not_` code")).toBe("<code>_not_</code> code");
+  expect(md.inline("_snake_case_ and _a_b_c_ end")).toBe(
+    "<em>snake_case</em> and <em>a_b_c</em> end",
+  );
+  expect(plainMarkdown("_snake_case_")).toBe("snake_case");
 });
 
 test("plain text drops the marks", () => {

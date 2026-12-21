@@ -159,7 +159,7 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
     const link = onlyLink.exec(text.trim());
     const href = link === null ? undefined : safeHref(link[2] ?? "");
 
-    if (href === undefined && anyLink.test(text)) {
+    if (link === null && anyLink.test(text)) {
       options.warn?.(
         `Table cell "${plainMarkdown(text)}" has a link among other text, which a table cell can't show: only a cell that is just a link keeps it. Make the cell the link, or put the link in the text around the table.`,
       );
