@@ -144,6 +144,32 @@ Each tone draws its own icon. Slot one in `icon` to say more than the tone does,
 </gw-alert>
 ```
 
+### A tall message
+
+A long message, such as a log or a list of failures, can be capped: set `--gw-alert-max-block-size` and the message scrolls inside the alert while its heading, icon and actions stay in view. Unset, the alert is as tall as its message.
+
+<Demo id="alert-tall" layout="stack">
+  <gw-alert tone="danger" heading="3 checks failed" style="--gw-alert-max-block-size: 8rem">
+    <p>lint: 12 problems in packages/ui/src</p>
+    <p>typecheck: 4 errors in packages/ui/src</p>
+    <p>test: 2 failures in nav-list</p>
+    <p>docs: 1 broken link on /components/status</p>
+    <p>contrast: all core themes pass</p>
+    <p>conventions: all repositories pass</p>
+    <gw-button slot="actions" size="small" appearance="filled">Retry</gw-button>
+  </gw-alert>
+</Demo>
+
+```html
+<gw-alert tone="danger" heading="3 checks failed" style="--gw-alert-max-block-size: 8rem">
+  <p>lint: 12 problems in packages/ui/src</p>
+  <p>…</p>
+  <gw-button slot="actions" size="small" appearance="filled">Retry</gw-button>
+</gw-alert>
+```
+
+The message, the `message` part, only gets a tab stop while it overflows, so the arrow keys and Page Up and Down can scroll it from the keyboard; a message that fits has none, and neither does an alert without a cap.
+
 ### Anatomy
 
 <Demo id="alert-anatomy" layout="stack">
@@ -159,7 +185,7 @@ Each tone draws its own icon. Slot one in `icon` to say more than the tone does,
 | `gw-chip` | `chip`, `icon`, `swatch` | `--gw-tone-fill`, `--gw-tone-border`, `--gw-chip-scale` |
 | `gw-dot` | | `--gw-tone`, `--gw-dot-size` (`0.5rem`) |
 | `gw-badge` | `badge`, `icon`, `label`, `value` | `--gw-tone`, `--gw-badge-scale` |
-| `gw-alert` | `alert`, `icon`, `body`, `heading` | `--gw-tone`, `--gw-tone-fill`, `--gw-tone-border` |
+| `gw-alert` | `alert`, `icon`, `body`, `heading`, `message` | `--gw-tone`, `--gw-tone-fill`, `--gw-tone-border`, `--gw-alert-max-block-size` (`none`) |
 
 Chips and badges also follow the theme's density through `--gw-control-scale`, as [Sizes and density](/components/styling#sizes-and-density) sets out.
 

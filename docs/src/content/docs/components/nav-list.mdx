@@ -82,21 +82,93 @@ Folding or opening a row fires `toggle` with `value` and `open`. With `storage-k
 ]'></gw-nav-list>
 ```
 
+## Status, detail and meta
+
+`status` draws a small `gw-dot` before the row, such as whether a session is running: `{ "tone": "success", "label": "Running", "pulse": true }`. Once any row in the list has one, every row keeps the column, so the names line up, and `--gw-nav-list-status-width` (`1rem`) sets its width. The dot is never color alone: its `label` joins the link's accessible name, so a screen reader hears "Fix the sheet Running", and it's the dot's tooltip. `pulse` follows `gw-dot`, which stops under reduced motion.
+
+`detail` adds a smaller, muted line under the label. It wraps rather than being cut. `meta` is short text after the label, such as a time; it keeps its size, so the label gives way first. A row with a `detail` grows past `--gw-nav-list-row-height`, which is then its least height.
+
+<Demo id="nav-list-status" layout="stack">
+  <gw-nav-list label="Sessions" current="deploy" style="max-width: 18rem" items='[{"label":"Sessions","heading":true,"children":[{"label":"Fix the sheet","value":"sheet","status":{"tone":"success","label":"Running","pulse":true},"detail":"Reading the focus trap","meta":"2m","open":true,"children":[{"label":"Check the diff","value":"diff","status":{"tone":"warning","label":"Needs you"},"meta":"now"},{"label":"Run the tests","value":"tests","status":{"tone":"neutral","label":"Idle"},"meta":"5m"}]},{"label":"Deploy the docs","value":"deploy","status":{"tone":"danger","label":"Failed"},"detail":"The build stopped before the new pages went live, so the old ones are still up","meta":"1h","count":2},{"label":"Release","value":"release"}]}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list label="Sessions" current="deploy" style="max-width: 18rem" items='[
+  {"label":"Sessions","heading":true,"children":[
+    {"label":"Fix the sheet","value":"sheet","status":{"tone":"success","label":"Running","pulse":true},"detail":"Reading the focus trap","meta":"2m","open":true,"children":[
+      {"label":"Check the diff","value":"diff","status":{"tone":"warning","label":"Needs you"},"meta":"now"},
+      {"label":"Run the tests","value":"tests","status":{"tone":"neutral","label":"Idle"},"meta":"5m"}
+    ]},
+    {"label":"Deploy the docs","value":"deploy","status":{"tone":"danger","label":"Failed"},"detail":"The build stopped before the new pages went live, so the old ones are still up","meta":"1h","count":2},
+    {"label":"Release","value":"release"}
+  ]}
+]'></gw-nav-list>
+```
+
+## Wrapping long labels
+
+A label stays on one line and is cut with an ellipsis. Add `wrap` and it wraps to two lines first (`--gw-nav-list-lines` changes that), and the chip, meta and count move under the label when there isn't room beside it, as much as `--gw-nav-list-label-min` (`6em`) asks for. Every label in a wrapping list is also its link's `title`, since telling a clamped label from a whole one as the list resizes isn't reliable. Without `wrap` nothing changes.
+
+<Demo id="nav-list-wrap" layout="stack">
+  <gw-nav-list label="Sessions" wrap style="max-width: 14rem" items='[{"label":"Move the sheet scrim into the shared overlay controls","value":"scrim","chip":"2 to file","chipTone":"accent","count":4},{"label":"Fix the nav list","value":"nav","meta":"3m"},{"label":"Write the release notes for the next version of Groundwork and check every link in them","value":"notes","detail":"Waiting on a review","count":12,"countTone":"danger"}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list label="Sessions" wrap style="max-width: 14rem" items='[
+  {"label":"Move the sheet scrim into the shared overlay controls","value":"scrim","chip":"2 to file","chipTone":"accent","count":4},
+  {"label":"Fix the nav list","value":"nav","meta":"3m"},
+  {"label":"Write the release notes for the next version of Groundwork and check every link in them","value":"notes","detail":"Waiting on a review","count":12,"countTone":"danger"}
+]'></gw-nav-list>
+```
+
+## Row menus
+
+A row with `menu`, the same items as a [menu button](/components/menu-button) or [context menu](/components/context-menu), has actions of its own. Right-click it, long-press it, or press the ContextMenu key or Shift+F10 on its link, and they open in a context menu there. Rows without `menu` keep the browser's own menu.
+
+Right-click and long press can't be seen, so each row also has a ⋮ button next to its link. By default it shows on hover, on focus within, on the current row and while its menu is open, and always on a touch screen. It holds its place, so nothing moves as it shows. `menu-trigger` changes that: `always` shows it on every row with a menu, and `none` never, where the same actions show elsewhere on the page. `menu-label` is its tooltip, `More actions`, and starts its accessible name. The ⋮ is next to the link in the tab order, and pressing it never follows the link or fires `pick`. When the menu closes the focus goes back to the row's link.
+
+Choosing an item fires `menu-select` with the row's `value`, as `pick` has it, and the item's value as `item`. A checkbox item fires `menu-check` with `checked`, the state it should change to, and keeps the menu open; set `items` again to show it. Try it below: the demo's toolbar shows the last `menu-select`.
+
+<Demo id="nav-list-menu" layout="stack">
+  <gw-nav-list label="Sessions" current="deploy" style="max-width: 16rem" items='[{"label":"Fix the sheet","value":"sheet","href":"#sheet","menu":[{"value":"rename","label":"Rename"},{"value":"pin","label":"Pin"},{"value":"archive","label":"Archive","separator":true,"danger":true}]},{"label":"Deploy the docs","value":"deploy","href":"#deploy","menu":[{"value":"rename","label":"Rename"},{"value":"pin","label":"Pin"},{"value":"archive","label":"Archive","separator":true,"danger":true}]},{"label":"Release","value":"release","href":"#release"}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list id="sessions" label="Sessions" items='[
+  {"label":"Fix the sheet","value":"sheet","href":"#sheet","menu":[
+    {"value":"rename","label":"Rename"},
+    {"value":"pin","label":"Pin"},
+    {"value":"archive","label":"Archive","separator":true,"danger":true}
+  ]},
+  {"label":"Release","value":"release","href":"#release"}
+]'></gw-nav-list>
+
+<script>
+  document.getElementById("sessions").addEventListener("menu-select", (event) => {
+    const { value, item } = event.detail; // "sheet", "archive"
+  });
+</script>
+```
+
 ## Styling
 
 | Part | What it is |
 | --- | --- |
 | `nav`, `list`, `heading` | The `<nav>`, each list and each heading over a group |
 | `row`, `current`, `toggle`, `link` | Each row, the current row, the chevron button and the link or button beside it |
-| `icon`, `text`, `tag`, `label`, `chip`, `count` | The pieces of a row's link or button; `text` holds a tag and its label |
+| `status`, `icon`, `body`, `text`, `tag`, `label`, `detail`, `meta`, `chip`, `count` | The pieces of a row's link or button; `text` holds a tag and its label, and `body` the label and detail, with the chip, meta and count in a list with `wrap` |
+| `more`, `more-icon` | The ⋮ button on a row with a `menu`, and its dots |
+| `context-menu`, `menu` | The context menu around the list, and its surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces |
 
-`--gw-nav-list-row-height` sets a row's least height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, `--gw-nav-list-chip-scale` the chips and tags (`0.6`), and `--gw-nav-list-label-min` the width a label keeps beside a tag (`6em`).
+`--gw-nav-list-row-height` sets a row's least height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, `--gw-nav-list-chip-scale` the chips and tags (`0.6`), `--gw-nav-list-label-min` the width a label keeps beside a tag, or beside the chip and count with `wrap` (`6em`), `--gw-nav-list-status-width` the status column (`1rem`) and `--gw-nav-list-lines` how many lines a label wraps to (`2`).
 
 ## Accessibility and other languages
 
-`label` names the `<nav>` (`Navigation`). Up and Down, Home and End move between the rows that show. Right opens a row with children and Left folds it, the other way around on a right-to-left page. The chevron button takes the item's label and says whether the row is open through `aria-expanded`.
+`label` names the `<nav>` (`Navigation`). Up and Down, Home and End move between the rows that show, from a row's ⋮ too. Right opens a row with children and Left folds it, the other way around on a right-to-left page. The chevron button takes the item's label and says whether the row is open through `aria-expanded`.
 
-A row's hit area grows to `--gw-target-min` on a touch screen. In forced colors the current row is drawn in `Highlight` with `HighlightText`.
+A row's `status` label is read after its own label, and its dot is hidden from assistive technology, so a state is never conveyed by color alone. A row with `menu` says `Shift+F10 ContextMenu` through `aria-keyshortcuts`, and its ⋮ is named `More actions: ` and the row's label; `menu-label` changes the words for an app in another language.
+
+A row's hit area grows to `--gw-target-min` on a touch screen. In forced colors the current row is drawn in `Highlight` with `HighlightText`, and a status dot in the text color.
 
 ## API reference
 

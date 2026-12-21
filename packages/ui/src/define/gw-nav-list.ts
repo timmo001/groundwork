@@ -4,6 +4,8 @@
  * @module
  */
 import "./gw-chip.js";
+import "./gw-context-menu.js";
+import "./gw-dot.js";
 import { GwNavList } from "../gw-nav-list.js";
 
 GwNavList.define("gw-nav-list");

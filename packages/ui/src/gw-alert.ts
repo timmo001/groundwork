@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { GwElement, css, h } from "./element.js";
+import { GwElement, css, h, setAttribute } from "./element.js";
 import { base, createIcon, setIconPath, type Tone } from "./styles.js";
 
 // mdi's outlined information, check, alert and alert-decagram icons
@@ -28,6 +28,12 @@ const toneIcons: Readonly<Record<Tone, string>> = {
  * A message in the flow of the page. `urgent` announces it at once, for
  * errors that need attention; otherwise it's announced politely.
  *
+ * A long message can be capped: set `--gw-alert-max-block-size`, such as
+ * `12rem`, and the message scrolls inside the alert while its heading, icon
+ * and actions stay in view. Only a message that overflows gets a tab stop, so
+ * the keys can scroll it; one that fits has none. Unset, the alert is as tall
+ * as its message.
+ *
  * @element gw-alert
  * @summary A message in the flow of the page.
  *
@@ -41,12 +47,14 @@ const toneIcons: Readonly<Record<Tone, string>> = {
  *
  * @csspart alert - The alert.
  * @csspart icon - The tone's icon, until one is slotted.
- * @csspart body - The heading and message.
+ * @csspart body - The heading and message, capped by `--gw-alert-max-block-size`.
  * @csspart heading - The heading.
+ * @csspart message - The message, which scrolls inside the body when the body is capped and it's taller. It's focusable while it overflows.
  *
  * @cssprop --gw-tone - The icon color, for a tone of your own. `tone` sets it.
  * @cssprop --gw-tone-fill - The background. `tone` sets it.
  * @cssprop --gw-tone-border - The border. `tone` sets it.
+ * @cssprop --gw-alert-max-block-size - The tallest the heading and message grow before the message scrolls. Defaults to `none`.
  */
 export class GwAlert extends GwElement {
   static override properties = {
@@ -91,15 +99,30 @@ export class GwAlert extends GwElement {
       }
 
       .body {
+        display: flex;
         flex: 1;
+        flex-direction: column;
         min-width: 0;
+        max-block-size: var(--gw-alert-max-block-size, none);
         text-wrap: balance;
       }
 
       strong {
         display: block;
+        flex: none;
         font-weight: var(--gw-font-weight-strong);
         color: var(--gw-color-text-strong);
+      }
+
+      /* Capped, the message scrolls under the heading. It only clips while
+         capped, so a focus ring on a link in an uncapped message isn't cut */
+      .message {
+        min-block-size: 0;
+      }
+
+      .message[data-capped] {
+        overflow: auto;
+        overscroll-behavior: contain;
       }
     `,
   ];
@@ -112,6 +135,36 @@ export class GwAlert extends GwElement {
 
   readonly #heading = h("strong", { part: "heading" });
 
+  readonly #slot = h("slot");
+
+  readonly #message = h(
+    "div",
+    { class: "message", part: "message" },
+    this.#slot,
+  );
+
+  readonly #body = h(
+    "div",
+    { class: "body", part: "body" },
+    this.#heading,
+    this.#message,
+  );
+
+  // The message gets a tab stop only while it overflows a capped body, so the
+  // keys can scroll it
+  readonly #fit = new ResizeObserver(() => {
+    const capped = getComputedStyle(this.#body).maxBlockSize !== "none";
+
+    setAttribute(this.#message, "data-capped", capped);
+    setAttribute(
+      this.#message,
+      "tabindex",
+      capped && this.#message.scrollHeight > this.#message.clientHeight
+        ? 0
+        : null,
+    );
+  });
+
   // The tone's icon, shown until an icon is slotted in its place
   readonly #icon = createIcon("", { part: "icon" });
 
@@ -122,10 +175,34 @@ export class GwAlert extends GwElement {
     this.urgent = false;
   }
 
+  /** Watches the body and message, and what's slotted in, for a change in size. */
+  #observe() {
+    this.#fit.disconnect();
+    this.#fit.observe(this.#body);
+    this.#fit.observe(this.#message);
+
+    for (const slotted of this.#slot.assignedElements()) {
+      this.#fit.observe(slotted);
+    }
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.#observe();
+  }
+
+  override disconnectedCallback() {
+    this.#fit.disconnect();
+    super.disconnectedCallback();
+  }
+
   protected override create(root: ShadowRoot) {
+    this.#slot.addEventListener("slotchange", () => {
+      this.#observe();
+    });
     this.#alert.append(
       h("slot", { name: "icon" }, this.#icon),
-      h("div", { class: "body", part: "body" }, this.#heading, h("slot")),
+      this.#body,
       h("slot", { name: "actions" }),
     );
     root.append(this.#alert);

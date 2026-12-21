@@ -2548,7 +2548,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A message in the flow of the page. `urgent` announces it at once, for\nerrors that need attention; otherwise it's announced politely.",
+          "description": "A message in the flow of the page. `urgent` announces it at once, for\nerrors that need attention; otherwise it's announced politely.\n\nA long message can be capped: set `--gw-alert-max-block-size`, such as\n`12rem`, and the message scrolls inside the alert while its heading, icon\nand actions stay in view. Only a message that overflows gets a tab stop, so\nthe keys can scroll it; one that fits has none. Unset, the alert is as tall\nas its message.",
           "name": "GwAlert",
           "cssProperties": [
             {
@@ -2562,6 +2562,10 @@
             {
               "description": "The border. `tone` sets it.",
               "name": "--gw-tone-border"
+            },
+            {
+              "description": "The tallest the heading and message grow before the message scrolls. Defaults to `none`.",
+              "name": "--gw-alert-max-block-size"
             }
           ],
           "cssParts": [
@@ -2574,12 +2578,16 @@
               "name": "icon"
             },
             {
-              "description": "The heading and message.",
+              "description": "The heading and message, capped by `--gw-alert-max-block-size`.",
               "name": "body"
             },
             {
               "description": "The heading.",
               "name": "heading"
+            },
+            {
+              "description": "The message, which scrolls inside the body when the body is capped and it's taller. It's focusable while it overflows.",
+              "name": "message"
             }
           ],
           "slots": [
@@ -2617,7 +2625,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; } .alert { display: flex; gap: var(--gw-space-2); align-items: flex-start; padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); background: var(--gw-tone-fill, var(--gw-color-fill-info-quiet)); border: var(--gw-border-width) solid var(--gw-tone-border, var(--gw-color-border-info)); border-inline-start-width: calc(var(--gw-border-width) * 4); border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); } ::slotted(p) { margin: 0; } ::slotted([slot=\"actions\"]) { align-self: center; } ::slotted([slot=\"icon\"]), .icon { flex: none; color: var(--gw-tone, var(--gw-color-info)); } .body { flex: 1; min-width: 0; text-wrap: balance; } strong { display: block; font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } `, ]",
+              "default": "[ base, css` :host { display: block; } .alert { display: flex; gap: var(--gw-space-2); align-items: flex-start; padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); background: var(--gw-tone-fill, var(--gw-color-fill-info-quiet)); border: var(--gw-border-width) solid var(--gw-tone-border, var(--gw-color-border-info)); border-inline-start-width: calc(var(--gw-border-width) * 4); border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); } ::slotted(p) { margin: 0; } ::slotted([slot=\"actions\"]) { align-self: center; } ::slotted([slot=\"icon\"]), .icon { flex: none; color: var(--gw-tone, var(--gw-color-info)); } .body { display: flex; flex: 1; flex-direction: column; min-width: 0; max-block-size: var(--gw-alert-max-block-size, none); text-wrap: balance; } strong { display: block; flex: none; font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } /* Capped, the message scrolls under the heading. It only clips while capped, so a focus ring on a link in an uncapped message isn't cut */ .message { min-block-size: 0; } .message[data-capped] { overflow: auto; overscroll-behavior: contain; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -2661,9 +2669,40 @@
             },
             {
               "kind": "field",
+              "name": "#slot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#message",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#body",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#fit",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver(() => { const capped = getComputedStyle(this.#body).maxBlockSize !== \"none\"; setAttribute(this.#message, \"data-capped\", capped); setAttribute( this.#message, \"tabindex\", capped && this.#message.scrollHeight > this.#message.clientHeight ? 0 : null, ); })"
+            },
+            {
+              "kind": "field",
               "name": "#icon",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#observe",
+              "privacy": "private",
+              "description": "Watches the body and message, and what's slotted in, for a change in size."
             },
             {
               "kind": "method",
@@ -28356,11 +28395,11 @@
         },
         {
           "kind": "class",
-          "description": "A list of links down the side of a page, such as a knowledge base's\ngroups and pages: headings over groups, and rows with an icon, a label, an\noptional chip and a count at the end, plain or, with `countTone`, a chip\nof that tone. A row's `tag` is a chip before its\nlabel, such as the project it belongs to; when the row is too narrow for\nboth, the label moves onto its own line under the tag rather than\nshrinking away. A row with `children` has a chevron\nthat folds them open, and Left and Right fold and open it from the\nkeyboard. `current`, an item's `href` or `value`, marks the page you're on\nwith `aria-current=\"page\"` and opens it and every row above it, so the\npage's own children, such as its headings, show under it.\n\nRows with an `href` are real links, so they open in a new tab, crawl and\nroute like any other; rows without one are buttons. Both fire `pick`. The\narrow keys, Home and End move between the rows that show. With\n`storage-key` it keeps which rows someone folded or opened in this\nbrowser, so the list comes back as they left it.\n\nSet `items` as a property, or as JSON in the attribute.",
+          "description": "A list of links down the side of a page, such as a knowledge base's\ngroups and pages: headings over groups, and rows with an icon, a label, an\noptional chip and a count at the end, plain or, with `countTone`, a chip\nof that tone. A row's `tag` is a chip before its\nlabel, such as the project it belongs to; when the row is too narrow for\nboth, the label moves onto its own line under the tag rather than\nshrinking away. A row with `children` has a chevron\nthat folds them open, and Left and Right fold and open it from the\nkeyboard. `current`, an item's `href` or `value`, marks the page you're on\nwith `aria-current=\"page\"` and opens it and every row above it, so the\npage's own children, such as its headings, show under it.\n\nRows with an `href` are real links, so they open in a new tab, crawl and\nroute like any other; rows without one are buttons. Both fire `pick`. The\narrow keys, Home and End move between the rows that show. With\n`storage-key` it keeps which rows someone folded or opened in this\nbrowser, so the list comes back as they left it.\n\nSet `items` as a property, or as JSON in the attribute.\n\nA row's `status` draws a small `gw-dot` before it, such as whether a\nsession is running, in a column that every row of the list keeps once one\nhas a status, so the names line up. Its `label` joins the row's accessible\nname and is the dot's tooltip, so the state is never color alone. `detail`\nadds a smaller, muted line under the label that wraps, and `meta` short\ntext after it, such as a time, which keeps its size while the label gives\nway. A row with `detail` or `wrap` can grow taller than\n`--gw-nav-list-row-height`, which is then its least height.\n\nWith `wrap`, a label wraps to two lines before it's cut with an ellipsis,\nand the chip and count move under it when there isn't room beside it. A\nclamped label can't be told from a whole one reliably as the list resizes,\nso every label in a wrapping list is also its link's `title`.\n\nA row with `menu` has actions of its own: right-click it, long-press it, or\npress the ContextMenu key or Shift+F10 on its link, and they open in a\n`gw-context-menu` there. Since those are hidden, the row also has a ⋮\nbutton that opens the same menu, shown on hover, on focus within, on the\ncurrent row and while its menu is open, and always on a touch screen;\n`menu-trigger` changes that. Pressing the ⋮ never follows the link or fires\n`pick`, and the focus goes back to the row's link when the menu closes.\nChoosing an item fires `menu-select` with the row's `value` and the item's,\nand a checkbox item fires `menu-check`. Rows without `menu` keep the\nbrowser's own menu.",
           "name": "GwNavList",
           "cssProperties": [
             {
-              "description": "A row's height. Defaults to `2.25rem`.",
+              "description": "A row's least height. Defaults to `2.25rem`.",
               "name": "--gw-nav-list-row-height"
             },
             {
@@ -28380,8 +28419,16 @@
               "name": "--gw-nav-list-chip-scale"
             },
             {
-              "description": "The least width a label keeps beside a tag before it moves under it. Defaults to `6em`.",
+              "description": "The least width a label keeps beside a tag, or beside the chip and count in a list with `wrap`, before they move under it. Defaults to `6em`.",
               "name": "--gw-nav-list-label-min"
+            },
+            {
+              "description": "The width of the column a status dot sits in. Defaults to `1rem`.",
+              "name": "--gw-nav-list-status-width"
+            },
+            {
+              "description": "How many lines a label wraps to in a list with `wrap`. Defaults to `2`.",
+              "name": "--gw-nav-list-lines"
             },
             {
               "description": "A row's least hit area on a touch screen. The theme sets it; `0px` turns it off.",
@@ -28418,8 +28465,16 @@
               "name": "link"
             },
             {
+              "description": "A row's status dot, a `gw-dot`.",
+              "name": "status"
+            },
+            {
               "description": "A row's icon.",
               "name": "icon"
+            },
+            {
+              "description": "A row's label and detail, with its trailing pieces when the list wraps, in a row with a `detail` or a list with `wrap`.",
+              "name": "body"
             },
             {
               "description": "A row's tag and label together, in a row with a `tag`.",
@@ -28434,12 +28489,36 @@
               "name": "label"
             },
             {
+              "description": "A row's smaller line under its label.",
+              "name": "detail"
+            },
+            {
+              "description": "A row's short text after its label.",
+              "name": "meta"
+            },
+            {
               "description": "A row's chip, a `gw-chip`.",
               "name": "chip"
             },
             {
               "description": "A row's count, a `gw-chip` when it has a `countTone`.",
               "name": "count"
+            },
+            {
+              "description": "The ⋮ button on a row with `menu`.",
+              "name": "more"
+            },
+            {
+              "description": "The dots in it.",
+              "name": "more-icon"
+            },
+            {
+              "description": "The `gw-context-menu` around the list, which opens a row's `menu`.",
+              "name": "context-menu"
+            },
+            {
+              "description": "That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.",
+              "name": "menu"
             }
           ],
           "members": [
@@ -28450,7 +28529,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ items: { type: \"json\" }, current: { reflect: true }, label: {}, storageKey: { attribute: \"storage-key\" }, }",
+              "default": "{ items: { type: \"json\" }, current: { reflect: true }, label: {}, storageKey: { attribute: \"storage-key\" }, wrap: { type: \"boolean\", reflect: true }, menuTrigger: { attribute: \"menu-trigger\", reflect: true }, menuLabel: { attribute: \"menu-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28463,7 +28542,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, targetArea(\".link, .toggle\"), css` :host { display: block; font-size: var(--gw-font-size-m); } ul { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; list-style: none; } ul[hidden] { display: none; } .heading { margin: var(--gw-space-4) 0 var(--gw-space-1); padding-inline: var(--gw-space-2); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); letter-spacing: 0.06em; text-transform: uppercase; } li:first-child > .heading { margin-block-start: 0; } .row { display: flex; align-items: center; min-height: var(--gw-nav-list-row-height, 2.25rem); padding-inline-start: calc( var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem) ); border-radius: var(--gw-radius-control); } .row:hover { background: var(--gw-color-fill-neutral-hovered); } .row.current { background: var( --gw-nav-list-current-background, var(--gw-color-fill-accent-quiet) ); } .toggle, .spacer { flex: none; width: 1.5rem; align-self: stretch; } .toggle { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .toggle:hover { color: var(--gw-color-text-primary); } .toggle:focus-visible, .link:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .toggle .icon { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .toggle[aria-expanded=\"false\"] .icon { rotate: 180deg; } .link { position: relative; display: flex; flex: 1; gap: var(--gw-space-2); align-items: center; min-width: 0; min-height: var(--gw-nav-list-row-height, 2.25rem); padding: 0 var(--gw-space-2); font: inherit; color: var(--gw-color-text-primary); text-align: start; text-decoration: none; cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1.15rem; } .row.indented .link { padding-inline-start: 0; } .row.current .link { font-weight: var(--gw-font-weight-strong); color: var(--gw-nav-list-current-color, var(--gw-color-text-strong)); } .link .icon { color: var(--gw-color-text-secondary); } .row.current .link .icon { color: var(--gw-color-accent); } .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* A tag and its label share a line while the label keeps its least width, and the label moves under the tag when it can't */ .text { display: flex; flex: 1; flex-wrap: wrap; gap: 2px var(--gw-space-2); align-items: center; min-width: 0; padding-block: var(--gw-space-1); } .text .label { flex-basis: 0; min-width: min(var(--gw-nav-list-label-min, 6em), 100%); } gw-chip { flex: none; --gw-chip-scale: var(--gw-nav-list-chip-scale, 0.6); } .count { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); } @media (forced-colors: active) { .row.current { outline: var(--gw-border-width) solid Highlight; forced-color-adjust: none; background: Highlight; } .row.current .link, .row.current .link .icon, .row.current .count { color: HighlightText; } .row:hover { outline: var(--gw-border-width) solid CanvasText; } } `, ]",
+              "default": "[ base, targetArea(\".link, .toggle, .more\"), css` :host { display: block; font-size: var(--gw-font-size-m); } ul { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; list-style: none; } ul[hidden] { display: none; } .heading { margin: var(--gw-space-4) 0 var(--gw-space-1); padding-inline: var(--gw-space-2); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); letter-spacing: 0.06em; text-transform: uppercase; } li:first-child > .heading { margin-block-start: 0; } .row { display: flex; align-items: center; min-height: var(--gw-nav-list-row-height, 2.25rem); padding-inline-start: calc( var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem) ); border-radius: var(--gw-radius-control); } .row:hover { background: var(--gw-color-fill-neutral-hovered); } .row.current { background: var( --gw-nav-list-current-background, var(--gw-color-fill-accent-quiet) ); } .toggle, .spacer { flex: none; width: 1.5rem; align-self: stretch; } .toggle { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .toggle:hover { color: var(--gw-color-text-primary); } .toggle:focus-visible, .link:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .toggle .icon { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .toggle[aria-expanded=\"false\"] .icon { rotate: 180deg; } .link { position: relative; display: flex; flex: 1; gap: var(--gw-space-2); align-items: center; min-width: 0; min-height: var(--gw-nav-list-row-height, 2.25rem); padding: 0 var(--gw-space-2); font: inherit; color: var(--gw-color-text-primary); text-align: start; text-decoration: none; cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1.15rem; } .row.indented .link { padding-inline-start: 0; } .row.current .link { font-weight: var(--gw-font-weight-strong); color: var(--gw-nav-list-current-color, var(--gw-color-text-strong)); } .link .icon { color: var(--gw-color-text-secondary); } .row.current .link .icon { color: var(--gw-color-accent); } .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* A tag and its label share a line while the label keeps its least width, and the label moves under the tag when it can't */ .text { display: flex; flex: 1; flex-wrap: wrap; gap: 2px var(--gw-space-2); align-items: center; min-width: 0; padding-block: var(--gw-space-1); } .text .label { flex-basis: 0; min-width: min(var(--gw-nav-list-label-min, 6em), 100%); } gw-chip { flex: none; --gw-chip-scale: var(--gw-nav-list-chip-scale, 0.6); } .count { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); } /* The status column holds its place on every row once one has a status, so the names line up */ .status { display: grid; flex: none; place-items: center; width: var(--gw-nav-list-status-width, 1rem); } /* The status's words, for assistive technology */ .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); } .meta { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); white-space: nowrap; } /* Used with a detail line or a wrapping list: the label and what goes with it stack, the row grows to fit and its least height still holds */ .stack { display: flex; flex: 1; flex-direction: column; min-width: 0; padding-block: var(--gw-space-1); } .stack > .label, .stack > .text { flex: none; } .stack .text { padding-block: 0; } .detail { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); overflow-wrap: anywhere; } /* The label and the chip and count share a line while the label keeps its least width, and they move under it when they can't */ .line { display: flex; flex-wrap: wrap; gap: 2px var(--gw-space-2); align-items: center; min-width: 0; } .line > .label, .line > .text { flex: 1 1 0; min-width: min(var(--gw-nav-list-label-min, 6em), 100%); } .tail { display: flex; flex: none; gap: var(--gw-space-2); align-items: center; margin-inline-start: auto; } :host([wrap]) .label { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: var(--gw-nav-list-lines, 2); line-clamp: var(--gw-nav-list-lines, 2); } /* The ⋮ for a row's menu holds its place on every such row, so nothing moves as it shows: on hover, on focus within, on the current row and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline-end: var(--gw-space-1); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } .more:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } :host([menu-trigger=\"always\"]) .more, .row:is(:hover, :focus-within, .current, [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } } .row[data-menu-open] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } @media (forced-colors: active) { .row.current { outline: var(--gw-border-width) solid Highlight; forced-color-adjust: none; background: Highlight; } .row.current .link, .row.current .link .icon, .row.current .count, .row.current .meta, .row.current .detail, .row.current .more { color: HighlightText; } .row:hover, .row[data-menu-open] { outline: var(--gw-border-width) solid CanvasText; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28506,9 +28585,61 @@
             },
             {
               "kind": "field",
+              "name": "wrap",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Wraps a label to two lines before it's cut.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "menuTrigger",
+              "type": {
+                "text": "\"auto\" | \"always\" | \"none\""
+              },
+              "description": "When a row with `menu` shows its ⋮ button.",
+              "default": "\"auto\""
+            },
+            {
+              "kind": "field",
+              "name": "menuLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip.",
+              "default": "\"More actions\""
+            },
+            {
+              "kind": "field",
               "name": "#nav",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#contextMenu",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#menuFor",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The key of the row whose menu is open."
+            },
+            {
+              "kind": "field",
+              "name": "#hasStatus",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether any row has a status, so every row keeps its column."
             },
             {
               "kind": "field",
@@ -28699,6 +28830,12 @@
               "name": "#onKeydown",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#listenToMenu",
+              "privacy": "private",
+              "description": "Passes the context menu's events on as the list's own, for the row it's for."
             },
             {
               "kind": "method",
@@ -29038,6 +29175,20 @@
                 "text": "CustomEvent<{ value: string, href: string | undefined }>"
               },
               "description": "When a row is pressed, with its `value` and `href`. A link still follows its `href` unless the listener prevents it."
+            },
+            {
+              "name": "menu-select",
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string }>"
+              },
+              "description": "When an item in a row's `menu` is chosen, with the row's `value` and the item's value as `item`."
+            },
+            {
+              "name": "menu-check",
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string, checked: boolean }>"
+              },
+              "description": "When a checkbox item in a row's `menu` is toggled, with the row's `value`, the item's and the state it should change to. The menu stays open; set `items` again with the new `checked` to show it."
             }
           ],
           "attributes": [
@@ -29068,6 +29219,27 @@
               },
               "description": "Keeps the rows someone folded or opened in `localStorage` under this key.",
               "name": "storage-key"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Wraps a label to two lines before it's cut, and moves the chip and count under it when there's no room beside it. Without it a label stays on one line.",
+              "name": "wrap"
+            },
+            {
+              "type": {
+                "text": "\"auto\"|\"always\"|\"none\""
+              },
+              "description": "When a row with `menu` shows its ⋮ button: `auto` on hover, on focus within, on the current row and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.",
+              "name": "menu-trigger"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip, and the start of its name, for an app in another language. Defaults to `More actions`.",
+              "name": "menu-label"
             }
           ],
           "superclass": {
@@ -51962,6 +52134,14 @@
       "path": "src/menu.ts",
       "declarations": [
         {
+          "kind": "variable",
+          "name": "menuMoreIcon",
+          "type": {
+            "text": "string"
+          },
+          "default": "\"M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z\""
+        },
+        {
           "kind": "function",
           "name": "menuStyles",
           "parameters": [
@@ -52174,6 +52354,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "menuMoreIcon",
+          "declaration": {
+            "name": "menuMoreIcon",
+            "module": "src/menu.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "menuStyles",

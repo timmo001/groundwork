@@ -11,7 +11,7 @@ import type {} from "./gw-chip.js";
 import type {} from "./gw-context-menu.js";
 import type {} from "./gw-spinner.js";
 import { listIndex } from "./keys.js";
-import type { MenuItem } from "./menu.js";
+import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout, motionDuration, reducedMotion } from "./motion.js";
 import {
   buildOptionTree,
@@ -93,10 +93,6 @@ const checkIcon = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z";
 // MDI's chevron-right, turned down while a branch is unfolded
 const chevronIcon =
   "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";
-
-// MDI's dots-vertical, for the ⋮ that opens an option's menu
-const moreIcon =
-  "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";
 
 /** The keys that open the focused row's menu. */
 const isMenuKey = (event: KeyboardEvent) =>
@@ -1695,7 +1691,7 @@ export class GwOptionList extends GwElement {
               title: this.menuLabel,
               "data-menu-trigger": true,
             },
-            createIcon(moreIcon, { part: "more-icon" }),
+            createIcon(menuMoreIcon, { part: "more-icon" }),
           );
 
     const element = h(

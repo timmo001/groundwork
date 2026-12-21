@@ -1,19 +1,33 @@
 /**
  * `gw-nav-list`: a list of links down the side of a page, in groups under
- * headings, each with an icon and a count, folding open to their children.
+ * headings, each with an icon, a status dot, a count and a menu, folding open
+ * to their children.
  * Docs: https://groundwork.timmo.dev/components/nav-list
  *
  * @module
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
+import type {} from "./gw-context-menu.js";
+import type {} from "./gw-dot.js";
 import { listIndex } from "./keys.js";
+import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { getStorage } from "./storage.js";
 import { base, createIcon, targetArea, type Tone } from "./styles.js";
 
 // MDI's chevron-right
 const chevronIcon =
   "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";
+
+/** A row's state, drawn as a dot before it. */
+export interface NavItemStatus {
+  /** The dot's color. */
+  readonly tone: Tone;
+  /** What the dot means, such as "Running". It joins the row's accessible name and is the dot's tooltip. */
+  readonly label: string;
+  /** Pulses the dot, for something live. Reduced motion stops it. */
+  readonly pulse?: boolean;
+}
 
 /** One entry in a nav list: a link, a button, or a heading over a group. */
 export interface NavItem {
@@ -24,6 +38,12 @@ export interface NavItem {
   readonly value?: string;
   /** SVG path data for an icon before the label. */
   readonly icon?: string;
+  /** A dot before the row, such as whether a session is running. Never color alone: its `label` names it for assistive technology. */
+  readonly status?: NavItemStatus;
+  /** A smaller line under the label, such as a session's last message. It wraps. */
+  readonly detail?: string;
+  /** Short text after the label, such as a time. It keeps its size; the label gives way first. */
+  readonly meta?: string;
   /** A count at the end of the row, such as how many pages a group holds. */
   readonly count?: string | number;
   /** The count's tone. Set, the count draws as a chip of that tone; unset, as plain text. */
@@ -42,6 +62,12 @@ export interface NavItem {
   readonly children?: readonly NavItem[];
   /** Starts it open. One holding the current item starts open anyway. */
   readonly open?: boolean;
+  /**
+   * Actions for the row, which open in a `gw-context-menu` on a right-click, a
+   * long press, the ContextMenu key or Shift+F10, and from a ⋮ button on the
+   * row. Choosing one fires `menu-select`.
+   */
+  readonly menu?: readonly MenuItem[];
 }
 
 /** What names an item: its `value`, else its `href`, else its `label`. */
@@ -52,6 +78,15 @@ const holds = (item: NavItem, current: string): boolean =>
   (item.children ?? []).some(
     (child) => navItemKey(child) === current || holds(child, current),
   );
+
+/** Whether any item, at any depth, passes `test`. */
+const anyItem = (
+  items: readonly NavItem[],
+  test: (item: NavItem) => boolean,
+): boolean =>
+  items.some((item) => test(item) || anyItem(item.children ?? [], test));
+
+const hasMenu = (item: NavItem) => (item.menu?.length ?? 0) > 0;
 
 /**
  * A list of links down the side of a page, such as a knowledge base's
@@ -74,6 +109,31 @@ const holds = (item: NavItem, current: string): boolean =>
  *
  * Set `items` as a property, or as JSON in the attribute.
  *
+ * A row's `status` draws a small `gw-dot` before it, such as whether a
+ * session is running, in a column that every row of the list keeps once one
+ * has a status, so the names line up. Its `label` joins the row's accessible
+ * name and is the dot's tooltip, so the state is never color alone. `detail`
+ * adds a smaller, muted line under the label that wraps, and `meta` short
+ * text after it, such as a time, which keeps its size while the label gives
+ * way. A row with `detail` or `wrap` can grow taller than
+ * `--gw-nav-list-row-height`, which is then its least height.
+ *
+ * With `wrap`, a label wraps to two lines before it's cut with an ellipsis,
+ * and the chip and count move under it when there isn't room beside it. A
+ * clamped label can't be told from a whole one reliably as the list resizes,
+ * so every label in a wrapping list is also its link's `title`.
+ *
+ * A row with `menu` has actions of its own: right-click it, long-press it, or
+ * press the ContextMenu key or Shift+F10 on its link, and they open in a
+ * `gw-context-menu` there. Since those are hidden, the row also has a ⋮
+ * button that opens the same menu, shown on hover, on focus within, on the
+ * current row and while its menu is open, and always on a touch screen;
+ * `menu-trigger` changes that. Pressing the ⋮ never follows the link or fires
+ * `pick`, and the focus goes back to the row's link when the menu closes.
+ * Choosing an item fires `menu-select` with the row's `value` and the item's,
+ * and a checkbox item fires `menu-check`. Rows without `menu` keep the
+ * browser's own menu.
+ *
  * @element gw-nav-list
  * @summary A list of links down the side of a page, in groups that fold open.
  *
@@ -81,6 +141,9 @@ const holds = (item: NavItem, current: string): boolean =>
  * @attr {string} current - The `href` or `value` of the page you're on.
  * @attr {string} label - The list's accessible name. Defaults to `Navigation`.
  * @attr {string} storage-key - Keeps the rows someone folded or opened in `localStorage` under this key.
+ * @attr {boolean} wrap - Wraps a label to two lines before it's cut, and moves the chip and count under it when there's no room beside it. Without it a label stays on one line.
+ * @attr {"auto"|"always"|"none"} menu-trigger - When a row with `menu` shows its ⋮ button: `auto` on hover, on focus within, on the current row and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.
+ * @attr {string} menu-label - The ⋮ button's tooltip, and the start of its name, for an app in another language. Defaults to `More actions`.
  *
  * @csspart nav - The `<nav>` around the list.
  * @csspart list - Each list, the top one and each row's children.
@@ -89,23 +152,35 @@ const holds = (item: NavItem, current: string): boolean =>
  * @csspart current - The current row, with `row`.
  * @csspart toggle - A row's chevron button that folds its children.
  * @csspart link - A row's link or button.
+ * @csspart status - A row's status dot, a `gw-dot`.
  * @csspart icon - A row's icon.
+ * @csspart body - A row's label and detail, with its trailing pieces when the list wraps, in a row with a `detail` or a list with `wrap`.
  * @csspart text - A row's tag and label together, in a row with a `tag`.
  * @csspart tag - A row's tag before its label, a `gw-chip`.
  * @csspart label - A row's label.
+ * @csspart detail - A row's smaller line under its label.
+ * @csspart meta - A row's short text after its label.
  * @csspart chip - A row's chip, a `gw-chip`.
  * @csspart count - A row's count, a `gw-chip` when it has a `countTone`.
+ * @csspart more - The ⋮ button on a row with `menu`.
+ * @csspart more-icon - The dots in it.
+ * @csspart context-menu - The `gw-context-menu` around the list, which opens a row's `menu`.
+ * @csspart menu - That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.
  *
- * @cssprop --gw-nav-list-row-height - A row's height. Defaults to `2.25rem`.
+ * @cssprop --gw-nav-list-row-height - A row's least height. Defaults to `2.25rem`.
  * @cssprop --gw-nav-list-indent - How far each level of children steps in. Defaults to `1.25rem`.
  * @cssprop --gw-nav-list-current-background - The current row's fill. Defaults to `--gw-color-fill-accent-quiet`.
  * @cssprop --gw-nav-list-current-color - The current row's text. Defaults to `--gw-color-text-strong`.
  * @cssprop --gw-nav-list-chip-scale - Scales the chips, around 1 for medium. Defaults to `0.6`, xs.
- * @cssprop --gw-nav-list-label-min - The least width a label keeps beside a tag before it moves under it. Defaults to `6em`.
+ * @cssprop --gw-nav-list-label-min - The least width a label keeps beside a tag, or beside the chip and count in a list with `wrap`, before they move under it. Defaults to `6em`.
+ * @cssprop --gw-nav-list-status-width - The width of the column a status dot sits in. Defaults to `1rem`.
+ * @cssprop --gw-nav-list-lines - How many lines a label wraps to in a list with `wrap`. Defaults to `2`.
  * @cssprop --gw-target-min - A row's least hit area on a touch screen. The theme sets it; `0px` turns it off.
  *
  * @fires {CustomEvent<{ value: string, href: string | undefined }>} pick - When a row is pressed, with its `value` and `href`. A link still follows its `href` unless the listener prevents it.
  * @fires {CustomEvent<{ value: string, open: boolean }>} toggle - When a row folds or opens, with its `value` and whether it's open.
+ * @fires {CustomEvent<{ value: string, item: string }>} menu-select - When an item in a row's `menu` is chosen, with the row's `value` and the item's value as `item`.
+ * @fires {CustomEvent<{ value: string, item: string, checked: boolean }>} menu-check - When a checkbox item in a row's `menu` is toggled, with the row's `value`, the item's and the state it should change to. The menu stays open; set `items` again with the new `checked` to show it.
  */
 export class GwNavList extends GwElement {
   static override properties = {
@@ -113,11 +188,14 @@ export class GwNavList extends GwElement {
     current: { reflect: true },
     label: {},
     storageKey: { attribute: "storage-key" },
+    wrap: { type: "boolean", reflect: true },
+    menuTrigger: { attribute: "menu-trigger", reflect: true },
+    menuLabel: { attribute: "menu-label" },
   } as const;
 
   static override styles = [
     base,
-    targetArea(".link, .toggle"),
+    targetArea(".link, .toggle, .more"),
     css`
       :host {
         display: block;
@@ -287,6 +365,150 @@ export class GwNavList extends GwElement {
         color: var(--gw-color-text-secondary);
       }
 
+      /* The status column holds its place on every row once one has a status,
+         so the names line up */
+      .status {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--gw-nav-list-status-width, 1rem);
+      }
+
+      /* The status's words, for assistive technology */
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
+      .meta {
+        flex: none;
+        font-size: var(--gw-font-size-s);
+        font-variant-numeric: tabular-nums;
+        font-weight: var(--gw-font-weight-regular);
+        color: var(--gw-color-text-secondary);
+        white-space: nowrap;
+      }
+
+      /* Used with a detail line or a wrapping list: the label and what goes
+         with it stack, the row grows to fit and its least height still holds */
+      .stack {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        padding-block: var(--gw-space-1);
+      }
+
+      .stack > .label,
+      .stack > .text {
+        flex: none;
+      }
+
+      .stack .text {
+        padding-block: 0;
+      }
+
+      .detail {
+        font-size: var(--gw-font-size-s);
+        font-weight: var(--gw-font-weight-regular);
+        color: var(--gw-color-text-secondary);
+        overflow-wrap: anywhere;
+      }
+
+      /* The label and the chip and count share a line while the label keeps
+         its least width, and they move under it when they can't */
+      .line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px var(--gw-space-2);
+        align-items: center;
+        min-width: 0;
+      }
+
+      .line > .label,
+      .line > .text {
+        flex: 1 1 0;
+        min-width: min(var(--gw-nav-list-label-min, 6em), 100%);
+      }
+
+      .tail {
+        display: flex;
+        flex: none;
+        gap: var(--gw-space-2);
+        align-items: center;
+        margin-inline-start: auto;
+      }
+
+      :host([wrap]) .label {
+        display: -webkit-box;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--gw-nav-list-lines, 2);
+        line-clamp: var(--gw-nav-list-lines, 2);
+      }
+
+      /* The ⋮ for a row's menu holds its place on every such row, so nothing
+         moves as it shows: on hover, on focus within, on the current row and
+         while its menu is open, and always on a touch screen, which can't
+         hover */
+      .more {
+        position: relative;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0;
+        margin-inline-end: var(--gw-space-1);
+        color: var(--gw-color-text-secondary);
+        cursor: pointer;
+        background: none;
+        border: 0;
+        border-radius: var(--gw-radius-control);
+        opacity: 0;
+        transition:
+          opacity var(--gw-motion-fast) var(--gw-motion-easing),
+          background-color var(--gw-motion-fast) var(--gw-motion-easing);
+        --gw-icon-size: 1.125rem;
+      }
+
+      .more:hover {
+        color: var(--gw-color-text-primary);
+        background: alpha(
+          from var(--gw-color-text-primary) / calc(alpha * 0.12)
+        );
+      }
+
+      .more:active {
+        transition-duration: var(--gw-motion-instant);
+      }
+
+      .more:focus-visible {
+        outline-offset: calc(-1 * var(--gw-focus-width));
+      }
+
+      :host([menu-trigger="always"]) .more,
+      .row:is(:hover, :focus-within, .current, [data-menu-open]) .more {
+        opacity: 1;
+      }
+
+      @media (any-pointer: coarse) {
+        .more {
+          opacity: 1;
+        }
+      }
+
+      .row[data-menu-open] {
+        background: alpha(
+          from var(--gw-color-text-primary) / calc(alpha * 0.12)
+        );
+      }
+
       @media (forced-colors: active) {
         .row.current {
           outline: var(--gw-border-width) solid Highlight;
@@ -296,11 +518,15 @@ export class GwNavList extends GwElement {
 
         .row.current .link,
         .row.current .link .icon,
-        .row.current .count {
+        .row.current .count,
+        .row.current .meta,
+        .row.current .detail,
+        .row.current .more {
           color: HighlightText;
         }
 
-        .row:hover {
+        .row:hover,
+        .row[data-menu-open] {
           outline: var(--gw-border-width) solid CanvasText;
         }
       }
@@ -314,8 +540,33 @@ export class GwNavList extends GwElement {
   declare label: string;
   /** Keeps the rows someone folded or opened under this key. */
   declare storageKey: string;
+  /** Wraps a label to two lines before it's cut. */
+  declare wrap: boolean;
+  /** When a row with `menu` shows its ⋮ button. */
+  declare menuTrigger: "auto" | "always" | "none";
+  /** The ⋮ button's tooltip. */
+  declare menuLabel: string;
 
   readonly #nav = h("nav", { part: "nav" });
+
+  // Around the list, so a row's right-click, long press and ⋮ open its menu;
+  // only rows with one are targets
+  readonly #contextMenu = h(
+    "gw-context-menu",
+    {
+      part: "context-menu",
+      targets: "[data-menu]",
+      exportparts:
+        "menu, scrim: menu-scrim, item: menu-item, item-icon: menu-item-icon, item-label: menu-item-label, item-description: menu-item-description, separator: menu-separator, group-heading: menu-group-heading, tick: menu-tick, checkbox: menu-checkbox",
+    },
+    this.#nav,
+  );
+
+  /** The key of the row whose menu is open. */
+  #menuFor: string | undefined;
+
+  /** Whether any row has a status, so every row keeps its column. */
+  #hasStatus = false;
 
   /** Rows someone folded or opened, by key, over how each starts. */
   #chosen = new Map<string, boolean>();
@@ -326,6 +577,9 @@ export class GwNavList extends GwElement {
     this.current = "";
     this.label = "Navigation";
     this.storageKey = "";
+    this.wrap = false;
+    this.menuTrigger = "auto";
+    this.menuLabel = "More actions";
   }
 
   /** Whether a row with children shows them. */
@@ -369,8 +623,7 @@ export class GwNavList extends GwElement {
 
     const label = h("span", { class: "label", part: "label" }, item.label);
 
-    const content = [
-      item.icon === undefined ? null : createIcon(item.icon, { part: "icon" }),
+    const heading =
       item.tag === undefined
         ? label
         : h(
@@ -382,7 +635,17 @@ export class GwNavList extends GwElement {
               item.tag,
             ),
             label,
-          ),
+          );
+
+    const detail =
+      item.detail === undefined
+        ? null
+        : h("span", { class: "detail", part: "detail" }, item.detail);
+
+    const trailing = [
+      item.meta === undefined
+        ? null
+        : h("span", { class: "meta", part: "meta" }, item.meta),
       item.chip === undefined
         ? null
         : h(
@@ -401,11 +664,64 @@ export class GwNavList extends GwElement {
             ),
     ];
 
+    const tail = trailing.some((piece) => piece !== null)
+      ? h("span", { class: "tail" }, ...trailing)
+      : null;
+
+    // The label, with the detail under it, and in a wrapping list the chip
+    // and count beside it or under it
+    const body = this.wrap
+      ? h(
+          "span",
+          { class: "stack", part: "body" },
+          h("span", { class: "line" }, heading, tail),
+          detail,
+        )
+      : detail === null
+        ? heading
+        : h("span", { class: "stack", part: "body" }, heading, detail);
+
+    const status = item.status;
+
+    // The dot says nothing to assistive technology; its label is in the link
+    const statusColumn = this.#hasStatus
+      ? h(
+          "span",
+          { class: "status", "aria-hidden": "true", title: status?.label },
+          status === undefined
+            ? null
+            : h("gw-dot", {
+                part: "status",
+                tone: status.tone,
+                pulse: status.pulse === true,
+              }),
+        )
+      : null;
+
+    const content = [
+      statusColumn,
+      item.icon === undefined ? null : createIcon(item.icon, { part: "icon" }),
+      body,
+      status === undefined
+        ? null
+        : h("span", { class: "visually-hidden" }, status.label),
+      ...(this.wrap ? [] : trailing),
+    ];
+
+    const menu = hasMenu(item);
+
     const link =
       item.href === undefined
         ? h(
             "button",
-            { type: "button", class: "link", part: "link", "data-key": key },
+            {
+              type: "button",
+              class: "link",
+              part: "link",
+              "data-key": key,
+              "aria-keyshortcuts": menu ? "Shift+F10 ContextMenu" : null,
+              title: this.wrap ? item.label : null,
+            },
             ...content,
           )
         : h(
@@ -416,6 +732,8 @@ export class GwNavList extends GwElement {
               href: item.href,
               "data-key": key,
               "aria-current": current ? "page" : null,
+              "aria-keyshortcuts": menu ? "Shift+F10 ContextMenu" : null,
+              title: this.wrap ? item.label : null,
             },
             ...content,
           );
@@ -454,6 +772,26 @@ export class GwNavList extends GwElement {
 
     toggle?.addEventListener("click", () => this.#setOpen(item, !open));
 
+    // Next to the link rather than in it, since a link can't hold a button.
+    // The context menu around the list opens the menu from its press
+    const more =
+      !menu || this.menuTrigger === "none"
+        ? null
+        : h(
+            "button",
+            {
+              type: "button",
+              class: "more",
+              part: "more",
+              "data-key": key,
+              "data-menu-trigger": true,
+              "aria-haspopup": "menu",
+              "aria-label": `${this.menuLabel}: ${item.label}`,
+              title: this.menuLabel,
+            },
+            createIcon(menuMoreIcon, { part: "more-icon" }),
+          );
+
     const row = h(
       "div",
       {
@@ -464,9 +802,12 @@ export class GwNavList extends GwElement {
         ].join(" "),
         part: current ? "row current" : "row",
         style: `--depth: ${depth}`,
+        "data-menu": menu ? key : null,
+        "data-menu-open": menu && key === this.#menuFor,
       },
       toggle,
       link,
+      more,
     );
 
     return h(
@@ -520,8 +861,18 @@ export class GwNavList extends GwElement {
     const key = focusKey ?? active?.getAttribute("data-key") ?? undefined;
 
     const kind =
-      focusClass ?? (active?.classList.contains("toggle") ? "toggle" : "link");
+      focusClass ??
+      (active?.classList.contains("toggle")
+        ? "toggle"
+        : active?.classList.contains("more")
+          ? "more"
+          : "link");
 
+    this.#hasStatus = anyItem(this.items, (item) => item.status !== undefined);
+
+    // With no menus the browser's own menu stays, and so does text selection
+    // on a touch screen
+    setAttribute(this.#contextMenu, "disabled", !anyItem(this.items, hasMenu));
     this.#nav.replaceChildren(this.#list(this.items, 0, "nav"));
 
     if (key === undefined || (focusKey === undefined && active == null)) return;
@@ -567,6 +918,9 @@ export class GwNavList extends GwElement {
     const index = links.findIndex((link) => link.dataset["key"] === key);
 
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      // Beside a row's link, not on it: left for the ⋮ to leave alone
+      if (active?.classList.contains("more")) return;
+
       const item = this.#find(key);
 
       if (item === undefined || (item.children ?? []).length === 0) return;
@@ -591,9 +945,85 @@ export class GwNavList extends GwElement {
     links[next]?.focus();
   };
 
+  /** Passes the context menu's events on as the list's own, for the row it's for. */
+  #listenToMenu() {
+    const menu = this.#contextMenu;
+
+    menu.addEventListener("open", (event) => {
+      event.stopPropagation();
+
+      const key =
+        event instanceof CustomEvent && event.detail.target instanceof Element
+          ? event.detail.target.getAttribute("data-menu")
+          : null;
+
+      const item = key === null ? undefined : this.#find(key);
+
+      if (key === null || item === undefined || !hasMenu(item)) {
+        event.preventDefault();
+
+        return;
+      }
+
+      this.#menuFor = key;
+      menu.items = item.menu ?? [];
+      menu.label = item.label;
+      // The menu gives the focus back to what had it as it opened: the row's
+      // link, whether it was pressed, its ⋮ or nothing
+      this.#controlFor(key, "link")?.focus({ preventScroll: true });
+    });
+
+    menu.addEventListener("select", (event) => {
+      event.stopPropagation();
+
+      if (!(event instanceof CustomEvent) || this.#menuFor === undefined) {
+        return;
+      }
+
+      this.dispatchEvent(
+        new CustomEvent("menu-select", {
+          detail: { value: this.#menuFor, item: String(event.detail.value) },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
+
+    menu.addEventListener("check", (event) => {
+      event.stopPropagation();
+
+      if (!(event instanceof CustomEvent) || this.#menuFor === undefined) {
+        return;
+      }
+
+      this.dispatchEvent(
+        new CustomEvent("menu-check", {
+          detail: {
+            value: this.#menuFor,
+            item: String(event.detail.value),
+            checked: event.detail.checked === true,
+          },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
+
+    menu.addEventListener("close", (event) => {
+      event.stopPropagation();
+      this.#menuFor = undefined;
+
+      // A row drawn while the menu was open still says it is
+      for (const row of this.#nav.querySelectorAll("[data-menu-open]")) {
+        row.removeAttribute("data-menu-open");
+      }
+    });
+  }
+
   protected override create(root: ShadowRoot) {
     this.#nav.addEventListener("keydown", this.#onKeydown);
-    root.append(this.#nav);
+    this.#listenToMenu();
+    root.append(this.#contextMenu);
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -616,9 +1046,23 @@ export class GwNavList extends GwElement {
     if (
       changed.has("items") ||
       changed.has("current") ||
-      changed.has("storageKey")
+      changed.has("storageKey") ||
+      changed.has("wrap") ||
+      changed.has("menuTrigger") ||
+      changed.has("menuLabel")
     ) {
       this.#render();
+    }
+
+    // The open menu follows its row's new items, such as a checkbox's state
+    if (changed.has("items") && this.#menuFor !== undefined) {
+      const item = this.#find(this.#menuFor);
+
+      if (item === undefined || !hasMenu(item)) {
+        this.#contextMenu.close();
+      } else {
+        this.#contextMenu.items = item.menu ?? [];
+      }
     }
   }
 }

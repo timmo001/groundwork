@@ -62,6 +62,8 @@ export interface GwEventMap {
   "gw-nav-list": {
     toggle: CustomEvent<{ value: string, open: boolean }>;
     pick: CustomEvent<{ value: string, href: string | undefined }>;
+    "menu-select": CustomEvent<{ value: string, item: string }>;
+    "menu-check": CustomEvent<{ value: string, item: string, checked: boolean }>;
   };
   "gw-notification": {
     dismiss: Event;
