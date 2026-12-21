@@ -20,6 +20,7 @@ import {
 } from "./option-tree.js";
 import { type Marks, rankOptions } from "./rank.js";
 import { base, createIcon, targetArea, type Tone } from "./styles.js";
+import { createTreeSvg } from "./tree-lines.js";
 
 /** One choice in a select or command menu. */
 export interface OptionItem {
@@ -124,40 +125,23 @@ type Row =
       readonly folded: boolean;
     };
 
-const svgNamespace = "http://www.w3.org/2000/svg";
-
 const createTreeSlot = (kind: "guide" | "branch" | "end" | "arm" | "empty") => {
   const slot = h("span", { class: "tree-slot" });
 
   if (kind === "empty") return slot;
 
-  const svg = document.createElementNS(svgNamespace, "svg");
-
-  svg.setAttribute("viewBox", "0 0 24 48");
-  svg.setAttribute("preserveAspectRatio", "none");
-  svg.setAttribute("aria-hidden", "true");
-
-  const line = (x1: number, y1: number, x2: number, y2: number) => {
-    const segment = document.createElementNS(svgNamespace, "line");
-
-    segment.setAttribute("x1", String(x1));
-    segment.setAttribute("y1", String(y1));
-    segment.setAttribute("x2", String(x2));
-    segment.setAttribute("y2", String(y2));
-    segment.setAttribute("vector-effect", "non-scaling-stroke");
-
-    return segment;
-  };
-
-  if (kind === "guide") {
-    svg.append(line(12, 0, 12, 48));
-  } else if (kind === "arm") {
-    svg.append(line(0, 24, 22, 24));
-  } else {
-    svg.append(line(12, 0, 12, kind === "end" ? 24 : 48), line(12, 24, 22, 24));
-  }
-
-  slot.append(svg);
+  slot.append(
+    kind === "guide"
+      ? createTreeSvg(24, 48, [12, 0, 12, 48])
+      : kind === "arm"
+        ? createTreeSvg(24, 48, [0, 24, 22, 24])
+        : createTreeSvg(
+            24,
+            48,
+            [12, 0, 12, kind === "end" ? 24 : 48],
+            [12, 24, 22, 24],
+          ),
+  );
 
   return slot;
 };

@@ -14,6 +14,7 @@ import { listIndex } from "./keys.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { getStorage } from "./storage.js";
 import { base, createIcon, targetArea, type Tone } from "./styles.js";
+import { createTreeSvg } from "./tree-lines.js";
 
 // MDI's chevron-right
 const chevronIcon =
@@ -88,6 +89,29 @@ const anyItem = (
 
 const hasMenu = (item: NavItem) => (item.menu?.length ?? 0) > 0;
 
+type TreeSlotKind = "guide" | "empty" | "branch" | "end";
+
+/** One level of a nested row's tree lines: a guide down, or a branch or end with its arm. */
+const treeSlot = (kind: TreeSlotKind) => {
+  const slot = h("span", { class: `tree-slot ${kind}` });
+
+  if (kind === "empty") return slot;
+
+  const stem = createTreeSvg(2, 48, [1, 0, 1, 48]);
+
+  stem.classList.add("tree-stem");
+  slot.append(stem);
+
+  if (kind === "guide") return slot;
+
+  const arm = createTreeSvg(24, 2, [0, 1, 24, 1]);
+
+  arm.classList.add("tree-arm");
+  slot.append(arm);
+
+  return slot;
+};
+
 /**
  * A list of links down the side of a page, such as a knowledge base's
  * groups and pages: headings over groups, and rows with an icon, a label, an
@@ -123,6 +147,14 @@ const hasMenu = (item: NavItem) => (item.menu?.length ?? 0) > 0;
  * clamped label can't be told from a whole one reliably as the list resizes,
  * so every label in a wrapping list is also its link's `title`.
  *
+ * With `tree`, every nested row draws connector lines in its indent, as
+ * `gw-option-list` does: a vertical guide for each ancestor that has a row
+ * after it, and a branch, or an end for the last sibling, at its own level.
+ * They run down the middle of the parent's chevron and stretch to the row's
+ * real height, so a wrapping row keeps them unbroken, and they sit inside
+ * the indent, so nothing moves. Headings add no depth, so the rows under
+ * one are top level and draw none.
+ *
  * A row with `menu` has actions of its own: right-click it, long-press it, or
  * press the ContextMenu key or Shift+F10 on its link, and they open in a
  * `gw-context-menu` there. Since those are hidden, the row also has a ⋮
@@ -142,6 +174,7 @@ const hasMenu = (item: NavItem) => (item.menu?.length ?? 0) > 0;
  * @attr {string} label - The list's accessible name. Defaults to `Navigation`.
  * @attr {string} storage-key - Keeps the rows someone folded or opened in `localStorage` under this key.
  * @attr {boolean} wrap - Wraps a label to two lines before it's cut, and moves the chip and count under it when there's no room beside it. Without it a label stays on one line.
+ * @attr {boolean} tree - Draws tree lines in the indent of nested rows: a guide for each ancestor with a row after it, then a branch or end. Rows at the top level, and under a heading, draw none.
  * @attr {"auto"|"always"|"none"} menu-trigger - When a row with `menu` shows its ⋮ button: `auto` on hover, on focus within, on the current row and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.
  * @attr {string} menu-label - The ⋮ button's tooltip, and the start of its name, for an app in another language. Defaults to `More actions`.
  *
@@ -151,6 +184,7 @@ const hasMenu = (item: NavItem) => (item.menu?.length ?? 0) > 0;
  * @csspart row - Each row, holding its chevron and link.
  * @csspart current - The current row, with `row`.
  * @csspart toggle - A row's chevron button that folds its children.
+ * @csspart tree - The tree lines in a nested row's indent, with `tree`. Hidden from assistive technology.
  * @csspart link - A row's link or button.
  * @csspart status - A row's status dot, a `gw-dot`.
  * @csspart icon - A row's icon.
@@ -175,6 +209,9 @@ const hasMenu = (item: NavItem) => (item.menu?.length ?? 0) > 0;
  * @cssprop --gw-nav-list-label-min - The least width a label keeps beside a tag, or beside the chip and count in a list with `wrap`, before they move under it. Defaults to `6em`.
  * @cssprop --gw-nav-list-status-width - The width of the column a status dot sits in. Defaults to `1rem`.
  * @cssprop --gw-nav-list-lines - How many lines a label wraps to in a list with `wrap`. Defaults to `2`.
+ * @cssprop --gw-nav-list-tree-color - Stroke color of the tree lines. Defaults to `--gw-option-list-tree-color`, then `--gw-color-border-quiet`.
+ * @cssprop --gw-nav-list-tree-stroke - Stroke width of the tree lines. Defaults to `--gw-option-list-tree-stroke`, then `1.5px`.
+ * @cssprop --gw-nav-list-tree-dash - Stroke dash pattern of the tree lines, such as `2 3`. Defaults to `--gw-option-list-tree-dash`, then `none`.
  * @cssprop --gw-target-min - A row's least hit area on a touch screen. The theme sets it; `0px` turns it off.
  *
  * @fires {CustomEvent<{ value: string, href: string | undefined }>} pick - When a row is pressed, with its `value` and `href`. A link still follows its `href` unless the listener prevents it.
@@ -189,6 +226,7 @@ export class GwNavList extends GwElement {
     label: {},
     storageKey: { attribute: "storage-key" },
     wrap: { type: "boolean", reflect: true },
+    tree: { type: "boolean", reflect: true },
     menuTrigger: { attribute: "menu-trigger", reflect: true },
     menuLabel: { attribute: "menu-label" },
   } as const;
@@ -516,6 +554,80 @@ export class GwNavList extends GwElement {
         );
       }
 
+      /* Tree lines: in the row's indent, so nothing moves. A level is one
+         indent wide and its line runs down the middle of the parent's
+         chevron, which is half the chevron's width in. The lines are as tall
+         as the row, and a row with nothing under it reaches across the gap to
+         the next so a guide is unbroken. */
+      :host([tree]) .row {
+        position: relative;
+      }
+
+      .tree {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        display: flex;
+        width: calc(var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem));
+        pointer-events: none;
+      }
+
+      .tree-slot {
+        position: relative;
+        flex: none;
+        width: var(--gw-nav-list-indent, 1.25rem);
+      }
+
+      .tree-stem,
+      .tree-arm {
+        position: absolute;
+        overflow: visible;
+      }
+
+      .tree-stem {
+        inset-block-start: 0;
+        inset-inline-start: calc(0.75rem - 1px);
+        width: 2px;
+        height: 100%;
+      }
+
+      .tree[data-bridge] :is(.guide, .branch) .tree-stem {
+        height: calc(100% + 2px);
+      }
+
+      .tree-slot.end .tree-stem {
+        height: 50%;
+      }
+
+      /* From the line to just inside where the row's chevron or spacer
+         starts, level with its centered content */
+      .tree-arm {
+        inset-block-start: calc(50% - 1px);
+        inset-inline-start: 0.75rem;
+        width: max(0px, calc(var(--gw-nav-list-indent, 1.25rem) - 0.5rem));
+        height: 2px;
+      }
+
+      :host(:dir(rtl)) .tree-arm {
+        transform: scaleX(-1);
+      }
+
+      .tree line {
+        stroke: var(
+          --gw-nav-list-tree-color,
+          var(--gw-option-list-tree-color, var(--gw-color-border-quiet))
+        );
+        stroke-width: var(
+          --gw-nav-list-tree-stroke,
+          var(--gw-option-list-tree-stroke, 1.5px)
+        );
+        stroke-dasharray: var(
+          --gw-nav-list-tree-dash,
+          var(--gw-option-list-tree-dash, none)
+        );
+        stroke-linecap: square;
+      }
+
       @media (forced-colors: active) {
         .row.current {
           outline: var(--gw-border-width) solid Highlight;
@@ -536,6 +648,14 @@ export class GwNavList extends GwElement {
         .row[data-menu-open] {
           outline: var(--gw-border-width) solid CanvasText;
         }
+
+        .tree line {
+          stroke: GrayText;
+        }
+
+        .row.current .tree line {
+          stroke: HighlightText;
+        }
       }
     `,
   ];
@@ -549,6 +669,8 @@ export class GwNavList extends GwElement {
   declare storageKey: string;
   /** Wraps a label to two lines before it's cut. */
   declare wrap: boolean;
+  /** Draws tree lines in the indent of nested rows. */
+  declare tree: boolean;
   /** When a row with `menu` shows its ⋮ button. */
   declare menuTrigger: "auto" | "always" | "none";
   /** The ⋮ button's tooltip. */
@@ -588,6 +710,7 @@ export class GwNavList extends GwElement {
     this.label = "Navigation";
     this.storageKey = "";
     this.wrap = false;
+    this.tree = false;
     this.menuTrigger = "auto";
     this.menuLabel = "More actions";
   }
@@ -625,7 +748,14 @@ export class GwNavList extends GwElement {
     );
   }
 
-  #row(item: NavItem, depth: number, indented: boolean, id: string) {
+  #row(
+    item: NavItem,
+    depth: number,
+    indented: boolean,
+    id: string,
+    guides: readonly boolean[],
+    end: boolean,
+  ) {
     const key = navItemKey(item);
     const children = item.children ?? [];
     const current = this.current !== "" && key === this.current;
@@ -802,6 +932,26 @@ export class GwNavList extends GwElement {
             createIcon(menuMoreIcon, { part: "more-icon" }),
           );
 
+    // The lines in a nested row's indent: a guide for each ancestor that has
+    // a row after it, then this row's own branch or end. A row with its
+    // children showing has none to reach across to
+    const tree =
+      this.tree && depth > 0
+        ? h(
+            "span",
+            {
+              class: "tree",
+              part: "tree",
+              "aria-hidden": "true",
+              "data-bridge": !open,
+            },
+            ...guides.map((continues) =>
+              treeSlot(continues ? "guide" : "empty"),
+            ),
+            treeSlot(end ? "end" : "branch"),
+          )
+        : null;
+
     const row = h(
       "div",
       {
@@ -815,6 +965,7 @@ export class GwNavList extends GwElement {
         "data-menu": menu ? key : null,
         "data-menu-open": menu && key === this.#menuFor,
       },
+      tree,
       toggle,
       link,
       more,
@@ -824,7 +975,15 @@ export class GwNavList extends GwElement {
       "li",
       {},
       row,
-      children.length === 0 ? null : this.#list(children, depth + 1, id, !open),
+      children.length === 0
+        ? null
+        : this.#list(
+            children,
+            depth + 1,
+            id,
+            !open,
+            depth === 0 ? [] : [...guides, !end],
+          ),
     );
   }
 
@@ -833,6 +992,7 @@ export class GwNavList extends GwElement {
     depth: number,
     id: string,
     hidden = false,
+    guides: readonly boolean[] = [],
   ): HTMLUListElement {
     const indented = items.some((item) => (item.children ?? []).length > 0);
 
@@ -842,12 +1002,24 @@ export class GwNavList extends GwElement {
       ...items.map((item, index) => {
         const childId = `${id}-${index}`;
 
-        if (item.heading !== true)
-          return this.#row(item, depth, indented, childId);
+        if (item.heading !== true) {
+          // Only rows count as siblings, not headings
+          const end = !items
+            .slice(index + 1)
+            .some((next) => next.heading !== true);
+
+          return this.#row(item, depth, indented, childId, guides, end);
+        }
 
         const headingId = `${childId}-heading`;
 
-        const group = this.#list(item.children ?? [], depth, childId);
+        const group = this.#list(
+          item.children ?? [],
+          depth,
+          childId,
+          false,
+          guides,
+        );
 
         group.setAttribute("aria-labelledby", headingId);
 
@@ -1080,6 +1252,7 @@ export class GwNavList extends GwElement {
       changed.has("current") ||
       changed.has("storageKey") ||
       changed.has("wrap") ||
+      changed.has("tree") ||
       changed.has("menuTrigger") ||
       changed.has("menuLabel")
     ) {
