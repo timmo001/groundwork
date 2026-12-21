@@ -26,6 +26,9 @@ bunx @timmo001/groundwork-pages check page.html        # what the Inbox would bl
   `maintainer practice`, `one-off`, `implemented`, `measured`, `opinion`,
   `secondary`) and a column headed Tag draw as chips, a `mermaid` fence as a
   diagram, and an optional `## Stats` list of `Label: value` items as a strip.
+  A table cell is text or only a link (a link among other text is dropped,
+  with a warning), and the intro's first paragraph is the header's description,
+  shown once.
 - `build` takes a page written with Groundwork's elements (`gw-card`,
   `gw-steps`, `gw-diagram`, `gw-compare`, `gw-frame` and the rest) and puts
   Groundwork's script and themes inside it, embedding each local picture. A

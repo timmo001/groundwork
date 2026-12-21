@@ -22,12 +22,12 @@ Every point carries a source link and a tag, so a reader can tell how far to tru
 
 ## What was found
 
-Short prose is fine before a table. A column headed Tag draws its cells as chips.
+Short prose is fine before a table. A column headed Tag draws its cells as chips. A cell can be plain text or just a link, not text around a link.
 
-| Part   | What it does                                                       | Tag           |
-| ------ | ------------------------------------------------------------------ | ------------- |
-| First  | One line on it                                                     | `documented`  |
-| Second | One line on it, from [the second part](https://example.com/second) | `implemented` |
+| Part   | What it does                                | Source                                        | Tag           |
+| ------ | ------------------------------------------- | --------------------------------------------- | ------------- |
+| First  | One line on what it does and what it is for | [The first part](https://example.com/first)   | `documented`  |
+| Second | One line on what it does and what it is for | [The second part](https://example.com/second) | `implemented` |
 
 ### One finding with its evidence
 

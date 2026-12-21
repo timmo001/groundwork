@@ -259,6 +259,7 @@ const buildFindings = async (input: string, output: string) => {
   try {
     markup = findingsPage(await Bun.file(input).text(), {
       assets: await assets(),
+      warn: (message) => console.warn(`${input}: ${message}`),
     });
   } catch (error) {
     return fail(

@@ -52,6 +52,8 @@ export interface FindingsOptions {
   readonly date?: string | undefined;
   /** The tags a code span may name, with their tones. Defaults to `findingTags`. */
   readonly tags?: ReadonlyMap<string, Tone> | undefined;
+  /** Told about something in the Markdown that the page can't show as written. */
+  readonly warn?: ((message: string) => void) | undefined;
 }
 
 interface Part {
@@ -69,6 +71,18 @@ const gaps = /^gaps\b/i;
 const tagColumn = /^tags?$/i;
 const trailingTags = /^(.*?)\s+\(((?:`[^`]+`)(?:, `[^`]+`)*)\)$/;
 const onlyLink = /^\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)$/;
+const anyLink = /\[[^\]]+\]\((?:[^()\s]|\([^()\s]*\))+\)/;
+const descriptionLimit = 300;
+
+/** Text cut to `limit` at a word, with an ellipsis, or whole when it fits. */
+const shortened = (text: string, limit: number) => {
+  if (text.length <= limit) return text;
+
+  const cut = text.slice(0, limit);
+  const space = cut.lastIndexOf(" ");
+
+  return `${(space > 0 ? cut.slice(0, space) : cut).replace(/[\s,.;:]+$/, "")}…`;
+};
 
 /**
  * Builds a findings page from Markdown: `# Title`, an intro, a `## Summary`
@@ -129,7 +143,7 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
 
   const tagCell = (text: string) => {
     const names = plainMarkdown(text)
-      .split(", ")
+      .split(",")
       .map((name) => name.trim())
       .filter((name) => name !== "");
 
@@ -139,9 +153,16 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
     };
   };
 
+  // A cell shows one link, for the whole cell: it can't link part of its text
   const plainCell = (text: string) => {
     const link = onlyLink.exec(text.trim());
     const href = link === null ? undefined : safeHref(link[2] ?? "");
+
+    if (href === undefined && anyLink.test(text)) {
+      options.warn?.(
+        `Table cell "${plainMarkdown(text)}" has a link among other text, which a table cell can't show: only a cell that is just a link keeps it. Make the cell the link, or put the link in the text around the table.`,
+      );
+    }
 
     return href === undefined
       ? plainMarkdown(text)
@@ -156,13 +177,30 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
       tagColumn.test(plainMarkdown(cell)),
     );
 
+    // Only the column with the longest text takes the spare width, so the
+    // short ones keep theirs rather than all of them sharing it
+    const longest = (index: number) =>
+      Math.max(
+        0,
+        ...block.rows.map((row) => plainMarkdown(row[index] ?? "").length),
+      );
+
+    const wide = block.header
+      .map((_cell, index) => index)
+      .filter((index) => index !== tags)
+      .reduce<number | undefined>(
+        (best, index) =>
+          best === undefined || longest(index) > longest(best) ? index : best,
+        undefined,
+      );
+
     return table({
       label,
       search: "never",
       columns: block.header.map((cell, index) =>
-        index === tags
-          ? { id: `c${index}`, header: plainMarkdown(cell) }
-          : { id: `c${index}`, header: plainMarkdown(cell), wide: true },
+        index === wide
+          ? { id: `c${index}`, header: plainMarkdown(cell), wide: true }
+          : { id: `c${index}`, header: plainMarkdown(cell) },
       ),
       rows: block.rows.map((row) =>
         Object.fromEntries(
@@ -282,23 +320,26 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
 
   const firstParagraph = intro.find((block) => block.type === "p");
   const pageTitle = plainMarkdown(title);
+  const tiles = statsPart === undefined ? [] : statTiles(statsPart);
 
   return page({
     kind: "findings",
     title: pageTitle,
     description:
       firstParagraph?.type === "p"
-        ? plainMarkdown(firstParagraph.text).slice(0, 200)
+        ? shortened(plainMarkdown(firstParagraph.text), descriptionLimit)
         : pageTitle,
     assets: options.assets,
     meta: [chip(options.date ?? new Date().toISOString().slice(0, 10))],
     body: [
-      intro.map((block) => renderBlock(block, pageTitle)),
+      intro.flatMap((block) =>
+        block === firstParagraph ? [] : [renderBlock(block, pageTitle)],
+      ),
       alert(
         { tone: "info", heading: "Summary", id: "summary" },
         summary.blocks.map((block) => renderBlock(block, "Summary")),
       ),
-      statsPart === undefined ? "" : stats(statTiles(statsPart)),
+      tiles.length === 0 ? "" : stats(tiles),
       list(
         body.map((part) =>
           pointsTo(`#${idOf.get(part)}`, plainMarkdown(part.title)),

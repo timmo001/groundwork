@@ -144,6 +144,110 @@ test("a Stats section is a strip of tiles under the summary, not a section", () 
   );
 });
 
+const rowsOf = (markup: string) =>
+  (/<gw-table[^>]*\srows="([^"]*)"/.exec(markup)?.[1] ?? "").replaceAll(
+    "&quot;",
+    '"',
+  );
+
+const columnsOf = (markup: string) =>
+  (/<gw-table[^>]*\scolumns="([^"]*)"/.exec(markup)?.[1] ?? "").replaceAll(
+    "&quot;",
+    '"',
+  );
+
+test("underscore emphasis in a gap is emphasis, not literal underscores", () => {
+  const markup = build(
+    source.replace(
+      "*Gap*: not measured.",
+      "_Gap_: not measured, see snake_case.",
+    ),
+  );
+
+  expect(markup).toContain("<em>Gap</em>: not measured, see snake_case.");
+  expect(markup).not.toContain("_Gap_");
+});
+
+test("only the table's longest text column takes the spare width", () => {
+  const markup = build(
+    source.replace(
+      "| Part | Tag |\n| --- | --- |\n| Breaking change | `template`, `opinion` |",
+      "| Part | What it asks for | Tag |\n| --- | --- | --- |\n| Title | A sentence that runs on for a good while | `template` |",
+    ),
+  );
+
+  expect(JSON.parse(columnsOf(markup))).toEqual([
+    { id: "c0", header: "Part" },
+    { id: "c1", header: "What it asks for", wide: true },
+    { id: "c2", header: "Tag" },
+  ]);
+});
+
+test("a cell that is only a link keeps it, and a link among text is dropped with a warning", () => {
+  const warnings: string[] = [];
+
+  const markup = build(
+    source.replace(
+      "| Part | Tag |\n| --- | --- |\n| Breaking change | `template`, `opinion` |",
+      "| Part | Tag |\n| --- | --- |\n| [Linked](https://example.test/a) | `template` |\n| Text with [a link](https://example.test/b) | `template` |",
+    ),
+    { warn: (message) => warnings.push(message) },
+  );
+
+  expect(rowsOf(markup)).toContain(
+    '"c0":{"text":"Linked","href":"https://example.test/a"}',
+  );
+  expect(rowsOf(markup)).toContain('"c0":"Text with a link"');
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain("Text with a link");
+});
+
+test("tags in a Tag cell split on a comma with or without a space", () => {
+  const markup = build(
+    source.replace(
+      "`template`, `opinion`",
+      "`template`,`opinion`,  `measured`",
+    ),
+  );
+
+  expect(rowsOf(markup)).toContain(
+    '"chips":[{"text":"template","tone":"accent"},{"text":"opinion","tone":"neutral"},{"text":"measured","tone":"info"}]',
+  );
+});
+
+test("the first intro paragraph is the header's description and isn't repeated in the body", () => {
+  const markup = build();
+
+  expect(markup.match(/What was read, on a day\./g)).toHaveLength(2);
+  expect(markup).toContain(
+    '<meta name="description" content="What was read, on a day." />',
+  );
+  expect(markup).not.toMatch(/<p[^>]*>What was read, on a day\./);
+  expect(markup).toContain("stated in the template");
+});
+
+test("a long description is cut at a word, with an ellipsis", () => {
+  const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(" ");
+
+  const description = /<meta name="description" content="([^"]*)"/.exec(
+    build(source.replace("What was read, on a day.", long)),
+  )?.[1];
+
+  expect(description?.endsWith("…")).toBe(true);
+  expect(description?.length).toBeLessThanOrEqual(301);
+  expect(long.startsWith(description?.slice(0, -1) ?? "?")).toBe(true);
+  expect(description?.slice(0, -1).split(" ").at(-1)).toMatch(/^word\d+$/);
+});
+
+test("an empty Stats section draws nothing", () => {
+  const markup = build(
+    source.replace("## What it asks for", "## Stats\n\n## What it asks for"),
+  );
+
+  expect(markup).not.toContain('class="gw-report-stats"');
+  expect(markup).not.toContain('id="stats"');
+});
+
 test("sections with the same title get their own anchors", () => {
   const markup = build(`${source}\n\n## Sources\n\n- Again.\n`);
 
