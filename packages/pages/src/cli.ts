@@ -3,9 +3,9 @@
  * `groundwork-pages`: makes Groundwork pages from the command line, the way
  * an agent works. `new` copies a template, `build` puts Groundwork inside a
  * page so it's one file, `findings` builds a findings page from Markdown,
- * `render` turns data into a page and its Inbox message, and `check` lists
- * what the Inbox would block. Run it with
- * `bunx @timmo001/groundwork-pages`, which keeps it in Bun's cache.
+ * `render` turns data into a page and its Inbox message, `preview` draws a
+ * page's link preview card, and `check` lists what the Inbox would block.
+ * Run it with `bunx @timmo001/groundwork-pages`, which keeps it in Bun's cache.
  *
  * @module
  */
@@ -21,8 +21,10 @@ import { decodePageData, sectionsContent, type PageData } from "./data.ts";
 import { embed, pictureType } from "./files.ts";
 import { findingsPage } from "./findings.ts";
 import { raw } from "./html.ts";
+import { absoluteUrl } from "./link-preview.ts";
 import { renderMessage } from "./message.ts";
 import { page, type PageKind } from "./page.ts";
+import { renderPreview } from "./preview-card.ts";
 import { parseVideoMode, videoModes, type VideoMode } from "./video-sweep.ts";
 
 const templates = [
@@ -44,15 +46,23 @@ const pageKinds: readonly PageKind[] = [
 
 const usage = `Usage:
   groundwork-pages new <report|findings|mockup|plan|explainer> <folder>
-  groundwork-pages build <page.html|page.ts> [-o out.html]
-  groundwork-pages findings <findings.md> [-o out.html]
-  groundwork-pages render <data.json> [-o out.html] [--message out.md]
+  groundwork-pages build <page.html|page.ts> [-o out.html] [link options]
+  groundwork-pages findings <findings.md> [-o out.html] [link options]
+  groundwork-pages render <data.json> [-o out.html] [--message out.md] [link options]
   groundwork-pages check <page.html>
+  groundwork-pages preview <page.html> [-o out.png] [--theme id] [--mode dark|darker|light]
   groundwork-pages video new <folder> [--kind technical|release]
   groundwork-pages video perform <shot-list.json|yaml> [-o dir] [options]
   groundwork-pages video cut <take-dir> [options]
   groundwork-pages video check <page.html> [-o dir] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
   groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
+
+Link options set the page's link preview (Open Graph and Twitter tags, from
+its title and description): --url <address> where it's published, --image
+<address> for the card image, --image-alt <text> and --site-name <name>
+(default Groundwork). Addresses must be absolute http or https. "build" takes
+them for an HTML source; a page.ts passes them to page() itself. "preview"
+draws the 1200x630 card to use as that image; it needs Chromium.
 
 Video sizes: 1920x1080 (landscape, 16:9, the default), 1080x1350 (portrait,
 4:5) and 1080x1920 (vertical, 9:16), by name or as <width>x<height>.
@@ -105,6 +115,29 @@ const isLocal = (src: string) =>
 const fail = (message: string) => {
   console.error(message);
   process.exit(1);
+};
+
+/**
+ * The link preview options: each flag, or what the data says. An address
+ * that isn't absolute stops the command with what's wrong.
+ */
+const linkOptions = (data?: Partial<PageData>) => {
+  const link = {
+    url: values.url ?? data?.url,
+    image: values.image ?? data?.image,
+    imageAlt: values["image-alt"] ?? data?.imageAlt,
+    siteName: values["site-name"] ?? data?.siteName,
+  };
+
+  try {
+    if (link.url !== undefined) absoluteUrl("--url", link.url);
+
+    if (link.image !== undefined) absoluteUrl("--image", link.image);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+
+  return link;
 };
 
 /** Prints what `check` found, and fails when the Inbox would block anything. */
@@ -230,6 +263,7 @@ const buildHtml = async (input: string, output: string) => {
     appBar: !withoutAppBar(head.kind),
     body: raw(body),
     assets: await assets(),
+    ...linkOptions(),
   });
 
   await Bun.write(output, markup);
@@ -260,6 +294,7 @@ const buildFindings = async (input: string, output: string) => {
     markup = findingsPage(await Bun.file(input).text(), {
       assets: await assets(),
       warn: (message) => console.warn(`${input}: ${message}`),
+      ...linkOptions(),
     });
   } catch (error) {
     return fail(
@@ -297,6 +332,7 @@ const render = async (input: string, output: string, messagePath?: string) => {
       sectionsContent(data, (src) => embedded.get(src) ?? src),
     ],
     assets: await assets(),
+    ...linkOptions(data),
   });
 
   await Bun.write(output, markup);
@@ -330,6 +366,10 @@ const { positionals, values } = parseArgs({
     duration: { type: "string" },
     margin: { type: "string" },
     threshold: { type: "string" },
+    url: { type: "string" },
+    image: { type: "string" },
+    "image-alt": { type: "string" },
+    "site-name": { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -349,6 +389,27 @@ const parseMode = (raw: string | undefined): VideoMode | undefined => {
   fail(`Invalid --mode "${raw}": expected ${videoModes.join(", ")}`);
 
   return undefined;
+};
+
+/** Draws the 1200x630 card for a built page as a PNG. */
+const previewCard = async (input: string, output: string) => {
+  const source = await Bun.file(input).text();
+  const mode = parseMode(values.mode);
+
+  try {
+    await Bun.write(
+      output,
+      await renderPreview(source, {
+        theme: values.theme,
+        mode,
+        siteName: values["site-name"],
+      }),
+    );
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+
+  console.log(`Wrote ${output} (1200x630)`);
 };
 
 const videoKinds = ["technical", "release"] as const;
@@ -677,6 +738,12 @@ if (
     );
 } else if (command === "findings") {
   await buildFindings(first, outputFor(first));
+} else if (command === "preview") {
+  await previewCard(
+    first,
+    values.out ??
+      join(dirname(first), `${basename(first, extname(first))}.png`),
+  );
 } else if (command === "render") {
   await render(first, outputFor(first), values.message);
 } else if (command === "check") {

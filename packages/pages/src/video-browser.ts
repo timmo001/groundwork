@@ -37,7 +37,7 @@ export interface VideoSession {
 const inlineTag = (text: string, tag: "script" | "style") =>
   text.replaceAll(`</${tag}`, `<\\/${tag}`);
 
-const readGenerated = (name: string) =>
+export const readGenerated = (name: string) =>
   Bun.file(new URL(`../generated/${name}`, import.meta.url)).text();
 
 /**
@@ -76,6 +76,7 @@ export const findSystemChromium = (explicit?: string): string | undefined => {
  */
 export const launchVideoBrowser = async (
   explicitExecutablePath?: string,
+  purpose = "video rendering",
 ): Promise<Browser> => {
   const { chromium } = await import("playwright-core");
   const systemPath = findSystemChromium(explicitExecutablePath);
@@ -103,7 +104,7 @@ export const launchVideoBrowser = async (
     const detail = error instanceof Error ? error.message : String(error);
 
     throw new Error(
-      `No Chromium browser found for video rendering. Install chromium on your system, set CHROMIUM_PATH, or run: bunx playwright-core install chromium\n(${detail})`,
+      `No Chromium browser found for ${purpose}. Install chromium on your system, set CHROMIUM_PATH, or run: bunx playwright-core install chromium\n(${detail})`,
       { cause: error },
     );
   }
