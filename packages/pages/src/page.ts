@@ -84,7 +84,11 @@ export interface PageOptions extends LinkPreview {
   readonly description?: string | undefined;
   /** The page's language. Defaults to `en`. */
   readonly lang?: string | undefined;
-  /** The app bar's brand. Defaults to the title. */
+  /**
+   * The app bar's brand. Defaults to the title. Plain text is truncated with
+   * an ellipsis on a narrow screen; in markup, wrap a text part in an element
+   * with the class `gw-report-brand-label` to get the same.
+   */
   readonly brand?: Content;
   /** Chips under the header, such as the date and the commits it read. */
   readonly meta?: readonly Content[] | undefined;
@@ -131,6 +135,13 @@ export const page = (options: PageOptions) => {
   const defaultTheme = options.defaultTheme ?? "glazing";
   const appBar = options.appBar ?? true;
   const body = render(options.body);
+  const brand = options.brand ?? options.title;
+
+  const brandContent =
+    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the brand is bare text or markup, and only text gets the truncating label
+    typeof brand === "string"
+      ? html`<span class="gw-report-brand-label">${brand}</span>`
+      : brand;
 
   const mermaid =
     options.assets.mermaid !== undefined && usesMermaid(body)
@@ -192,7 +203,7 @@ export const page = (options: PageOptions) => {
           appBar
             ? html`<gw-app-bar>
                 <span slot="brand" class="gw-report-brand"
-                  >${options.brand ?? options.title}</span
+                  >${brandContent}</span
                 >
                 ${picker("actions")}
               </gw-app-bar>`

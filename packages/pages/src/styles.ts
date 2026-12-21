@@ -47,12 +47,24 @@ code {
 }
 
 .gw-report-brand {
-  display: block;
+  display: inline-flex;
+  gap: var(--gw-space-2);
+  align-items: center;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   color: var(--gw-color-text-strong);
   font-weight: var(--gw-font-weight-strong);
   text-decoration: none;
+}
+
+.gw-report-brand > :is(svg, img, gw-icon) {
+  flex: none;
+}
+
+.gw-report-brand-label {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
