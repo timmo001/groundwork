@@ -50,6 +50,18 @@ export {
 
 export { checkPage, type PageProblems } from "./check.ts";
 
+export { findingsPage, findingTags, type FindingsOptions } from "./findings.ts";
+
+export {
+  markdownRenderer,
+  parseMarkdown,
+  plainMarkdown,
+  safeHref,
+  type MarkdownBlock,
+  type MarkdownItem,
+  type MarkdownRenderer,
+} from "./markdown.ts";
+
 export {
   Block,
   blockContent,
