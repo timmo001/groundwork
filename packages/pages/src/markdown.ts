@@ -182,12 +182,14 @@ export const parseMarkdown = (source: string): MarkdownBlock[] => {
   return blocks;
 };
 
-/** Inline Markdown as text: links, code and bold marks removed, for attributes and table cells. */
+/** Inline Markdown as text: links, code, bold and emphasis marks removed, for attributes and table cells. */
 export const plainMarkdown = (text: string) =>
   text
     .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))+\)/g, "$1")
     .replaceAll("`", "")
-    .replaceAll("**", "");
+    .replaceAll("**", "")
+    .replace(/\*([^*\n]+)\*/g, "$1")
+    .replace(/(?<!\w)_([^_\n]+)_(?!\w)/g, "$1");
 
 /** A link's address when it's safe to follow: no scheme, or http, https or mailto. */
 export const safeHref = (href: string) => {
@@ -199,7 +201,7 @@ export const safeHref = (href: string) => {
 };
 
 const token =
-  /`([^`]+)`|\*\*(.+?)\*\*|\[((?:[^\][]|\[[^\]]*\])+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*([^*\n]+)\*/g;
+  /`([^`]+)`|\*\*(.+?)\*\*|\[((?:[^\][]|\[[^\]]*\])+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*([^*\n]+)\*|(?<!\w)_([^_\n]+)_(?!\w)/g;
 
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -255,7 +257,7 @@ export const markdownRenderer = (
             ? inlineRaw(match[3])
             : `<a href="${escape(href)}">${inlineRaw(match[3])}</a>`;
       } else {
-        out += `<em>${inlineRaw(match[5] ?? "")}</em>`;
+        out += `<em>${inlineRaw(match[5] ?? match[6] ?? "")}</em>`;
       }
     }
 

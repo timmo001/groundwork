@@ -131,6 +131,20 @@ test("a link keeps its address only when it's safe to follow", () => {
   expect(safeHref("mailto:a@b.test")).toBe("mailto:a@b.test");
 });
 
+test("underscore emphasis renders, and snake_case and URLs keep their underscores", () => {
+  expect(md.inline("_Gap_: and _two words_")).toBe(
+    "<em>Gap</em>: and <em>two words</em>",
+  );
+  expect(md.inline("a snake_case_name and file_name.ts")).toBe(
+    "a snake_case_name and file_name.ts",
+  );
+  expect(md.inline("[a_b_c](https://x.test/a_b_c_d)")).toBe(
+    '<a href="https://x.test/a_b_c_d">a_b_c</a>',
+  );
+  expect(md.inline("`_not_` code")).toBe("<code>_not_</code> code");
+});
+
 test("plain text drops the marks", () => {
   expect(plainMarkdown("**a** `b` [c](https://x.test)")).toBe("a b c");
+  expect(plainMarkdown("_a_ *b* snake_case")).toBe("a b snake_case");
 });
