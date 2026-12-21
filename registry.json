@@ -299,8 +299,8 @@
       "name": "gw-command-menu",
       "kind": "element",
       "description": "A ranked command menu on Cmd or Ctrl+K that remembers what's picked, a bottom sheet on phones",
-      "files": ["packages/ui/src/gw-command-menu.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts"],
-      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-context-menu"]
+      "files": ["packages/ui/src/gw-command-menu.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts", "packages/ui/src/option-tree.ts"],
+      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-spinner"]
     },
     {
       "name": "gw-command-button",
@@ -460,8 +460,8 @@
       "name": "gw-select",
       "kind": "element",
       "description": "A labeled select with a searchable, virtualized list that's a bottom sheet on phones",
-      "files": ["packages/ui/src/gw-select.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/field-info.ts", "packages/ui/src/rank.ts"],
-      "needs": ["ui-base", "gw-popover"]
+      "files": ["packages/ui/src/gw-select.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/field-info.ts", "packages/ui/src/rank.ts", "packages/ui/src/option-tree.ts"],
+      "needs": ["ui-base", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-popover", "gw-spinner"]
     },
     {
       "name": "gw-setting-row",
