@@ -121,6 +121,34 @@ A label stays on one line and is cut with an ellipsis. Add `wrap` and it wraps t
 ]'></gw-nav-list>
 ```
 
+## Tree lines
+
+Add `tree` and every nested row draws connector lines in its indent, as an [option list](/components/option-list#nested-options) does: a vertical guide for each ancestor that has a row after it, and at the row's own level a branch, or an end when it's the last sibling. They come down the middle of the parent's chevron, so the line reads as coming out of the parent, and the arm stops short of the row's own chevron or spacer, level with its centered content. Rows at the top level draw none, and a heading adds no depth, so the rows under one are top level too.
+
+The lines sit inside the indent, so labels, icons, counts and menus stay where they are without `tree`, and they stretch to the row's real height: a row that wraps, or grows with a `detail`, keeps its lines unbroken, and a guide carries on across the gap to the next row. A stretched dash stays even. A folded row's children aren't shown, so nothing is drawn for them until it opens. Try folding the first row with its chevron.
+
+<Demo id="nav-list-tree" layout="stack">
+  <gw-nav-list label="Agents" tree wrap style="max-width: 16rem; --gw-nav-list-tree-dash: 2 3" items='[{"label":"Fix the nav list","value":"nav","open":true,"status":{"tone":"success","label":"Running","pulse":true},"count":"3 · 53%","menu":[{"value":"rename","label":"Rename"},{"value":"archive","label":"Archive","separator":true,"danger":true}],"children":[{"label":"Map the rows","value":"map","status":{"tone":"neutral","label":"Idle"},"count":"1 · 12%"},{"label":"Dotfiles Settings auto-push conflict fix","value":"conflict","status":{"tone":"warning","label":"Needs you"},"count":"2 · 41%","menu":[{"value":"rename","label":"Rename"}]},{"label":"Check the docs","value":"docs","status":{"tone":"success","label":"Running"}}]},{"label":"Write the release notes","value":"notes","status":{"tone":"neutral","label":"Idle"},"count":"4 · 8%","children":[{"label":"Collect the commits","value":"commits","status":{"tone":"neutral","label":"Idle"}}]}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list label="Agents" tree wrap style="max-width: 16rem; --gw-nav-list-tree-dash: 2 3" items='[
+  {"label":"Fix the nav list","value":"nav","open":true,"status":{"tone":"success","label":"Running","pulse":true},"count":"3 · 53%","menu":[
+    {"value":"rename","label":"Rename"},
+    {"value":"archive","label":"Archive","separator":true,"danger":true}
+  ],"children":[
+    {"label":"Map the rows","value":"map","status":{"tone":"neutral","label":"Idle"},"count":"1 · 12%"},
+    {"label":"Dotfiles Settings auto-push conflict fix","value":"conflict","status":{"tone":"warning","label":"Needs you"},"count":"2 · 41%","menu":[{"value":"rename","label":"Rename"}]},
+    {"label":"Check the docs","value":"docs","status":{"tone":"success","label":"Running"}}
+  ]},
+  {"label":"Write the release notes","value":"notes","status":{"tone":"neutral","label":"Idle"},"count":"4 · 8%","children":[
+    {"label":"Collect the commits","value":"commits","status":{"tone":"neutral","label":"Idle"}}
+  ]}
+]'></gw-nav-list>
+```
+
+`--gw-nav-list-tree-color`, `--gw-nav-list-tree-stroke` and `--gw-nav-list-tree-dash` set the look. Each falls back to the option list's own `--gw-option-list-tree-*` property, then to `--gw-color-border-quiet`, `1.5px` and `none`, so one set of values styles both lists. The lines are the `tree` part, hidden from assistive technology, and they mirror on a right-to-left page.
+
 ## Row menus
 
 A row with `menu`, the same items as a [menu button](/components/menu-button) or [context menu](/components/context-menu), has actions of its own. Right-click it, long-press it, or press the ContextMenu key or Shift+F10 on its link, and they open in a context menu there. Rows without `menu` keep the browser's own menu.
@@ -158,9 +186,10 @@ Choosing an item fires `menu-select` with the row's `value`, as `pick` has it, a
 | `row`, `current`, `toggle`, `link` | Each row, the current row, the chevron button and the link or button beside it |
 | `status`, `icon`, `body`, `text`, `tag`, `label`, `detail`, `meta`, `chip`, `count` | The pieces of a row's link or button; `text` holds a tag and its label, and `body` the label and detail, with the chip, meta and count in a list with `wrap` |
 | `more`, `more-icon` | The ⋮ button on a row with a `menu`, and its dots |
+| `tree` | The tree lines in a nested row's indent, with `tree` |
 | `context-menu`, `menu` | The context menu around the list, and its surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces |
 
-`--gw-nav-list-row-height` sets a row's least height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, `--gw-nav-list-chip-scale` the chips and tags (`0.6`), `--gw-nav-list-label-min` the width a label keeps beside a tag, or beside the chip and count with `wrap` (`6em`), `--gw-nav-list-status-width` the status column (`1rem`) and `--gw-nav-list-lines` how many lines a label wraps to (`2`).
+`--gw-nav-list-row-height` sets a row's least height (`2.25rem`), `--gw-nav-list-indent` how far each level steps in (`1.25rem`), `--gw-nav-list-current-background` and `--gw-nav-list-current-color` the current row's look, `--gw-nav-list-chip-scale` the chips and tags (`0.6`), `--gw-nav-list-label-min` the width a label keeps beside a tag, or beside the chip and count with `wrap` (`6em`), `--gw-nav-list-status-width` the status column (`1rem`) and `--gw-nav-list-lines` how many lines a label wraps to (`2`). `--gw-nav-list-tree-color`, `--gw-nav-list-tree-stroke` and `--gw-nav-list-tree-dash` style the tree lines.
 
 ## Accessibility and other languages
 
@@ -168,7 +197,7 @@ Choosing an item fires `menu-select` with the row's `value`, as `pick` has it, a
 
 A row's `status` label is read after its own label, and its dot is hidden from assistive technology, so a state is never conveyed by color alone. A row with `menu` says `Shift+F10 ContextMenu` through `aria-keyshortcuts`, and its ⋮ is named `More actions: ` and the row's label; `menu-label` changes the words for an app in another language.
 
-A row's hit area grows to `--gw-target-min` on a touch screen. In forced colors the current row is drawn in `Highlight` with `HighlightText`, and a status dot in the text color.
+A row's hit area grows to `--gw-target-min` on a touch screen. In forced colors the current row is drawn in `Highlight` with `HighlightText`, a status dot in the text color, and the tree lines in `GrayText`.
 
 ## API reference
 

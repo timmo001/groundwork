@@ -271,7 +271,7 @@ Give an option `menu`, in the [menu button's](/components/menu-button) item shap
 
 ## Styling
 
-Rows have fixed heights, so the list knows where each sits without measuring. `--gw-option-list-option-height`, `--gw-option-list-described-height` and `--gw-option-list-group-height` set them in pixels, as plain numbers (`40`, `52` and `32`). `--gw-option-list-height` caps the list (`20rem`) and `--gw-option-list-search-height` sets the search row (`2.5rem`). Nested branch connectors use `--gw-option-list-tree-width` (`1.25rem`), `--gw-option-list-tree-color` (`--gw-color-border-quiet`), `--gw-option-list-tree-stroke` (`1.5px`) and `--gw-option-list-tree-dash` (`none`), and option chips scale with `--gw-option-list-chip-scale` (`0.6`).
+Rows have fixed heights, so the list knows where each sits without measuring. `--gw-option-list-option-height`, `--gw-option-list-described-height` and `--gw-option-list-group-height` set them in pixels, as plain numbers (`40`, `52` and `32`). `--gw-option-list-height` caps the list (`20rem`) and `--gw-option-list-search-height` sets the search row (`2.5rem`). Nested branch connectors use `--gw-option-list-tree-width` (`1.25rem`), `--gw-option-list-tree-color` (`--gw-color-border-quiet`), `--gw-option-list-tree-stroke` (`1.5px`) and `--gw-option-list-tree-dash` (`none`), which a `gw-nav-list` with `tree` takes as the fallback for its own, and option chips scale with `--gw-option-list-chip-scale` (`0.6`).
 
 Each option is the `option` part, with `tree`, `fold`, `fold-icon`, `option-icon`, `swatch`, `label`, `description`, `chip`, `chip-icon`, `chip-spinner`, `swatches`, `check` and `more` inside it. Use `match` for the letters a ranked search found, `group` for the headings and `listbox` for the scrolling list.
 
