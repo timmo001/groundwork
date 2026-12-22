@@ -55,9 +55,22 @@ on(list, "pick", (event) => {
 | `multiple`, `values` | Ticks every value in `values`, as JSON, and announces the list as multi-select |
 | `label` | The list's accessible name |
 | `search` | Shows a search field above the list |
-| `focus-search` | Whether `reset()` focuses the search field or the list: `auto` (the default) focuses the search field unless the device likely has no keyboard, such as a phone, so its on-screen keyboard waits for a tap; `always` or `never` |
+| `focus-search` | Whether `reset()` focuses the search field or the list: `auto` (the default) focuses the search field unless the device likely has no keyboard, such as a phone, so its on-screen keyboard waits for a tap; `always` or `never`; `none` for a list [driven from outside](#driven-from-outside) |
 | `groups` | Shows only the options in these groups, as JSON, keeping `pinned` options and the search, and starts again from the top when it changes. Empty, the default, shows every group |
 | `foldable`, `folded` | Gives options with `children` a chevron that folds them away, with the folded values in `folded`, as JSON. See [Folding](#folding) |
+
+## Driven from outside
+
+`focus-search="none"` hands the list to something else to drive, such as a text box that keeps the focus: it shows no search field (leave `search` off) and never takes the focus, on `reset()` or on a press. Set `query` to search, which ranks and marks the rows as typing does and makes the first one active. `move(by)` moves the active option, wrapping one step at a time as the arrow keys do, `active` reads it and `pickActive()` picks it, firing `pick` as a click does. Rows show no [menus](#row-menus), since a menu takes the focus.
+
+```ts
+list.focusSearch = "none";
+box.addEventListener("input", () => {
+  list.query = box.value;
+});
+```
+
+For a list that opens beside a field while typing, with its keys, placement and screen reader support done, use [suggestions](/components/suggestions).
 
 ## Icons, swatches and unavailable options
 

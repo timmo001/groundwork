@@ -29,6 +29,7 @@ import { fillSampleInstallBanners } from "./install-samples.ts";
 import { fillSampleLayouts } from "./layout-samples.ts";
 import { fillSampleLists } from "./list-samples.ts";
 import { fillSamplePairings } from "./pairing-samples.ts";
+import { fillSampleSuggestions } from "./suggestions-samples.ts";
 import { fillSampleTables } from "./table-samples.ts";
 
 const tones = ["neutral", "accent", "info", "success", "warning", "danger", "important"] as const;
@@ -54,8 +55,9 @@ const labels = new Map([
 
 /**
  * What a demo's `change`, `select`, `close`, `pick`, `mute`, `menu-select` or
- * `paired` event carries: the event's `detail.value`, `detail.muted` or
- * `detail.name`, else its element's `value`, `checked` or `returnValue`.
+ * `paired` event carries: the event's `detail.value`, `detail.muted`,
+ * `detail.name` or `detail.reason`, else its element's `value`, `checked` or
+ * `returnValue`.
  */
 const shownValue = (event: Event, source: HTMLElement) => {
   const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
@@ -74,6 +76,10 @@ const shownValue = (event: Event, source: HTMLElement) => {
 
   if (Predicate.hasProperty(detail, "outcome") && Predicate.isString(detail.outcome)) {
     return detail.outcome;
+  }
+
+  if (Predicate.hasProperty(detail, "reason") && Predicate.isString(detail.reason)) {
+    return detail.reason;
   }
 
   if (
@@ -358,6 +364,7 @@ export class GwDemoFrame extends GwElement {
     fillSampleExpansions(this);
     fillSampleLists(this);
     fillSampleInputs(this);
+    void fillSampleSuggestions(this);
     fillSampleImages(this);
 
     this.#select.options = tokens.themes.map((theme) => ({

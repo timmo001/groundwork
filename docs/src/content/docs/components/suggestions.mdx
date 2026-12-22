@@ -1,0 +1,152 @@
+---
+title: Suggestions
+search:
+  keywords:
+    - gw-suggestions
+    - autocomplete
+    - typeahead
+    - mentions
+    - slash commands
+    - list while typing
+    - combobox
+description: A list beside a text box while the caret stays in it, for typed commands and mentions.
+---
+
+<Demo id="suggestions" layout="stack">
+  <gw-input label="Message" multiline rows="3" placeholder="Type / for a command or @ for a person" data-sample="suggestions" style="max-width: 32rem"></gw-input>
+  <gw-suggestions></gw-suggestions>
+</Demo>
+
+Type `/` at the start of the box for commands, or `@` before a name. The caret stays in the box, so a phone's keyboard stays up: Up and Down move, Enter, Tab or a tap picks, and Esc closes the list and keeps what you typed.
+
+The rows, groups, chips and [ranking](/components/option-list#ranking) are the [option list's](/components/option-list), as in the [command menu](/components/command-menu). Use the command menu to search everything from anywhere, and this for a list while typing in a field.
+
+## Driving it from a field
+
+The app owns the grammar. Groundwork doesn't read `/`, `@` or any other sign: the app watches its field, decides when a list applies and what the search is, then sets `options` and `query` and calls `show()` or `close()`. When someone picks one, `select` hands it back, and the app puts it into the field.
+
+```html
+<textarea id="message" aria-label="Message"></textarea>
+<gw-suggestions for="message" label="Commands"></gw-suggestions>
+```
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const box = document.querySelector("textarea")!;
+const suggestions = document.querySelector("gw-suggestions")!;
+
+// The app's grammar: `/` at the start of the box, `@` at the start of a word
+const trigger = () => {
+  const before = box.value.slice(0, box.selectionStart);
+  const command = /^\/(\S*)$/.exec(before);
+
+  if (command) return { sign: "/", from: 0, query: command[1] ?? "" };
+
+  const mention = /(?<!\S)@(\S*)$/.exec(before);
+
+  return mention
+    ? { sign: "@", from: mention.index, query: mention[1] ?? "" }
+    : undefined;
+};
+
+// Where the trigger that Esc dismissed starts, so typing on doesn't reopen it
+let dismissed: number | undefined;
+
+const follow = () => {
+  const found = trigger();
+
+  if (!found) {
+    dismissed = undefined;
+    suggestions.close();
+    return;
+  }
+
+  if (dismissed === found.from) return;
+
+  suggestions.options = found.sign === "/" ? commands : people; // the app's own
+  suggestions.label = found.sign === "/" ? "Commands" : "People";
+  suggestions.query = found.query;
+  suggestions.show();
+};
+
+box.addEventListener("input", follow);
+box.addEventListener("selectionchange", follow);
+
+on(suggestions, "close", ({ detail: { reason } }) => {
+  if (reason === "escape") dismissed = trigger()?.from;
+});
+
+on(suggestions, "select", ({ detail: { value } }) => {
+  const found = trigger();
+  if (!found) return;
+
+  box.setRangeText(`${found.sign}${value} `, found.from, box.selectionStart, "end");
+});
+```
+
+`for` takes the field's `id` in the same document or shadow root. For a field it can't reach by id, such as a `textarea` in the app's own shadow root, or the one inside a multiline [`gw-input`](/components/input), set the `field` property instead. Give it the text box itself, not a wrapper.
+
+```ts
+suggestions.field = this.renderRoot.querySelector("textarea");
+```
+
+Put the element beside the field. Inside a [dialog](/components/dialog) or [sheet](/components/sheet), keep it inside too, or the list can't be pressed.
+
+## Keys
+
+While it's open it takes these keys from the field, before the field's own `keydown` listeners, and calls `preventDefault()` on each. A listener that sends on Enter should return when `event.defaultPrevented`.
+
+| Key | What it does |
+| --- | --- |
+| Up, Down | Moves the active option, wrapping at the ends |
+| Enter, Tab | Picks the active option. With no rows, the field gets the key |
+| Esc | Closes it and keeps the text. A surrounding dialog or sheet stays open |
+
+Every other key stays with the field, such as Home, End and Shift+Enter, and so do all of them while it's closed.
+
+## Attributes, methods and events
+
+| Name | What it does |
+| --- | --- |
+| `options` | The suggestions, as for the [option list](/components/option-list). Row menus don't show |
+| `query` | What's searched for, which ranks the rows as it changes |
+| `open` | Whether it shows |
+| `label` | The list's accessible name |
+| `match`, `groups`, `boost` | As on the [option list](/components/option-list#ranking) |
+| `show()`, `close()` | Opens it with the current `query`, and closes it |
+| `move(by)` | Moves the active option, as the arrow keys do |
+| `pickActive()` | Picks the active option and returns it |
+| `active` | The active option |
+| `select` | Fires with the picked `option` and its `value` |
+| `close` | Fires with a `reason`: `escape`, `pick`, `outside` or `app` |
+
+It closes after a pick. To go on to another list, such as a command's arguments, set the new `options` and `query` and call `show()` in the `select` handler, and it stays open.
+
+It also closes on a press outside both it and the field, and when the focus moves elsewhere. A press in the field leaves it to the app.
+
+## Placement
+
+It opens above the field, or below when it doesn't fit above and there's more room below, and keeps within what an on-screen keyboard leaves visible. It stays on the side it opened while the rows change. It's as wide as the field, from `--gw-suggestions-min-width` (`16rem`) to `--gw-suggestions-width` (`36rem`), and no wider than the window. It's anchored to the field, not the caret. It never becomes a bottom sheet, which would cover the field and drop the keyboard.
+
+`--gw-option-list-height` caps the rows (`20rem`). On a touch screen each row is 44px tall, which `--gw-suggestions-option-height` changes. `--gw-suggestions-background`, `--gw-suggestions-border-color`, `--gw-suggestions-radius`, `--gw-suggestions-shadow` and `--gw-suggestions-gap` restyle the surface.
+
+## Accessibility and other languages
+
+While attached, the field is a `combobox` with `aria-autocomplete`, `aria-expanded` and `aria-controls`, and gets its own attributes back once detached. The focus stays in the field, and `aria-activedescendant` can't point from it at a row inside another element's shadow root, so a polite live region says the active option instead, such as `/restart, Restart the service, 1 of 5`, or that nothing matches.
+
+| Attribute | What it names | Default |
+| --- | --- | --- |
+| `label` | The list | Suggestions |
+| `active-label` | What's announced, with `{label}`, `{position}` and `{count}` | {label}, {position} of {count} |
+| `disabled-label` | Added to a disabled option's announcement | unavailable |
+| `no-match-label` | What it says when the search matches nothing | No matches |
+
+## API reference
+
+<ElementApi tags={["gw-suggestions"]} />
+
+## References
+
+- ARIA Authoring Practices: [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)
+- GitHub: Code: [combobox-nav](https://github.com/github/combobox-nav), [text-expander-element](https://github.com/github/text-expander-element)

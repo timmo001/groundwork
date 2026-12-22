@@ -174,6 +174,7 @@ export default defineConfig(
                   "/components/select",
                   "/components/date-picker",
                   "/components/option-list",
+                  "/components/suggestions",
                   "/components/sortable-list",
                   "/components/volume",
                   "/components/filter",
