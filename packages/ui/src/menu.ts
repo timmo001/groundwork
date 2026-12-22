@@ -356,7 +356,9 @@ export class Menu {
     this.#hooks = hooks;
     this.popover = h(
       "div",
-      { id, part: "menu", popover: "manual", role: "menu" },
+      // Focusable by a press alone, so one on a disabled item leaves the focus
+      // in the menu and its keys working
+      { id, part: "menu", popover: "manual", role: "menu", tabindex: -1 },
       this.#items,
       this.#actions,
     );

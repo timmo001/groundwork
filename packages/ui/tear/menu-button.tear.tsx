@@ -3,14 +3,15 @@
  * click or Enter, moving with the arrows, Home, End and the page keys,
  * choosing with Enter or a click, and closing with Esc, Tab or a click
  * outside. Whether the menu shows and `aria-expanded` always agree, the
- * focus is always on an enabled item while it shows, Esc and a click
+ * focus is always on an enabled item while it shows, or on the menu after a
+ * click on a disabled one, with its keys still working, Esc and a click
  * outside put it back on the trigger, a click outside never reaches what's
  * under it, and each choice fires `select` once with the focused item.
  * `mise run test:browser` runs it.
  *
  * @module
  */
-import { assert, choice, knownBug, test, type Choice } from "@anomaly/tear/mbt";
+import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 import type { MenuItem } from "../src/menu.js";
 
@@ -56,6 +57,9 @@ const lastEnabled = enabled.at(-1);
 
 /** What `focus` holds while the trigger has the focus. */
 const onTrigger = -1;
+
+/** What `focus` holds while the menu itself has the focus, after a click on a disabled item. */
+const onMenu = -2;
 
 /** Where a click outside lands, on the button under it. */
 const outside = { x: 700, y: 600 };
@@ -103,9 +107,11 @@ const ui = browser<void, Act, string>({
       const focus =
         active === trigger && active !== undefined
           ? -1
-          : active instanceof HTMLButtonElement && buttons.includes(active)
-            ? buttons.indexOf(active)
-            : null;
+          : active?.getAttribute("part") === "menu"
+            ? -2
+            : active instanceof HTMLButtonElement && buttons.includes(active)
+              ? buttons.indexOf(active)
+              : null;
 
       return JSON.stringify({
         shown: root?.querySelector("[part=menu]:popover-open") != null,
@@ -153,8 +159,7 @@ export default test<Step, State, { ui: typeof ui }>({
           (key) => step({ op: "key", key }, 2),
         ),
         ...["Enter", "Escape", "Tab"].map((key) => step({ op: "key", key })),
-        // Each enabled item, and one disabled, which the known bug below
-        // cuts a run short on
+        // Each enabled item, and one disabled
         ...[...enabled, 0].map((index) => step({ op: "item", index })),
         step({ op: "outside" }, 2),
       ];
@@ -272,20 +277,20 @@ export default test<Step, State, { ui: typeof ui }>({
     );
 
     if (snap.shown) {
-      const { act } = w.state;
+      const { act, before } = w.state;
 
-      // A click on a disabled item moves the focus to the page, so the menu's
-      // keys stop working until it's opened again
-      if (
-        snap.focus === null &&
-        act?.op === "item" &&
-        items[act.index]?.disabled === true
-      ) {
-        knownBug("disabled-item-click-drops-focus");
-      }
+      // A click on a disabled item leaves the focus on the menu itself, where
+      // its keys still work: the next arrow has to land on an item
+      const onDisabled =
+        act?.op === "item" && items[act.index]?.disabled === true;
+
+      const pressedNothing =
+        before?.focus === onMenu && act?.op === "key" && act.key === "Enter";
 
       assert(
-        snap.focus !== null && enabled.includes(snap.focus),
+        snap.focus !== null &&
+          (enabled.includes(snap.focus) ||
+            (snap.focus === onMenu && (onDisabled || pressedNothing))),
         "focus-on-enabled-item",
         `the open menu's focus is on ${snap.focus}`,
       );
