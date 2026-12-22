@@ -12,6 +12,7 @@ import {
   INPUT_EVENT_SIZE,
   evdevKeyName,
   hasCapabilityBit,
+  evdevModifierName,
   isSensitiveWindow,
   parseInputEvent,
   shouldLogKeyPress,
@@ -296,6 +297,17 @@ describe("evdev decoding and privacy filtering", () => {
         sensitiveWindow: false,
       }),
     ).toBe(true);
+
+    // AltGr types characters, such as an @ in a password
+    expect(evdevModifierName(100)).toBe("AltGr");
+    expect(
+      shouldLogKeyPress({
+        code: 16,
+        activeModifiers: new Set(["AltGr"]),
+        mode: "shortcuts",
+        sensitiveWindow: false,
+      }),
+    ).toBe(false);
 
     expect(
       shouldLogKeyPress({

@@ -68,7 +68,13 @@ export const parseInputEvent = (
 };
 
 /** Modifier key labels in canonical display order. */
-export const modifierOrder = ["Ctrl", "Alt", "Shift", "Super"] as const;
+export const modifierOrder = [
+  "Ctrl",
+  "Alt",
+  "AltGr",
+  "Shift",
+  "Super",
+] as const;
 
 const modifierKeyCodes = new Map<number, (typeof modifierOrder)[number]>([
   [29, "Ctrl"], // KEY_LEFTCTRL
@@ -76,7 +82,7 @@ const modifierKeyCodes = new Map<number, (typeof modifierOrder)[number]>([
   [42, "Shift"], // KEY_LEFTSHIFT
   [54, "Shift"], // KEY_RIGHTSHIFT
   [56, "Alt"], // KEY_LEFTALT
-  [100, "Alt"], // KEY_RIGHTALT
+  [100, "AltGr"], // KEY_RIGHTALT, which types characters on many layouts
   [125, "Super"], // KEY_LEFTMETA
   [126, "Super"], // KEY_RIGHTMETA
 ]);
@@ -204,7 +210,8 @@ export const isSensitiveWindow = (windowInfo: {
  * - `none`: never log keys.
  * - `shortcuts` (default): only log chords with `Ctrl`, `Alt` or `Super`, plus
  *   navigation/action keys (`Enter`, `Esc`, `Tab`, arrows, `F1..F12`, etc.).
- *   Plain typing (including anything typed into password fields) is never logged.
+ *   Plain typing (including anything typed into password fields) is never
+ *   logged, nor is a character typed with `AltGr`.
  * - `all`: log printable keys too, unless the active window matches a
  *   sensitive prompt or password manager.
  */
