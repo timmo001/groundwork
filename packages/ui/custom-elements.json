@@ -31742,7 +31742,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.\n\n`groups` narrows it to the options in those groups, as the command menu's\nchips do, keeping `pinned` options and the search. Put controls of your\nown between the search field and the list in the `filters` slot.\n\nWith `foldable`, each option with nested `children` gets a chevron that\nfolds them away, and the list becomes a tree: Right unfolds the active\noption or moves to its first child, Left folds it or moves to its parent.\nThe folded options' values are in `folded`, which the app sets back from\nwherever it keeps them; `fold` fires each time someone folds or unfolds\none. A search shows its matches in folded branches too, without changing\n`folded`, and folding during a search lasts only as long as it.\n\nAn option with `menu` has actions of its own: right-click it, long-press\nit, or press the ContextMenu key or Shift+F10 while it's active, and its\nitems open in a `gw-context-menu` there. Since those are hidden, its row\nalso has a ⋮ button that opens the same menu, shown on the active and\nchosen rows and while the menu is open, and always on a touch screen;\n`menu-trigger` changes that. Choosing an item fires `menu-select` with the\noption's `value` and the item's, and a checkbox item fires `menu-check`.\nOptions without `menu` keep the browser's own menu.",
+          "description": "The searchable, keyboard-driven list behind `gw-select` and\n`gw-command-menu`. Only the rows in view are rendered, so it stays quick\nwith thousands of options. Type to search, move with the arrow keys, Home,\nEnd and Page Up or Down, and pick with Enter or a click; it fires `pick`\nwith the option's value. Call `reset()` each time it's shown.\n\nThe search ranks by default: each word has to match somewhere, best\nmatches first, with abbreviations such as `shp` for \"Shepherd\", and the\nmatched letters highlighted. An option's `weight` and the list's `boost`\nraise or lower its score. `match=\"contains\"` keeps the options in their\norder and only hides those that don't contain the search.\n\nWith `multiple`, every value in `values` is marked as chosen and the list\nis announced as multi-select; the owner toggles `values` on each `pick`.\n\n`groups` narrows it to the options in those groups, as the command menu's\nchips do, keeping `pinned` options and the search. Put controls of your\nown between the search field and the list in the `filters` slot.\n\nWith `foldable`, each option with nested `children` gets a chevron that\nfolds them away, and the list becomes a tree: Right unfolds the active\noption or moves to its first child, Left folds it or moves to its parent.\nThe folded options' values are in `folded`, which the app sets back from\nwherever it keeps them; `fold` fires each time someone folds or unfolds\none. A search shows its matches in folded branches too, without changing\n`folded`, and folding during a search lasts only as long as it.\n\nAn option with `menu` has actions of its own: right-click it, long-press\nit, or press the ContextMenu key or Shift+F10 while it's active, and its\nitems open in a `gw-context-menu` there. Since those are hidden, its row\nalso has a ⋮ button that opens the same menu, shown on the active and\nchosen rows and while the menu is open, and always on a touch screen;\n`menu-trigger` changes that. Choosing an item fires `menu-select` with the\noption's `value` and the item's, and a checkbox item fires `menu-check`.\nOptions without `menu` keep the browser's own menu.\n\nWith `focus-search=\"none\"` the list is driven from outside, such as from a\ntext box that keeps the focus, as `gw-suggestions` does: it never takes the\nfocus, on `reset()` or on a press. Leave `search` off, set `query` to\nsearch, move with `move(by)`, pick with `pickActive()` and read the active\noption from `active`. Options show no menus then, since a menu takes the\nfocus.",
           "name": "GwOptionList",
           "cssProperties": [
             {
@@ -31918,7 +31918,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, groups: { type: \"json\" }, focusSearch: { attribute: \"focus-search\" }, foldable: { type: \"boolean\", reflect: true }, folded: { type: \"json\" }, menuTrigger: { attribute: \"menu-trigger\", reflect: true }, menuLabel: { attribute: \"menu-label\" }, boost: { attribute: false }, }",
+              "default": "{ options: { type: \"json\" }, value: {}, multiple: { type: \"boolean\" }, values: { type: \"json\" }, label: {}, search: { type: \"boolean\", reflect: true }, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, groups: { type: \"json\" }, focusSearch: { attribute: \"focus-search\" }, foldable: { type: \"boolean\", reflect: true }, folded: { type: \"json\" }, menuTrigger: { attribute: \"menu-trigger\", reflect: true }, menuLabel: { attribute: \"menu-label\" }, boost: { attribute: false }, // Its own accessors are below; listed so one set before upgrade is kept query: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -32023,9 +32023,9 @@
               "kind": "field",
               "name": "focusSearch",
               "type": {
-                "text": "\"auto\" | \"always\" | \"never\""
+                "text": "\"auto\" | \"always\" | \"never\" | \"none\""
               },
-              "description": "Whether `reset()` focuses the search field; `auto` does unless the device likely has no keyboard.",
+              "description": "Whether `reset()` focuses the search field; `auto` does unless the device likely has no keyboard. `none` never takes the focus.",
               "default": "\"auto\""
             },
             {
@@ -32196,6 +32196,15 @@
             },
             {
               "kind": "field",
+              "name": "#builtOptions",
+              "privacy": "private",
+              "type": {
+                "text": "readonly OptionItem[] | undefined"
+              },
+              "description": "`options` as the list was last built with them."
+            },
+            {
+              "kind": "field",
               "name": "#hasTree",
               "privacy": "private",
               "type": {
@@ -32282,8 +32291,37 @@
             {
               "kind": "field",
               "name": "query",
-              "description": "What's typed in the search field.",
+              "description": "What's searched for. Setting it ranks the options as typing does and makes the first one active, without firing `search`.",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "active",
+              "type": {
+                "text": "OptionItem | undefined"
+              },
+              "description": "The active option, the one Enter would pick, or `undefined` with none.",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "pickActive",
+              "description": "Picks the active option as a click does, firing `pick`. Returns it, or\n`undefined` where there's none or it's disabled."
+            },
+            {
+              "kind": "method",
+              "name": "#search",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "query",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -32362,6 +32400,12 @@
               "kind": "method",
               "name": "#focusesSearch",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#catchUp",
+              "privacy": "private",
+              "description": "Builds from options set since the last update, so a move or pick right after them sees them."
             },
             {
               "kind": "method",
@@ -32978,9 +33022,9 @@
             },
             {
               "type": {
-                "text": "\"auto\"|\"always\"|\"never\""
+                "text": "\"auto\"|\"always\"|\"never\"|\"none\""
               },
-              "description": "Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.",
+              "description": "Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. `never` focuses the list, and `none` neither, nor does anything else in it, for a list driven from outside. Defaults to `auto`.",
               "name": "focus-search"
             },
             {
@@ -45819,6 +45863,869 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-suggestions.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A list of suggestions above a text box while the caret stays in it, such as\ncommands after a `/` or names after an `@`. It isn't modal: nothing takes\nthe focus or goes inert, and a phone's keyboard stays up. The rows, groups\nand ranking are `gw-option-list`'s, as in the command menu.\n\nThe app owns the grammar: it watches its own field, decides when a list\napplies and what the search is, then sets `options` and `query` and calls\n`show()` or `close()`. `select` hands back the picked option, for the app to\nput into the field.\n\nAttach it to the field with `for`, the field's `id` in the same document or\nshadow root, or the `field` property. Put it beside the field, inside the\nsame dialog if there is one. While it's open, Up and Down move, Enter and\nTab pick the active option, and Esc closes it, keeping the text. Every other\nkey stays with the field, as do all of them while it's closed, and Enter,\nTab and the arrows with no rows. It listens before the field's own `keydown`\nlisteners and marks the keys it takes with `preventDefault()`, so have those\nreturn when `event.defaultPrevented`.\n\nIt opens above the field, or below when there's more room there and it\ndoesn't fit above, within the part of the page an on-screen keyboard leaves\nvisible. It's as wide as the field, between `--gw-suggestions-min-width` and\n`--gw-suggestions-width`, and no wider than the window. A press or the focus\ngoing anywhere but it and its field closes it.\n\nThe field is a `combobox` while attached, with `aria-autocomplete`,\n`aria-expanded` and `aria-controls`. Since its `aria-activedescendant` can't\nreach rows inside a shadow root, a polite live region says the active\noption and its position instead, as `active-label` puts it.",
+          "name": "GwSuggestions",
+          "cssProperties": [
+            {
+              "description": "The widest it grows with its field. Defaults to `36rem`.",
+              "name": "--gw-suggestions-width"
+            },
+            {
+              "description": "The narrowest it gets beside a narrow field. Defaults to `16rem`.",
+              "name": "--gw-suggestions-min-width"
+            },
+            {
+              "description": "The space between it and the field, kept from the window's edges too. Defaults to `8px`.",
+              "name": "--gw-suggestions-gap"
+            },
+            {
+              "description": "Each option's height on a touch screen, in pixels, as a number. Defaults to `44`.",
+              "name": "--gw-suggestions-option-height"
+            },
+            {
+              "description": "The surface. Defaults to `--gw-color-surface-overlay`.",
+              "name": "--gw-suggestions-background"
+            },
+            {
+              "description": "The border. Defaults to `--gw-color-border-loud`.",
+              "name": "--gw-suggestions-border-color"
+            },
+            {
+              "description": "The corners. Defaults to `--gw-radius-panel`.",
+              "name": "--gw-suggestions-radius"
+            },
+            {
+              "description": "The shadow. Defaults to `--gw-shadow-l`.",
+              "name": "--gw-suggestions-shadow"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The list's surface.",
+              "name": "surface"
+            },
+            {
+              "description": "The `gw-option-list` of suggestions.",
+              "name": "list"
+            },
+            {
+              "description": "The scrolling list in it.",
+              "name": "listbox"
+            },
+            {
+              "description": "Each option.",
+              "name": "option"
+            },
+            {
+              "description": "An option's icon.",
+              "name": "option-icon"
+            },
+            {
+              "description": "An option's color dot.",
+              "name": "swatch"
+            },
+            {
+              "description": "An option's row of swatches.",
+              "name": "swatches"
+            },
+            {
+              "description": "An option's label.",
+              "name": "label"
+            },
+            {
+              "description": "An option's second line.",
+              "name": "description"
+            },
+            {
+              "description": "Each run of letters a ranked search matched.",
+              "name": "match"
+            },
+            {
+              "description": "Each group heading.",
+              "name": "group"
+            },
+            {
+              "description": "An option's chip.",
+              "name": "chip"
+            },
+            {
+              "description": "An icon in a chip.",
+              "name": "chip-icon"
+            },
+            {
+              "description": "The spinner in a chip with `chipBusy`.",
+              "name": "chip-spinner"
+            },
+            {
+              "description": "The branch lines before a nested option.",
+              "name": "tree"
+            },
+            {
+              "description": "The no matches line.",
+              "name": "none"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ options: { type: \"json\" }, htmlFor: { attribute: \"for\" }, field: { attribute: false }, query: {}, open: { type: \"boolean\", reflect: true }, label: {}, match: {}, groups: { type: \"json\" }, noMatchLabel: { attribute: \"no-match-label\" }, activeLabel: { attribute: \"active-label\" }, disabledLabel: { attribute: \"disabled-label\" }, boost: { attribute: false }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { display: contents; } .surface { position: fixed; inset: auto; box-sizing: border-box; width: max( var(--gw-suggestions-min-width, 16rem), min( var(--gw-suggestions-field-width, 100%), var(--gw-suggestions-width, 36rem) ) ); height: fit-content; padding: 0; margin: var(--gw-suggestions-gap, 8px) 0; overflow: hidden; color: var(--gw-color-text-primary); background: var( --gw-suggestions-background, var(--gw-color-surface-overlay) ); border: max(var(--gw-border-width), 1px) solid var(--gw-suggestions-border-color, var(--gw-color-border-loud)); border-radius: var(--gw-suggestions-radius, var(--gw-radius-panel)); box-shadow: var(--gw-suggestions-shadow, var(--gw-shadow-l)); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), display var(--gw-motion-fast) allow-discrete, overlay var(--gw-motion-fast) allow-discrete; } .surface:popover-open { display: flex; flex-direction: column; opacity: 1; } @starting-style { .surface:popover-open { opacity: 0; } } /* The list reads its row heights from this, and a finger needs the room */ @media (any-pointer: coarse) { .surface { --gw-option-list-option-height: var( --gw-suggestions-option-height, 44 ); } } .status { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "options",
+              "type": {
+                "text": "readonly OptionItem[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "htmlFor",
+              "type": {
+                "text": "string"
+              },
+              "description": "The `id` of the field it's for, the `for` attribute.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "field",
+              "type": {
+                "text": "HTMLElement"
+              },
+              "description": "The field it's for, in place of `for`, such as a `textarea` in the app's shadow root.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "query",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the field is searching for.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Suggestions\""
+            },
+            {
+              "kind": "field",
+              "name": "match",
+              "type": {
+                "text": "\"ranked\" | \"contains\""
+              },
+              "description": "`ranked` orders the search's matches by score; `contains` keeps the list's order.",
+              "default": "\"ranked\""
+            },
+            {
+              "kind": "field",
+              "name": "groups",
+              "type": {
+                "text": "readonly string[]"
+              },
+              "description": "Shows only the options in these groups, and pinned ones; empty shows every group.",
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "noMatchLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"No matches\""
+            },
+            {
+              "kind": "field",
+              "name": "activeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"{label}, {position} of {count}\""
+            },
+            {
+              "kind": "field",
+              "name": "disabledLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"unavailable\""
+            },
+            {
+              "kind": "field",
+              "name": "boost",
+              "type": {
+                "text": "(option: OptionItem) => number"
+              },
+              "description": "Multiplies each option's score in a ranked search, such as by how recently it was picked.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "#list",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#surface",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#status",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#field",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | undefined"
+              },
+              "description": "The field that has the attributes and the key listener."
+            },
+            {
+              "kind": "field",
+              "name": "#before",
+              "privacy": "private",
+              "type": {
+                "text": "ReadonlyMap<string, string | null>"
+              },
+              "default": "new Map()",
+              "description": "What the field's attributes were before, to put back."
+            },
+            {
+              "kind": "field",
+              "name": "#listening",
+              "privacy": "private",
+              "type": {
+                "text": "AbortController | undefined"
+              },
+              "description": "Ends the listeners an open list adds."
+            },
+            {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "type": {
+                "text": "ResizeObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#above",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true",
+              "description": "Whether it opened above its field."
+            },
+            {
+              "kind": "field",
+              "name": "#shows",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "Counts each `show()`, so a `select` handler that calls it keeps it open."
+            },
+            {
+              "kind": "field",
+              "name": "#shown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "active",
+              "type": {
+                "text": "OptionItem | undefined"
+              },
+              "description": "The active option, the one Enter would pick, or `undefined` while closed or with no rows.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "description": "Opens it with the current `query`, or brings an open one up to date."
+            },
+            {
+              "kind": "method",
+              "name": "close"
+            },
+            {
+              "kind": "method",
+              "name": "move",
+              "parameters": [
+                {
+                  "name": "by",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Moves the active option, as the arrow keys do."
+            },
+            {
+              "kind": "method",
+              "name": "pickActive",
+              "description": "Picks the active option as a press does, firing `select`. Returns it, or\n`undefined` while closed, with no rows or where it's disabled."
+            },
+            {
+              "kind": "method",
+              "name": "#close",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reason",
+                  "type": {
+                    "text": "SuggestionsCloseReason"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#sync",
+              "privacy": "private",
+              "description": "Gives the list what it shows, at once, so it's ready to move and pick."
+            },
+            {
+              "kind": "method",
+              "name": "#refresh",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#announce",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#position",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "decide",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Puts it above or below the field, inside what's visible of the page, so\nan on-screen keyboard never covers it. `decide` picks the side again, as\nwhen it opens or what's visible changes size."
+            },
+            {
+              "kind": "method",
+              "name": "#listen",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "field",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#unlisten",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onKeydown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#attach",
+              "privacy": "private",
+              "description": "Moves the attributes and key listener to the field `for` or `field` names."
+            },
+            {
+              "kind": "method",
+              "name": "#detach",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "close",
+              "type": {
+                "text": "CustomEvent<{ reason: \"escape\" | \"pick\" | \"outside\" | \"app\" }>"
+              },
+              "description": "When it closes, with why in `detail.reason`. It doesn't bubble."
+            },
+            {
+              "name": "select",
+              "type": {
+                "text": "CustomEvent<{ value: string, option: OptionItem }>"
+              },
+              "description": "When an option is picked, with it and its `value` in `detail`. It then closes, unless the handler calls `show()` again."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "OptionItem[]"
+              },
+              "description": "The suggestions, as JSON, as for `gw-option-list`. A `menu` on one isn't shown.",
+              "name": "options"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The `id` of the field it's for, in the same document or shadow root.",
+              "name": "for"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the field is searching for, which ranks the options as it changes.",
+              "name": "query"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Whether it shows.",
+              "name": "open"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The list's accessible name. Defaults to `Suggestions`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "\"ranked\"|\"contains\""
+              },
+              "description": "How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.",
+              "name": "match"
+            },
+            {
+              "type": {
+                "text": "string[]"
+              },
+              "description": "Shows only the options in these groups, and `pinned` ones, as JSON. Empty, the default, shows every group.",
+              "name": "groups"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What it says when the search matches nothing, for an app in another language. Defaults to `No matches`.",
+              "name": "no-match-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What's announced for the active option, with `{label}` for its label, description and chip, `{position}` and `{count}`. Defaults to `{label}, {position} of {count}`.",
+              "name": "active-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added to a disabled option's announcement. Defaults to `unavailable`.",
+              "name": "disabled-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-suggestions",
+          "customElement": true,
+          "summary": "Suggestions beside a text box while the caret stays in it."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwSuggestions",
+          "declaration": {
+            "name": "GwSuggestions",
+            "module": "src/gw-suggestions.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-table.ts",
       "declarations": [
         {
@@ -51904,6 +52811,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-suggestions.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-table.js"
           }
         },
@@ -56795,6 +57710,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-steps.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-suggestions.ts",
       "declarations": [],
       "exports": []
     },

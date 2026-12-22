@@ -9,8 +9,11 @@ declare const menu: HTMLElementTagNameMap["gw-command-menu"];
 declare const dialog: HTMLElementTagNameMap["gw-dialog"];
 declare const select: HTMLElementTagNameMap["gw-select"];
 declare const button: HTMLElementTagNameMap["gw-button"];
+declare const suggestions: HTMLElementTagNameMap["gw-suggestions"];
 
 on(menu, "pick", (event) => event.detail.value.toUpperCase());
+
+on(suggestions, "select", (event) => event.detail.option.label.toUpperCase());
 
 on(dialog, "close", () => dialog.returnValue);
 

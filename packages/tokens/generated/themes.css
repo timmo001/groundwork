@@ -487,7 +487,8 @@
   gw-sheet:not(:defined),
   gw-command-menu:not(:defined),
   gw-toaster:not(:defined),
-  gw-option-list:not(:defined) {
+  gw-option-list:not(:defined),
+  gw-suggestions:not(:defined) {
     display: none;
   }
 

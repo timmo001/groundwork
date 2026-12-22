@@ -185,6 +185,8 @@ export * from "./gw-spinner.js";
 
 export * from "./gw-steps.js";
 
+export * from "./gw-suggestions.js";
+
 export * from "./gw-table.js";
 
 export * from "./gw-theme-gallery.js";

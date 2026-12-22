@@ -64,6 +64,7 @@ import "./gw-skeleton.js";
 import "./gw-sortable.js";
 import "./gw-spinner.js";
 import "./gw-steps.js";
+import "./gw-suggestions.js";
 import "./gw-table.js";
 import "./gw-theme-gallery.js";
 import "./gw-theme-picker.js";

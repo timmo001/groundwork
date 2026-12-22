@@ -520,6 +520,13 @@
       "needs": ["ui-base"]
     },
     {
+      "name": "gw-suggestions",
+      "kind": "element",
+      "description": "A ranked list beside a text box while the caret stays in it, for typed commands and mentions",
+      "files": ["packages/ui/src/gw-suggestions.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts", "packages/ui/src/option-tree.ts", "packages/ui/src/tree-lines.ts"],
+      "needs": ["ui-base", "ui-keys", "ui-menu", "ui-scrim", "gw-chip", "gw-context-menu", "gw-spinner"]
+    },
+    {
       "name": "gw-toast",
       "kind": "element",
       "description": "gw-toaster and toast(), which show short notices in the bottom corner, above dialogs and never in the way of a click",
