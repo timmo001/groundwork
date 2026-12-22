@@ -567,5 +567,8 @@ export async function mount(root: HTMLElement) {
 
   // Written out, since the build moves this function away from `duration`
   toaster.setAttribute("duration", "1000");
+  // Room for every toast a trial shows, so none is removed for a newer one;
+  // `toast.tear.tsx` covers the cap
+  toaster.setAttribute("max", "100");
   root.append(center, toaster);
 }

@@ -522,7 +522,7 @@
     {
       "name": "gw-toast",
       "kind": "element",
-      "description": "gw-toaster, which shows short notices in the bottom corner, above dialogs and never in the way of a click",
+      "description": "gw-toaster and toast(), which show short notices in the bottom corner, above dialogs and never in the way of a click",
       "files": ["packages/ui/src/gw-toast.ts"],
       "needs": ["ui-base"]
     },

@@ -49355,7 +49355,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Where toasts appear: the bottom corner on the end side, away from what\npeople click. Call `show(message, tone)`; each toast is announced politely\nand fades out after `duration` milliseconds, and the others slide to make\nroom for it and close up after it.\n\nA toast only tells; it has no actions and lets every click through, since\nit may sit over something interactive and leaves before it can be used.\nIt's in the top layer and rises above any dialog each time one shows. It's\na last resort: show an outcome where it happened instead.",
+          "description": "Where toasts appear: the bottom corner on the end side, away from what\npeople click. Call `toast(message, options)`, or `show(message, tone)` on\nthe element; each toast is announced politely and fades out after\n`duration` milliseconds, and the others slide to make room for it and close\nup after it. Toasts wait while the page is hidden. `dismiss(key)` takes one\naway early, and `dismiss()` all of them.\n\nA toast only tells; it has no actions and lets every click through, since\nit may sit over something interactive and leaves before it can be used.\nIt's in the top layer and rises above any dialog each time one shows. It's\na last resort: show an outcome where it happened instead.",
           "name": "GwToaster",
           "cssProperties": [
             {
@@ -49377,7 +49377,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ duration: { type: \"number\" }, }",
+              "default": "{ duration: { type: \"number\" }, max: { type: \"number\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -49390,7 +49390,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { position: fixed; inset: auto var(--gw-space-4) var(--gw-space-4) auto; width: min( var(--gw-toaster-width, 22rem), calc(100vw - 2 * var(--gw-space-4)) ); padding: 0; margin: 0; overflow: visible; color: inherit; pointer-events: none; user-select: none; background: none; border: 0; } :host(:dir(rtl)) { inset: auto auto var(--gw-space-4) var(--gw-space-4); } :host(:not(:popover-open)) { display: none; } .list { display: flex; flex-direction: column; gap: var(--gw-space-1); align-items: flex-end; } .toast { max-width: 100%; padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: var(--gw-color-surface-overlay); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-inline-start: calc(var(--gw-border-width) * 4) solid var(--gw-toast-tone); border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); box-shadow: var(--gw-shadow-m); } `, ]",
+              "default": "[ base, css` :host { position: fixed; inset: auto var(--gw-space-4) var(--gw-space-4) auto; width: min( var(--gw-toaster-width, 22rem), calc(100vw - 2 * var(--gw-space-4)) ); padding: 0; margin: 0; overflow: visible; color: inherit; pointer-events: none; user-select: none; background: none; border: 0; } :host(:dir(rtl)) { inset: auto auto var(--gw-space-4) var(--gw-space-4); } :host(:not(:popover-open)) { display: none; } .list { display: flex; flex-direction: column; gap: var(--gw-space-1); align-items: flex-end; } .toast { max-width: 100%; padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: var(--gw-color-surface-overlay); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-inline-start: calc(var(--gw-border-width) * 4) solid var(--gw-toast-tone); border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); box-shadow: var(--gw-shadow-m); } .announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -49406,13 +49406,57 @@
             },
             {
               "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              },
+              "default": "3"
+            },
+            {
+              "kind": "field",
               "name": "#list",
               "privacy": "private",
               "readonly": true
             },
             {
               "kind": "field",
+              "name": "#announcer",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#toasts",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, Shown>()",
+              "description": "The toasts up, oldest first."
+            },
+            {
+              "kind": "field",
+              "name": "#unannounced",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<Shown>()",
+              "description": "The toasts to announce on the next frame."
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#onDialogOpen",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onVisibility",
               "privacy": "private",
               "readonly": true
             },
@@ -49437,6 +49481,11 @@
             {
               "kind": "method",
               "name": "show",
+              "return": {
+                "type": {
+                  "text": "string"
+                }
+              },
               "parameters": [
                 {
                   "name": "message",
@@ -49445,13 +49494,111 @@
                   }
                 },
                 {
-                  "name": "tone",
-                  "default": "\"neutral\"",
+                  "name": "options",
+                  "default": "{}",
                   "type": {
-                    "text": "Tone"
+                    "text": "Tone | ToastOptions"
+                  }
+                }
+              ],
+              "description": "Shows a toast, or updates the one up with the same `key` and starts its\ntime again. Returns its key."
+            },
+            {
+              "kind": "method",
+              "name": "dismiss",
+              "parameters": [
+                {
+                  "name": "key",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Fades out the toast with `key`, or every toast without one."
+            },
+            {
+              "kind": "method",
+              "name": "#fadeDuration",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#makeRoom",
+              "privacy": "private",
+              "description": "Removes toasts until one more fits, those already leaving first."
+            },
+            {
+              "kind": "method",
+              "name": "#start",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "toast",
+                  "type": {
+                    "text": "Shown"
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#stop",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "toast",
+                  "type": {
+                    "text": "Shown"
+                  }
+                }
+              ],
+              "description": "Stops the timer, keeping the time left."
+            },
+            {
+              "kind": "method",
+              "name": "#leave",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "toast",
+                  "type": {
+                    "text": "Shown"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#remove",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "toast",
+                  "type": {
+                    "text": "Shown"
+                  }
+                }
+              ],
+              "description": "Removes a toast and closes up the gap."
+            },
+            {
+              "kind": "method",
+              "name": "#drop",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "toast",
+                  "type": {
+                    "text": "Shown"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#queueAnnouncement",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -49770,8 +49917,15 @@
               "type": {
                 "text": "number"
               },
-              "description": "Milliseconds each toast shows for. Defaults to 5000.",
+              "description": "Milliseconds each toast shows for. Defaults to 5000; a `warning` or `danger` toast shows for at least 6000.",
               "name": "duration"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The most toasts up at once; one more removes the oldest. Defaults to 3.",
+              "name": "max"
             }
           ],
           "superclass": {
@@ -49781,6 +49935,57 @@
           "tagName": "gw-toaster",
           "customElement": true,
           "summary": "Brief, non-interactive toasts in the bottom end corner."
+        },
+        {
+          "kind": "variable",
+          "name": "toast",
+          "type": {
+            "text": "Shown"
+          }
+        },
+        {
+          "kind": "function",
+          "name": "toast",
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          },
+          "parameters": [
+            {
+              "name": "message",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "options",
+              "optional": true,
+              "type": {
+                "text": "Tone | ToastOptions"
+              }
+            }
+          ],
+          "description": "Shows a brief, non-interactive toast in the page's toaster, defining\n`gw-toaster` and adding one to the body if there's none. Pass a tone, or\noptions with a `key` to update a toast in place. Returns the toast's key."
+        },
+        {
+          "kind": "function",
+          "name": "dismissToast",
+          "return": {
+            "type": {
+              "text": "void"
+            }
+          },
+          "parameters": [
+            {
+              "name": "key",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "Takes away the page's toast with `key`, or all of them without one."
         }
       ],
       "exports": [
@@ -49789,6 +49994,22 @@
           "name": "GwToaster",
           "declaration": {
             "name": "GwToaster",
+            "module": "src/gw-toast.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "toast",
+          "declaration": {
+            "name": "toast",
+            "module": "src/gw-toast.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "dismissToast",
+          "declaration": {
+            "name": "dismissToast",
             "module": "src/gw-toast.ts"
           }
         }
