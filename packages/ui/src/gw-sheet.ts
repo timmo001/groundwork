@@ -376,6 +376,8 @@ export class GwSheet extends GwElement {
 
   override disconnectedCallback() {
     this.#narrow.removeEventListener("change", this.#place);
+    // Removed while open, it closes with no `toggle`
+    this.#scrim.hide();
     super.disconnectedCallback();
   }
 

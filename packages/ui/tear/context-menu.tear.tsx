@@ -6,9 +6,10 @@
  * a step of its own. The menu opens only for a row that has one, always for
  * the row the action was on, inside the window with the focus in it; a held
  * press opens it and never clicks the row too, a tap clicks and never opens
- * it, and a press that moves never opens it. A second menu around the first
- * is only asked for a row that has none of its own. `mise run test:browser`
- * runs it.
+ * it, and a press that moves never opens it. The app can also take the menu
+ * off the page while it's open, which leaves nothing behind that would take
+ * the next Esc or back gesture, and a second menu around the first is only
+ * asked for a row that has none of its own. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -32,7 +33,9 @@ type Act =
   /** The finger stays down while tear's clock moves on, past the long press. */
   | { readonly op: "hold" }
   | { readonly op: "press"; readonly key: string }
-  | { readonly op: "outside" };
+  | { readonly op: "outside" }
+  /** The app takes the menu off the page, then puts it back. */
+  | { readonly op: "remove" };
 
 interface Box {
   readonly left: number;
@@ -59,6 +62,8 @@ interface Snap {
   readonly chosen: readonly string[];
   /** How often the menu around it was asked to open. */
   readonly outerAsks: number;
+  /** The `CloseWatcher`s still waiting for an Esc or a back gesture. */
+  readonly watchers: number;
 }
 
 /** The touch that's down, if any, and what the step before saw. */
@@ -221,6 +226,18 @@ const ui = browser<void, Act, string>({
         await page.mouse.click(450, 40);
         break;
       }
+
+      case "remove": {
+        await page.evaluate(() => {
+          const menu = document.querySelector("#menu");
+          const parent = menu?.parentElement;
+
+          menu?.remove();
+
+          if (menu) parent?.append(menu);
+        });
+        break;
+      }
     }
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
@@ -258,6 +275,7 @@ const ui = browser<void, Act, string>({
         clicks: JSON.parse(document.body.dataset.clicks ?? "[]"),
         chosen: JSON.parse(document.body.dataset.chosen ?? "[]"),
         outerAsks: Number(document.body.dataset.outerAsks ?? 0),
+        watchers: Number(document.body.dataset.watchers ?? 0),
       });
     }),
 });
@@ -320,6 +338,7 @@ export default test<Step, State, { ui: typeof ui }>({
           (key) => step({ op: "press", key }, key === "ArrowDown" ? 3 : 2),
         ),
         step({ op: "outside" }, 2),
+        step({ op: "remove" }),
       ];
     }
 
@@ -439,6 +458,10 @@ export default test<Step, State, { ui: typeof ui }>({
       assert(!snap.open, "escape-closes", "Esc left the menu open");
     }
 
+    if (act.op === "remove") {
+      assert(!snap.open, "removed-closes", "the menu came back open");
+    }
+
     if (wasOpen && act.op === "outside") {
       assert(
         !snap.open,
@@ -478,6 +501,11 @@ export default test<Step, State, { ui: typeof ui }>({
 
     if (!snap.open) {
       assert(
+        snap.watchers === 0,
+        "leaves-no-watcher",
+        "the closed menu would still take the next Esc or back gesture",
+      );
+      assert(
         snap.marked.length === 0,
         "unmarked-when-closed",
         `rows ${snap.marked.join(", ")} still say their menu is open`,
@@ -512,7 +540,10 @@ export default test<Step, State, { ui: typeof ui }>({
   },
 });
 
-/** Runs in the page: eight rows in a context menu inside another, counting clicks and choices. */
+/**
+ * Runs in the page: eight rows in a context menu inside another, counting
+ * clicks, choices and open `CloseWatcher`s.
+ */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-context-menu.js");
@@ -521,6 +552,38 @@ export async function mount(root: HTMLElement) {
   const chosen: string[] = [];
   const menu = document.createElement("gw-context-menu");
   const outer = document.createElement("gw-context-menu");
+  const Watcher = window.CloseWatcher;
+
+  if (Watcher !== undefined) {
+    const live = new Set<EventTarget>();
+
+    const count = () => {
+      document.body.dataset.watchers = String(live.size);
+    };
+
+    // A function rather than a subclass, since `new` returns what it returns
+    const counted = function () {
+      const watcher = new Watcher();
+      const destroy = watcher.destroy.bind(watcher);
+
+      const drop = () => {
+        live.delete(watcher);
+        count();
+      };
+
+      live.add(watcher);
+      count();
+      watcher.addEventListener("close", drop);
+      watcher.destroy = () => {
+        destroy();
+        drop();
+      };
+
+      return watcher;
+    };
+
+    Object.defineProperty(window, "CloseWatcher", { value: counted });
+  }
 
   const list = document.createElement("ul");
 

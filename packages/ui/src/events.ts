@@ -22,10 +22,10 @@ export interface GwEventMap {
     filter: CustomEvent<{ value: string }>;
   };
   "gw-context-menu": {
+    close: CustomEvent<{ target: Element }>;
     open: CustomEvent<{ target: Element }>;
     select: CustomEvent<{ value: string, target: Element }>;
     check: CustomEvent<{ value: string, checked: boolean, target: Element }>;
-    close: CustomEvent<{ target: Element }>;
   };
   "gw-control-bar": {
     toggle: Event;

@@ -463,6 +463,8 @@ export class GwPopover extends GwElement {
 
   override disconnectedCallback() {
     window.removeEventListener("resize", this.#position);
+    // Removed while open, it closes with no `toggle`
+    this.#scrim.hide();
     super.disconnectedCallback();
   }
 

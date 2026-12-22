@@ -389,6 +389,9 @@ export class Menu {
   /** Closes the menu, leaving the focus where it is. */
   close() {
     if (this.open) this.popover.hidePopover();
+    // Leaving the page hides the menu with no `toggle`, so its scrim would go
+    // on taking the next Esc or back gesture
+    else if (!this.popover.isConnected) this.scrim.hide();
   }
 
   #dismiss() {

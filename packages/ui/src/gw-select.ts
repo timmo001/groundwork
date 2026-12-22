@@ -351,6 +351,8 @@ export class GwSelect extends LightElement {
 
   override disconnectedCallback() {
     this.#stopListening();
+    // Removed while open, it closes with no `toggle`
+    this.#scrim.hide();
     super.disconnectedCallback();
   }
 

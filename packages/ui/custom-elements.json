@@ -12050,7 +12050,7 @@
               "name": "#menu",
               "privacy": "private",
               "readonly": true,
-              "default": "new Menu( { sheet: () => ({ below: this.sheetBelow, belowHeight: this.sheetBelowHeight, }), place: (popover) => { this.#place(popover); }, select: (value) => { this.dispatchEvent( new CustomEvent(\"select\", { detail: { value, target: this.#target }, bubbles: true, composed: true, }), ); }, check: (value, checked) => { this.dispatchEvent( new CustomEvent(\"check\", { detail: { value, checked, target: this.#target }, bubbles: true, composed: true, }), ); }, dismissed: () => { this.#returnFocus?.focus({ preventScroll: true }); }, toggled: (open) => { if (open) { window.addEventListener(\"scroll\", this.#onScroll, true); return; } window.removeEventListener(\"scroll\", this.#onScroll, true); const target = this.#target; if (target === undefined) return; target.removeAttribute(\"data-menu-open\"); this.dispatchEvent( new CustomEvent(\"close\", { detail: { target }, bubbles: true, composed: true, }), ); this.#target = undefined; }, }, \"context-menu\", )"
+              "default": "new Menu( { sheet: () => ({ below: this.sheetBelow, belowHeight: this.sheetBelowHeight, }), place: (popover) => { this.#place(popover); }, select: (value) => { this.dispatchEvent( new CustomEvent(\"select\", { detail: { value, target: this.#target }, bubbles: true, composed: true, }), ); }, check: (value, checked) => { this.dispatchEvent( new CustomEvent(\"check\", { detail: { value, checked, target: this.#target }, bubbles: true, composed: true, }), ); }, dismissed: () => { this.#returnFocus?.focus({ preventScroll: true }); }, toggled: (open) => { if (open) { window.addEventListener(\"scroll\", this.#onScroll, true); return; } this.#closed(); }, }, \"context-menu\", )"
             },
             {
               "kind": "field",
@@ -12094,6 +12094,12 @@
               "kind": "method",
               "name": "close",
               "description": "Closes the menu, leaving the focus where it is."
+            },
+            {
+              "kind": "method",
+              "name": "#closed",
+              "privacy": "private",
+              "description": "Lets go of the target and fires `close`, once per menu that was open."
             },
             {
               "kind": "method",
@@ -12549,6 +12555,13 @@
           ],
           "events": [
             {
+              "name": "close",
+              "type": {
+                "text": "CustomEvent<{ target: Element }>"
+              },
+              "description": "When the menu closes, with the target it was for."
+            },
+            {
               "type": {
                 "text": "CustomEvent<{ target: Element }>"
               },
@@ -12568,13 +12581,6 @@
               },
               "description": "When a checkbox item is toggled, with its `value`, the state it should change to and the target. The menu stays open.",
               "name": "check"
-            },
-            {
-              "type": {
-                "text": "CustomEvent<{ target: Element }>"
-              },
-              "description": "When the menu closes, with the target it was for.",
-              "name": "close"
             }
           ],
           "attributes": [

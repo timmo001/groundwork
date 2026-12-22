@@ -228,21 +228,7 @@ export class GwContextMenu extends GwElement {
           return;
         }
 
-        window.removeEventListener("scroll", this.#onScroll, true);
-
-        const target = this.#target;
-
-        if (target === undefined) return;
-
-        target.removeAttribute("data-menu-open");
-        this.dispatchEvent(
-          new CustomEvent("close", {
-            detail: { target },
-            bubbles: true,
-            composed: true,
-          }),
-        );
-        this.#target = undefined;
+        this.#closed();
       },
     },
     "context-menu",
@@ -290,6 +276,25 @@ export class GwContextMenu extends GwElement {
   /** Closes the menu, leaving the focus where it is. */
   close() {
     this.#menu.close();
+  }
+
+  /** Lets go of the target and fires `close`, once per menu that was open. */
+  #closed() {
+    window.removeEventListener("scroll", this.#onScroll, true);
+
+    const target = this.#target;
+
+    if (target === undefined) return;
+
+    target.removeAttribute("data-menu-open");
+    this.dispatchEvent(
+      new CustomEvent("close", {
+        detail: { target },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    this.#target = undefined;
   }
 
   /** Fires `open` and says whether there's a menu to show for `target`. */
@@ -653,6 +658,8 @@ export class GwContextMenu extends GwElement {
   override disconnectedCallback() {
     this.#cancelPress();
     this.#menu.close();
+    // Removed while open, it closes with no `toggle`
+    this.#closed();
     super.disconnectedCallback();
   }
 

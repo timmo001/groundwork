@@ -446,6 +446,7 @@ export class GwMenuButton extends GwElement {
 
   override disconnectedCallback() {
     this.#narrow.stop();
+    this.#menu.close();
     super.disconnectedCallback();
   }
 
