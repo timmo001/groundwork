@@ -185,6 +185,8 @@ export const mobileRequests = {
   discoverServices: Schema.Array(DiscoveredService),
   /** Scans a QR code with the camera: its text, or `null` when canceled. */
   scanQr: Schema.NullOr(Schema.String),
+  /** Whether a file input with `capture` can open the camera on this phone. */
+  cameraAvailable: Schema.Boolean,
   /** Whether `recognizeSpeech` can open a speech prompt on this phone. */
   speechAvailable: Schema.Boolean,
   /**

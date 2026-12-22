@@ -151,6 +151,15 @@ export interface Mobile {
     readonly hint?: string;
   }) => Promise<string | undefined>;
   /**
+   * True when a file input with `capture`, such as
+   * `<input type="file" accept="image/*" capture="environment">`, opens the
+   * camera. In the shell, on a phone with a camera and a camera app, unless
+   * the config turns `files` off; false in a shell older than the request.
+   * Outside it, on a touch-first device with a camera, since desktop
+   * browsers ignore `capture`.
+   */
+  readonly cameraAvailable: () => Promise<boolean>;
+  /**
    * True when `recognizeSpeech` can open a speech prompt. False outside the
    * shell, in a shell older than the request, on a phone without a speech
    * app and when the config turns `speech` off.
@@ -323,6 +332,23 @@ const dispatchShare = (share: ShellShare) =>
 const dispatchDeepLink = (link: DeepLink) =>
   window.dispatchEvent(new CustomEvent("gw-deep-link", { detail: link }));
 
+/**
+ * Whether the browser opens a camera for a file input with `capture`: only a
+ * touch-first one does, and listing its cameras asks for no permission.
+ */
+const browserCameraAvailable = async () => {
+  try {
+    if (!matchMedia("(pointer: coarse)").matches) return false;
+
+    const devices = await navigator.mediaDevices.enumerateDevices();
+
+    return devices.some(({ kind }) => kind === "videoinput");
+  } catch {
+    // Such as a page over plain HTTP, which has no `mediaDevices`
+    return false;
+  }
+};
+
 /** The PWA floor, for a page outside the shell. */
 const connectFloor = (
   config: ResolvedMobileConfig,
@@ -380,6 +406,7 @@ const connectFloor = (
     scanQr: async () => {
       throw new Error("The QR scanner needs the Android shell");
     },
+    cameraAvailable: browserCameraAvailable,
     speechAvailable: async () => false,
     recognizeSpeech: async () => {
       throw new Error("Speech input needs the Android shell");
@@ -422,6 +449,18 @@ export const connectMobile = async (
     params?: Schema.Json,
   ): Promise<S["Type"]> =>
     Schema.decodeUnknownPromise(reply)(await send(name, params));
+
+  // A shell older than the request can't do what it asks about
+  const available = async (name: "cameraAvailable" | "speechAvailable") => {
+    try {
+      return await call(name, mobileRequests[name]);
+    } catch (error) {
+      if (error instanceof Error && error.message === unknownRequest(name))
+        return false;
+
+      throw error;
+    }
+  };
 
   const onMessage = ({ name, data = null }: BridgeMessage) => {
     switch (name) {
@@ -550,19 +589,8 @@ export const connectMobile = async (
 
       return (await call("scanQr", mobileRequests.scanQr, params)) ?? undefined;
     },
-    speechAvailable: async () => {
-      try {
-        return await call("speechAvailable", mobileRequests.speechAvailable);
-      } catch (error) {
-        if (
-          error instanceof Error &&
-          error.message === unknownRequest("speechAvailable")
-        )
-          return false;
-
-        throw error;
-      }
-    },
+    cameraAvailable: () => available("cameraAvailable"),
+    speechAvailable: () => available("speechAvailable"),
     recognizeSpeech: async ({ prompt, language } = {}) => {
       const params: SpeechParams = {};
 

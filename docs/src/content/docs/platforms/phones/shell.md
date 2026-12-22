@@ -1,6 +1,6 @@
 ---
 title: The Android shell
-description: Connect a web page to Kotlin, discover services, scan QR codes, take speech input and add shortcuts, notifications and custom requests.
+description: Connect a web page to Kotlin, discover services, scan QR codes, take photos and speech input, and add shortcuts, notifications and custom requests.
 search:
   keywords:
     - '@timmo001/groundwork-mobile'
@@ -10,6 +10,9 @@ search:
     - allowedOrigins
     - discoverServices
     - scanQr
+    - cameraAvailable
+    - capture
+    - take photo
     - recognizeSpeech
     - speechAvailable
     - saveFile
@@ -52,6 +55,7 @@ Check `mobile.shell` before calling a shell-only method. Both versions send `gw-
 | `localNetwork` | Asks for `ACCESS_LOCAL_NETWORK` when Android requires it | Returns `granted`; the browser decides |
 | `discoverServices` | mDNS through `NsdManager` or the system picker | Rejects |
 | `scanQr` | Native scanner | Rejects. Scan in the page with [`scanPairingLink`](/systems/behavior/pairing). |
+| `cameraAvailable` | `true` when a [`capture` input](#taking-a-photo) can open the camera | `true` on a touch-first device with a camera |
 | `speechAvailable` | `true` when the phone has a speech prompt | Returns `false` |
 | `recognizeSpeech` | The phone's own speech prompt | Rejects |
 | `setShortcuts` | Launcher long-press menu and share sheet | Returns `0`. Use the manifest's `shortcuts` for the menu. |
@@ -86,7 +90,7 @@ export default defineMobileConfig({ origins: ["https://service.example"] });
 | `back` | On | Back closes the page's open [overlay](/components/overlays#clicks-outside), then steps through its history before leaving the app |
 | `downloads` | On | Downloads go to Downloads, with a notification when they finish |
 | `media` | On | The camera and microphone, when the page asks and the person allows it |
-| `files` | On | The file chooser for `<input type="file">` |
+| `files` | On | The file chooser for `<input type="file">`, or the camera for one with [`capture`](#taking-a-photo) |
 | `speech` | On | The phone's speech prompt, for [`recognizeSpeech`](#speech-input) |
 | `androidTheme` | On | The phone's dynamic color, passed to the view on start and on every change |
 | `systemBars` | On | The status and navigation bar icons follow the page's scheme rather than the phone's dark mode |
@@ -110,6 +114,7 @@ The shell injects `groundworkShell` into allowed pages with `WebViewCompat.addWe
 | App and system | `info`, `openExternal`, `notify`, `androidTheme`, `systemBars` |
 | Push | `subscribePush`, `unsubscribePush`, `pushState` |
 | Pairing | `localNetwork`, `discoverServices`, `scanQr` |
+| Camera | `cameraAvailable` |
 | Speech | `speechAvailable`, `recognizeSpeech` |
 | Launcher | `setShortcuts`, `pinShortcut`, `disableShortcuts` |
 | Downloads | `saveFile` |
@@ -148,6 +153,35 @@ The picker is available only when the Android 17 permission rules apply. Each re
 ### Scan a QR code
 
 Declare `CAMERA` in the app manifest. `scanQr` opens the CameraX scanner with zxing-cpp and returns the first QR code's text, or `undefined` on cancellation or permission denial. It works without Google Play services, which the WebView's `BarcodeDetector` needs on Android.
+
+## Taking a photo
+
+Add `capture` to a file input to open the camera instead of the file picker. It's the web's own markup, so one page works in the shell, as a PWA and in a mobile browser:
+
+```html
+<input type="file" accept="image/*" capture="environment">
+```
+
+The photo arrives as the input's file, and `accept="video/*"` records a video the same way. An input that accepts both, anything else or no type in particular keeps the file picker.
+
+Check `cameraAvailable()` and offer a photo only when it's `true`, such as in a [menu on the attach button](/components/menu-button#attach-button):
+
+```ts
+if (await mobile.cameraAvailable()) showTakePhoto();
+```
+
+In the shell:
+
+- When the app's manifest declares `CAMERA`, the shell asks for it the first time an input wants the camera, not before. Without the declaration, the camera app opens with no prompt.
+- Canceling the camera or refusing the permission gives the input no file.
+- A phone with no camera or camera app shows the file picker.
+- The shell can't tell `capture="user"` from `capture="environment"`, so the camera app picks which way it faces.
+- A capture stays in the app's cache for as long as the page that took it might still upload it, and the next capture from a later page clears it.
+- `cameraAvailable()` is `true` when `files` is on and the phone has a camera and a camera app. It's `false` in an app built with a shell older than 0.10.0, whose `capture` inputs show the file picker.
+
+Override `captureIntent` to change what the camera is asked for, such as a video's quality, or return `null` to keep the file picker.
+
+Outside the shell, `cameraAvailable()` is `true` on a touch-first device (`pointer: coarse`) with a camera, without asking for permission. It's `false` on a desktop, whose browsers ignore `capture`, and on a page served over plain HTTP, which can't list cameras.
 
 ## Speech input
 
@@ -269,9 +303,9 @@ The [template build](/platforms/phones/android#build-and-run) writes `mobile.con
 | Manifest | Declarations |
 | --- | --- |
 | App | Activity, deep link and App Link intent filters, camera or microphone for the page, camera for `scanQr` and `ACCESS_LOCAL_NETWORK` for the local network, as needed |
-| Shell | Internet, notifications and promoted notifications, the speech prompt query, scanner activity, `ShellPushService` and `PushActionReceiver` |
+| Shell | Internet, notifications and promoted notifications, the speech prompt and camera app queries, the capture file provider, scanner activity, `ShellPushService` and `PushActionReceiver` |
 
-Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr`, `speechAvailable`, `recognizeSpeech` and `declares` too.
+Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr`, `cameraAvailable`, `speechAvailable`, `recognizeSpeech` and `declares` too.
 
 ### Dark mode and safe areas
 
