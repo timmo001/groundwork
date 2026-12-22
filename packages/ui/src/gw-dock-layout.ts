@@ -1008,6 +1008,11 @@ export class GwDockLayout extends GwElement {
     );
     handle.addEventListener("lostpointercapture", release);
 
+    // The layout says so with its own `resize`
+    for (const type of ["input", "change", "cancel"]) {
+      handle.addEventListener(type, (event) => event.stopPropagation());
+    }
+
     // The handle glides or follows the pointer itself, so the main area
     // keeps up with it rather than gliding behind
     on(handle, "input", () => {
