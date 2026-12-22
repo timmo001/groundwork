@@ -64,13 +64,16 @@ export const parseMarkdown = (source: string): MarkdownBlock[] => {
       continue;
     }
 
-    const fence = /^```(\w*)\s*$/.exec(line);
+    // The language is the first word after the marks, whatever follows it
+    const fence = /^(`{3,})\s*([^\s`]*)[^`]*$/.exec(line);
 
     if (fence) {
       const body: string[] = [];
+      const close = new RegExp(`^${fence[1]}\`*\\s*$`);
+
       i++;
 
-      while (i < lines.length && !/^```\s*$/.test(lines[i] ?? "")) {
+      while (i < lines.length && !close.test(lines[i] ?? "")) {
         body.push(lines[i] ?? "");
         i++;
       }
@@ -78,7 +81,7 @@ export const parseMarkdown = (source: string): MarkdownBlock[] => {
       i++;
       blocks.push({
         type: "fence",
-        lang: fence[1] ?? "",
+        lang: fence[2] ?? "",
         text: body.join("\n"),
       });
       continue;
@@ -166,15 +169,17 @@ export const parseMarkdown = (source: string): MarkdownBlock[] => {
 
     const para: string[] = [];
 
-    while (
+    // The first line is always taken, even one that looks like the start of
+    // another block, since none of the ones above could read it
+    do {
+      para.push((lines[i] ?? "").trim());
+      i++;
+    } while (
       i < lines.length &&
       (lines[i] ?? "").trim() !== "" &&
       !/^(#{1,6}\s|```|\|)/.test(lines[i] ?? "") &&
       !marker.test(lines[i] ?? "")
-    ) {
-      para.push((lines[i] ?? "").trim());
-      i++;
-    }
+    );
 
     blocks.push({ type: "p", text: para.join(" ") });
   }

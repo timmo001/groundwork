@@ -61,7 +61,7 @@ propTest(
   property(
     gen.array(
       gen.tuple(
-        gen.constantFrom("", "- ", "1. ", "  - ", "   2. ", "| "),
+        gen.constantFrom("", "- ", "1. ", "  - ", "   2. ", "| ", "```", "# "),
         text,
       ),
       { maxLength: 5 },

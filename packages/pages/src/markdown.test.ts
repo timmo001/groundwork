@@ -64,6 +64,24 @@ test("blocks keep their order and kind", () => {
   });
 });
 
+test("a fence takes any language, words after it and longer marks", () => {
+  for (const [open, lang, close] of [
+    ["```c++", "c++", "```"],
+    ['```ts title="a.ts"', "ts", "```"],
+    ["````md", "md", "````"],
+  ] as const) {
+    expect(parseMarkdown(`${open}\n# not a heading\n${close}\nAfter`)).toEqual([
+      { type: "fence", lang, text: "# not a heading" },
+      { type: "p", text: "After" },
+    ]);
+  }
+
+  // Code on one line isn't a fence, and is still read
+  expect(parseMarkdown("```code``` in a line\nmore")).toEqual([
+    { type: "p", text: "```code``` in a line more" },
+  ]);
+});
+
 test("a list keeps its nesting, wrapped lines and trailing paragraphs", () => {
   const [block] = parseMarkdown(
     [
