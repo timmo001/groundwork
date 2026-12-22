@@ -55,6 +55,7 @@ export interface ShortcutKeyOptions {
  * - a field being typed in, or text being composed;
  * - the arrows, in a control that moves with them, such as a toggle or list;
  * - Space and Enter, on a button or a link;
+ * - the ContextMenu key and Shift+F10, which open a context menu;
  * - anything in an open popover, sheet or dialog, whose keys are its own;
  * - a press with Ctrl, Cmd or Alt, or one already handled.
  *
@@ -96,6 +97,10 @@ export const shortcutKey = (
   if (inside(typingTargets) || inside(keyOverlays)) return undefined;
 
   if (ignore !== undefined && inside(ignore)) return undefined;
+
+  if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+    return undefined;
+  }
 
   if (event.key.startsWith("Arrow") && inside(arrowOwners)) return undefined;
 

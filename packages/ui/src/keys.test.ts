@@ -152,6 +152,12 @@ describe("shortcutKey", () => {
     expect(shortcutKey(press({ key: "Escape" }), options)).toBe("Escape");
   });
 
+  test("leaves the context menu keys alone", () => {
+    expect(shortcutKey(press({ key: "ContextMenu" }))).toBe(undefined);
+    expect(shortcutKey(press({ key: "F10", shiftKey: true }))).toBe(undefined);
+    expect(shortcutKey(press({ key: "F10" }))).toBe("F10");
+  });
+
   test("leaves what ignore names alone", () => {
     const own = new Stub("my-player");
 
