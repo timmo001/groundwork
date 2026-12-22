@@ -9180,12 +9180,12 @@ ${t.join(`
         position: absolute;
         box-sizing: border-box;
         border: var(--gw-video-highlight-width, 3px) solid
-          var(--gw-video-highlight-color, var(--gw-color-accent));
+          var(--gw-video-highlight-color, var(--tone));
         border-radius: var(--gw-radius-panel);
         box-shadow: 0 0 0 4px
           color-mix(
             in oklab,
-            var(--gw-video-highlight-color, var(--gw-color-accent)) 22%,
+            var(--gw-video-highlight-color, var(--tone)) 22%,
             transparent
           );
       }
@@ -9205,7 +9205,7 @@ ${t.join(`
         color: var(--gw-color-text-strong);
         background: var(--gw-color-surface-raised);
         border: var(--gw-border-width) solid
-          var(--gw-video-highlight-color, var(--gw-color-accent));
+          var(--gw-video-highlight-color, var(--tone));
         border-radius: var(--gw-radius-pill);
       }
 
@@ -9219,7 +9219,7 @@ ${t.join(`
           box-shadow: none;
         }
       }
-    `];#e;#t;constructor(){super();this.#e=p("span",{class:"label",part:"label"});this.#t=p("div",{class:"box",part:"box"},this.#e);this.target="",this.x=0,this.y=0,this.width=0,this.height=0,this.padding=8,this.start=0,this.end=1.5,this.time=0,this.label="",this.tone="accent"}create(e){e.append(this.#t)}update(){let e=Number.isFinite(this.time)?this.time:0,t=Number.isFinite(this.start)?this.start:0,n=Number.isFinite(this.end)?this.end:t+1.5,r=0.15,o=0;if(e>=t&&e<=n)if(e-t<0.15)o=(e-t)/0.15;else if(n-e<0.15)o=(n-e)/0.15;else o=1;if(o<=0.001){this.#t.hidden=!0;return}let i=this.#n();if(i===null||i.width<=0||i.height<=0){this.#t.hidden=!0;return}this.#t.hidden=!1,this.#t.style.setProperty("--gw-video-highlight-color",jp(this.tone)),this.#t.style.left=`${i.x}px`,this.#t.style.top=`${i.y}px`,this.#t.style.width=`${i.width}px`,this.#t.style.height=`${i.height}px`,this.#t.style.opacity=o.toFixed(3),this.#e.textContent=this.label,this.#e.hidden=this.label.trim()===""}#n(){let e=Number.isFinite(this.padding)?this.padding:8;if(this.target){let n=(this.closest("gw-video-stage")??document.body).querySelector(this.target);if(n===null)return null;let r=this.getBoundingClientRect(),o=n.getBoundingClientRect();return{x:o.left-r.left-e,y:o.top-r.top-e,width:o.width+e*2,height:o.height+e*2}}return{x:this.x-e,y:this.y-e,width:this.width+e*2,height:this.height+e*2}}}class Bv extends B{static properties={x:{type:"number"},y:{type:"number"},size:{type:"number"},pressed:{type:"boolean",reflect:!0},time:{type:"number"},waypoints:{type:"json"}};static styles=[H,z`
+    `];#e;#t;constructor(){super();this.#e=p("span",{class:"label",part:"label"});this.#t=p("div",{class:"box",part:"box"},this.#e);this.target="",this.x=0,this.y=0,this.width=0,this.height=0,this.padding=8,this.start=0,this.end=1.5,this.time=0,this.label="",this.tone="accent"}create(e){e.append(this.#t)}update(){let e=Number.isFinite(this.time)?this.time:0,t=Number.isFinite(this.start)?this.start:0,n=Number.isFinite(this.end)?this.end:t+1.5,r=0.15,o=0;if(e>=t&&e<=n)if(e-t<0.15)o=(e-t)/0.15;else if(n-e<0.15)o=(n-e)/0.15;else o=1;if(o<=0.001){this.#t.hidden=!0;return}let i=this.#n();if(i===null||i.width<=0||i.height<=0){this.#t.hidden=!0;return}this.#t.hidden=!1,this.#t.style.setProperty("--tone",jp(this.tone)),this.#t.style.left=`${i.x}px`,this.#t.style.top=`${i.y}px`,this.#t.style.width=`${i.width}px`,this.#t.style.height=`${i.height}px`,this.#t.style.opacity=o.toFixed(3),this.#e.textContent=this.label,this.#e.hidden=this.label.trim()===""}#n(){let e=Number.isFinite(this.padding)?this.padding:8;if(this.target){let n=(this.closest("gw-video-stage")??document.body).querySelector(this.target);if(n===null)return null;let r=this.getBoundingClientRect(),o=n.getBoundingClientRect();return{x:o.left-r.left-e,y:o.top-r.top-e,width:o.width+e*2,height:o.height+e*2}}return{x:this.x-e,y:this.y-e,width:this.width+e*2,height:this.height+e*2}}}class Bv extends B{static properties={x:{type:"number"},y:{type:"number"},size:{type:"number"},pressed:{type:"boolean",reflect:!0},time:{type:"number"},waypoints:{type:"json"}};static styles=[H,z`
       :host {
         position: absolute;
         inset: 0;

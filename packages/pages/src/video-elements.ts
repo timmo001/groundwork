@@ -446,7 +446,7 @@ export class GwVideoCaption extends GwElement {
  * @csspart box - The highlight outline box.
  * @csspart label - The optional label pill.
  *
- * @cssprop --gw-video-highlight-color - Highlight stroke color.
+ * @cssprop --gw-video-highlight-color - Highlight stroke color. Defaults to the `tone`'s color.
  * @cssprop --gw-video-highlight-width - Stroke width. Defaults to `3px`.
  */
 export class GwVideoHighlight extends GwElement {
@@ -478,12 +478,12 @@ export class GwVideoHighlight extends GwElement {
         position: absolute;
         box-sizing: border-box;
         border: var(--gw-video-highlight-width, 3px) solid
-          var(--gw-video-highlight-color, var(--gw-color-accent));
+          var(--gw-video-highlight-color, var(--tone));
         border-radius: var(--gw-radius-panel);
         box-shadow: 0 0 0 4px
           color-mix(
             in oklab,
-            var(--gw-video-highlight-color, var(--gw-color-accent)) 22%,
+            var(--gw-video-highlight-color, var(--tone)) 22%,
             transparent
           );
       }
@@ -503,7 +503,7 @@ export class GwVideoHighlight extends GwElement {
         color: var(--gw-color-text-strong);
         background: var(--gw-color-surface-raised);
         border: var(--gw-border-width) solid
-          var(--gw-video-highlight-color, var(--gw-color-accent));
+          var(--gw-video-highlight-color, var(--tone));
         border-radius: var(--gw-radius-pill);
       }
 
@@ -583,10 +583,8 @@ export class GwVideoHighlight extends GwElement {
     }
 
     this.#box.hidden = false;
-    this.#box.style.setProperty(
-      "--gw-video-highlight-color",
-      toneColor(this.tone),
-    );
+    // Its own property, so the page's --gw-video-highlight-color still wins
+    this.#box.style.setProperty("--tone", toneColor(this.tone));
     this.#box.style.left = `${rect.x}px`;
     this.#box.style.top = `${rect.y}px`;
     this.#box.style.width = `${rect.width}px`;
