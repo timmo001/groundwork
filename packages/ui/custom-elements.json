@@ -12026,7 +12026,7 @@
               "name": "#press",
               "privacy": "private",
               "type": {
-                "text": "| {\n        readonly id: number;\n        readonly x: number;\n        readonly y: number;\n        readonly timer: number;\n      }\n    | undefined"
+                "text": "| {\n        /** Its `pointerdown`, which a menu inside or around this one hears too. */\n        readonly event: PointerEvent;\n        readonly timer: number;\n      }\n    | undefined"
               },
               "description": "A press that may become a long one."
             },

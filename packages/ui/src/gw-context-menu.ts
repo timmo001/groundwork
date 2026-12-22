@@ -17,6 +17,9 @@ const pressSlop = 10;
 /** The space kept between the menu and the window's edges, in pixels. */
 const edge = 8;
 
+/** Presses a menu has opened for, so one around it doesn't open for them too. */
+const openedPresses = new WeakSet<Event>();
+
 /** A point on the screen, in the viewport's pixels, such as where a right-click landed. */
 export interface ContextMenuPoint {
   readonly x: number;
@@ -176,9 +179,8 @@ export class GwContextMenu extends GwElement {
   /** A press that may become a long one. */
   #press:
     | {
-        readonly id: number;
-        readonly x: number;
-        readonly y: number;
+        /** Its `pointerdown`, which a menu inside or around this one hears too. */
+        readonly event: PointerEvent;
         readonly timer: number;
       }
     | undefined;
@@ -411,7 +413,7 @@ export class GwContextMenu extends GwElement {
     if (target === undefined || this.#keepsNative(event, path)) return;
 
     // A long press the browser turned into a context menu first
-    const pressed = this.#press !== undefined;
+    const pressed = this.#press?.event;
 
     this.#cancelPress();
 
@@ -423,7 +425,10 @@ export class GwContextMenu extends GwElement {
 
     event.preventDefault();
 
-    if (pressed) this.#pressedBy = -1;
+    if (pressed !== undefined) {
+      this.#pressedBy = -1;
+      openedPresses.add(pressed);
+    }
 
     const rect = target.getBoundingClientRect();
 
@@ -488,27 +493,27 @@ export class GwContextMenu extends GwElement {
 
     this.#cancelPress();
 
-    const { pointerId, clientX: x, clientY: y } = event;
-
     const timer = window.setTimeout(() => {
       this.#press = undefined;
 
-      if (!this.#ask(target)) return;
+      if (openedPresses.has(event) || !this.#ask(target)) return;
 
-      this.#pressedBy = pointerId;
-      void this.#showFor(target, { x, y });
+      openedPresses.add(event);
+      this.#pressedBy = event.pointerId;
+      void this.#showFor(target, { x: event.clientX, y: event.clientY });
     }, this.longPress);
 
-    this.#press = { id: pointerId, x, y, timer };
+    this.#press = { event, timer };
   };
 
   readonly #onPointerMove = (event: PointerEvent) => {
-    const press = this.#press;
+    const press = this.#press?.event;
 
-    if (press === undefined || event.pointerId !== press.id) return;
+    if (press === undefined || event.pointerId !== press.pointerId) return;
 
     if (
-      Math.hypot(event.clientX - press.x, event.clientY - press.y) > pressSlop
+      Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) >
+      pressSlop
     ) {
       this.#cancelPress();
     }
@@ -517,7 +522,7 @@ export class GwContextMenu extends GwElement {
   // The lift that ends a long press also clicks what's under it; that click
   // belongs to the press, so it's dropped
   readonly #onPointerEnd = (event: PointerEvent) => {
-    if (this.#press?.id === event.pointerId) this.#cancelPress();
+    if (this.#press?.event.pointerId === event.pointerId) this.#cancelPress();
 
     if (
       this.#pressedBy === undefined ||
@@ -568,9 +573,18 @@ export class GwContextMenu extends GwElement {
 
     if (trigger === undefined) return;
 
+    // This hears the press on the way down, before a menu inside it, such as
+    // a list's own row menus, that the button belongs to
+    const owner = path.find(
+      (node) =>
+        node instanceof GwContextMenu &&
+        !node.disabled &&
+        node.#targetOf(path) !== undefined,
+    );
+
     const target = this.#targetOf(path);
 
-    if (target === undefined) return;
+    if (owner !== this || target === undefined) return;
 
     event.preventDefault();
     event.stopPropagation();

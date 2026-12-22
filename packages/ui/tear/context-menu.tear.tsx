@@ -6,8 +6,9 @@
  * a step of its own. The menu opens only for a row that has one, always for
  * the row the action was on, inside the window with the focus in it; a held
  * press opens it and never clicks the row too, a tap clicks and never opens
- * it, and a press that moves never opens it. `mise run test:browser` runs
- * it.
+ * it, and a press that moves never opens it. A second menu around the first
+ * is only asked for a row that has none of its own. `mise run test:browser`
+ * runs it.
  *
  * @module
  */
@@ -56,6 +57,8 @@ interface Snap {
   readonly clicks: readonly number[];
   /** The values chosen so far, as `row:value`. */
   readonly chosen: readonly string[];
+  /** How often the menu around it was asked to open. */
+  readonly outerAsks: number;
 }
 
 /** The touch that's down, if any, and what the step before saw. */
@@ -74,6 +77,9 @@ interface State {
   targetBefore: number | null;
   clicks: readonly number[];
   chosen: number;
+  /** The row the last action on one was on. */
+  row: number | null;
+  outerAsks: number;
 }
 
 const rowPoint = async (page: Page, row: number, spot: number) => {
@@ -220,7 +226,8 @@ const ui = browser<void, Act, string>({
   // As JSON, since a browser host's snapshot reaches the test untyped
   observe: (page) =>
     page.evaluate(() => {
-      const menu = document.querySelector("gw-context-menu");
+      // The inner one: the one around it comes first in the page
+      const menu = document.querySelectorAll("gw-context-menu")[1];
       const surface = menu?.shadowRoot?.querySelector("[part=menu]");
       const open = surface?.matches(":popover-open") === true;
       const rect = open ? surface?.getBoundingClientRect() : undefined;
@@ -250,6 +257,7 @@ const ui = browser<void, Act, string>({
           menu?.shadowRoot?.activeElement?.getAttribute("part") === "item",
         clicks: JSON.parse(document.body.dataset.clicks ?? "[]"),
         chosen: JSON.parse(document.body.dataset.chosen ?? "[]"),
+        outerAsks: Number(document.body.dataset.outerAsks ?? 0),
       });
     }),
 });
@@ -290,6 +298,8 @@ export default test<Step, State, { ui: typeof ui }>({
     targetBefore: null,
     clicks: [],
     chosen: 0,
+    row: null,
+    outerAsks: 0,
   }),
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
@@ -330,6 +340,9 @@ export default test<Step, State, { ui: typeof ui }>({
     w.state.targetBefore = snap?.target ?? null;
     w.state.clicks = snap?.clicks ?? [];
     w.state.chosen = snap?.chosen.length ?? 0;
+    w.state.outerAsks = snap?.outerAsks ?? 0;
+
+    if ("row" in action) w.state.row = action.row;
 
     if (action.op === "down") {
       w.state.touch = {
@@ -457,6 +470,12 @@ export default test<Step, State, { ui: typeof ui }>({
 
     if (snap === undefined) return;
 
+    assert(
+      w.state.row === noMenu || snap.outerAsks === w.state.outerAsks,
+      "inner-menu-only",
+      `the menu around it was asked to open for row ${w.state.row} too`,
+    );
+
     if (!snap.open) {
       assert(
         snap.marked.length === 0,
@@ -493,7 +512,7 @@ export default test<Step, State, { ui: typeof ui }>({
   },
 });
 
-/** Runs in the page: eight rows in a context menu, counting clicks and choices. */
+/** Runs in the page: eight rows in a context menu inside another, counting clicks and choices. */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-context-menu.js");
@@ -501,10 +520,14 @@ export async function mount(root: HTMLElement) {
   const clicks = Array.from({ length: 8 }, () => 0);
   const chosen: string[] = [];
   const menu = document.createElement("gw-context-menu");
+  const outer = document.createElement("gw-context-menu");
+
   const list = document.createElement("ul");
 
+  menu.id = "menu";
   menu.setAttribute("targets", "li");
   menu.setAttribute("long-press", "300");
+  outer.setAttribute("long-press", "300");
   list.style.cssText =
     "margin: 120px 0 0; padding: 0; list-style: none; font: 16px sans-serif";
 
@@ -534,6 +557,16 @@ export async function mount(root: HTMLElement) {
 
     list.append(row);
   }
+
+  // It has nothing to show, so being asked is all there is to see
+  outer.addEventListener("open", (event) => {
+    if (event.target !== outer) return;
+
+    event.preventDefault();
+    document.body.dataset.outerAsks = String(
+      Number(document.body.dataset.outerAsks ?? 0) + 1,
+    );
+  });
 
   menu.addEventListener("open", (event) => {
     const target: unknown =
@@ -573,5 +606,6 @@ export async function mount(root: HTMLElement) {
 
   document.body.dataset.clicks = JSON.stringify(clicks);
   menu.append(list);
-  root.append(menu);
+  outer.append(menu);
+  root.append(outer);
 }
