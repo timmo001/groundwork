@@ -64,6 +64,8 @@ export interface MobileConfig {
   readonly media?: boolean;
   /** The file chooser for `<input type="file">`. */
   readonly files?: boolean;
+  /** The phone's own speech prompt, for `recognizeSpeech`. */
+  readonly speech?: boolean;
   /**
    * Passes the phone's dynamic color to the view, and every change.
    * `pageTheme` offers it and uses it once it's picked.
@@ -95,6 +97,7 @@ export interface ResolvedMobileConfig {
   readonly downloads: boolean;
   readonly media: boolean;
   readonly files: boolean;
+  readonly speech: boolean;
   readonly androidTheme: boolean;
   readonly systemBars: boolean;
   readonly devTools: boolean;
@@ -122,6 +125,7 @@ export const resolveConfig = (
   downloads: config.downloads ?? true,
   media: config.media ?? true,
   files: config.files ?? true,
+  speech: config.speech ?? true,
   androidTheme: config.androidTheme ?? true,
   systemBars: config.systemBars ?? true,
   devTools: config.devTools ?? true,

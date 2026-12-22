@@ -151,6 +151,22 @@ export interface Mobile {
     readonly hint?: string;
   }) => Promise<string | undefined>;
   /**
+   * True when `recognizeSpeech` can open a speech prompt. False outside the
+   * shell, in a shell older than the request, on a phone without a speech
+   * app and when the config turns `speech` off.
+   */
+  readonly speechAvailable: () => Promise<boolean>;
+  /**
+   * Opens the phone's own speech prompt, which needs no microphone
+   * permission: what was said, or `undefined` when the person cancels or
+   * nothing is heard. `language` is a BCP 47 tag such as `en-GB`, the
+   * phone's own when left out. Rejects outside the shell.
+   */
+  readonly recognizeSpeech: (options?: {
+    readonly prompt?: string;
+    readonly language?: string;
+  }) => Promise<string | undefined>;
+  /**
    * Replaces the dynamic shortcuts with these, in order, and answers how
    * many the launcher took. Answers 0 outside the shell, where the PWA
    * manifest's `shortcuts` give the long-press menu.
@@ -230,6 +246,13 @@ type DiscoveryParams = {
 
 /** The `scanQr` request's params. */
 type ScanParams = { hint?: string };
+
+/** The `recognizeSpeech` request's params. */
+type SpeechParams = { prompt?: string; language?: string };
+
+/** The error `Bridge.kt` replies with when the shell has no handler for `name`. */
+const unknownRequest = (name: string) =>
+  `The shell has no request named ${name}`;
 
 const read = <S extends Schema.ConstraintDecoder<unknown>>(
   schema: S,
@@ -356,6 +379,10 @@ const connectFloor = (
     },
     scanQr: async () => {
       throw new Error("The QR scanner needs the Android shell");
+    },
+    speechAvailable: async () => false,
+    recognizeSpeech: async () => {
+      throw new Error("Speech input needs the Android shell");
     },
     setShortcuts: async () => 0,
     pinShortcut: async () => false,
@@ -522,6 +549,34 @@ export const connectMobile = async (
       if (hint !== undefined) params["hint"] = hint;
 
       return (await call("scanQr", mobileRequests.scanQr, params)) ?? undefined;
+    },
+    speechAvailable: async () => {
+      try {
+        return await call("speechAvailable", mobileRequests.speechAvailable);
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === unknownRequest("speechAvailable")
+        )
+          return false;
+
+        throw error;
+      }
+    },
+    recognizeSpeech: async ({ prompt, language } = {}) => {
+      const params: SpeechParams = {};
+
+      if (prompt !== undefined) params["prompt"] = prompt;
+
+      if (language !== undefined) params["language"] = language;
+
+      return (
+        (await call(
+          "recognizeSpeech",
+          mobileRequests.recognizeSpeech,
+          params,
+        )) ?? undefined
+      );
     },
     setShortcuts: (shortcuts) =>
       call("setShortcuts", mobileRequests.setShortcuts, {

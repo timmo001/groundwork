@@ -185,6 +185,13 @@ export const mobileRequests = {
   discoverServices: Schema.Array(DiscoveredService),
   /** Scans a QR code with the camera: its text, or `null` when canceled. */
   scanQr: Schema.NullOr(Schema.String),
+  /** Whether `recognizeSpeech` can open a speech prompt on this phone. */
+  speechAvailable: Schema.Boolean,
+  /**
+   * Opens the phone's speech prompt, with an optional `{ prompt, language }`:
+   * what was said, or `null` when canceled or nothing was heard.
+   */
+  recognizeSpeech: Schema.NullOr(Schema.String),
   /** Replaces the dynamic shortcuts: how many the launcher took. */
   setShortcuts: Schema.Number,
   /** Asks the launcher to pin a shortcut: false where it can't. */

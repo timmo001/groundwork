@@ -230,6 +230,17 @@ open class ShellActivity : ComponentActivity() {
         result.fold({ reply.ok(it) }, { reply.error(it.message ?: "Scanning failed") })
       }
     }
+    bridge.handle("speechAvailable") { _, reply -> reply.ok(speechAvailable()) }
+    bridge.handle("recognizeSpeech") { request, reply ->
+      val params = request.paramsObject
+
+      recognizeSpeech(
+        params.optString("prompt").ifBlank { null },
+        params.optString("language").ifBlank { null },
+      ) { result ->
+        result.fold({ reply.ok(it) }, { reply.error(it.message ?: "Speech recognition failed") })
+      }
+    }
     bridge.handle("setShortcuts") { request, reply ->
       reply.ok(shortcuts.set(request.paramsObject.getJSONArray("shortcuts")))
     }
@@ -278,6 +289,14 @@ open class ShellActivity : ComponentActivity() {
     registerForActivityResult(ScanActivity.Scan()) { text ->
       pendingScan?.invoke(text)
       pendingScan = null
+    }
+
+  private var pendingSpeech: ((Result<String?>) -> Unit)? = null
+
+  private val speech =
+    registerForActivityResult(Speech()) { result ->
+      pendingSpeech?.invoke(result)
+      pendingSpeech = null
     }
 
   private val discovery by lazy { ServiceDiscovery(this) }
@@ -330,6 +349,27 @@ open class ShellActivity : ComponentActivity() {
       pendingScan?.invoke(null)
       pendingScan = { then(Result.success(it)) }
       scan.launch(hint)
+    }
+  }
+
+  /** True when `speech` is on and the phone has an app with a speech prompt. */
+  protected fun speechAvailable(): Boolean = config.speech && Speech.available(this)
+
+  /** Opens the phone's speech prompt and passes on what was said, or null. */
+  protected fun recognizeSpeech(prompt: String?, language: String?, then: (Result<String?>) -> Unit) {
+    if (!config.speech) {
+      then(Result.failure(IllegalStateException("The app's mobile.config turns speech off")))
+      return
+    }
+
+    pendingSpeech?.invoke(Result.success(null))
+    pendingSpeech = then
+
+    try {
+      speech.launch(Speech.Options(prompt, language))
+    } catch (_: ActivityNotFoundException) {
+      pendingSpeech = null
+      then(Result.failure(IllegalStateException("This phone has no speech recognition app")))
     }
   }
 

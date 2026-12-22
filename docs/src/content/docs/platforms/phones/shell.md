@@ -1,6 +1,6 @@
 ---
 title: The Android shell
-description: Connect a web page to Kotlin, discover services, scan QR codes and add shortcuts, notifications and custom requests.
+description: Connect a web page to Kotlin, discover services, scan QR codes, take speech input and add shortcuts, notifications and custom requests.
 search:
   keywords:
     - '@timmo001/groundwork-mobile'
@@ -10,6 +10,8 @@ search:
     - allowedOrigins
     - discoverServices
     - scanQr
+    - recognizeSpeech
+    - speechAvailable
     - saveFile
     - UnifiedPush
     - Live Updates
@@ -50,6 +52,8 @@ Check `mobile.shell` before calling a shell-only method. Both versions send `gw-
 | `localNetwork` | Asks for `ACCESS_LOCAL_NETWORK` when Android requires it | Returns `granted`; the browser decides |
 | `discoverServices` | mDNS through `NsdManager` or the system picker | Rejects |
 | `scanQr` | Native scanner | Rejects. Scan in the page with [`scanPairingLink`](/systems/behavior/pairing). |
+| `speechAvailable` | `true` when the phone has a speech prompt | Returns `false` |
+| `recognizeSpeech` | The phone's own speech prompt | Rejects |
 | `setShortcuts` | Launcher long-press menu and share sheet | Returns `0`. Use the manifest's `shortcuts` for the menu. |
 | `pinShortcut` | Asks the launcher to pin a shortcut | Returns `false` |
 | `disableShortcuts` | Removes dynamic shortcuts and grays out pinned ones | Does nothing |
@@ -83,6 +87,7 @@ export default defineMobileConfig({ origins: ["https://service.example"] });
 | `downloads` | On | Downloads go to Downloads, with a notification when they finish |
 | `media` | On | The camera and microphone, when the page asks and the person allows it |
 | `files` | On | The file chooser for `<input type="file">` |
+| `speech` | On | The phone's speech prompt, for [`recognizeSpeech`](#speech-input) |
 | `androidTheme` | On | The phone's dynamic color, passed to the view on start and on every change |
 | `systemBars` | On | The status and navigation bar icons follow the page's scheme rather than the phone's dark mode |
 | `devTools` | On | WebView debugging through Chrome, in debug builds only |
@@ -105,6 +110,7 @@ The shell injects `groundworkShell` into allowed pages with `WebViewCompat.addWe
 | App and system | `info`, `openExternal`, `notify`, `androidTheme`, `systemBars` |
 | Push | `subscribePush`, `unsubscribePush`, `pushState` |
 | Pairing | `localNetwork`, `discoverServices`, `scanQr` |
+| Speech | `speechAvailable`, `recognizeSpeech` |
 | Launcher | `setShortcuts`, `pinShortcut`, `disableShortcuts` |
 | Downloads | `saveFile` |
 
@@ -142,6 +148,24 @@ The picker is available only when the Android 17 permission rules apply. Each re
 ### Scan a QR code
 
 Declare `CAMERA` in the app manifest. `scanQr` opens the CameraX scanner with zxing-cpp and returns the first QR code's text, or `undefined` on cancellation or permission denial. It works without Google Play services, which the WebView's `BarcodeDetector` needs on Android.
+
+## Speech input
+
+`recognizeSpeech` opens the phone's own speech prompt, such as Google's on a Pixel, and returns what was said. Check `speechAvailable()` first and show a voice button only when it's `true`:
+
+```ts
+if (await mobile.speechAvailable()) {
+  const text = await mobile.recognizeSpeech({ prompt: "Say your message", language: "en-GB" });
+
+  if (text !== undefined) draft.value = text;
+}
+```
+
+The app that shows the prompt does the recording, so declare no microphone permission. Both options can be left out: `prompt` is the text on the prompt, and `language` is a BCP 47 tag, the phone's own without one. The shell asks for punctuation and capitals, which the speech app may ignore.
+
+`recognizeSpeech` returns `undefined` when the person cancels or nothing is heard, and rejects with a short reason when recognition fails. `speechAvailable()` is `false` in a PWA, in an app built with a shell older than 0.9.0, on a phone with no speech app and when `speech` is off.
+
+This is the system's speech prompt, not the keyboard's voice typing, which stays on the keyboard's own microphone key.
 
 ## Shortcuts
 
@@ -245,9 +269,9 @@ The [template build](/platforms/phones/android#build-and-run) writes `mobile.con
 | Manifest | Declarations |
 | --- | --- |
 | App | Activity, deep link and App Link intent filters, camera or microphone for the page, camera for `scanQr` and `ACCESS_LOCAL_NETWORK` for the local network, as needed |
-| Shell | Internet, notifications and promoted notifications, scanner activity, `ShellPushService` and `PushActionReceiver` |
+| Shell | Internet, notifications and promoted notifications, the speech prompt query, scanner activity, `ShellPushService` and `PushActionReceiver` |
 
-Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr` and `declares` too.
+Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr`, `speechAvailable`, `recognizeSpeech` and `declares` too.
 
 ### Dark mode and safe areas
 
