@@ -1188,8 +1188,9 @@ export class GwOptionList extends GwElement {
       if (index !== undefined) this.#pick(this.#filtered[index]);
     });
     // Keeps focus in the search field when an option is pressed, and off a
-    // chevron, which each render draws anew
-    this.#listbox.addEventListener("pointerdown", (event) => {
+    // chevron, which each render draws anew. On `mousedown`, so the context
+    // menu around it doesn't take the press for one already handled
+    this.#listbox.addEventListener("mousedown", (event) => {
       if (this.search) {
         event.preventDefault();
       } else if (this.#foldAt(event) !== undefined || this.#moreAt(event)) {

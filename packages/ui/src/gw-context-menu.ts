@@ -63,12 +63,14 @@ const deepFocus = () => {
  * Right-click and long press can't be seen, so give every row a visible way
  * to the same actions: a ⋮ button with `data-menu-trigger` inside a target
  * opens the same menu under it. While the menu is open, its target has
- * `data-menu-open`, to keep the row's ⋮ and highlight showing.
+ * `data-menu-open`, to keep the row's ⋮ and highlight showing. Around one
+ * button, it holds the variants of its action, with no arrow beside it.
  *
  * A long press waits `long-press` milliseconds, and a scroll or a finger
- * moving more than 10px cancels it. On a touch screen the region doesn't
- * start a text selection or show the browser's callout, so the press only
- * opens the menu.
+ * moving more than 10px cancels it. A press something in the region has
+ * taken with `preventDefault()`, such as a drag handle, is left to it. On a
+ * touch screen the region doesn't start a text selection or show the
+ * browser's callout, so the press only opens the menu.
  *
  * @element gw-context-menu
  * @summary A menu of actions for what's under the pointer, opened by right-click, the menu key or a long press.
@@ -182,11 +184,16 @@ export class GwContextMenu extends GwElement {
         /** Its `pointerdown`, which a menu inside or around this one hears too. */
         readonly event: PointerEvent;
         readonly timer: number;
+        /** Stops listening for a scroll of what's pressed. */
+        readonly scrolling: AbortController;
       }
     | undefined;
 
   /** The pointer whose long press opened the menu, until it lifts. */
   #pressedBy: number | undefined;
+
+  /** A finger or pen something under it has taken, such as a drag handle's, until it lifts. */
+  #taken: number | undefined;
 
   /** When a key last opened it, so the browser's own event after the key is let go. */
   #keyedAt = Number.NEGATIVE_INFINITY;
@@ -342,25 +349,28 @@ export class GwContextMenu extends GwElement {
   }
 
   /**
-   * Whether the browser's own menu belongs here: in a text field, over
-   * selected text, or in a popup open inside the region, such as a menu
-   * button's.
+   * Whether an event is in something with a menu or keys of its own: a text
+   * field, or a popup open inside the region, such as a menu button's.
+   */
+  #inOwn(path: readonly EventTarget[]) {
+    return path
+      .slice(0, path.indexOf(this))
+      .filter(isElement)
+      .some(
+        (element) =>
+          element.matches(typingTargets) ||
+          (element !== this.#menu.popover &&
+            element.hasAttribute("popover") &&
+            element.matches(":popover-open")),
+      );
+  }
+
+  /**
+   * Whether the browser's own menu belongs here: in a text field or an open
+   * popup, or over selected text.
    */
   #keepsNative(event: MouseEvent, path: readonly EventTarget[]) {
-    const elements = path.slice(0, path.indexOf(this)).filter(isElement);
-
-    if (elements.some((element) => element.matches(typingTargets))) return true;
-
-    if (
-      elements.some(
-        (element) =>
-          element !== this.#menu.popover &&
-          element.hasAttribute("popover") &&
-          element.matches(":popover-open"),
-      )
-    ) {
-      return true;
-    }
+    if (this.#inOwn(path)) return true;
 
     const selection = document.getSelection();
 
@@ -417,6 +427,13 @@ export class GwContextMenu extends GwElement {
 
     if (target === undefined || this.#keepsNative(event, path)) return;
 
+    // A browser asks for a menu as a finger holds, on a drag handle too
+    if (this.#taken !== undefined) {
+      event.preventDefault();
+
+      return;
+    }
+
     // A long press the browser turned into a context menu first
     const pressed = this.#press?.event;
 
@@ -435,7 +452,13 @@ export class GwContextMenu extends GwElement {
       openedPresses.add(pressed);
     }
 
-    const rect = target.getBoundingClientRect();
+    const focused = path.find(isElement);
+
+    // The whole region has no box of its own, so what's under the pointer
+    // stands in for it
+    const rect = (
+      target === this ? (focused ?? target) : target
+    ).getBoundingClientRect();
 
     // From the keyboard or a screen reader, with no point on the target:
     // under the focused element instead
@@ -445,8 +468,6 @@ export class GwContextMenu extends GwElement {
       event.clientX <= rect.right &&
       event.clientY >= rect.top &&
       event.clientY <= rect.bottom;
-
-    const focused = path.find(isElement);
 
     void this.#showFor(
       target,
@@ -467,9 +488,8 @@ export class GwContextMenu extends GwElement {
     }
 
     const path = event.composedPath();
-    const elements = path.slice(0, path.indexOf(this)).filter(isElement);
 
-    if (elements.some((element) => element.matches(typingTargets))) return;
+    if (this.#inOwn(path)) return;
 
     const target = this.#targetOf(path);
 
@@ -477,13 +497,20 @@ export class GwContextMenu extends GwElement {
 
     event.preventDefault();
     this.#keyedAt = performance.now();
-    void this.#showFor(target, elements[0] ?? target);
+    void this.#showFor(target, path.find(isElement) ?? target);
   };
 
   readonly #onPointerDown = (event: PointerEvent) => {
+    if (!event.isPrimary) return;
+
+    this.#taken =
+      event.pointerType !== "mouse" && event.defaultPrevented
+        ? event.pointerId
+        : undefined;
+
     if (
       event.pointerType === "mouse" ||
-      !event.isPrimary ||
+      this.#taken !== undefined ||
       this.disabled ||
       this.longPress <= 0 ||
       this.#menu.open
@@ -499,7 +526,7 @@ export class GwContextMenu extends GwElement {
     this.#cancelPress();
 
     const timer = window.setTimeout(() => {
-      this.#press = undefined;
+      this.#cancelPress();
 
       if (openedPresses.has(event) || !this.#ask(target)) return;
 
@@ -508,7 +535,17 @@ export class GwContextMenu extends GwElement {
       void this.#showFor(target, { x: event.clientX, y: event.clientY });
     }, this.longPress);
 
-    this.#press = { event, timer };
+    const scrolling = new AbortController();
+
+    // A scroll of anything holding what's pressed cancels it. `scroll` stays
+    // inside its shadow root, so each node on the way up is listened to
+    for (const node of path) {
+      node.addEventListener("scroll", () => this.#cancelPress(), {
+        signal: scrolling.signal,
+      });
+    }
+
+    this.#press = { event, timer, scrolling };
   };
 
   readonly #onPointerMove = (event: PointerEvent) => {
@@ -528,6 +565,8 @@ export class GwContextMenu extends GwElement {
   // belongs to the press, so it's dropped
   readonly #onPointerEnd = (event: PointerEvent) => {
     if (this.#press?.event.pointerId === event.pointerId) this.#cancelPress();
+
+    if (this.#taken === event.pointerId) this.#taken = undefined;
 
     if (
       this.#pressedBy === undefined ||
@@ -552,8 +591,6 @@ export class GwContextMenu extends GwElement {
   };
 
   readonly #onScroll = (event: Event) => {
-    if (this.#press !== undefined) this.#cancelPress();
-
     if (
       !this.#menu.open ||
       this.#menu.popover.dataset.placement === "sheet" ||
@@ -603,6 +640,7 @@ export class GwContextMenu extends GwElement {
     if (this.#press === undefined) return;
 
     window.clearTimeout(this.#press.timer);
+    this.#press.scrolling.abort();
     this.#press = undefined;
   }
 

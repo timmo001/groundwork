@@ -6,7 +6,9 @@
  * a step of its own. The menu opens only for a row that has one, always for
  * the row the action was on, inside the window with the focus in it; a held
  * press opens it and never clicks the row too, a tap clicks and never opens
- * it, and a press that moves never opens it. The app can also take the menu
+ * it, and a press that moves, that something scrolls under, or that a drag
+ * handle has taken never opens it, nor does a menu key in a popover inside a
+ * row. The app can also take the menu
  * off the page while it's open, which leaves nothing behind that would take
  * the next Esc or back gesture, and a second menu around the first is only
  * asked for a row that has none of its own. `mise run test:browser` runs it.
@@ -20,6 +22,10 @@ import { browser, type Page } from "@anomaly/tear-browser";
 const rows = [0, 1, 2, 3, 4, 5, 6, 7];
 const noMenu = 5;
 
+/** The row with a drag handle, and the one with a popover. */
+const handleRow = 1;
+const popoverRow = 6;
+
 /** Where along a row a pointer lands, as a share of its width, so some land by the right edge. */
 const spots = [0.1, 0.5, 0.97];
 
@@ -28,10 +34,16 @@ type Act =
   | { readonly op: "key"; readonly row: number; readonly key: string }
   | { readonly op: "trigger"; readonly row: number }
   | { readonly op: "down"; readonly row: number; readonly spot: number }
+  /** A finger down on a row's drag handle, which the browser asks a menu for. */
+  | { readonly op: "down-handle"; readonly row: number }
   | { readonly op: "move" }
+  /** What's under the finger scrolls while it's down. */
+  | { readonly op: "scroll" }
   | { readonly op: "up" }
   /** The finger stays down while tear's clock moves on, past the long press. */
   | { readonly op: "hold" }
+  /** A menu key in a popover open inside a row. */
+  | { readonly op: "popover-key"; readonly row: number; readonly key: string }
   | { readonly op: "press"; readonly key: string }
   | { readonly op: "outside" }
   /** The app takes the menu off the page, then puts it back. */
@@ -75,6 +87,9 @@ interface State {
     /** Whether it stayed down past the long press before it moved. */
     held: boolean;
     openedBefore: boolean;
+    /** Whether the row under it scrolled before the long press was up. */
+    scrolled: boolean;
+    handle: boolean;
   } | null;
   act: Act | null;
   wasOpen: boolean;
@@ -202,9 +217,62 @@ const ui = browser<void, Act, string>({
         break;
       }
 
+      case "down-handle": {
+        const box = await page
+          .locator(`#row-${action.row} [data-handle]`)
+          .boundingBox();
+
+        if (box === null) throw new Error(`row ${action.row} has no handle`);
+
+        const point = {
+          x: box.x + box.width / 2,
+          y: box.y + box.height / 2,
+        };
+
+        await touch(page, "down", point);
+        // As a touch screen does once a finger has held still
+        await page.evaluate(({ x, y }) => {
+          document.querySelector("[data-touched]")?.dispatchEvent(
+            new MouseEvent("contextmenu", {
+              bubbles: true,
+              composed: true,
+              cancelable: true,
+              clientX: x,
+              clientY: y,
+            }),
+          );
+        }, point);
+        break;
+      }
+
       // Down the page, as a scroll or a drag would start
       case "move": {
         await touch(page, "move");
+        break;
+      }
+
+      // Made in place, since a real one waits on a frame, as touches do
+      case "scroll": {
+        await page.evaluate(() => {
+          document.querySelector("ul")?.dispatchEvent(new Event("scroll"));
+        });
+        break;
+      }
+
+      case "popover-key": {
+        await page.evaluate(() => {
+          const popover = document.querySelector("#peek");
+
+          if (popover instanceof HTMLElement) popover.showPopover();
+
+          popover?.querySelector("button")?.focus();
+        });
+        await page.keyboard.press(action.key);
+        await page.evaluate(() => {
+          const popover = document.querySelector("#peek");
+
+          if (popover instanceof HTMLElement) popover.hidePopover();
+        });
         break;
       }
 
@@ -324,11 +392,12 @@ export default test<Step, State, { ui: typeof ui }>({
 
     // A finger that's down moves or lifts before anything else happens
     if (w.state.touch !== null) {
+      const { moved, held, scrolled } = w.state.touch;
+
       return [
         step({ op: "up" }, 3),
-        ...(w.state.touch.moved
-          ? []
-          : [step({ op: "move" }), step({ op: "hold" }, 3)]),
+        ...(moved ? [] : [step({ op: "move" }), step({ op: "hold" }, 3)]),
+        ...(moved || held || scrolled ? [] : [step({ op: "scroll" })]),
       ];
     }
 
@@ -342,14 +411,20 @@ export default test<Step, State, { ui: typeof ui }>({
       ];
     }
 
-    return rows.flatMap((row) => [
-      ...spots.map((spot) => step({ op: "right-click", row, spot })),
+    return [
+      step({ op: "down-handle", row: handleRow }, 3),
       ...["ContextMenu", "Shift+F10"].map((key) =>
-        step({ op: "key", row, key }),
+        step({ op: "popover-key", row: popoverRow, key }),
       ),
-      ...spots.map((spot) => step({ op: "down", row, spot })),
-      ...(row === noMenu ? [] : [step({ op: "trigger", row })]),
-    ]);
+      ...rows.flatMap((row) => [
+        ...spots.map((spot) => step({ op: "right-click", row, spot })),
+        ...["ContextMenu", "Shift+F10"].map((key) =>
+          step({ op: "key", row, key }),
+        ),
+        ...spots.map((spot) => step({ op: "down", row, spot })),
+        ...(row === noMenu ? [] : [step({ op: "trigger", row })]),
+      ]),
+    ];
   },
   act(w, { ui: action }) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
@@ -363,16 +438,20 @@ export default test<Step, State, { ui: typeof ui }>({
 
     if ("row" in action) w.state.row = action.row;
 
-    if (action.op === "down") {
+    if (action.op === "down" || action.op === "down-handle") {
       w.state.touch = {
         row: action.row,
         moved: false,
         held: false,
         openedBefore: false,
+        scrolled: false,
+        handle: action.op === "down-handle",
       };
     } else if (action.op === "move" && w.state.touch !== null) {
       w.state.touch.moved = true;
       w.state.touch.openedBefore = snap?.open ?? false;
+    } else if (action.op === "scroll" && w.state.touch !== null) {
+      w.state.touch.scrolled = true;
     } else if (action.op === "hold" && w.state.touch !== null) {
       w.state.touch.held = true;
     }
@@ -410,6 +489,31 @@ export default test<Step, State, { ui: typeof ui }>({
       }
     }
 
+    if (act.op === "popover-key") {
+      assert(
+        !snap.open,
+        "popup-keeps-its-menu-key",
+        `${act.key} in an open popover opened the row's menu`,
+      );
+    }
+
+    if (w.state.touch?.handle === true) {
+      assert(
+        !snap.open,
+        "handle-keeps-its-press",
+        "a press a drag handle took opened the menu",
+      );
+    }
+
+    // Up to the lift, which is a tap, and a tap on a ⋮ opens the menu
+    if (w.state.touch?.scrolled === true && act.op !== "up") {
+      assert(
+        !snap.open,
+        "scroll-cancels",
+        "a long press opened the menu after a scroll",
+      );
+    }
+
     if (act.op === "move") {
       assert(
         snap.open === wasOpen,
@@ -419,11 +523,12 @@ export default test<Step, State, { ui: typeof ui }>({
     }
 
     if (act.op === "up" && w.state.touch !== null) {
-      const { row, moved, held, openedBefore } = w.state.touch;
+      const { row, moved, held, openedBefore, scrolled, handle } =
+        w.state.touch;
 
       w.state.touch = null;
 
-      if (held && !moved) {
+      if (held && !moved && !scrolled && !handle) {
         assert(
           row === noMenu ? !snap.open : snap.open,
           "held-opens",
@@ -616,6 +721,30 @@ export async function mount(root: HTMLElement) {
       more.setAttribute("aria-label", "More actions");
       more.setAttribute("data-menu-trigger", "");
       row.append(more);
+    }
+
+    if (index === 1) {
+      const handle = document.createElement("span");
+
+      handle.textContent = "≡";
+      handle.setAttribute("data-handle", "");
+      handle.style.touchAction = "none";
+      handle.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+      });
+      row.prepend(handle);
+    }
+
+    if (index === 6) {
+      const popover = document.createElement("div");
+      const inside = document.createElement("button");
+
+      popover.id = "peek";
+      popover.popover = "manual";
+      inside.type = "button";
+      inside.textContent = "Peek";
+      popover.append(inside);
+      row.append(popover);
     }
 
     list.append(row);

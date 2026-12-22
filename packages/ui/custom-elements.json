@@ -11780,7 +11780,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A menu of actions for the rows or region it wraps, opened by right-click,\nthe ContextMenu key or Shift+F10 on the focused row, or a long press on a\ntouch screen. It's `gw-menu-button`'s menu, with the same items, actions,\nseparators, groups, keys and bottom sheet on a narrow or short screen,\nopened at the pointer, or at the row for the keyboard, and kept on screen.\n\nWrap the region in it. With `targets`, a CSS selector such as `li`, only\nthose elements open it, and `open` fires first with the one it's for, so\nthe app sets `items` for that row, or calls `preventDefault()` to leave\nthe browser's own menu. Choosing an item fires `select` with its `value`\nand the `target`. Nothing outside a target, in a text field or on\nselected text changes: the browser's own menu shows there.\n\nRight-click and long press can't be seen, so give every row a visible way\nto the same actions: a ⋮ button with `data-menu-trigger` inside a target\nopens the same menu under it. While the menu is open, its target has\n`data-menu-open`, to keep the row's ⋮ and highlight showing.\n\nA long press waits `long-press` milliseconds, and a scroll or a finger\nmoving more than 10px cancels it. On a touch screen the region doesn't\nstart a text selection or show the browser's callout, so the press only\nopens the menu.",
+          "description": "A menu of actions for the rows or region it wraps, opened by right-click,\nthe ContextMenu key or Shift+F10 on the focused row, or a long press on a\ntouch screen. It's `gw-menu-button`'s menu, with the same items, actions,\nseparators, groups, keys and bottom sheet on a narrow or short screen,\nopened at the pointer, or at the row for the keyboard, and kept on screen.\n\nWrap the region in it. With `targets`, a CSS selector such as `li`, only\nthose elements open it, and `open` fires first with the one it's for, so\nthe app sets `items` for that row, or calls `preventDefault()` to leave\nthe browser's own menu. Choosing an item fires `select` with its `value`\nand the `target`. Nothing outside a target, in a text field or on\nselected text changes: the browser's own menu shows there.\n\nRight-click and long press can't be seen, so give every row a visible way\nto the same actions: a ⋮ button with `data-menu-trigger` inside a target\nopens the same menu under it. While the menu is open, its target has\n`data-menu-open`, to keep the row's ⋮ and highlight showing. Around one\nbutton, it holds the variants of its action, with no arrow beside it.\n\nA long press waits `long-press` milliseconds, and a scroll or a finger\nmoving more than 10px cancels it. A press something in the region has\ntaken with `preventDefault()`, such as a drag handle, is left to it. On a\ntouch screen the region doesn't start a text selection or show the\nbrowser's callout, so the press only opens the menu.",
           "name": "GwContextMenu",
           "cssProperties": [
             {
@@ -12026,7 +12026,7 @@
               "name": "#press",
               "privacy": "private",
               "type": {
-                "text": "| {\n        /** Its `pointerdown`, which a menu inside or around this one hears too. */\n        readonly event: PointerEvent;\n        readonly timer: number;\n      }\n    | undefined"
+                "text": "| {\n        /** Its `pointerdown`, which a menu inside or around this one hears too. */\n        readonly event: PointerEvent;\n        readonly timer: number;\n        /** Stops listening for a scroll of what's pressed. */\n        readonly scrolling: AbortController;\n      }\n    | undefined"
               },
               "description": "A press that may become a long one."
             },
@@ -12038,6 +12038,15 @@
                 "text": "number | undefined"
               },
               "description": "The pointer whose long press opened the menu, until it lifts."
+            },
+            {
+              "kind": "field",
+              "name": "#taken",
+              "privacy": "private",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "A finger or pen something under it has taken, such as a drag handle's, until it lifts."
             },
             {
               "kind": "field",
@@ -12150,6 +12159,20 @@
             },
             {
               "kind": "method",
+              "name": "#inOwn",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "path",
+                  "type": {
+                    "text": "readonly EventTarget[]"
+                  }
+                }
+              ],
+              "description": "Whether an event is in something with a menu or keys of its own: a text\nfield, or a popup open inside the region, such as a menu button's."
+            },
+            {
+              "kind": "method",
               "name": "#keepsNative",
               "privacy": "private",
               "parameters": [
@@ -12166,7 +12189,7 @@
                   }
                 }
               ],
-              "description": "Whether the browser's own menu belongs here: in a text field, over\nselected text, or in a popup open inside the region, such as a menu\nbutton's."
+              "description": "Whether the browser's own menu belongs here: in a text field or an open\npopup, or over selected text."
             },
             {
               "kind": "field",
