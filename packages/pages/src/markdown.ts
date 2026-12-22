@@ -198,9 +198,11 @@ export const plainMarkdown = (text: string) =>
 
 /** A link's address when it's safe to follow: no scheme, or http, https or mailto. */
 export const safeHref = (href: string) => {
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href.trim())?.[1]?.toLowerCase();
+  // Read the way a browser reads it, which skips control characters around a
+  // scheme. A relative or in-page address takes the page's own
+  const url = URL.parse(href, "https://page.invalid");
 
-  return scheme === undefined || ["http", "https", "mailto"].includes(scheme)
+  return url !== null && ["http:", "https:", "mailto:"].includes(url.protocol)
     ? href.trim()
     : undefined;
 };

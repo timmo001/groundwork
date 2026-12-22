@@ -146,6 +146,7 @@ test("a link keeps its address only when it's safe to follow", () => {
   expect(md.inline("[x](#part)")).toContain('href="#part"');
   expect(md.inline("[x](./a.md)")).toContain('href="./a.md"');
   expect(safeHref(" JavaScript:alert(1)")).toBeUndefined();
+  expect(md.inline("[x](\u0001javascript:alert(1))")).toBe("x");
   expect(safeHref("mailto:a@b.test")).toBe("mailto:a@b.test");
 });
 
