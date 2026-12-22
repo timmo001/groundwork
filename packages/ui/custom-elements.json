@@ -10259,7 +10259,7 @@
         },
         {
           "kind": "class",
-          "description": "A command menu on Cmd+K or Ctrl+K: a searchable list of commands in a\nmodal near the top of the page, or a bottom sheet on a narrow or short\nscreen, under 600px wide or 500px tall. Picking one closes the menu and\nfires `pick` with its value. Esc or a click outside closes it. It won't\nopen over another dialog, so only one overlay shows at a time. Set\n`shortcut=\"none\"` to open it only with `show()`. Its search field is\nfocused as it opens where there's likely a keyboard (`focus-search`), so a\nphone's on-screen keyboard only comes up when the field is tapped.\n\nThe search ranks: best matches first, each option's `weight` raising or\nlowering it, and with `history-key` set, the commands picked often and\nlately rank higher too. The picks are kept in `localStorage` under\n`gw-command-history:` and the key.\n\nChips under the search field narrow the list to a kind of command, one at\na time: `group-chips` gives one for each group, and `chips` the app's own,\neach showing one or more groups. Pressing the chip that's on shows every\ngroup again. Pinned commands show whatever the chip, and a chip whose\ngroups have no commands is left out, as is the row when fewer than two\nchips are left. `filter` names the chip it opens on. The chips sit in a\nscrolling `gw-row`, so when they don't fit it scrolls sideways: a mouse\ndrags it, touch swipes it, and a ‹ or › button over each end scrolls it\nwhile there's more that way.",
+          "description": "A command menu on Cmd+K or Ctrl+K: a searchable list of commands in a\nmodal near the top of the page, or a bottom sheet on a narrow or short\nscreen, under 600px wide or 500px tall. Picking one closes the menu and\nfires `pick` with its value. Esc or a click outside closes it. It won't\nopen over another dialog, so only one overlay shows at a time. Set\n`shortcut=\"none\"` to open it only with `show()`. Its search field is\nfocused as it opens where there's likely a keyboard (`focus-search`), so a\nphone's on-screen keyboard only comes up when the field is tapped.\n\nThe search ranks: best matches first, each option's `weight` raising or\nlowering it, and with `history-key` set, the commands picked often and\nlately rank higher too. The picks are kept in `localStorage` under\n`gw-command-history:` and the key.\n\nChips under the search field narrow the list to a kind of command, one at\na time: `group-chips` gives one for each group, and `chips` the app's own,\neach showing one or more groups. Pressing the chip that's on shows every\ngroup again. Pinned commands show whatever the chip, and a chip whose\ngroups have no commands is left out, as is the row when fewer than two\nchips are left. `filter` names the chip it opens on. The chips sit in a\nscrolling `gw-row`, so when they don't fit it scrolls sideways: a mouse\ndrags it, touch swipes it, and a ‹ or › button over each end scrolls it\nwhile there's more that way.\n\nA command with `menu` has actions of its own, opened from the list as on\n`gw-option-list`, firing `menu-select` and `menu-check` with the menu\nstill open.",
           "name": "GwCommandMenu",
           "cssProperties": [
             {
@@ -10361,7 +10361,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ options: { type: \"json\" }, value: {}, label: {}, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, shortcut: {}, moveHint: { attribute: \"move-hint\" }, pickHint: { attribute: \"pick-hint\" }, closeHint: { attribute: \"close-hint\" }, pickKey: { attribute: \"pick-key\" }, closeKey: { attribute: \"close-key\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, open: { type: \"boolean\", reflect: true }, match: {}, focusSearch: { attribute: \"focus-search\" }, historyKey: { attribute: \"history-key\" }, groupChips: { type: \"boolean\", attribute: \"group-chips\" }, chips: { type: \"json\" }, filter: {}, chipsLabel: { attribute: \"chips-label\" }, scrollLeftLabel: { attribute: \"scroll-left-label\" }, scrollRightLabel: { attribute: \"scroll-right-label\" }, }",
+              "default": "{ options: { type: \"json\" }, value: {}, label: {}, placeholder: {}, noMatchLabel: { attribute: \"no-match-label\" }, shortcut: {}, moveHint: { attribute: \"move-hint\" }, pickHint: { attribute: \"pick-hint\" }, closeHint: { attribute: \"close-hint\" }, pickKey: { attribute: \"pick-key\" }, closeKey: { attribute: \"close-key\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, open: { type: \"boolean\", reflect: true }, match: {}, focusSearch: { attribute: \"focus-search\" }, historyKey: { attribute: \"history-key\" }, groupChips: { type: \"boolean\", attribute: \"group-chips\" }, chips: { type: \"json\" }, filter: {}, menuTrigger: { attribute: \"menu-trigger\" }, menuLabel: { attribute: \"menu-label\" }, chipsLabel: { attribute: \"chips-label\" }, scrollLeftLabel: { attribute: \"scroll-left-label\" }, scrollRightLabel: { attribute: \"scroll-right-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -10549,6 +10549,24 @@
               },
               "description": "The `value` of the chip it opens on, or empty for every group.",
               "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "menuTrigger",
+              "type": {
+                "text": "\"auto\" | \"always\" | \"none\""
+              },
+              "description": "When a command with `menu` shows its ⋮ button, as on `gw-option-list`.",
+              "default": "\"auto\""
+            },
+            {
+              "kind": "field",
+              "name": "menuLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip.",
+              "default": "\"More actions\""
             },
             {
               "kind": "field",
@@ -11080,6 +11098,20 @@
               },
               "description": "When a chip is pressed, with the `value` of the chip that's now on in `detail`, or empty for every group.",
               "name": "filter"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string }>"
+              },
+              "description": "When an item in a command's `menu` is chosen, with the command's `value` and the item's value as `item`.",
+              "name": "menu-select"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string, checked: boolean }>"
+              },
+              "description": "When a checkbox item in a command's `menu` is toggled, with the command's `value`, the item's and the state it should change to. The menu stays open; set `options` again with the new `checked` to show it.",
+              "name": "menu-check"
             }
           ],
           "attributes": [
@@ -11222,6 +11254,20 @@
               },
               "description": "The `value` of the chip it opens on. Empty, the default, opens on every group.",
               "name": "filter"
+            },
+            {
+              "type": {
+                "text": "\"auto\"|\"always\"|\"none\""
+              },
+              "description": "When a command with `menu` shows its ⋮ button, as on `gw-option-list`. Defaults to `auto`.",
+              "name": "menu-trigger"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.",
+              "name": "menu-label"
             },
             {
               "type": {
@@ -39400,7 +39446,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A labeled select whose list opens under it. Long lists get a search field,\nfocused as the list opens where there's likely a keyboard (`focus-search`),\nand only the options in view are rendered. Move\nwith the arrow keys and pick with Enter. On a narrow or short screen,\nunder 600px wide or 500px tall, the list is a bottom sheet. While it's\nopen, a clear scrim (`.gw-scrim`) covers the page, so a click outside only\ncloses it, and nothing beneath reacts; so does the back gesture on a phone.\n\nPass `options`, or write `<option>` children (in `<optgroup>`s for\ngroups, with `data-icon`, `data-swatch` and `data-description`), which it\nreads once when it first connects. A hidden input carries the value in\nforms, and it fires `change` when the value changes.\n\nWith `multiple` it picks several: each pick toggles an option in `values`\nand the list stays open, the trigger shows the first choice and how many\nmore, and a row under the list holds Clear, which empties it, and Done,\nwhich closes the list. A hidden input per value carries them in forms.",
+          "description": "A labeled select whose list opens under it. Long lists get a search field,\nfocused as the list opens where there's likely a keyboard (`focus-search`),\nand only the options in view are rendered. Move\nwith the arrow keys and pick with Enter. On a narrow or short screen,\nunder 600px wide or 500px tall, the list is a bottom sheet. While it's\nopen, a clear scrim (`.gw-scrim`) covers the page, so a click outside only\ncloses it, and nothing beneath reacts; so does the back gesture on a phone.\n\nPass `options`, or write `<option>` children (in `<optgroup>`s for\ngroups, with `data-icon`, `data-swatch` and `data-description`), which it\nreads once when it first connects. A hidden input carries the value in\nforms, and it fires `change` when the value changes.\n\nWith `multiple` it picks several: each pick toggles an option in `values`\nand the list stays open, the trigger shows the first choice and how many\nmore, and a row under the list holds Clear, which empties it, and Done,\nwhich closes the list. A hidden input per value carries them in forms.\n\nAn option with `menu` has actions of its own, opened from the list as on\n`gw-option-list`, firing `menu-select` and `menu-check`.",
           "name": "GwSelect",
           "cssProperties": [
             {
@@ -39456,7 +39502,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ label: {}, name: {}, value: {}, multiple: { type: \"boolean\", reflect: true }, values: { type: \"json\" }, hint: {}, info: {}, infoLabel: { attribute: \"info-label\" }, placeholder: {}, search: {}, searchFrom: { type: \"number\", attribute: \"search-from\" }, searchLabel: { attribute: \"search-label\" }, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, focusSearch: { attribute: \"focus-search\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, disabled: { type: \"boolean\" }, open: { type: \"boolean\", reflect: true }, options: { type: \"json\" }, labelHidden: { type: \"boolean\", attribute: \"label-hidden\" }, inlineLabel: { type: \"boolean\", attribute: \"inline-label\", reflect: true }, size: { reflect: true }, clearLabel: { attribute: \"clear-label\" }, doneLabel: { attribute: \"done-label\" }, }",
+              "default": "{ label: {}, name: {}, value: {}, multiple: { type: \"boolean\", reflect: true }, values: { type: \"json\" }, hint: {}, info: {}, infoLabel: { attribute: \"info-label\" }, placeholder: {}, search: {}, searchFrom: { type: \"number\", attribute: \"search-from\" }, searchLabel: { attribute: \"search-label\" }, noMatchLabel: { attribute: \"no-match-label\" }, match: {}, focusSearch: { attribute: \"focus-search\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, disabled: { type: \"boolean\" }, open: { type: \"boolean\", reflect: true }, options: { type: \"json\" }, labelHidden: { type: \"boolean\", attribute: \"label-hidden\" }, inlineLabel: { type: \"boolean\", attribute: \"inline-label\", reflect: true }, size: { reflect: true }, menuTrigger: { attribute: \"menu-trigger\" }, menuLabel: { attribute: \"menu-label\" }, clearLabel: { attribute: \"clear-label\" }, doneLabel: { attribute: \"done-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -39651,6 +39697,24 @@
                 "text": "\"xs\" | \"small\" | \"medium\" | \"large\" | \"xl\""
               },
               "default": "\"medium\""
+            },
+            {
+              "kind": "field",
+              "name": "menuTrigger",
+              "type": {
+                "text": "\"auto\" | \"always\" | \"none\""
+              },
+              "description": "When an option with `menu` shows its ⋮ button, as on `gw-option-list`.",
+              "default": "\"auto\""
+            },
+            {
+              "kind": "field",
+              "name": "menuLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip.",
+              "default": "\"More actions\""
             },
             {
               "kind": "field",
@@ -40167,6 +40231,20 @@
               },
               "description": "When the list's search changes, with its text in `detail`.",
               "name": "search"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string }>"
+              },
+              "description": "When an item in an option's `menu` is chosen, with the option's `value` and the item's value as `item`.",
+              "name": "menu-select"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ value: string, item: string, checked: boolean }>"
+              },
+              "description": "When a checkbox item in an option's `menu` is toggled, with the option's `value`, the item's and the state it should change to. The menu stays open; set `options` again with the new `checked` to show it.",
+              "name": "menu-check"
             }
           ],
           "attributes": [
@@ -40330,6 +40408,20 @@
               },
               "description": "The field's size, 40px tall at medium. Defaults to `medium`.",
               "name": "size"
+            },
+            {
+              "type": {
+                "text": "\"auto\"|\"always\"|\"none\""
+              },
+              "description": "When an option with `menu` shows its ⋮ button, as on `gw-option-list`. Defaults to `auto`.",
+              "name": "menu-trigger"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.",
+              "name": "menu-label"
             },
             {
               "type": {

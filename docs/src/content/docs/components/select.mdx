@@ -249,6 +249,16 @@ An option in `options` can carry `children` to build a searchable tree picker, w
 ]'></gw-select>
 ```
 
+## Options with actions
+
+An option with `menu` has actions of its own, opened from the list as in an [option list](/components/context-menu#in-an-option-list): right-click, a long press, the ContextMenu key or Shift+F10 while it's active, or its ⋮. Choosing one fires `menu-select`, and a checkbox item `menu-check`. `menu-trigger` and `menu-label` set the ⋮, as on the option list.
+
+```ts
+on(select, "menu-select", ({ detail: { value, item } }) => {
+  if (item === "remove") remove(value);
+});
+```
+
 ## Unavailable options
 
 A `disabled` option still shows but can't be picked. Give it a `description` saying why. Keyboard users still reach it to hear that.

@@ -102,6 +102,16 @@ A chip's `groups` default to the one named its `label`. A chip whose groups have
 
 Each time the menu opens it's on the chip `filter` names, or every group when it's empty, so an app can open it already narrowed, such as on its actions from a shortcut of its own. Pressing a chip fires `filter`, with the `value` of the chip that's now on in `detail`, or empty.
 
+## Commands with actions
+
+A command with `menu` has actions of its own, opened from the list as in an [option list](/components/context-menu#in-an-option-list): right-click, a long press, the ContextMenu key or Shift+F10 while it's active, or its ⋮. Choosing one fires `menu-select`, and a checkbox item `menu-check`, with the command menu still open. `menu-trigger` and `menu-label` set the ⋮, as on the option list.
+
+```ts
+on(commands, "menu-select", ({ detail: { value, item } }) => {
+  if (item === "copy-link") copyLink(value);
+});
+```
+
 ## Jump button
 
 <Demo id="command-button">

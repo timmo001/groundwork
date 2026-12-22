@@ -20,6 +20,8 @@ export interface GwEventMap {
     pick: CustomEvent<{ value: string }>;
     search: CustomEvent<{ query: string }>;
     filter: CustomEvent<{ value: string }>;
+    "menu-select": CustomEvent<{ value: string, item: string }>;
+    "menu-check": CustomEvent<{ value: string, item: string, checked: boolean }>;
   };
   "gw-context-menu": {
     close: CustomEvent<{ target: Element }>;
@@ -110,6 +112,8 @@ export interface GwEventMap {
   "gw-select": {
     change: Event;
     search: CustomEvent<{ query: string }>;
+    "menu-select": CustomEvent<{ value: string, item: string }>;
+    "menu-check": CustomEvent<{ value: string, item: string, checked: boolean }>;
   };
   "gw-sheet": {
     close: Event;

@@ -47,6 +47,9 @@ const chevronIcon =
  * more, and a row under the list holds Clear, which empties it, and Done,
  * which closes the list. A hidden input per value carries them in forms.
  *
+ * An option with `menu` has actions of its own, opened from the list as on
+ * `gw-option-list`, firing `menu-select` and `menu-check`.
+ *
  * @element gw-select
  * @summary A labeled picker with search, a bottom sheet on phones.
  *
@@ -73,6 +76,8 @@ const chevronIcon =
  * @attr {boolean} label-hidden - Hides the label but keeps it for assistive technology.
  * @attr {boolean} inline-label - Shows the label inside the trigger, before the value, for toolbars and filters.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The field's size, 40px tall at medium. Defaults to `medium`.
+ * @attr {"auto"|"always"|"none"} menu-trigger - When an option with `menu` shows its ⋮ button, as on `gw-option-list`. Defaults to `auto`.
+ * @attr {string} menu-label - The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.
  * @attr {string} clear-label - The button that clears a multiple choice, for an app in another language. Defaults to `Clear`.
  * @attr {string} done-label - The button that closes the list with `multiple`, for an app in another language. Defaults to `Done`.
  *
@@ -90,6 +95,8 @@ const chevronIcon =
  *
  * @fires {Event} change - When the value, or `values` with `multiple`, changes.
  * @fires {CustomEvent<{ query: string }>} search - When the list's search changes, with its text in `detail`.
+ * @fires {CustomEvent<{ value: string, item: string }>} menu-select - When an item in an option's `menu` is chosen, with the option's `value` and the item's value as `item`.
+ * @fires {CustomEvent<{ value: string, item: string, checked: boolean }>} menu-check - When a checkbox item in an option's `menu` is toggled, with the option's `value`, the item's and the state it should change to. The menu stays open; set `options` again with the new `checked` to show it.
  */
 export class GwSelect extends LightElement {
   static override properties = {
@@ -116,6 +123,8 @@ export class GwSelect extends LightElement {
     labelHidden: { type: "boolean", attribute: "label-hidden" },
     inlineLabel: { type: "boolean", attribute: "inline-label", reflect: true },
     size: { reflect: true },
+    menuTrigger: { attribute: "menu-trigger" },
+    menuLabel: { attribute: "menu-label" },
     clearLabel: { attribute: "clear-label" },
     doneLabel: { attribute: "done-label" },
   } as const;
@@ -149,6 +158,10 @@ export class GwSelect extends LightElement {
   declare labelHidden: boolean;
   declare inlineLabel: boolean;
   declare size: "xs" | "small" | "medium" | "large" | "xl";
+  /** When an option with `menu` shows its ⋮ button, as on `gw-option-list`. */
+  declare menuTrigger: "auto" | "always" | "none";
+  /** The ⋮ button's tooltip. */
+  declare menuLabel: string;
   declare clearLabel: string;
   declare doneLabel: string;
 
@@ -251,6 +264,8 @@ export class GwSelect extends LightElement {
     this.labelHidden = false;
     this.inlineLabel = false;
     this.size = "medium";
+    this.menuTrigger = "auto";
+    this.menuLabel = "More actions";
     this.clearLabel = "Clear";
     this.doneLabel = "Done";
   }
@@ -519,6 +534,8 @@ export class GwSelect extends LightElement {
     list.noMatchLabel = this.noMatchLabel;
     list.match = this.match;
     list.focusSearch = this.focusSearch;
+    list.menuTrigger = this.menuTrigger;
+    list.menuLabel = this.menuLabel;
     list.search =
       this.search === "always" ||
       (this.search !== "never" &&

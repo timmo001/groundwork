@@ -76,6 +76,10 @@ export const groupChips = (
  * drags it, touch swipes it, and a ‹ or › button over each end scrolls it
  * while there's more that way.
  *
+ * A command with `menu` has actions of its own, opened from the list as on
+ * `gw-option-list`, firing `menu-select` and `menu-check` with the menu
+ * still open.
+ *
  * @element gw-command-menu
  * @summary A searchable list of commands on Cmd+K or Ctrl+K.
  *
@@ -99,6 +103,8 @@ export const groupChips = (
  * @attr {boolean} group-chips - Shows a chip for each group of commands, when `chips` is empty.
  * @attr {CommandChip[]} chips - The app's own chips, as JSON, each with a `value`, `label`, optional `icon` and the `groups` it shows, which default to the one named `label`.
  * @attr {string} filter - The `value` of the chip it opens on. Empty, the default, opens on every group.
+ * @attr {"auto"|"always"|"none"} menu-trigger - When a command with `menu` shows its ⋮ button, as on `gw-option-list`. Defaults to `auto`.
+ * @attr {string} menu-label - The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.
  * @attr {string} chips-label - The chips' accessible name, for an app in another language. Defaults to `Show only`.
  * @attr {string} scroll-left-label - The name of the button that scrolls the chips left. Defaults to `Scroll left`.
  * @attr {string} scroll-right-label - The name of the button that scrolls the chips right. Defaults to `Scroll right`.
@@ -130,6 +136,8 @@ export const groupChips = (
  * @fires {CustomEvent<{ value: string }>} pick - When a command is picked, with its `value` in `detail`.
  * @fires {CustomEvent<{ query: string }>} search - When the search changes, with its text in `detail`, so an app can add `pinned` commands it works out from it, such as for a pasted link.
  * @fires {CustomEvent<{ value: string }>} filter - When a chip is pressed, with the `value` of the chip that's now on in `detail`, or empty for every group.
+ * @fires {CustomEvent<{ value: string, item: string }>} menu-select - When an item in a command's `menu` is chosen, with the command's `value` and the item's value as `item`.
+ * @fires {CustomEvent<{ value: string, item: string, checked: boolean }>} menu-check - When a checkbox item in a command's `menu` is toggled, with the command's `value`, the item's and the state it should change to. The menu stays open; set `options` again with the new `checked` to show it.
  */
 export class GwCommandMenu extends GwElement {
   static override properties = {
@@ -153,6 +161,8 @@ export class GwCommandMenu extends GwElement {
     groupChips: { type: "boolean", attribute: "group-chips" },
     chips: { type: "json" },
     filter: {},
+    menuTrigger: { attribute: "menu-trigger" },
+    menuLabel: { attribute: "menu-label" },
     chipsLabel: { attribute: "chips-label" },
     scrollLeftLabel: { attribute: "scroll-left-label" },
     scrollRightLabel: { attribute: "scroll-right-label" },
@@ -330,6 +340,10 @@ export class GwCommandMenu extends GwElement {
   declare chips: readonly CommandChip[];
   /** The `value` of the chip it opens on, or empty for every group. */
   declare filter: string;
+  /** When a command with `menu` shows its ⋮ button, as on `gw-option-list`. */
+  declare menuTrigger: "auto" | "always" | "none";
+  /** The ⋮ button's tooltip. */
+  declare menuLabel: string;
   declare chipsLabel: string;
   declare scrollLeftLabel: string | undefined;
   declare scrollRightLabel: string | undefined;
@@ -419,6 +433,8 @@ export class GwCommandMenu extends GwElement {
     this.groupChips = false;
     this.chips = [];
     this.filter = "";
+    this.menuTrigger = "auto";
+    this.menuLabel = "More actions";
     this.chipsLabel = "Show only";
     this.scrollLeftLabel = undefined;
     this.scrollRightLabel = undefined;
@@ -647,6 +663,8 @@ export class GwCommandMenu extends GwElement {
     list.noMatchLabel = this.noMatchLabel;
     list.match = this.match;
     list.focusSearch = this.focusSearch;
+    list.menuTrigger = this.menuTrigger;
+    list.menuLabel = this.menuLabel;
     this.#moveHint.textContent = this.moveHint;
     this.#pickHint.textContent = this.pickHint;
     this.#closeHint.textContent = this.closeHint;
