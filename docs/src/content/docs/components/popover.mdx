@@ -49,7 +49,7 @@ popover.addEventListener("close", () => {
 });
 ```
 
-Keep a popover to one or two fields. A longer form is a [view of its own](/components/overlays#popover-sheet-or-dialog), not a popover or a dialog stacked on the page. It has a close button in its corner, like a [dialog](/components/dialog), and the footer holds only the real actions, never a Cancel or Later that does what the close button does.
+Keep a popover to one or two fields. A longer form is a [view of its own](/components/overlays#popover-sheet-or-dialog), not a popover or a dialog stacked on the page. It has a close button in its corner, like a [dialog](/components/dialog), and the footer holds only the real actions, never a Cancel or Later that does what the close button does. Content too long for the window scrolls between the heading and the actions, which stay put.
 
 | Attribute or method | What it does |
 | --- | --- |
@@ -157,6 +157,14 @@ Use `live` for controls that apply at once. Move a slider and press Esc: there's
 | `discard-keep`, `discard-confirm` | `--gw-discard-scale` (`0.8`, small) |
 
 `--gw-popover-gap` sets the space beside the button (`8px`), and `--gw-popover-position-area` defaults to `block-end span-inline-end`. The other parts are `scrim`, `header`, `heading`, `body` and `footer`. The `discard` view holds `discard-question` and `discard-actions`, with the two buttons inside.
+
+`--gw-popover-padding` is the space inside the header, content and actions, so change it rather than padding the `surface`. For content that runs to the edges, such as a list with its own insets, take the padding off the content alone:
+
+```css
+gw-popover::part(body) {
+  padding: 0;
+}
+```
 
 ## Accessibility and other languages
 

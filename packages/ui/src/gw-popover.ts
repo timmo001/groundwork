@@ -12,7 +12,7 @@ import {
 } from "./adaptive.js";
 import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
-import { trapTab } from "./focus-trap.js";
+import { tabbables, trapTab } from "./focus-trap.js";
 import type {} from "./gw-button.js";
 import { besideLayout, besidePositionTry } from "./placement.js";
 import { Scrim } from "./scrim.js";
@@ -61,11 +61,12 @@ const closeIcon =
  *
  * @csspart surface - The popover's surface.
  * @csspart scrim - The clear layer over the page that takes a click outside.
- * @csspart header - The row with the heading, content and close button.
+ * @csspart header - The row with the heading and close button.
  * @csspart heading - The heading.
  * @csspart close - The close button, a `gw-button`.
- * @csspart body - The content.
- * @csspart footer - The actions row.
+ * @csspart body - The content, which scrolls. Give it no padding, such as
+ * for a list, to run it to the popover's edges.
+ * @csspart footer - The actions row, kept below the content and left out with no actions.
  * @csspart discard - The view asking whether to discard edits, in place of the content.
  * @csspart discard-question - Its question.
  * @csspart discard-actions - The row with Keep editing and Discard.
@@ -117,13 +118,15 @@ export class GwPopover extends GwElement {
         position: fixed;
         inset: unset;
         box-sizing: border-box;
+        flex-direction: column;
         width: min(var(--gw-popover-width, 20rem), calc(100vw - 2 * ${gap}px));
-        /* Never past the window, scrolling within it; placed popovers get
-           the room on their side of the button */
+        /* Never past the window; placed popovers get the room on their side
+           of the button. The content scrolls between the header and the
+           actions, and the surface itself only when those two don't fit */
         max-height: calc(100dvh - 2 * ${gap}px);
-        overflow-y: auto;
+        overflow: hidden auto;
         overscroll-behavior: contain;
-        padding: var(--gw-popover-padding, var(--gw-space-4));
+        padding: 0;
         margin: 0;
         color: var(--gw-color-text-primary);
         background: var(
@@ -156,6 +159,7 @@ export class GwPopover extends GwElement {
       }
 
       [part="surface"]:popover-open {
+        display: flex;
         opacity: 1;
         scale: 1;
       }
@@ -189,10 +193,7 @@ export class GwPopover extends GwElement {
          edge */
       [data-placement="sheet"] {
         ${sheetLayout}
-        padding-block-end: calc(
-          var(--gw-popover-padding, var(--gw-space-4)) +
-            env(safe-area-inset-bottom)
-        );
+        padding-block-end: env(safe-area-inset-bottom);
       }
 
       [data-placement="sheet"]:popover-open {
@@ -217,32 +218,46 @@ export class GwPopover extends GwElement {
 
       header {
         display: flex;
+        flex: none;
         gap: var(--gw-space-2);
         align-items: flex-start;
-        margin: calc(var(--gw-space-2) * -1) calc(var(--gw-space-2) * -1)
-          var(--gw-space-2) 0;
-      }
-
-      header .content {
-        flex: 1;
-        min-width: 0;
-        padding-block-start: var(--gw-space-2);
+        padding: var(--gw-popover-padding, var(--gw-space-4));
+        padding-block-end: 0;
       }
 
       h2 {
-        margin: 0 0 var(--gw-space-2);
+        flex: 1;
+        min-width: 0;
+        margin: 0;
         font-size: var(--gw-font-size-m);
         font-weight: var(--gw-font-weight-strong);
         color: var(--gw-color-text-strong);
         text-wrap: balance;
       }
 
+      /* Sits closer to the corner than the text does, and adds no height to
+         the heading's line */
       .close {
         --gw-button-scale: var(--gw-popover-close-scale, 0.8);
+
+        flex: none;
+        margin-block: calc(var(--gw-space-2) * -1);
+        margin-inline: auto calc(var(--gw-space-2) * -1);
       }
 
       .body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: var(--gw-popover-padding, var(--gw-space-4));
+        padding-block-start: var(--gw-space-2);
         font-size: var(--gw-font-size-s);
+      }
+
+      /* Inside its edges, where the surface doesn't clip it */
+      .body:focus-visible {
+        outline-offset: calc(-1 * var(--gw-focus-width));
       }
 
       ::slotted(p) {
@@ -251,10 +266,16 @@ export class GwPopover extends GwElement {
 
       footer {
         display: flex;
+        flex: none;
         flex-wrap: wrap;
         gap: var(--gw-space-2);
         justify-content: flex-end;
-        margin-block-start: var(--gw-space-4);
+        padding: var(--gw-popover-padding, var(--gw-space-4));
+        padding-block-start: var(--gw-space-2);
+      }
+
+      [part="surface"] > .discard {
+        padding: var(--gw-popover-padding, var(--gw-space-4));
       }
     `,
   ];
@@ -293,6 +314,20 @@ export class GwPopover extends GwElement {
     "Close",
   );
 
+  readonly #body: HTMLDivElement = h(
+    "div",
+    { class: "body", id: "body", part: "body" },
+    h("slot"),
+  );
+
+  readonly #actionsSlot = h("slot", { name: "actions" });
+
+  readonly #footer: HTMLElement = h(
+    "footer",
+    { part: "footer", hidden: true },
+    this.#actionsSlot,
+  );
+
   readonly #popover = h(
     "div",
     {
@@ -302,18 +337,9 @@ export class GwPopover extends GwElement {
       "data-placement": "center",
       part: "surface",
     },
-    h(
-      "header",
-      { part: "header" },
-      h(
-        "div",
-        { class: "content" },
-        this.#heading,
-        h("div", { class: "body", id: "body", part: "body" }, h("slot")),
-      ),
-      this.#closeButton,
-    ),
-    h("footer", { part: "footer" }, h("slot", { name: "actions" })),
+    h("header", { part: "header" }, this.#heading, this.#closeButton),
+    this.#body,
+    this.#footer,
   );
 
   readonly #dismissal = new Dismissal(
@@ -422,7 +448,22 @@ export class GwPopover extends GwElement {
    */
   readonly #position = () => {
     this.#popover.dataset.placement = this.#placementFor(this.#anchor);
+    this.#reachBody();
   };
+
+  // The content scrolls on its own, so when it's long and has nothing in it
+  // to focus, it takes focus itself for the keys to scroll it
+  #reachBody() {
+    const body = this.#body;
+
+    if (this.shadowRoot?.activeElement === body) return;
+
+    body.removeAttribute("tabindex");
+
+    if (body.scrollHeight > body.clientHeight && tabbables(body).length === 0) {
+      body.tabIndex = 0;
+    }
+  }
 
   readonly #onToggle = (event: ToggleEvent) => {
     // A `toggle` from content inside, such as a gw-expansion, isn't its own
@@ -474,9 +515,11 @@ export class GwPopover extends GwElement {
     this.#closeButton.addEventListener("click", () => {
       this.#dismissal.request();
     });
-    this.#popover
-      .querySelector("footer")
-      ?.addEventListener("click", this.#onAction);
+    this.#footer.addEventListener("click", this.#onAction);
+    this.#actionsSlot.addEventListener("slotchange", () => {
+      this.#footer.hidden =
+        this.#actionsSlot.assignedNodes({ flatten: true }).length === 0;
+    });
     root.append(this.#scrim.element, this.#popover);
   }
 
