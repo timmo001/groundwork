@@ -154,16 +154,6 @@ const ui = browser<void, Act, string>({
 
       case "height": {
         await page.setViewportSize({ width: 500, height: action.height });
-        await page.evaluate(
-          () =>
-            new Promise<void>((resolve) => {
-              requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                  resolve();
-                });
-              });
-            }),
-        );
         break;
       }
     }
@@ -338,13 +328,18 @@ export default test<Step, State, { ui: typeof ui }>({
       act.op === "key" && (act.key === "Enter" || act.key === "Tab");
 
     if (act.op === "key" && act.key !== "Backspace") {
-      const heard = snap.heard.at(-1);
-      const takes = act.key === "Escape" ? before.shown : rows;
+      // Esc goes no further than an open list, not even to the field's own
+      const expected =
+        act.key === "Escape" && before.shown
+          ? []
+          : [{ key: act.key, taken: act.key !== "Escape" && rows }];
+
+      const heard = snap.heard.slice(before.heard.length);
 
       assert(
-        heard?.key === act.key && heard.taken === takes,
+        JSON.stringify(heard) === JSON.stringify(expected),
         "keys",
-        `${act.key} with ${before.shown ? (before.active ?? "no rows") : "it closed"} was ${heard?.taken ? "taken" : "left"}`,
+        `${act.key} with ${before.shown ? (before.active ?? "no rows") : "it closed"} reached the field as ${JSON.stringify(heard)}`,
       );
     }
 
