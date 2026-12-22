@@ -196,11 +196,16 @@ export const evdevButtonName = (
 const sensitiveWindowPattern =
   /\b(?:1password|bitwarden|keepass|keepassxc|polkit|pinentry|kwallet|seahorse|gpg|password|passphrase|auth|login|sign\s*in|vault|secret)\b/i;
 
-/** Whether the focused window looks like a password prompt or vault. */
-export const isSensitiveWindow = (windowInfo: {
-  readonly class?: string | undefined;
-  readonly title?: string | undefined;
-}): boolean =>
+/** Whether the focused window looks like a password prompt or vault, or isn't known. */
+export const isSensitiveWindow = (
+  windowInfo:
+    | {
+        readonly class?: string | undefined;
+        readonly title?: string | undefined;
+      }
+    | undefined,
+): boolean =>
+  windowInfo === undefined ||
   sensitiveWindowPattern.test(windowInfo.class ?? "") ||
   sensitiveWindowPattern.test(windowInfo.title ?? "");
 

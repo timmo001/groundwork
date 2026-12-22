@@ -175,10 +175,14 @@ export const queryCursorPos = async (
   }
 };
 
-/** Queries the focused Hyprland window's class and title for privacy checks. */
+/**
+ * Queries the focused Hyprland window's class and title for privacy checks,
+ * or `undefined` when Hyprland doesn't answer, so the caller can log nothing
+ * until it knows.
+ */
 export const queryActiveWindow = async (
   env: HyprlandEnv,
-): Promise<ActiveWindowInfo> => {
+): Promise<ActiveWindowInfo | undefined> => {
   try {
     const raw =
       env.socketPath !== undefined
@@ -187,7 +191,7 @@ export const queryActiveWindow = async (
 
     return parseActiveWindowJson(raw);
   } catch {
-    return {};
+    return undefined;
   }
 };
 

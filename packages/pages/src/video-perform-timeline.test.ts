@@ -330,6 +330,7 @@ describe("evdev decoding and privacy filtering", () => {
     expect(
       isSensitiveWindow({ class: "1Password", title: "Unlock Vault" }),
     ).toBe(true);
+    expect(isSensitiveWindow(undefined)).toBe(true);
     expect(
       isSensitiveWindow({ class: "chromium", title: "Groundwork Docs" }),
     ).toBe(false);
