@@ -598,6 +598,14 @@ const preUpgrade = {
     "padding-inline-start":
       "calc(var(--gw-space-4) + var(--gw-space-2) + 1.125rem + 1px)",
   },
+  "gw-button[dot]": {
+    "padding-inline-end":
+      "calc(var(--gw-space-4) + var(--gw-space-2) + 0.5rem + 1px)",
+  },
+  "gw-button[badge]": {
+    "padding-inline-end":
+      "calc(var(--gw-space-4) + var(--gw-space-2) + 1.25rem + 1px)",
+  },
   // Icon-only buttons are square. Their labels would wrap a bar onto extra
   // rows before the icons arrive. The line height follows the size preset.
   'gw-button[labels="hide"]:is([icon],[swatch])': {

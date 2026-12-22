@@ -157,6 +157,27 @@ Icons are first class: most buttons have one, with text beside it. Set `icon` to
 <gw-button variant="neutral" appearance="outlined" swatch="#3178c6">TypeScript</gw-button>
 ```
 
+## Count or dot
+
+`badge` shows a short count after the text, such as suggestions waiting, and `dot` marks something new with no number. On an icon-only button either sits on the top corner. `badge-tone` picks the color, `accent` by default.
+
+<Demo id="button-badge">
+  <gw-button variant="neutral" appearance="outlined" badge="3" badge-label="3 suggestions">Ideas</gw-button>
+  <gw-button variant="neutral" appearance="outlined" dot badge-label="new suggestions">Ideas</gw-button>
+  <gw-button badge="12" badge-label="12 unread">Inbox</gw-button>
+  <gw-button variant="neutral" appearance="plain" labels="hide" badge="3" badge-tone="danger" badge-label="3 failed" icon="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z">Downloads</gw-button>
+</Demo>
+
+```html
+<gw-button variant="neutral" appearance="outlined" badge="3" badge-label="3 suggestions">Ideas</gw-button>
+<gw-button variant="neutral" appearance="outlined" dot badge-label="new suggestions">Ideas</gw-button>
+<gw-button variant="neutral" appearance="plain" labels="hide" badge="3" badge-tone="danger" badge-label="3 failed" icon="M…">Downloads</gw-button>
+```
+
+The visible text comes first in the button's name, then `badge-label`: "Ideas, 3 suggestions", so someone using voice control can still say "Click Ideas". Without `badge-label` the count itself is read, and a dot says nothing, so always give a dot one. A `label` gets the same words added to it.
+
+A [slotted link](#links) names itself, so the count is read after the link rather than as part of its name.
+
 ## Icon only and responsive labels
 
 Where space is short, `labels="hide"` shows only the icon, and `labels="auto"` does so on narrow screens, below `labels-below` (`40rem` by default, any CSS length). The text stays as the button's accessible name and its tooltip. Narrow the window below `50rem` to see the second row change.
@@ -349,6 +370,7 @@ Enter or Space presses a button, and Enter follows a link. A `title` on the elem
 | Attribute | Its words |
 | --- | --- |
 | `label` | An accessible name, when the text doesn't say enough. Give a slotted link its own name. |
+| `badge-label` | What a count or dot means, such as `3 suggestions` |
 | `done-label` | What an action button shows and announces on success (`Done`) |
 | `failed-label` | The fallback when an action fails without an error message (`That didn't work`) |
 
@@ -363,6 +385,9 @@ Enter or Space presses a button, and Enter follows a link. A `title` on the elem
 | `href` | Renders a link that looks the same |
 | `icon` | SVG path data for an icon before the text |
 | `swatch` | A CSS color, drawn as a small round dot in the icon's place, such as a language's own color |
+| `badge`, `dot` | A [count or dot](#count-or-dot) after the text |
+| `badge-tone` | `accent` (default), `neutral`, `info`, `success`, `warning`, `danger` or `important` |
+| `badge-label` | What the badge or dot means, read after the button's name |
 | `labels` | `show` (default), `hide` for the icon only, or `auto` to hide the text on narrow screens |
 | `labels-below` | The viewport width, as a CSS length, below which `auto` hides the text (`40rem`) |
 | `label` | An accessible name, when the text doesn't say enough |

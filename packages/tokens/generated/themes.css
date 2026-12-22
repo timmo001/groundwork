@@ -330,6 +330,14 @@
     padding-inline-start: calc(var(--gw-space-4) + var(--gw-space-2) + 1.125rem + 1px);
   }
 
+  gw-button[dot]:not(:defined) {
+    padding-inline-end: calc(var(--gw-space-4) + var(--gw-space-2) + 0.5rem + 1px);
+  }
+
+  gw-button[badge]:not(:defined) {
+    padding-inline-end: calc(var(--gw-space-4) + var(--gw-space-2) + 1.25rem + 1px);
+  }
+
   gw-button[labels="hide"]:is([icon],[swatch]):not(:defined) {
     inline-size: 1lh;
     padding-inline: 0;

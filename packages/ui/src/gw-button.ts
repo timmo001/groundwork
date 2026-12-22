@@ -14,6 +14,7 @@ import {
   createIcon,
   setIconPath,
   targetArea,
+  type Tone,
 } from "./styles.js";
 
 /**
@@ -59,6 +60,10 @@ import {
  * @attr {string} labels-below - The viewport width, as a CSS length, below which `labels="auto"` hides the text. Defaults to `40rem`.
  * @attr {boolean} toggle - Makes it a toggle button, which assistive technology announces as pressed or not.
  * @attr {boolean} pressed - Whether a toggle button is on. It shows the same tint as a current link.
+ * @attr {string} badge - A short count after the text, such as `3` or `99+`, or on the top corner of an icon-only button.
+ * @attr {boolean} dot - A dot in the badge's place, for something new with no number.
+ * @attr {"neutral"|"accent"|"info"|"success"|"warning"|"danger"|"important"} badge-tone - The badge or dot's color. Defaults to `accent`, which swaps with the text color on an `accent` button.
+ * @attr {string} badge-label - What the badge or dot means, such as `3 suggestions`, read after the button's name. Without it the count is read, and a dot says nothing.
  *
  * @slot - The text, or an `<a>` holding it, in place of `href`.
  * @slot icon - An icon before the text, in place of `icon`.
@@ -67,6 +72,8 @@ import {
  * @csspart icon - The icon `icon` sets.
  * @csspart swatch - The color dot `swatch` shows.
  * @csspart text - The text around the default slot.
+ * @csspart badge - The count `badge` shows.
+ * @csspart dot - The dot `dot` shows.
  * @csspart ring - The spinning ring while `loading`.
  *
  * @cssprop --gw-button-scale - Scales every dimension, around 1 for medium.
@@ -93,6 +100,10 @@ export class GwButton extends GwElement {
     labelsBelow: { attribute: "labels-below" },
     toggle: { type: "boolean", reflect: true },
     pressed: { type: "boolean", reflect: true },
+    badge: {},
+    dot: { type: "boolean", reflect: true },
+    badgeTone: { attribute: "badge-tone" },
+    badgeLabel: { attribute: "badge-label" },
   } as const;
 
   /** Focusing the element focuses its native button, such as from a dialog opening. */
@@ -314,9 +325,128 @@ export class GwButton extends GwElement {
         border-radius: 50%;
       }
 
+      /* A count or a dot: after the text, or on an icon-only button's top
+         corner */
+      .badge,
+      .dot {
+        --gw-badge-fill: var(--gw-color-accent);
+
+        flex: none;
+        box-sizing: border-box;
+        color: oklch(
+          from var(--gw-badge-fill) clamp(0, (0.66 - l) * 1000, 1) 0 0
+        );
+        background: var(--gw-badge-fill);
+        border: 1px solid transparent;
+        border-radius: var(--gw-radius-pill);
+      }
+
+      :is(.badge, .dot)[data-tone="neutral"] {
+        --gw-badge-fill: var(--gw-color-text-secondary);
+      }
+
+      :is(.badge, .dot)[data-tone="info"] {
+        --gw-badge-fill: var(--gw-color-info);
+      }
+
+      :is(.badge, .dot)[data-tone="success"] {
+        --gw-badge-fill: var(--gw-color-success);
+      }
+
+      :is(.badge, .dot)[data-tone="warning"] {
+        --gw-badge-fill: var(--gw-color-warning);
+      }
+
+      :is(.badge, .dot)[data-tone="danger"] {
+        --gw-badge-fill: var(--gw-color-danger);
+      }
+
+      :is(.badge, .dot)[data-tone="important"] {
+        --gw-badge-fill: var(--gw-color-important);
+      }
+
+      /* An accent badge would vanish on a solid fill, so it swaps with the
+         fill's text color */
+      :host([appearance="accent"]) :is(.badge, .dot)[data-tone="accent"] {
+        --gw-badge-fill: oklch(
+          from var(--gw-button-tone) clamp(0, (0.66 - l) * 1000, 1) 0 0
+        );
+
+        color: var(--gw-button-tone);
+      }
+
+      :host([disabled]) :is(.badge, .dot)[data-tone] {
+        --gw-badge-fill: var(--gw-color-text-disabled);
+
+        color: var(--gw-color-surface-default);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: calc(1.25rem * var(--gw-scale));
+        height: calc(1.25rem * var(--gw-scale));
+        padding: 0 calc(var(--gw-space-1) * var(--gw-size));
+        font-size: calc(var(--gw-font-size-xs) * var(--gw-size));
+        font-variant-numeric: tabular-nums;
+        text-transform: none;
+        letter-spacing: normal;
+      }
+
+      .dot {
+        width: calc(0.5rem * var(--gw-scale));
+        height: calc(0.5rem * var(--gw-scale));
+      }
+
+      .compact.has-icon > :is(.badge, .dot) {
+        position: absolute;
+      }
+
+      .compact.has-icon > .badge {
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        min-width: calc(1rem * var(--gw-scale));
+        height: calc(1rem * var(--gw-scale));
+      }
+
+      .compact.has-icon > .dot {
+        inset-block-start: calc(0.5rem * var(--gw-scale));
+        inset-inline-end: calc(0.5rem * var(--gw-scale));
+      }
+
+      /* Read with the button's name, taking no room. Inline, so no space
+         comes before its comma */
+      .said {
+        font-size: 0;
+      }
+
+      /* Forced colors drop backgrounds, so the badge takes a border and the
+         dot the text color */
+      @media (forced-colors: active) {
+        .badge {
+          border-color: CanvasText;
+        }
+
+        .dot {
+          background: CanvasText;
+        }
+
+        :host([disabled]) .badge {
+          color: GrayText;
+          border-color: GrayText;
+        }
+
+        :host([disabled]) .dot {
+          background: GrayText;
+        }
+      }
+
       .lead > *,
       .text,
-      .ring {
+      .ring,
+      .badge,
+      .dot {
         transition: opacity var(--gw-motion-normal) cubic-bezier(0.4, 0, 0.2, 1);
       }
 
@@ -361,7 +491,7 @@ export class GwButton extends GwElement {
       }
 
       :host([loading]) .lead > :not(.ring),
-      :host([loading]) .button:not(.has-icon) > .text {
+      :host([loading]) .button:not(.has-icon) > :is(.text, .badge, .dot) {
         opacity: 0;
         transition-delay: var(--gw-motion-delay, 500ms);
       }
@@ -433,6 +563,14 @@ export class GwButton extends GwElement {
   declare toggle: boolean;
   /** Whether a toggle button is on. */
   declare pressed: boolean;
+  /** A short count after the text, such as `3` or `99+`. */
+  declare badge: string;
+  /** A dot in the badge's place, for something new with no number. */
+  declare dot: boolean;
+  /** The badge or dot's color. */
+  declare badgeTone: Tone;
+  /** What the badge or dot means, read after the button's name. */
+  declare badgeLabel: string;
 
   readonly #icon = createIcon("", { part: "icon" });
 
@@ -455,11 +593,28 @@ export class GwButton extends GwElement {
     h("span", { class: "ring", part: "ring" }),
   );
 
+  // What the badge or dot says, after the text and inside its box, so it
+  // joins the name as "Ideas, 3 suggestions"
+  readonly #said = h("span", { class: "said" });
+
   readonly #text: HTMLSpanElement = h(
     "span",
     { class: "text", part: "text" },
     h("slot"),
+    this.#said,
   );
+
+  readonly #badge = h("span", {
+    class: "badge",
+    part: "badge",
+    "aria-hidden": "true",
+  });
+
+  readonly #dot = h("span", {
+    class: "dot",
+    part: "dot",
+    "aria-hidden": "true",
+  });
 
   readonly #over = h("span", { class: "ring over", part: "ring" });
 
@@ -498,6 +653,10 @@ export class GwButton extends GwElement {
     this.disabled = false;
     this.loading = false;
     this.pending = false;
+    this.badge = "";
+    this.dot = false;
+    this.badgeTone = "accent";
+    this.badgeLabel = "";
 
     // Registered first, so it runs before any listener an app adds
     this.addEventListener("click", (event) => {
@@ -620,7 +779,13 @@ export class GwButton extends GwElement {
   }
 
   protected override create(root: ShadowRoot) {
-    this.#control.append(this.#lead, this.#text, this.#over);
+    this.#control.append(
+      this.#lead,
+      this.#text,
+      this.#badge,
+      this.#dot,
+      this.#over,
+    );
     root.append(this.#control);
   }
 
@@ -684,11 +849,26 @@ export class GwButton extends GwElement {
       }
     }
 
+    const counted = this.badge !== "";
+    const said = counted || this.dot ? this.badgeLabel || this.badge : "";
+
+    this.#badge.textContent = this.badge;
+    this.#badge.hidden = !counted;
+    this.#badge.dataset.tone = this.badgeTone;
+    this.#dot.hidden = counted || !this.dot;
+    this.#dot.dataset.tone = this.badgeTone;
+    this.#said.textContent = said ? `, ${said}` : "";
+
     if (control instanceof HTMLSpanElement) {
       // The slotted link is the control, so it carries the name
       setAttribute(control, "aria-label", null);
     } else {
-      setAttribute(control, "aria-label", this.label || null);
+      // A `label` stands in for the content, so it takes the count too
+      setAttribute(
+        control,
+        "aria-label",
+        this.label ? this.label + this.#said.textContent : null,
+      );
     }
 
     if (control instanceof HTMLAnchorElement) {
