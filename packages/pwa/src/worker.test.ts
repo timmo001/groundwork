@@ -233,6 +233,15 @@ describe("taking notifications back", () => {
     ).toEqual({ left: ["task:2"], shown: [] });
   });
 
+  test("canceled ongoing work closes its own notification and shows none", async () => {
+    expect(
+      await pushTo(["build", "deploy"], {
+        title: "Build",
+        ongoing: { id: "build", status: "Canceled", cancel: true },
+      }),
+    ).toEqual({ left: ["deploy"], shown: [] });
+  });
+
   test("a payload still shows, closing nothing", async () => {
     expect(await pushTo(["build"], { title: "Build", tag: "deploy" })).toEqual({
       left: ["build"],

@@ -404,7 +404,8 @@ const tappedAction = (
 /**
  * Shows the app's pushes as notifications and opens the app at the page a
  * tap points to, bringing an open window forward rather than opening another.
- * A `PushClose` closes the notifications with its tags.
+ * A `PushClose` closes the notifications with its tags, and ongoing work with
+ * `cancel` its own.
  */
 export const servePush = (
   scope: PushWorkerScope,
@@ -433,6 +434,13 @@ export const servePush = (
       if (taken !== undefined) event.waitUntil(closeTagged(taken.close));
       else if (onOther !== undefined)
         event.waitUntil(Promise.resolve(onOther(text)));
+
+      return;
+    }
+
+    // Ongoing work that's canceled takes its notification back
+    if (payload.ongoing?.cancel === true) {
+      event.waitUntil(closeTagged([payload.ongoing.id]));
 
       return;
     }
