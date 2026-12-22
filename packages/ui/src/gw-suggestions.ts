@@ -642,6 +642,10 @@ export class GwSuggestions extends GwElement {
     this.#surface.addEventListener("mousedown", (event) => {
       event.preventDefault();
     });
+    // The list makes the row under the pointer active, so Enter would pick it
+    this.#surface.addEventListener("pointermove", () => {
+      this.#announce();
+    });
     this.#list.addEventListener("pick", (event) => {
       event.stopPropagation();
 
