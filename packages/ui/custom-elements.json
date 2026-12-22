@@ -34558,11 +34558,11 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A confirmation, rename or small form that opens next to the button that\nasked for it, rather than as a dialog in the middle of the screen. On a\nnarrow or short screen, under 600px wide or 500px tall, it's a bottom\nsheet. Opened without a button, such as after a save, it sits in the\nmiddle like a dialog.\n\nIt's on the Popover API, in the top layer, and closes on Esc or a click\noutside. A clear scrim covers the page while it's open, so that click only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends, so it's a modal dialog to the keyboard too. Open it\nwith `show(anchor)`, or `toggle(anchor)` from a key that also closes it. It\nfocuses the close button, or the first element in its content with\n`autofocus`, such as a field it's opened to fill in. Put buttons in the\n`actions` slot: a click on one with a `value` closes it with that value,\nand fires `close`.\n`confirm` makes it an `alertdialog`, for a question that needs an answer.",
+          "description": "A confirmation, rename or small form that opens next to the button that\nasked for it, rather than as a dialog in the middle of the screen. On a\nnarrow or short screen, under 600px wide or 500px tall, it's a bottom\nsheet. Opened without a button, such as after a save, it sits in the\nmiddle like a dialog.\n\nIt's on the Popover API, in the top layer, and closes on Esc or a click\noutside. A clear scrim covers the page while it's open, so that click only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends, so it's a modal dialog to the keyboard too. Open it\nwith `show(anchor)`, or `toggle(anchor)` from a key that also closes it. It\nfocuses the close button, or the first element in its content with\n`autofocus`, such as a field it's opened to fill in. Put buttons in the\n`actions` slot: a click on one with a `value` closes it with that value,\nand fires `close`.\n`confirm` makes it an `alertdialog`, for a question that needs an answer.\n\nFor a second step in the same popover, change its content inside `step()`\nand set `back`, which shows a Back button that fires `back`. Escape and a\nclick outside still close it all, while Android's back gesture steps back.",
           "name": "GwPopover",
           "cssProperties": [
             {
-              "description": "Scales the close button, around 1 for medium. Defaults to `0.8`, small.",
+              "description": "Scales the close and Back buttons, around 1 for medium. Defaults to `0.8`, small.",
               "name": "--gw-popover-close-scale"
             },
             {
@@ -34648,6 +34648,10 @@
               "name": "header"
             },
             {
+              "description": "The Back button, a `gw-button`.",
+              "name": "back"
+            },
+            {
               "description": "The heading.",
               "name": "heading"
             },
@@ -34702,7 +34706,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ heading: {}, confirm: { type: \"boolean\" }, fit: { type: \"boolean\", reflect: true }, live: { type: \"boolean\", reflect: true }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, closeLabel: { attribute: \"close-label\" }, discardQuestion: { attribute: \"discard-question\" }, keepLabel: { attribute: \"keep-label\" }, discardLabel: { attribute: \"discard-label\" }, }",
+              "default": "{ heading: {}, confirm: { type: \"boolean\" }, fit: { type: \"boolean\", reflect: true }, live: { type: \"boolean\", reflect: true }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, closeLabel: { attribute: \"close-label\" }, back: { type: \"boolean\", reflect: true }, backLabel: { attribute: \"back-label\" }, discardQuestion: { attribute: \"discard-question\" }, keepLabel: { attribute: \"keep-label\" }, discardLabel: { attribute: \"discard-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -34715,7 +34719,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, dismissalStyles, css` ${besidePositionTry} [part=\"surface\"] { position: fixed; inset: unset; box-sizing: border-box; flex-direction: column; width: min(var(--gw-popover-width, 20rem), calc(100vw - 2 * ${gap}px)); /* Never past the window; placed popovers get the room on their side of the button. The content scrolls between the header and the actions, and the surface itself only when those two don't fit */ max-height: calc(100dvh - 2 * ${gap}px); overflow: hidden auto; overscroll-behavior: contain; padding: 0; margin: 0; color: var(--gw-color-text-primary); background: var( --gw-popover-background, var(--gw-color-surface-overlay) ); border: max(var(--gw-border-width), 1px) solid var(--gw-popover-border-color, var(--gw-color-border-normal)); border-radius: var(--gw-popover-radius, var(--gw-radius-panel)); box-shadow: var(--gw-popover-shadow, var(--gw-shadow-l)); opacity: 0; scale: 0.96; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } /* As wide as its content needs, from its usual width up to the window's, so a wide control never scrolls sideways in it */ :host([fit]) [part=\"surface\"]:not([data-placement=\"sheet\"]) { width: max-content; min-width: min( var(--gw-popover-width, 20rem), calc(100vw - 2 * ${gap}px) ); max-width: calc(100vw - 2 * ${gap}px); } [part=\"surface\"]:popover-open { display: flex; opacity: 1; scale: 1; } @starting-style { [part=\"surface\"]:popover-open { opacity: 0; scale: 0.96; } } /* Beside the button, from whichever edge has more room, growing from its top edge */ [data-placement=\"below\"] { ${besideLayout(\"popover\", gap)} position-try-order: most-inline-size; transform-origin: top; } [data-placement=\"center\"] { inset: 0; margin: auto; height: fit-content; } [data-placement=\"center\"]::backdrop { background: var(--gw-popover-backdrop, rgb(0 0 0 / 40%)); } /* A bottom sheet on narrow or short screens, sliding up from the edge */ [data-placement=\"sheet\"] { ${sheetLayout} padding-block-end: env(safe-area-inset-bottom); } [data-placement=\"sheet\"]:popover-open { translate: 0 0; } @starting-style { [data-placement=\"sheet\"]:popover-open { translate: 0 100%; } } [data-placement=\"sheet\"]::backdrop { background: var(--gw-popover-backdrop, rgb(0 0 0 / 40%)); } /* Over live content, the change being made shows through */ :host([live]) [data-placement=\"center\"]::backdrop, :host([live]) [data-placement=\"sheet\"]::backdrop { background: var(--gw-popover-backdrop, rgb(0 0 0 / 15%)); } header { display: flex; flex: none; gap: var(--gw-space-2); align-items: flex-start; padding: var(--gw-popover-padding, var(--gw-space-4)); padding-block-end: 0; } h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-wrap: balance; } /* Sits closer to the corner than the text does, and adds no height to the heading's line */ .close { --gw-button-scale: var(--gw-popover-close-scale, 0.8); flex: none; margin-block: calc(var(--gw-space-2) * -1); margin-inline: auto calc(var(--gw-space-2) * -1); } .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--gw-popover-padding, var(--gw-space-4)); padding-block-start: var(--gw-space-2); font-size: var(--gw-font-size-s); } /* Inside its edges, where the surface doesn't clip it */ .body:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } ::slotted(p) { margin: 0; } footer { display: flex; flex: none; flex-wrap: wrap; gap: var(--gw-space-2); justify-content: flex-end; padding: var(--gw-popover-padding, var(--gw-space-4)); padding-block-start: var(--gw-space-2); } [part=\"surface\"] > .discard { padding: var(--gw-popover-padding, var(--gw-space-4)); } `, ]",
+              "default": "[ base, dismissalStyles, css` ${besidePositionTry} [part=\"surface\"] { position: fixed; inset: unset; box-sizing: border-box; flex-direction: column; width: min(var(--gw-popover-width, 20rem), calc(100vw - 2 * ${gap}px)); /* Never past the window; placed popovers get the room on their side of the button. The content scrolls between the header and the actions, and the surface itself only when those two don't fit */ max-height: calc(100dvh - 2 * ${gap}px); overflow: hidden auto; overscroll-behavior: contain; padding: 0; margin: 0; color: var(--gw-color-text-primary); background: var( --gw-popover-background, var(--gw-color-surface-overlay) ); border: max(var(--gw-border-width), 1px) solid var(--gw-popover-border-color, var(--gw-color-border-normal)); border-radius: var(--gw-popover-radius, var(--gw-radius-panel)); box-shadow: var(--gw-popover-shadow, var(--gw-shadow-l)); opacity: 0; scale: 0.96; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } /* As wide as its content needs, from its usual width up to the window's, so a wide control never scrolls sideways in it */ :host([fit]) [part=\"surface\"]:not([data-placement=\"sheet\"]) { width: max-content; min-width: min( var(--gw-popover-width, 20rem), calc(100vw - 2 * ${gap}px) ); max-width: calc(100vw - 2 * ${gap}px); } [part=\"surface\"]:popover-open { display: flex; opacity: 1; scale: 1; } @starting-style { [part=\"surface\"]:popover-open { opacity: 0; scale: 0.96; } } /* Beside the button, from whichever edge has more room, growing from its top edge */ [data-placement=\"below\"] { ${besideLayout(\"popover\", gap)} position-try-order: most-inline-size; transform-origin: top; } [data-placement=\"center\"] { inset: 0; margin: auto; height: fit-content; } [data-placement=\"center\"]::backdrop { background: var(--gw-popover-backdrop, rgb(0 0 0 / 40%)); } /* A bottom sheet on narrow or short screens, sliding up from the edge */ [data-placement=\"sheet\"] { ${sheetLayout} padding-block-end: env(safe-area-inset-bottom); } [data-placement=\"sheet\"]:popover-open { translate: 0 0; } @starting-style { [data-placement=\"sheet\"]:popover-open { translate: 0 100%; } } [data-placement=\"sheet\"]::backdrop { background: var(--gw-popover-backdrop, rgb(0 0 0 / 40%)); } /* Over live content, the change being made shows through */ :host([live]) [data-placement=\"center\"]::backdrop, :host([live]) [data-placement=\"sheet\"]::backdrop { background: var(--gw-popover-backdrop, rgb(0 0 0 / 15%)); } header { display: flex; flex: none; gap: var(--gw-space-2); align-items: flex-start; padding: var(--gw-popover-padding, var(--gw-space-4)); padding-block-end: 0; } h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-wrap: balance; } /* Sit closer to the corners than the text does, and add no height to the heading's line */ .close, .back { --gw-button-scale: var(--gw-popover-close-scale, 0.8); flex: none; margin-block: calc(var(--gw-space-2) * -1); } .close { margin-inline: auto calc(var(--gw-space-2) * -1); } .back { margin-inline-start: calc(var(--gw-space-2) * -1); } :host(:dir(rtl)) .back::part(icon) { scale: -1 1; } .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--gw-popover-padding, var(--gw-space-4)); padding-block-start: var(--gw-space-2); font-size: var(--gw-font-size-s); } /* Inside its edges, where the surface doesn't clip it */ .body:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } ::slotted(p) { margin: 0; } footer { display: flex; flex: none; flex-wrap: wrap; gap: var(--gw-space-2); justify-content: flex-end; padding: var(--gw-popover-padding, var(--gw-space-4)); padding-block-start: var(--gw-space-2); } [part=\"surface\"] > .discard { padding: var(--gw-popover-padding, var(--gw-space-4)); } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -34784,6 +34788,24 @@
             },
             {
               "kind": "field",
+              "name": "back",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shows a Back button before the heading, for a step beyond the first.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "backLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The Back button's name, for an app in another language.",
+              "default": "\"Back\""
+            },
+            {
+              "kind": "field",
               "name": "discardQuestion",
               "type": {
                 "text": "string"
@@ -34829,6 +34851,12 @@
             },
             {
               "kind": "field",
+              "name": "#backButton",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#body",
               "privacy": "private",
               "type": {
@@ -34869,7 +34897,7 @@
               "name": "#scrim",
               "privacy": "private",
               "readonly": true,
-              "default": "new Scrim(() => { if (!this.#dismissal.dirty) this.close(); })"
+              "default": "new Scrim( () => this.#dismissOutside(), () => { if (this.back && !this.#dismissal.asking) this.#goBack(); else this.#dismissOutside(); }, )"
             },
             {
               "kind": "field",
@@ -34927,6 +34955,41 @@
                 }
               ],
               "description": "Opens it next to `anchor`, or closes it if it's open, asking first when\nthere are changes, as a key such as `?` for a help popover would. A\npress on its button while it's open lands on the scrim, which closes it,\nso the button needs no toggle of its own."
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "parameters": [
+                {
+                  "name": "change",
+                  "type": {
+                    "text": "() => void | Promise<void>"
+                  }
+                },
+                {
+                  "name": "direction",
+                  "default": "\"forward\"",
+                  "type": {
+                    "text": "StepDirection"
+                  }
+                }
+              ],
+              "description": "Runs `change`, which swaps the popover to another step, such as its\ncontent, `heading` and `back`, then slides the new step in from the way\n`direction` goes and moves focus into it: to its `autofocus` element,\nelse Back, else the close button. Resolves once it's in place."
+            },
+            {
+              "kind": "method",
+              "name": "#autofocus",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#dismissOutside",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#goBack",
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -35297,6 +35360,13 @@
           ],
           "events": [
             {
+              "name": "back",
+              "type": {
+                "text": "Event"
+              },
+              "description": "When Back is pressed, to show the step before."
+            },
+            {
               "type": {
                 "text": "Event"
               },
@@ -35353,6 +35423,20 @@
               },
               "description": "The close button's name, for an app in another language. Defaults to `Close`.",
               "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shows a Back button before the heading, for a step beyond the first.",
+              "name": "back"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The Back button's name, for an app in another language. Defaults to `Back`.",
+              "name": "back-label"
             },
             {
               "type": {
@@ -41131,7 +41215,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A panel of filters, settings or details that slides in from an edge of the\nscreen over the page, rather than taking a place in its layout. With\n`side=\"auto\"` it comes up from the bottom where popups open as bottom\nsheets, under 600px wide or 500px tall (`opensAsSheet`), so a phone on its\nside gets one too, and from the start edge, full height, everywhere else.\n`wide-side=\"end\"` brings it from the end edge there instead.\n\nIt's on the Popover API, in the top layer, and closes on Esc, a click\noutside or its close button, whose chevron points the way it leaves. A\nclear scrim covers the page while it's open, so a click outside only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends. Open it with `show()`, or\n`toggle()` from the button that opens it. Its content scrolls under a\nheader with the heading and an `actions` slot, such as a Clear button, and\nover an optional `footer` slot that stays at the bottom, such as a message\nfield or a Save button.",
+          "description": "A panel of filters, settings or details that slides in from an edge of the\nscreen over the page, rather than taking a place in its layout. With\n`side=\"auto\"` it comes up from the bottom where popups open as bottom\nsheets, under 600px wide or 500px tall (`opensAsSheet`), so a phone on its\nside gets one too, and from the start edge, full height, everywhere else.\n`wide-side=\"end\"` brings it from the end edge there instead.\n\nIt's on the Popover API, in the top layer, and closes on Esc, a click\noutside or its close button, whose chevron points the way it leaves. A\nclear scrim covers the page while it's open, so a click outside only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends. Open it with `show()`, or\n`toggle()` from the button that opens it. Its content scrolls under a\nheader with the heading and an `actions` slot, such as a Clear button, and\nover an optional `footer` slot that stays at the bottom, such as a message\nfield or a Save button.\n\nFor a second step in the same sheet, change its content inside `step()` and\nset `back`, which shows a Back button that fires `back`, at the start, with\nthe close button moved to the end. Escape and a click outside still close\nit all, while Android's back gesture steps back.",
           "name": "GwSheet",
           "cssProperties": [
             {
@@ -41143,7 +41227,7 @@
               "name": "--gw-sheet-height"
             },
             {
-              "description": "Scales the close button, around 1 for medium. Defaults to `0.8`, small.",
+              "description": "Scales the close and Back buttons, around 1 for medium. Defaults to `0.8`, small.",
               "name": "--gw-sheet-close-scale"
             },
             {
@@ -41179,6 +41263,10 @@
             {
               "description": "The row with the close button, heading and actions.",
               "name": "header"
+            },
+            {
+              "description": "The Back button, a `gw-button`.",
+              "name": "back"
             },
             {
               "description": "The close button, a `gw-button`.",
@@ -41219,7 +41307,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ heading: {}, side: { reflect: true }, wideSide: { attribute: \"wide-side\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, closeLabel: { attribute: \"close-label\" }, live: { type: \"boolean\", reflect: true }, }",
+              "default": "{ heading: {}, side: { reflect: true }, wideSide: { attribute: \"wide-side\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, closeLabel: { attribute: \"close-label\" }, back: { type: \"boolean\", reflect: true }, backLabel: { attribute: \"back-label\" }, live: { type: \"boolean\", reflect: true }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -41232,7 +41320,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` [part=\"surface\"] { position: fixed; box-sizing: border-box; flex-direction: column; padding: 0; margin: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var(--gw-sheet-background, var(--gw-color-surface-overlay)); border: 0 solid var(--gw-sheet-border-color, var(--gw-color-border-normal)); box-shadow: var(--gw-sheet-shadow, var(--gw-shadow-l)); transition: translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open { display: flex; translate: 0 0; } /* The page dims as the sheet slides in, and back as it leaves */ [part=\"surface\"]::backdrop { background: rgb(0 0 0 / 0%); transition: background-color var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 40%)); } /* Over live content, the change being made shows through */ :host([live]) [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 15%)); } @starting-style { [part=\"surface\"]:popover-open::backdrop { background: rgb(0 0 0 / 0%); } } /* Full height from the start or end edge */ [data-side=\"start\"], [data-side=\"end\"] { inset: 0 auto; width: min(var(--gw-sheet-width, 20rem), 100vw); height: 100%; max-height: none; box-sizing: border-box; padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); } [data-side=\"start\"] { inset-inline-start: 0; padding-inline-start: env(safe-area-inset-left, 0px); border-inline-end-width: max(var(--gw-border-width), 1px); translate: -100% 0; } [data-side=\"end\"] { inset-inline-end: 0; padding-inline-end: env(safe-area-inset-right, 0px); border-inline-start-width: max(var(--gw-border-width), 1px); translate: 100% 0; } :host(:dir(rtl)) [data-side=\"start\"] { translate: 100% 0; } :host(:dir(rtl)) [data-side=\"end\"] { translate: -100% 0; } /* Up from the bottom, with room for the phone's home bar, and never under the status bar however tall it's set */ [data-side=\"bottom\"] { inset: auto 0 0; width: 100%; max-width: none; max-height: min( var(--gw-sheet-height, 85vh), 100dvh - env(safe-area-inset-top, 0px) ); box-sizing: border-box; padding-block-end: env(safe-area-inset-bottom, 0px); padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); border-block-start-width: max(var(--gw-border-width), 1px); border-start-start-radius: var( --gw-sheet-radius, var(--gw-radius-panel) ); border-start-end-radius: var(--gw-sheet-radius, var(--gw-radius-panel)); translate: 0 100%; } @starting-style { [data-side=\"start\"]:popover-open { translate: -100% 0; } [data-side=\"end\"]:popover-open { translate: 100% 0; } [data-side=\"bottom\"]:popover-open { translate: 0 100%; } } header { display: flex; flex: none; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-2) var(--gw-space-3); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-wrap: balance; } .close { --gw-button-scale: var(--gw-sheet-close-scale, 0.8); } .body { display: flex; flex: 1; flex-direction: column; gap: var(--gw-space-3); min-height: 0; padding: var(--gw-space-4); /* It scrolls down only, so content reaching into its padding never makes it scroll sideways */ overflow: hidden auto; overscroll-behavior: contain; } footer { flex: none; padding: var(--gw-space-3) var(--gw-space-4); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } `, ]",
+              "default": "[ base, css` [part=\"surface\"] { position: fixed; box-sizing: border-box; flex-direction: column; padding: 0; margin: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var(--gw-sheet-background, var(--gw-color-surface-overlay)); border: 0 solid var(--gw-sheet-border-color, var(--gw-color-border-normal)); box-shadow: var(--gw-sheet-shadow, var(--gw-shadow-l)); transition: translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open { display: flex; translate: 0 0; } /* The page dims as the sheet slides in, and back as it leaves */ [part=\"surface\"]::backdrop { background: rgb(0 0 0 / 0%); transition: background-color var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 40%)); } /* Over live content, the change being made shows through */ :host([live]) [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 15%)); } @starting-style { [part=\"surface\"]:popover-open::backdrop { background: rgb(0 0 0 / 0%); } } /* Full height from the start or end edge */ [data-side=\"start\"], [data-side=\"end\"] { inset: 0 auto; width: min(var(--gw-sheet-width, 20rem), 100vw); height: 100%; max-height: none; box-sizing: border-box; padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); } [data-side=\"start\"] { inset-inline-start: 0; padding-inline-start: env(safe-area-inset-left, 0px); border-inline-end-width: max(var(--gw-border-width), 1px); translate: -100% 0; } [data-side=\"end\"] { inset-inline-end: 0; padding-inline-end: env(safe-area-inset-right, 0px); border-inline-start-width: max(var(--gw-border-width), 1px); translate: 100% 0; } :host(:dir(rtl)) [data-side=\"start\"] { translate: 100% 0; } :host(:dir(rtl)) [data-side=\"end\"] { translate: -100% 0; } /* Up from the bottom, with room for the phone's home bar, and never under the status bar however tall it's set */ [data-side=\"bottom\"] { inset: auto 0 0; width: 100%; max-width: none; max-height: min( var(--gw-sheet-height, 85vh), 100dvh - env(safe-area-inset-top, 0px) ); box-sizing: border-box; padding-block-end: env(safe-area-inset-bottom, 0px); padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); border-block-start-width: max(var(--gw-border-width), 1px); border-start-start-radius: var( --gw-sheet-radius, var(--gw-radius-panel) ); border-start-end-radius: var(--gw-sheet-radius, var(--gw-radius-panel)); translate: 0 100%; } @starting-style { [data-side=\"start\"]:popover-open { translate: -100% 0; } [data-side=\"end\"]:popover-open { translate: 100% 0; } [data-side=\"bottom\"]:popover-open { translate: 0 100%; } } header { display: flex; flex: none; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-2) var(--gw-space-3); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-wrap: balance; } .close, .back { --gw-button-scale: var(--gw-sheet-close-scale, 0.8); } :host(:dir(rtl)) .back::part(icon) { scale: -1 1; } .body { display: flex; flex: 1; flex-direction: column; gap: var(--gw-space-3); min-height: 0; padding: var(--gw-space-4); /* It scrolls down only, so content reaching into its padding never makes it scroll sideways */ overflow: hidden auto; overscroll-behavior: contain; } footer { flex: none; padding: var(--gw-space-3) var(--gw-space-4); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -41292,6 +41380,24 @@
             },
             {
               "kind": "field",
+              "name": "back",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shows a Back button at the start of the header, for a step beyond the first.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "backLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The Back button's name, for an app in another language.",
+              "default": "\"Back\""
+            },
+            {
+              "kind": "field",
               "name": "live",
               "type": {
                 "text": "boolean"
@@ -41309,6 +41415,27 @@
               "kind": "field",
               "name": "#closeButton",
               "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#backButton",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#actionsSlot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#body",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLDivElement"
+              },
               "readonly": true
             },
             {
@@ -41340,7 +41467,7 @@
               "name": "#scrim",
               "privacy": "private",
               "readonly": true,
-              "default": "new Scrim(() => this.close())"
+              "default": "new Scrim( () => this.close(), () => { if (this.back) this.#goBack(); else this.close(); }, )"
             },
             {
               "kind": "field",
@@ -41373,6 +41500,31 @@
               "kind": "method",
               "name": "toggle",
               "description": "Opens it, or closes it if it's open, as the button that opens it would."
+            },
+            {
+              "kind": "method",
+              "name": "step",
+              "parameters": [
+                {
+                  "name": "change",
+                  "type": {
+                    "text": "() => void | Promise<void>"
+                  }
+                },
+                {
+                  "name": "direction",
+                  "default": "\"forward\"",
+                  "type": {
+                    "text": "StepDirection"
+                  }
+                }
+              ],
+              "description": "Runs `change`, which swaps the sheet to another step, such as its\ncontent, `heading` and `back`, then slides the new step in from the way\n`direction` goes and moves focus into it: to its `autofocus` element,\nelse Back, else the close button. Resolves once it's in place."
+            },
+            {
+              "kind": "method",
+              "name": "#goBack",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -41723,6 +41875,13 @@
           ],
           "events": [
             {
+              "name": "back",
+              "type": {
+                "text": "Event"
+              },
+              "description": "When Back is pressed, to show the step before."
+            },
+            {
               "type": {
                 "text": "Event"
               },
@@ -41772,6 +41931,20 @@
               },
               "description": "The close button's name, for an app in another language. Defaults to `Close`.",
               "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shows a Back button at the start of the header, for a step beyond the first, and moves the close button to the end.",
+              "name": "back"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The Back button's name, for an app in another language. Defaults to `Back`.",
+              "name": "back-label"
             },
             {
               "type": {
@@ -55693,6 +55866,25 @@
         },
         {
           "kind": "function",
+          "name": "slideStep",
+          "parameters": [
+            {
+              "name": "element",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "name": "direction",
+              "type": {
+                "text": "StepDirection"
+              }
+            }
+          ],
+          "description": "Fades in what a step changed and slides it a short way into place, from the\nend going forward and from the start going back, as `gw-page` does between\nsibling pages. With reduced motion it only fades. `gw-popover` and\n`gw-sheet` run it from `step()`. It never animates a height, which hangs\nChromium's layout on an anchored popover."
+        },
+        {
+          "kind": "function",
           "name": "animateHeight",
           "parameters": [
             {
@@ -55848,6 +56040,14 @@
           "name": "fadeIn",
           "declaration": {
             "name": "fadeIn",
+            "module": "src/motion.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "slideStep",
+          "declaration": {
+            "name": "slideStep",
             "module": "src/motion.ts"
           }
         },
@@ -56828,7 +57028,7 @@
         },
         {
           "kind": "class",
-          "description": "A manual popover that covers the page under an overlay. Put `element`\nbeside the overlay, `show()` it just before showing the overlay, so the\noverlay sits over it in the top layer, and `hide()` it once the overlay\ncloses. A click on it calls `dismiss`; since the whole press lands on it,\nthe page never sees it, and focus stays in the overlay. So does a close\nrequest while it's shown, such as the back gesture on Android, where the\nbrowser has `CloseWatcher`, or in Groundwork's Android shell, through\n`watchCloseRequests`. Shown while something outside it is full\nscreen, it warns once in the console, since Chromium leaves the overlay\ninert there.",
+          "description": "A manual popover that covers the page under an overlay. Put `element`\nbeside the overlay, `show()` it just before showing the overlay, so the\noverlay sits over it in the top layer, and `hide()` it once the overlay\ncloses. A click on it calls `dismiss`; since the whole press lands on it,\nthe page never sees it, and focus stays in the overlay. So does a close\nrequest while it's shown, such as the back gesture on Android, where the\nbrowser has `CloseWatcher`, or in Groundwork's Android shell, through\n`watchCloseRequests`; give `closeRequest` for one that does something\nelse, such as going back a step. Shown while something outside it is full\nscreen, it warns once in the console, since Chromium leaves the overlay\ninert there.",
           "name": "Scrim",
           "members": [
             {
@@ -56839,13 +57039,13 @@
             },
             {
               "kind": "field",
-              "name": "#dismiss",
+              "name": "#closeRequest",
               "privacy": "private",
               "type": {
                 "text": "() => void"
               },
               "readonly": true,
-              "default": "dismiss"
+              "default": "closeRequest"
             },
             {
               "kind": "field",

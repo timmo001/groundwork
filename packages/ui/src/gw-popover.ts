@@ -14,15 +14,19 @@ import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { tabbables, trapTab } from "./focus-trap.js";
 import type {} from "./gw-button.js";
+import { type StepDirection, slideStep } from "./motion.js";
 import { besideLayout, besidePositionTry } from "./placement.js";
 import { Scrim } from "./scrim.js";
 import { base } from "./styles.js";
 
 const gap = 8;
 
-// MDI's close
+// MDI's close and arrow-left
 const closeIcon =
   "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
+
+const backIcon =
+  "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
 
 /**
  * A confirmation, rename or small form that opens next to the button that
@@ -42,6 +46,10 @@ const closeIcon =
  * and fires `close`.
  * `confirm` makes it an `alertdialog`, for a question that needs an answer.
  *
+ * For a second step in the same popover, change its content inside `step()`
+ * and set `back`, which shows a Back button that fires `back`. Escape and a
+ * click outside still close it all, while Android's back gesture steps back.
+ *
  * @element gw-popover
  * @summary A small surface anchored to the button that opened it.
  *
@@ -52,6 +60,8 @@ const closeIcon =
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which it's a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which it's a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  * @attr {string} close-label - The close button's name, for an app in another language. Defaults to `Close`.
+ * @attr {boolean} back - Shows a Back button before the heading, for a step beyond the first.
+ * @attr {string} back-label - The Back button's name, for an app in another language. Defaults to `Back`.
  * @attr {string} discard-question - The question asked before closing with edits, for an app in another language. Defaults to `Discard your changes?`.
  * @attr {string} keep-label - The button that goes back to editing. Defaults to `Keep editing`.
  * @attr {string} discard-label - The button that throws the edits away. Defaults to `Discard`.
@@ -62,6 +72,7 @@ const closeIcon =
  * @csspart surface - The popover's surface.
  * @csspart scrim - The clear layer over the page that takes a click outside.
  * @csspart header - The row with the heading and close button.
+ * @csspart back - The Back button, a `gw-button`.
  * @csspart heading - The heading.
  * @csspart close - The close button, a `gw-button`.
  * @csspart body - The content, which scrolls. Give it no padding, such as
@@ -73,7 +84,7 @@ const closeIcon =
  * @csspart discard-keep - The Keep editing button, a `gw-button`.
  * @csspart discard-confirm - The Discard button, a `gw-button`.
  *
- * @cssprop --gw-popover-close-scale - Scales the close button, around 1 for medium. Defaults to `0.8`, small.
+ * @cssprop --gw-popover-close-scale - Scales the close and Back buttons, around 1 for medium. Defaults to `0.8`, small.
  * @cssprop --gw-discard-scale - Scales the Keep editing and Discard buttons, around 1 for medium. Defaults to `0.8`, small.
  * @cssprop --gw-popover-width - Its width beside a button, or its least width with `fit`. Defaults to `20rem`.
  * @cssprop --gw-popover-gap - The space between the button and it, kept from the window's edges too. Defaults to `8px`.
@@ -93,6 +104,7 @@ const closeIcon =
  * @cssprop --gw-popover-scrollbar-track - Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.
  *
  * @fires {Event} close - When it closes; `returnValue` holds the button's value.
+ * @fires {Event} back - When Back is pressed, to show the step before.
  */
 export class GwPopover extends GwElement {
   static override properties = {
@@ -103,6 +115,8 @@ export class GwPopover extends GwElement {
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
     closeLabel: { attribute: "close-label" },
+    back: { type: "boolean", reflect: true },
+    backLabel: { attribute: "back-label" },
     discardQuestion: { attribute: "discard-question" },
     keepLabel: { attribute: "keep-label" },
     discardLabel: { attribute: "discard-label" },
@@ -235,14 +249,26 @@ export class GwPopover extends GwElement {
         text-wrap: balance;
       }
 
-      /* Sits closer to the corner than the text does, and adds no height to
+      /* Sit closer to the corners than the text does, and add no height to
          the heading's line */
-      .close {
+      .close,
+      .back {
         --gw-button-scale: var(--gw-popover-close-scale, 0.8);
 
         flex: none;
         margin-block: calc(var(--gw-space-2) * -1);
+      }
+
+      .close {
         margin-inline: auto calc(var(--gw-space-2) * -1);
+      }
+
+      .back {
+        margin-inline-start: calc(var(--gw-space-2) * -1);
+      }
+
+      :host(:dir(rtl)) .back::part(icon) {
+        scale: -1 1;
       }
 
       .body {
@@ -292,6 +318,10 @@ export class GwPopover extends GwElement {
   declare sheetBelowHeight: number;
   /** The close button's name, for an app in another language. */
   declare closeLabel: string;
+  /** Shows a Back button before the heading, for a step beyond the first. */
+  declare back: boolean;
+  /** The Back button's name, for an app in another language. */
+  declare backLabel: string;
   declare discardQuestion: string;
   declare keepLabel: string;
   declare discardLabel: string;
@@ -312,6 +342,20 @@ export class GwPopover extends GwElement {
       icon: closeIcon,
     },
     "Close",
+  );
+
+  readonly #backButton = h(
+    "gw-button",
+    {
+      class: "back",
+      part: "back",
+      variant: "neutral",
+      appearance: "plain",
+      labels: "hide",
+      icon: backIcon,
+      hidden: true,
+    },
+    "Back",
   );
 
   readonly #body: HTMLDivElement = h(
@@ -337,7 +381,13 @@ export class GwPopover extends GwElement {
       "data-placement": "center",
       part: "surface",
     },
-    h("header", { part: "header" }, this.#heading, this.#closeButton),
+    h(
+      "header",
+      { part: "header" },
+      this.#backButton,
+      this.#heading,
+      this.#closeButton,
+    ),
     this.#body,
     this.#footer,
   );
@@ -350,10 +400,14 @@ export class GwPopover extends GwElement {
   );
 
   // A click outside closes it at once, unless there are changes: then it
-  // does nothing
-  readonly #scrim = new Scrim(() => {
-    if (!this.#dismissal.dirty) this.close();
-  });
+  // does nothing. So does the back gesture, unless there's a step to go back
+  readonly #scrim = new Scrim(
+    () => this.#dismissOutside(),
+    () => {
+      if (this.back && !this.#dismissal.asking) this.#goBack();
+      else this.#dismissOutside();
+    },
+  );
 
   #anchor: Element | undefined;
 
@@ -366,6 +420,8 @@ export class GwPopover extends GwElement {
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
     this.closeLabel = "Close";
+    this.back = false;
+    this.backLabel = "Back";
     this.discardQuestion = "Discard your changes?";
     this.keepLabel = "Keep editing";
     this.discardLabel = "Discard";
@@ -412,6 +468,50 @@ export class GwPopover extends GwElement {
   toggle(anchor?: Element) {
     if (this.open) this.#dismissal.request();
     else this.show(anchor);
+  }
+
+  /**
+   * Runs `change`, which swaps the popover to another step, such as its
+   * content, `heading` and `back`, then slides the new step in from the way
+   * `direction` goes and moves focus into it: to its `autofocus` element,
+   * else Back, else the close button. Resolves once it's in place.
+   */
+  async step(
+    change: () => void | Promise<void>,
+    direction: StepDirection = "forward",
+  ) {
+    await change();
+    await this.updateComplete;
+
+    if (!this.open || this.#dismissal.asking) return;
+
+    this.#popover.scrollTop = 0;
+    this.#body.scrollTop = 0;
+    this.#reachBody();
+
+    for (const element of [this.#heading, this.#body]) {
+      slideStep(element, direction);
+    }
+
+    (
+      this.#autofocus() ?? (this.back ? this.#backButton : this.#closeButton)
+    ).focus();
+  }
+
+  // The content's element marked `autofocus`, in the step that's showing
+  #autofocus() {
+    return [...this.querySelectorAll("[autofocus]")].find(
+      (element): element is HTMLElement =>
+        element instanceof HTMLElement && element.checkVisibility(),
+    );
+  }
+
+  #dismissOutside() {
+    if (!this.#dismissal.dirty) this.close();
+  }
+
+  #goBack() {
+    this.dispatchEvent(new Event("back", { bubbles: true, composed: true }));
   }
 
   // Esc closes it at once, unless there are changes: then it asks first.
@@ -476,12 +576,7 @@ export class GwPopover extends GwElement {
       // An element marked `autofocus` in the content takes focus, such as
       // the field it's open to fill in; otherwise the close button does, so
       // Enter never confirms by accident
-      const autofocus = this.querySelector("[autofocus]");
-
-      (autofocus instanceof HTMLElement
-        ? autofocus
-        : this.#closeButton
-      ).focus();
+      (this.#autofocus() ?? this.#closeButton).focus();
 
       return;
     }
@@ -515,6 +610,7 @@ export class GwPopover extends GwElement {
     this.#closeButton.addEventListener("click", () => {
       this.#dismissal.request();
     });
+    this.#backButton.addEventListener("click", () => this.#goBack());
     this.#footer.addEventListener("click", this.#onAction);
     this.#actionsSlot.addEventListener("slotchange", () => {
       this.#footer.hidden =
@@ -533,6 +629,14 @@ export class GwPopover extends GwElement {
     this.#heading.hidden = !this.heading;
     this.#dismissal.live = this.live;
     this.#closeButton.textContent = this.closeLabel;
+    this.#backButton.textContent = this.backLabel;
+
+    // Hiding it would drop the focus it holds to the page
+    if (!this.back && this.shadowRoot?.activeElement === this.#backButton) {
+      this.#closeButton.focus();
+    }
+
+    this.#backButton.hidden = !this.back;
     this.#dismissal.text(
       this.discardQuestion,
       this.keepLabel,

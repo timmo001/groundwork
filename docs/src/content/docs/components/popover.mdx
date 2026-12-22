@@ -57,7 +57,36 @@ Keep a popover to one or two fields. A longer form is a [view of its own](/compo
 | `heading` | A heading. A confirmation that's only a question leaves it out, and the question is the message |
 | `confirm` | Makes it an `alertdialog`, for a question that needs an answer |
 | `close(value)` | Closes it. `returnValue` holds the value when it fires `close`. A button in `actions` with a `value` closes it with that value |
+| `step(change, direction)`, `back` | Shows [a second step](#a-second-step) in the same popover |
 | `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](/components/overlays#bottom-sheets-on-phones), which apps shouldn't need |
+
+## A second step
+
+When a choice leads to one more question, show it in the same popover rather than opening another. Swap the content inside `step()`, and set `back` for a Back button that fires `back`. The new step slides in, from the end going forward and from the start going back, or only fades with reduced motion, and focus moves into it: to its `autofocus` element, else Back, else the close button. Keep to one step beyond the first.
+
+<Demo id="popover-steps">
+  <gw-button variant="neutral" appearance="outlined" data-opens="idea-steps">Ideas</gw-button>
+  <gw-popover id="idea-steps" heading="Ideas" data-sample="steps">
+    <gw-option-list data-step="list" label="Ideas" options='[{"value":"branches","label":"Tidy up old branches"},{"value":"notes","label":"Draft the release notes"},{"value":"tests","label":"Find the slow tests"}]'></gw-option-list>
+    <p data-step="idea" hidden>Start on this now, or go back and pick another.</p>
+    <gw-button slot="actions" size="small" variant="neutral" appearance="outlined" data-step="list">All ideas</gw-button>
+    <gw-button slot="actions" size="small" value="start" data-step="idea" hidden>Start</gw-button>
+  </gw-popover>
+</Demo>
+
+```ts
+list.addEventListener("pick", (event) => {
+  popover.step(() => {
+    popover.heading = titleOf(event.detail.value);
+    popover.back = true;
+    list.hidden = true;
+    detail.hidden = false;
+  });
+});
+popover.addEventListener("back", () => popover.step(showIdeas, "back"));
+```
+
+The app keeps which step shows, so put the first one back before `show()`, with `back` off. Escape and a click outside still close the whole popover. Android's back gesture steps back instead, as Back does. The popover takes its new height at once rather than gliding to it.
 
 ## Unsaved changes
 
@@ -153,7 +182,7 @@ Use `live` for controls that apply at once. Move a slider and press Esc: there's
 | Part | Properties |
 | --- | --- |
 | `surface` | `--gw-popover-width` (`20rem`), `--gw-popover-padding`, `--gw-popover-background`, `--gw-popover-border-color`, `--gw-popover-radius`, `--gw-popover-shadow`, `--gw-popover-backdrop` |
-| `close` | `--gw-popover-close-scale` (`0.8`, small) |
+| `close`, `back` | `--gw-popover-close-scale` (`0.8`, small) |
 | `discard-keep`, `discard-confirm` | `--gw-discard-scale` (`0.8`, small) |
 
 `--gw-popover-gap` sets the space beside the button (`8px`), and `--gw-popover-position-area` defaults to `block-end span-inline-end`. The other parts are `scrim`, `header`, `heading`, `body` and `footer`. The `discard` view holds `discard-question` and `discard-actions`, with the two buttons inside.
@@ -173,6 +202,7 @@ The heading names the popover, or the body does when there's no heading. Focus s
 | Attribute | Default |
 | --- | --- |
 | `close-label` | Close |
+| `back-label` | Back |
 | `discard-question` | Discard your changes? |
 | `keep-label` | Keep editing |
 | `discard-label` | Discard |

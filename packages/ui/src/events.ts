@@ -92,6 +92,7 @@ export interface GwEventMap {
     expired: Event;
   };
   "gw-popover": {
+    back: Event;
     close: Event;
   };
   "gw-resize-handle": {
@@ -118,6 +119,7 @@ export interface GwEventMap {
     "menu-check": CustomEvent<{ value: string, item: string, checked: boolean }>;
   };
   "gw-sheet": {
+    back: Event;
     close: Event;
   };
   "gw-side-layout": {

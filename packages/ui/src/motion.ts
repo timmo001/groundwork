@@ -59,6 +59,46 @@ export const fadeIn = (
     fill: "backwards",
   });
 
+/** Which way a step goes: `forward` to the one beyond, or `back`. */
+export type StepDirection = "forward" | "back";
+
+/**
+ * Fades in what a step changed and slides it a short way into place, from the
+ * end going forward and from the start going back, as `gw-page` does between
+ * sibling pages. With reduced motion it only fades. `gw-popover` and
+ * `gw-sheet` run it from `step()`. It never animates a height, which hangs
+ * Chromium's layout on an anchored popover.
+ */
+export const slideStep = (element: HTMLElement, direction: StepDirection) => {
+  if (reducedMotion()) {
+    element.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: motionDuration(element, "--gw-motion-fade", 150),
+      easing: fadeEasing,
+    });
+
+    return;
+  }
+
+  const end = element.matches(":dir(rtl)") ? -30 : 30;
+
+  element.animate(
+    [
+      {
+        opacity: 0,
+        translate: `${direction === "forward" ? end : -end}px 0`,
+      },
+      { opacity: 1, translate: "0 0" },
+    ],
+    {
+      duration: motionDuration(element, "--gw-motion-normal", 250),
+      easing:
+        getComputedStyle(element)
+          .getPropertyValue("--gw-motion-easing")
+          .trim() || "cubic-bezier(0.2, 0, 0, 1)",
+    },
+  );
+};
+
 /**
  * Glides `element` from the height it had before a change to the height it
  * has after, as an expansion panel opens, so content arriving or going never

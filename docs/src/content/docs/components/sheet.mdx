@@ -46,6 +46,7 @@ button.addEventListener("click", () => sheet.toggle());
 | `wide-side` | The edge `auto` comes from where it isn't a bottom sheet: `start` (the default) or `end` |
 | `sheet-below`, `sheet-below-height` | Override where `auto` comes up from the bottom, which apps shouldn't need |
 | `show()`, `close()`, `toggle()` | Opens or closes it. `toggle()` suits the button that opens it |
+| `step(change, direction)`, `back`, `back-label` | Shows [a second step](#a-second-step) in the same sheet |
 | `open` | Whether it's open, read only |
 
 ## From each edge
@@ -139,6 +140,32 @@ A text field in the footer of a bottom sheet needs the page's viewport to shrink
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 ```
 
+## A second step
+
+A sheet shows a second step the same way a [popover does](/components/popover#a-second-step): swap the content inside `step()`, and set `back` for a Back button that fires `back`. Back takes the start of the header and the close button moves to the end, so the two never crowd each other. Escape and a click outside still close the whole sheet, while Android's back gesture steps back.
+
+<Demo id="sheet-steps">
+  <gw-button variant="neutral" appearance="outlined" data-opens="idea-sheet">Ideas</gw-button>
+  <gw-sheet id="idea-sheet" heading="Ideas" wide-side="end" data-sample="steps">
+    <gw-option-list data-step="list" label="Ideas" options='[{"value":"branches","label":"Tidy up old branches"},{"value":"notes","label":"Draft the release notes"},{"value":"tests","label":"Find the slow tests"}]'></gw-option-list>
+    <p data-step="idea" hidden>Start on this now, or go back and pick another.</p>
+    <gw-button slot="footer" variant="neutral" appearance="outlined" data-step="list">All ideas</gw-button>
+    <gw-button slot="footer" data-step="idea" hidden>Start</gw-button>
+  </gw-sheet>
+</Demo>
+
+```ts
+list.addEventListener("pick", (event) => {
+  sheet.step(() => {
+    sheet.heading = titleOf(event.detail.value);
+    sheet.back = true;
+    list.hidden = true;
+    detail.hidden = false;
+  });
+});
+sheet.addEventListener("back", () => sheet.step(showIdeas, "back"));
+```
+
 ## Over live content
 
 For settings beside a live picture, `live` [keeps the picture in view](/components/overlays#staying-out-of-the-way) by dimming the page by 15% instead of 40%. Apply each change as the slider moves, so there's no Save button.
@@ -166,7 +193,7 @@ In a [full-screen player](/components/overlays#full-screen), put the sheet insid
 
 ## Styling
 
-The parts are `surface`, `scrim`, `header`, `close`, `heading`, `body` and `footer`.
+The parts are `surface`, `scrim`, `header`, `back`, `close`, `heading`, `body` and `footer`.
 
 | Property | What it sets |
 | --- | --- |
@@ -175,7 +202,7 @@ The parts are `surface`, `scrim`, `header`, `close`, `heading`, `body` and `foot
 | `--gw-sheet-background`, `--gw-sheet-border-color`, `--gw-sheet-shadow` | The surface, its open edge and its shadow |
 | `--gw-sheet-radius` | The top corners of a bottom sheet |
 | `--gw-sheet-backdrop` | The dimming over the page |
-| `--gw-sheet-close-scale` | Size of the `close` button (`0.8`, small) |
+| `--gw-sheet-close-scale` | Size of the `close` and `back` buttons (`0.8`, small) |
 
 ## Accessibility and other languages
 

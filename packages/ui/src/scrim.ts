@@ -192,7 +192,8 @@ const warnOutsideFullscreen = (layer: Element) => {
  * the page never sees it, and focus stays in the overlay. So does a close
  * request while it's shown, such as the back gesture on Android, where the
  * browser has `CloseWatcher`, or in Groundwork's Android shell, through
- * `watchCloseRequests`. Shown while something outside it is full
+ * `watchCloseRequests`; give `closeRequest` for one that does something
+ * else, such as going back a step. Shown while something outside it is full
  * screen, it warns once in the console, since Chromium leaves the overlay
  * inert there.
  */
@@ -205,12 +206,12 @@ export class Scrim {
     "aria-hidden": "true",
   });
 
-  readonly #dismiss: () => void;
+  readonly #closeRequest: () => void;
 
   #watcher: CloseRequests | undefined;
 
-  constructor(dismiss: () => void) {
-    this.#dismiss = dismiss;
+  constructor(dismiss: () => void, closeRequest: () => void = dismiss) {
+    this.#closeRequest = closeRequest;
     // Focus stays in the overlay; on touch this still lets the press through
     this.element.addEventListener("pointerdown", (event) => {
       event.preventDefault();
@@ -227,7 +228,7 @@ export class Scrim {
     warnOutsideFullscreen(this.element);
     this.element.showPopover();
     this.#watch();
-    watchCloseRequests(this.element, this.#dismiss);
+    watchCloseRequests(this.element, this.#closeRequest);
   }
 
   hide() {
@@ -252,7 +253,7 @@ export class Scrim {
       if (this.#watcher !== watcher) return;
 
       this.#watcher = undefined;
-      this.#dismiss();
+      this.#closeRequest();
 
       // Still open, such as a popover asking about its changes first, so the
       // next back gesture asks again

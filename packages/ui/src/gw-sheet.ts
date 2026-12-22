@@ -13,6 +13,7 @@ import {
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { trapTab } from "./focus-trap.js";
 import type {} from "./gw-button.js";
+import { type StepDirection, slideStep } from "./motion.js";
 import { Scrim } from "./scrim.js";
 import { base } from "./styles.js";
 
@@ -24,6 +25,10 @@ const chevrons = {
 } as const;
 
 type Side = keyof typeof chevrons;
+
+// MDI's arrow-left
+const backIcon =
+  "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
 
 /**
  * A panel of filters, settings or details that slides in from an edge of the
@@ -43,6 +48,11 @@ type Side = keyof typeof chevrons;
  * over an optional `footer` slot that stays at the bottom, such as a message
  * field or a Save button.
  *
+ * For a second step in the same sheet, change its content inside `step()` and
+ * set `back`, which shows a Back button that fires `back`, at the start, with
+ * the close button moved to the end. Escape and a click outside still close
+ * it all, while Android's back gesture steps back.
+ *
  * @element gw-sheet
  * @summary A panel that slides in from an edge of the screen.
  *
@@ -52,6 +62,8 @@ type Side = keyof typeof chevrons;
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which `side="auto"` slides up from the bottom; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which `side="auto"` slides up from the bottom, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  * @attr {string} close-label - The close button's name, for an app in another language. Defaults to `Close`.
+ * @attr {boolean} back - Shows a Back button at the start of the header, for a step beyond the first, and moves the close button to the end.
+ * @attr {string} back-label - The Back button's name, for an app in another language. Defaults to `Back`.
  * @attr {boolean} live - For controls that apply at once over something being watched, such as a camera's picture settings: the backdrop dims the page by 15% rather than 40%, so the change shows through.
  *
  * @slot - The content, which scrolls.
@@ -61,6 +73,7 @@ type Side = keyof typeof chevrons;
  * @csspart surface - The sheet's surface.
  * @csspart scrim - The clear layer over the page that takes a click outside.
  * @csspart header - The row with the close button, heading and actions.
+ * @csspart back - The Back button, a `gw-button`.
  * @csspart close - The close button, a `gw-button`.
  * @csspart heading - The heading.
  * @csspart body - The content.
@@ -68,7 +81,7 @@ type Side = keyof typeof chevrons;
  *
  * @cssprop --gw-sheet-width - Its width from the start or end edge. Defaults to `20rem`.
  * @cssprop --gw-sheet-height - Its greatest height from the bottom, kept below the status bar. Defaults to `85vh`.
- * @cssprop --gw-sheet-close-scale - Scales the close button, around 1 for medium. Defaults to `0.8`, small.
+ * @cssprop --gw-sheet-close-scale - Scales the close and Back buttons, around 1 for medium. Defaults to `0.8`, small.
  * @cssprop --gw-sheet-background - The surface. Defaults to `--gw-color-surface-overlay`.
  * @cssprop --gw-sheet-border-color - The border on its open edge. Defaults to `--gw-color-border-normal`.
  * @cssprop --gw-sheet-radius - The corners of a bottom sheet. Defaults to `--gw-radius-panel`.
@@ -76,6 +89,7 @@ type Side = keyof typeof chevrons;
  * @cssprop --gw-sheet-backdrop - The backdrop over the page. Defaults to `rgb(0 0 0 / 40%)`, or `15%` with `live`.
  *
  * @fires {Event} close - When it closes.
+ * @fires {Event} back - When Back is pressed, to show the step before.
  */
 export class GwSheet extends GwElement {
   static override properties = {
@@ -85,6 +99,8 @@ export class GwSheet extends GwElement {
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
     closeLabel: { attribute: "close-label" },
+    back: { type: "boolean", reflect: true },
+    backLabel: { attribute: "back-label" },
     live: { type: "boolean", reflect: true },
   } as const;
 
@@ -229,8 +245,13 @@ export class GwSheet extends GwElement {
         text-wrap: balance;
       }
 
-      .close {
+      .close,
+      .back {
         --gw-button-scale: var(--gw-sheet-close-scale, 0.8);
+      }
+
+      :host(:dir(rtl)) .back::part(icon) {
+        scale: -1 1;
       }
 
       .body {
@@ -265,6 +286,10 @@ export class GwSheet extends GwElement {
   declare sheetBelowHeight: number;
   /** The close button's name, for an app in another language. */
   declare closeLabel: string;
+  /** Shows a Back button at the start of the header, for a step beyond the first. */
+  declare back: boolean;
+  /** The Back button's name, for an app in another language. */
+  declare backLabel: string;
   /** Its controls apply at once over something being watched, so the backdrop is lighter. */
   declare live: boolean;
 
@@ -280,6 +305,28 @@ export class GwSheet extends GwElement {
       labels: "hide",
     },
     "Close",
+  );
+
+  readonly #backButton = h(
+    "gw-button",
+    {
+      class: "back",
+      part: "back",
+      variant: "neutral",
+      appearance: "plain",
+      labels: "hide",
+      icon: backIcon,
+      hidden: true,
+    },
+    "Back",
+  );
+
+  readonly #actionsSlot = h("slot", { name: "actions" });
+
+  readonly #body: HTMLDivElement = h(
+    "div",
+    { class: "body", part: "body" },
+    h("slot"),
   );
 
   readonly #footerSlot = h("slot", { name: "footer" });
@@ -302,15 +349,22 @@ export class GwSheet extends GwElement {
     h(
       "header",
       { part: "header" },
+      this.#backButton,
       this.#closeButton,
       this.#heading,
-      h("slot", { name: "actions" }),
+      this.#actionsSlot,
     ),
-    h("div", { class: "body", part: "body" }, h("slot")),
+    this.#body,
     this.#footer,
   );
 
-  readonly #scrim = new Scrim(() => this.close());
+  readonly #scrim = new Scrim(
+    () => this.close(),
+    () => {
+      if (this.back) this.#goBack();
+      else this.close();
+    },
+  );
 
   // Follows the rule while it's open, so turning a phone moves it
   #narrow = window.matchMedia(sheetQuery());
@@ -326,6 +380,8 @@ export class GwSheet extends GwElement {
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
     this.closeLabel = "Close";
+    this.back = false;
+    this.backLabel = "Back";
     this.live = false;
   }
 
@@ -353,6 +409,39 @@ export class GwSheet extends GwElement {
   toggle() {
     if (this.open) this.close();
     else this.show();
+  }
+
+  /**
+   * Runs `change`, which swaps the sheet to another step, such as its
+   * content, `heading` and `back`, then slides the new step in from the way
+   * `direction` goes and moves focus into it: to its `autofocus` element,
+   * else Back, else the close button. Resolves once it's in place.
+   */
+  async step(
+    change: () => void | Promise<void>,
+    direction: StepDirection = "forward",
+  ) {
+    await change();
+    await this.updateComplete;
+
+    if (!this.open) return;
+
+    this.#body.scrollTop = 0;
+
+    for (const element of [this.#heading, this.#body]) {
+      slideStep(element, direction);
+    }
+
+    const autofocus = [...this.querySelectorAll("[autofocus]")].find(
+      (element): element is HTMLElement =>
+        element instanceof HTMLElement && element.checkVisibility(),
+    );
+
+    (autofocus ?? (this.back ? this.#backButton : this.#closeButton)).focus();
+  }
+
+  #goBack() {
+    this.dispatchEvent(new Event("back", { bubbles: true, composed: true }));
   }
 
   /** The edge it comes from now, with `auto` settled by the screen's size. */
@@ -415,6 +504,7 @@ export class GwSheet extends GwElement {
       this.close();
     });
     this.#closeButton.addEventListener("click", () => this.close());
+    this.#backButton.addEventListener("click", () => this.#goBack());
     this.#footerSlot.addEventListener("slotchange", () => {
       this.#footer.hidden =
         this.#footerSlot.assignedNodes({ flatten: true }).length === 0;
@@ -446,6 +536,25 @@ export class GwSheet extends GwElement {
     );
     this.#heading.hidden = !this.heading;
     this.#closeButton.textContent = this.closeLabel;
+    this.#backButton.textContent = this.backLabel;
+
+    // Hiding it would drop the focus it holds to the page
+    if (!this.back && this.shadowRoot?.activeElement === this.#backButton) {
+      this.#closeButton.focus();
+    }
+
+    this.#backButton.hidden = !this.back;
+
+    // Back takes the start, so the close button's place is the end. The others
+    // move around it, so it never loses focus
+    if (changed.has("back")) {
+      if (this.back) {
+        this.#closeButton.before(this.#heading, this.#actionsSlot);
+      } else {
+        this.#closeButton.after(this.#heading, this.#actionsSlot);
+      }
+    }
+
     this.#place();
   }
 }

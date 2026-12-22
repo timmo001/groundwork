@@ -29,6 +29,7 @@ import { fillSampleInstallBanners } from "./install-samples.ts";
 import { fillSampleLayouts } from "./layout-samples.ts";
 import { fillSampleLists } from "./list-samples.ts";
 import { fillSamplePairings } from "./pairing-samples.ts";
+import { fillSampleSteps } from "./step-samples.ts";
 import { fillSampleSuggestions } from "./suggestions-samples.ts";
 import { fillSampleTables } from "./table-samples.ts";
 
@@ -366,6 +367,7 @@ export class GwDemoFrame extends GwElement {
     fillSampleInputs(this);
     void fillSampleSuggestions(this);
     fillSampleImages(this);
+    fillSampleSteps(this);
 
     this.#select.options = tokens.themes.map((theme) => ({
       value: theme.id,
