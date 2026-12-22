@@ -973,7 +973,10 @@ export class GwImageViewer extends GwElement {
     }, 1000);
   }
 
-  readonly #onClose = () => {
+  readonly #onClose = (event: Event) => {
+    // A `close` from an action's own overlay, such as a gw-popover, isn't its own
+    if (event.target !== this.#dialog) return;
+
     this.open = false;
     document.removeEventListener("keydown", this.#onKeydown);
     this.#clearLoad();
