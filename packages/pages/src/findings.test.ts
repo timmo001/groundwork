@@ -242,12 +242,15 @@ test("the first intro paragraph is the header's description and isn't repeated i
   expect(markup).toContain("stated in the template");
 });
 
-test("a long description is cut at a word, with an ellipsis", () => {
+test("a long description is cut at a word, with an ellipsis, and the body keeps it whole", () => {
   const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(" ");
+  const markup = build(source.replace("What was read, on a day.", long));
 
   const description = /<meta name="description" content="([^"]*)"/.exec(
-    build(source.replace("What was read, on a day.", long)),
+    markup,
   )?.[1];
+
+  expect(markup).toContain(`>${long}</p>`);
 
   expect(description?.endsWith("…")).toBe(true);
   expect(description?.length).toBeLessThanOrEqual(301);

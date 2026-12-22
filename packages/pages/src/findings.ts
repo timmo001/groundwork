@@ -323,13 +323,21 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
   const pageTitle = plainMarkdown(title);
   const tiles = statsPart === undefined ? [] : statTiles(statsPart);
 
+  const introText =
+    firstParagraph?.type === "p"
+      ? plainMarkdown(firstParagraph.text)
+      : pageTitle;
+
+  const description = shortened(introText, descriptionLimit);
+
+  // The header shows the first paragraph, so it's only drawn below when the
+  // header cuts it short
+  const inHeader = description === introText ? firstParagraph : undefined;
+
   return page({
     kind: "findings",
     title: pageTitle,
-    description:
-      firstParagraph?.type === "p"
-        ? shortened(plainMarkdown(firstParagraph.text), descriptionLimit)
-        : pageTitle,
+    description,
     assets: options.assets,
     url: options.url,
     image: options.image,
@@ -339,7 +347,7 @@ export const findingsPage = (source: string, options: FindingsOptions) => {
     meta: [chip(options.date ?? new Date().toISOString().slice(0, 10))],
     body: [
       intro.flatMap((block) =>
-        block === firstParagraph ? [] : [renderBlock(block, pageTitle)],
+        block === inHeader ? [] : [renderBlock(block, pageTitle)],
       ),
       alert(
         { tone: "info", heading: "Summary", id: "summary" },
