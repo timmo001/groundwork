@@ -677,6 +677,8 @@ export const performVideo = async (
 
   let sensitive = isSensitiveWindow(await queryActiveWindow(hypr));
 
+  const startedAt = Date.now();
+
   const gsr = Bun.spawn([gsrPath, ...gsrArgs], {
     stdout: "ignore",
     stderr: "pipe",
@@ -791,7 +793,10 @@ export const performVideo = async (
     gsrStderrPromise,
   ]);
 
-  if (!(await Bun.file(rawPath).exists())) {
+  // A recording left by an earlier take in the same folder isn't this one's
+  const raw = Bun.file(rawPath);
+
+  if (!(await raw.exists()) || raw.lastModified < startedAt) {
     throw new Error(
       `gpu-screen-recorder exited (code ${gsrCode}) without writing ${rawPath}:\n${gsrStderr.trim()}`,
     );
