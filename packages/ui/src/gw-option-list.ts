@@ -83,6 +83,8 @@ export interface OptionItem {
    * available here. Say why in its `description`.
    */
   readonly disabled?: boolean;
+  /** Marks an option that opens another step, with a chevron at its end. */
+  readonly next?: boolean;
 }
 
 // MDI's magnify and check
@@ -91,7 +93,8 @@ const searchIcon =
 
 const checkIcon = "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z";
 
-// MDI's chevron-right, turned down while a branch is unfolded
+// MDI's chevron-right, turned down while a branch is unfolded, and at the
+// end of an option that leads to another step
 const chevronIcon =
   "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";
 
@@ -101,7 +104,9 @@ const isMenuKey = (event: KeyboardEvent) =>
 
 // Every row kind has a fixed height, so the list knows where each row sits
 // without measuring and only renders the ones in view. An app sets other
-// heights, in pixels, through the --gw-option-list-*-height properties
+// heights, in pixels, through the --gw-option-list-*-height properties. With
+// `wrap` they're each option's least height and first guess, and the rows are
+// measured as they're drawn
 const optionHeight = 40;
 const describedHeight = 52;
 const groupHeight = 32;
@@ -219,6 +224,15 @@ let lastList = 0;
  * option's `value` and the item's, and a checkbox item fires `menu-check`.
  * Options without `menu` keep the browser's own menu.
  *
+ * An option with `next` leads to another step and ends in a chevron; the app
+ * shows that step when it's picked. A label or description stays on one line
+ * unless the list has `wrap`.
+ *
+ * The first option, or the chosen one, starts active, so Enter picks it. With
+ * `no-initial-active` none does until a key or the mouse moves to one, or a
+ * search is typed, for a list that's one choice among other things on
+ * screen.
+ *
  * With `focus-search="none"` the list is driven from outside, such as from a
  * text box that keeps the focus, as `gw-suggestions` does: it never takes the
  * focus, on `reset()` or on a press. Leave `search` off, set `query` to
@@ -244,6 +258,8 @@ let lastList = 0;
  * @attr {string[]} folded - The values of the options whose children are folded away, with `foldable`, as JSON. The list updates it as someone folds and unfolds, and fires `fold`.
  * @attr {"auto"|"always"|"none"} menu-trigger - When an option with `menu` shows its ⋮ button: `auto` on the active and chosen rows and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.
  * @attr {string} menu-label - The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.
+ * @attr {boolean} wrap - Wraps each option's label and description to two lines before they're cut with an ellipsis, rows growing to fit, with the whole label as its tooltip. Without it each stays on one line.
+ * @attr {boolean} no-initial-active - Marks no option as active until a key or the mouse moves to one, or a search is typed, so Enter can't pick one unseen. A chosen option still starts active.
  * @prop {(option: OptionItem) => number} boost - Multiplies each option's score in a ranked search, such as by how recently it was picked.
  * @prop {string} query - What's searched for. Setting it ranks the options as typing does and makes the first one active, without firing `search`.
  *
@@ -268,6 +284,7 @@ let lastList = 0;
  * @csspart chip-spinner - The `gw-spinner` in a chip with `chipBusy`.
  * @csspart swatches - An option's row of swatches.
  * @csspart check - The tick on a chosen option.
+ * @csspart next - The chevron on an option with `next`.
  * @csspart more - The ⋮ button on an option with `menu`.
  * @csspart more-icon - The dots in it.
  * @csspart context-menu - The `gw-context-menu` around the list, which opens an option's `menu`.
@@ -279,6 +296,7 @@ let lastList = 0;
  * @cssprop --gw-option-list-option-height - Each option's height in pixels, as a number. Defaults to `40`.
  * @cssprop --gw-option-list-described-height - An option with a description's height in pixels. Defaults to `52`.
  * @cssprop --gw-option-list-group-height - A group heading's height in pixels. Defaults to `32`.
+ * @cssprop --gw-option-list-lines - How many lines a label or description wraps to with `wrap`. Defaults to `2`.
  * @cssprop --gw-option-list-tree-width - Width of each nesting level's branch connector, and of the fold chevron's column. Defaults to `1.25rem`.
  * @cssprop --gw-option-list-tree-color - Stroke color of nested tree connectors. Defaults to `--gw-color-border-quiet`.
  * @cssprop --gw-option-list-tree-stroke - Stroke width of nested tree connectors. Defaults to `1.5px`.
@@ -313,6 +331,8 @@ export class GwOptionList extends GwElement {
     folded: { type: "json" },
     menuTrigger: { attribute: "menu-trigger", reflect: true },
     menuLabel: { attribute: "menu-label" },
+    wrap: { type: "boolean", reflect: true },
+    noInitialActive: { type: "boolean", attribute: "no-initial-active" },
     boost: { attribute: false },
     // Its own accessors are below; listed so one set before upgrade is kept
     query: { attribute: false },
@@ -551,6 +571,22 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-accent);
       }
 
+      /* A row that opens another step ends in a chevron, pointing the way the
+         text reads */
+      .option > .next {
+        margin-inline-end: calc(-1 * var(--gw-space-1));
+        color: var(--gw-color-text-secondary);
+        --gw-icon-size: 1.125rem;
+      }
+
+      .option[aria-disabled="true"] > .next {
+        color: inherit;
+      }
+
+      :host(:dir(rtl)) .next {
+        rotate: 180deg;
+      }
+
       /* The ⋮ for an option's menu holds its place on every such row, so
          nothing moves as it shows: on the active and chosen rows and while
          its menu is open, and always on a touch screen, which can't hover */
@@ -622,6 +658,44 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-text-secondary);
       }
 
+      /* The list keeps its own place as wrapped rows are measured */
+      :host([wrap]) .list {
+        overflow-anchor: none;
+      }
+
+      :host([wrap]) .option {
+        padding-block: var(--gw-space-2);
+      }
+
+      :host([wrap]) .text span {
+        display: -webkit-box;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--gw-option-list-lines, 2);
+        line-clamp: var(--gw-option-list-lines, 2);
+      }
+
+      /* Tree lines run the row's whole height, padding included, and their
+         drawings take that height rather than setting it */
+      :host([wrap]) :is(.tree, .fold, .fold-space) {
+        margin-block: calc(-1 * var(--gw-space-2));
+      }
+
+      :host([wrap]) .fold-space {
+        display: flex;
+      }
+
+      :host([wrap]) .tree-slot {
+        position: relative;
+        height: auto;
+      }
+
+      :host([wrap]) .tree-slot svg {
+        position: absolute;
+        inset: 0;
+      }
+
       .swatches {
         display: flex;
         flex: none;
@@ -681,6 +755,10 @@ export class GwOptionList extends GwElement {
   declare menuTrigger: "auto" | "always" | "none";
   /** The ⋮ button's tooltip. */
   declare menuLabel: string;
+  /** Wraps a label or description before it's cut, rows growing to fit. */
+  declare wrap: boolean;
+  /** Starts with no option active, rather than the first one. */
+  declare noInitialActive: boolean;
 
   readonly #id = `gw-options-${(lastList += 1)}`;
 
@@ -725,7 +803,14 @@ export class GwOptionList extends GwElement {
 
   #query = "";
 
+  /** The active option's index in `#filtered`, or -1 with none. */
   #active = 0;
+
+  /** The height each wrapped option drew at, by its row's `data-key`. */
+  readonly #measured = new Map<string, number>();
+
+  /** Watches the width while rows wrap. */
+  #resize: ResizeObserver | undefined;
 
   #rows: readonly Row[] = [];
 
@@ -783,6 +868,8 @@ export class GwOptionList extends GwElement {
     this.folded = [];
     this.menuTrigger = "auto";
     this.menuLabel = "More actions";
+    this.wrap = false;
+    this.noInitialActive = false;
   }
 
   #isChosen(option: OptionItem) {
@@ -833,8 +920,20 @@ export class GwOptionList extends GwElement {
     this.#query = query;
     this.#searchFolded.clear();
     this.#build();
-    this.#active = 0;
+    this.#active = this.noInitialActive && query.trim() === "" ? -1 : 0;
     this.#reveal(true);
+  }
+
+  /** The chosen option, or else the first, or none with `noInitialActive`. */
+  #initialActive() {
+    let index = this.#filtered.findIndex((option) => this.#isChosen(option));
+
+    // A chosen option folded away marks the nearest branch it's in
+    if (index < 0 && !this.multiple) index = this.#indexOf(this.value);
+
+    if (index >= 0) return index;
+
+    return this.noInitialActive ? -1 : 0;
   }
 
   /**
@@ -847,15 +946,7 @@ export class GwOptionList extends GwElement {
     this.#searchFolded.clear();
     this.#shownGroups = this.#groupsKey();
     this.#build();
-    this.#active = Math.max(
-      0,
-      this.#filtered.findIndex((option) => this.#isChosen(option)),
-    );
-
-    // A chosen option folded away marks the nearest branch it's in
-    if (!this.multiple && this.#filtered[this.#active]?.value !== this.value) {
-      this.#active = Math.max(0, this.#indexOf(this.value));
-    }
+    this.#active = this.#initialActive();
 
     if (this.focusSearch !== "none") {
       (this.#focusesSearch() ? this.#input : this.#listbox).focus({
@@ -906,7 +997,12 @@ export class GwOptionList extends GwElement {
     }
 
     this.#build();
-    this.#active = Math.max(0, this.#indexOf(active ?? value));
+
+    // With none active, folding leaves it that way
+    if (this.#active >= 0) {
+      this.#active = Math.max(0, this.#indexOf(active ?? value));
+    }
+
     this.#reveal();
     play();
     this.#turnChevron(value, fold);
@@ -1017,8 +1113,14 @@ export class GwOptionList extends GwElement {
 
     const next = this.#active + by;
 
-    // Single steps wrap around; page jumps stop at the ends
-    if (Math.abs(by) === 1) {
+    // With none active, `move(0)` leaves it so, and any other goes where its
+    // arrow or page key would
+    if (this.#active < 0) {
+      if (by !== 0) {
+        this.#active = by === -1 ? last : Math.min(last, Math.max(0, by - 1));
+      }
+    } else if (Math.abs(by) === 1) {
+      // Single steps wrap around; page jumps stop at the ends
       this.#active = next > last ? 0 : next < 0 ? last : next;
     } else {
       this.#active = Math.min(last, Math.max(0, next));
@@ -1218,12 +1320,27 @@ export class GwOptionList extends GwElement {
       this.#schedule();
     });
     this.#listbox.addEventListener("pointermove", (event) => {
+      // A finger on its way to scrolling shouldn't leave a row marked
+      if (this.noInitialActive && event.pointerType === "touch") return;
+
       const index = this.#optionAt(event);
 
       if (index !== undefined && index !== this.#active) {
         this.#active = index;
         this.#render();
       }
+    });
+    this.#listbox.addEventListener("pointerleave", (event) => {
+      if (
+        !this.noInitialActive ||
+        event.pointerType === "touch" ||
+        this.#menuFor !== undefined ||
+        this.#active < 0
+      )
+        return;
+
+      this.#active = -1;
+      this.#render();
     });
     this.#listbox.addEventListener("click", (event) => {
       const fold = this.#foldAt(event);
@@ -1296,7 +1413,10 @@ export class GwOptionList extends GwElement {
       this.multiple ? "true" : null,
     );
 
+    if (changed.has("wrap")) this.#watchWidth();
+
     if (
+      changed.has("wrap") ||
       changed.has("options") ||
       changed.has("value") ||
       changed.has("values") ||
@@ -1338,7 +1458,11 @@ export class GwOptionList extends GwElement {
       const active = this.#filtered[this.#active]?.value;
 
       this.#build();
-      this.#active = Math.max(0, this.#indexOf(active));
+
+      if (this.#active >= 0) {
+        this.#active = Math.max(0, this.#indexOf(active));
+      }
+
       this.#render();
     }
 
@@ -1347,9 +1471,53 @@ export class GwOptionList extends GwElement {
     if (changed.has("groups") && this.#groupsKey() !== this.#shownGroups) {
       this.#shownGroups = this.#groupsKey();
       this.#build();
-      this.#active = 0;
+      this.#active = this.noInitialActive ? -1 : 0;
       this.#reveal(true);
     }
+
+    if (changed.has("noInitialActive")) {
+      if (this.noInitialActive && this.#query.trim() === "") {
+        this.#active = this.#initialActive();
+        this.#render();
+      } else if (!this.noInitialActive && this.#active < 0) {
+        this.#active = 0;
+        this.#render();
+      }
+    }
+  }
+
+  /** Watches the width while rows wrap, since their heights come from it. */
+  #watchWidth() {
+    this.#resize?.disconnect();
+    this.#resize = undefined;
+    this.#measured.clear();
+
+    if (!this.wrap) return;
+
+    let shown = 0;
+    let measuredAt = this.#listbox.clientWidth;
+
+    this.#resize = new ResizeObserver(() => {
+      const width = this.#listbox.clientWidth;
+
+      if (width === shown) return;
+
+      shown = width;
+
+      // Hidden, as in a closed popover, so what's measured still stands
+      if (width === 0) return;
+
+      if (width !== measuredAt) this.#measured.clear();
+
+      measuredAt = width;
+
+      // Out of the observer's callback, since laying out can resize the list
+      requestAnimationFrame(() => {
+        this.#layOut();
+        this.#render();
+      });
+    });
+    this.#resize.observe(this.#listbox);
   }
 
   #groupsKey() {
@@ -1540,9 +1708,12 @@ export class GwOptionList extends GwElement {
     );
     this.#spacer.style.height = `${rows.length === 0 ? 0 : top + listPadding}px`;
     this.#none.hidden = rows.length > 0;
+
+    if (this.wrap) this.#layOut();
   }
 
-  #heightOf(row: Row) {
+  /** A row's set height, which a wrapped option only guesses from. */
+  #setHeight(row: Row) {
     if (row.kind === "group") return this.#heights.group;
 
     return row.option.description === undefined
@@ -1550,11 +1721,93 @@ export class GwOptionList extends GwElement {
       : this.#heights.described;
   }
 
+  #heightOf(row: Row) {
+    const measured =
+      this.wrap && row.kind === "option"
+        ? this.#measured.get(`option:${row.option.value}`)
+        : undefined;
+
+    return measured ?? this.#setHeight(row);
+  }
+
+  /** Places the rows from the heights measured so far. */
+  #layOut() {
+    let top = listPadding;
+
+    this.#tops = this.#rows.map((row) => {
+      const at = top;
+
+      top += this.#heightOf(row);
+
+      return at;
+    });
+    this.#spacer.style.height = `${this.#rows.length === 0 ? 0 : top + listPadding}px`;
+  }
+
+  /**
+   * Reads the height each wrapped option drew at, and where one differs from
+   * what it was placed with, places the rows again, keeping what's in view
+   * still. Returns whether any did.
+   */
+  #measure(rows: readonly HTMLElement[], start: number) {
+    let changed = false;
+    let shift = 0;
+
+    for (const element of rows) {
+      const key = element.dataset.key;
+      // 0 while the list isn't showing
+      const height = element.offsetHeight;
+
+      if (
+        key === undefined ||
+        height === 0 ||
+        !element.classList.contains("option")
+      )
+        continue;
+
+      const before =
+        this.#measured.get(key) ?? Number.parseFloat(element.style.minHeight);
+
+      if (height === before) continue;
+
+      this.#measured.set(key, height);
+      changed = true;
+
+      if (Number.parseFloat(element.style.top) < start) {
+        shift += height - before;
+      }
+    }
+
+    if (!changed) return false;
+
+    this.#layOut();
+
+    if (shift !== 0) this.#listbox.scrollTop += shift;
+
+    return true;
+  }
+
   /** Scrolls the active option into view, then renders. */
   #reveal(center = false) {
     const position = this.#rows.findIndex(
       (row) => row.kind === "option" && row.index === this.#active,
     );
+
+    this.#scrollToRow(position, center);
+    this.#render();
+
+    // Wrapped rows are measured as they're drawn, so it scrolls again with
+    // their real heights
+    if (this.wrap) {
+      this.#scrollToRow(position, center);
+      this.#render();
+    }
+  }
+
+  #scrollToRow(position: number, center: boolean) {
+    if (position < 0 && center && this.#active < 0) {
+      this.#listbox.scrollTop = 0;
+    }
 
     if (position >= 0) {
       const listbox = this.#listbox;
@@ -1580,8 +1833,6 @@ export class GwOptionList extends GwElement {
         listbox.scrollTop = bottom + listPadding - listbox.clientHeight;
       }
     }
-
-    this.#render();
   }
 
   #schedule() {
@@ -1593,7 +1844,8 @@ export class GwOptionList extends GwElement {
     });
   }
 
-  #render() {
+  /** Draws the rows in view. `pass` counts the redraws measuring asked for. */
+  #render(pass = 0) {
     const listbox = this.#listbox;
     const start = listbox.scrollTop;
     const end = start + (listbox.clientHeight || 320);
@@ -1621,8 +1873,18 @@ export class GwOptionList extends GwElement {
 
     this.#spacer.replaceChildren(...rows);
 
+    // Rows placed by a wrong guess are drawn again, and the second time round
+    // any that weren't in view before
+    if (this.wrap && pass < 2 && this.#measure(rows, start)) {
+      this.#render(pass + 1);
+
+      return;
+    }
+
     const active =
-      this.#filtered.length > 0 ? `${this.#id}-${this.#active}` : null;
+      this.#filtered.length > 0 && this.#active >= 0
+        ? `${this.#id}-${this.#active}`
+        : null;
 
     setAttribute(this.#input, "aria-activedescendant", active);
     setAttribute(this.#listbox, "aria-activedescendant", active);
@@ -1776,7 +2038,7 @@ export class GwOptionList extends GwElement {
         { class: "text" },
         h(
           "span",
-          { part: "label" },
+          { part: "label", title: this.wrap ? option.label : null },
           ...marked(option.label, this.#marks[index]?.label),
         ),
         option.description === undefined
@@ -1802,13 +2064,17 @@ export class GwOptionList extends GwElement {
             }),
           ),
       selected ? createIcon(checkIcon, { part: "check" }) : null,
+      option.next === true ? createIcon(chevronIcon, { part: "next" }) : null,
       more,
     );
 
     if (selected) element.querySelector("[part=check]")?.classList.add("check");
 
+    element.querySelector("[part=next]")?.classList.add("next");
     element.style.top = `${top}px`;
-    element.style.height = `${this.#heightOf(row)}px`;
+
+    if (this.wrap) element.style.minHeight = `${this.#setHeight(row)}px`;
+    else element.style.height = `${this.#heightOf(row)}px`;
 
     return element;
   }

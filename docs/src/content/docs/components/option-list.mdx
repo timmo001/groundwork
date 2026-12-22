@@ -58,6 +58,8 @@ on(list, "pick", (event) => {
 | `focus-search` | Whether `reset()` focuses the search field or the list: `auto` (the default) focuses the search field unless the device likely has no keyboard, such as a phone, so its on-screen keyboard waits for a tap; `always` or `never`; `none` for a list [driven from outside](#driven-from-outside) |
 | `groups` | Shows only the options in these groups, as JSON, keeping `pinned` options and the search, and starts again from the top when it changes. Empty, the default, shows every group |
 | `foldable`, `folded` | Gives options with `children` a chevron that folds them away, with the folded values in `folded`, as JSON. See [Folding](#folding) |
+| `wrap` | Lets labels and descriptions [wrap](#rows-that-lead-further-and-wrap) to two lines before they're cut |
+| `no-initial-active` | Starts with [no option active](#no-option-active-at-first) |
 
 ## Driven from outside
 
@@ -88,6 +90,30 @@ For a list that opens beside a field while typing, with its keys, placement and 
   {"value":"custom","label":"Custom","description":"Create a palette first","disabled":true}
 ]'></gw-option-list>
 ```
+
+## Rows that lead further and wrap
+
+An option with `next` opens another step, so its row ends in a chevron. The list still only fires `pick`: show the step yourself, such as with a popover's or sheet's [second step](/components/popover#a-second-step). The chevron is hidden from screen readers, so let the label say what the row leads to.
+
+Rows cut a long label with an ellipsis. With `wrap`, the label and description each wrap to two lines first, rows grow to fit them and the whole label is the row's tooltip. `--gw-option-list-lines` sets how many lines.
+
+<Demo id="option-list-next" layout="stack">
+  <gw-option-list label="Ideas" wrap no-initial-active style="max-width: 18rem" options='[{"value":"widen","label":"Yes, widen it to fit the longest session title we have"},{"value":"wrap","label":"Wrap the titles instead","description":"Keeps the sidebar at its width, with taller rows"},{"value":"other","label":"Something else","next":true}]'></gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Ideas" wrap no-initial-active options='[
+  {"value":"widen","label":"Yes, widen it to fit the longest session title we have"},
+  {"value":"wrap","label":"Wrap the titles instead","description":"Keeps the sidebar at its width, with taller rows"},
+  {"value":"other","label":"Something else","next":true}
+]'></gw-option-list>
+```
+
+A wrapping list still draws only the rows in view. Each takes its set height as a first guess and is measured as it's drawn.
+
+## No option active at first
+
+The first option, or the chosen one, starts active, so Enter picks it: what a list opened to search wants. Where the list is one choice among other things on screen, such as suggestions above a text box in a popover, that marks an answer nobody chose. Set `no-initial-active` and nothing is active until an arrow key, Home or End, the mouse or a typed search moves to a row, and Enter picks nothing before then. A chosen option still starts active, a finger never marks a row, and moving the mouse out of the list clears its mark. The demo above has it.
 
 ## Multiple selection
 
@@ -284,9 +310,9 @@ Give an option `menu`, in the [menu button's](/components/menu-button) item shap
 
 ## Styling
 
-Rows have fixed heights, so the list knows where each sits without measuring. `--gw-option-list-option-height`, `--gw-option-list-described-height` and `--gw-option-list-group-height` set them in pixels, as plain numbers (`40`, `52` and `32`). `--gw-option-list-height` caps the list (`20rem`) and `--gw-option-list-search-height` sets the search row (`2.5rem`). Nested branch connectors use `--gw-option-list-tree-width` (`1.25rem`), `--gw-option-list-tree-color` (`--gw-color-border-quiet`), `--gw-option-list-tree-stroke` (`1.5px`) and `--gw-option-list-tree-dash` (`none`), which a `gw-nav-list` with `tree` takes as the fallback for its own, and option chips scale with `--gw-option-list-chip-scale` (`0.6`).
+Rows have fixed heights, so the list knows where each sits without measuring. `--gw-option-list-option-height`, `--gw-option-list-described-height` and `--gw-option-list-group-height` set them in pixels, as plain numbers (`40`, `52` and `32`). With `wrap` an option's is its least height. `--gw-option-list-height` caps the list (`20rem`) and `--gw-option-list-search-height` sets the search row (`2.5rem`). Nested branch connectors use `--gw-option-list-tree-width` (`1.25rem`), `--gw-option-list-tree-color` (`--gw-color-border-quiet`), `--gw-option-list-tree-stroke` (`1.5px`) and `--gw-option-list-tree-dash` (`none`), which a `gw-nav-list` with `tree` takes as the fallback for its own, and option chips scale with `--gw-option-list-chip-scale` (`0.6`).
 
-Each option is the `option` part, with `tree`, `fold`, `fold-icon`, `option-icon`, `swatch`, `label`, `description`, `chip`, `chip-icon`, `chip-spinner`, `swatches`, `check` and `more` inside it. Use `match` for the letters a ranked search found, `group` for the headings and `listbox` for the scrolling list.
+Each option is the `option` part, with `tree`, `fold`, `fold-icon`, `option-icon`, `swatch`, `label`, `description`, `chip`, `chip-icon`, `chip-spinner`, `swatches`, `check`, `next` and `more` inside it. Use `match` for the letters a ranked search found, `group` for the headings and `listbox` for the scrolling list.
 
 ## Accessibility and other languages
 

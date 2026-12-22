@@ -1,9 +1,12 @@
 /**
  * A tear model test for `gw-option-list` in Chromium: typing a search,
  * moving with the keys, folding and unfolding a tree with Left and Right,
- * and picking with Enter. The active option is always a drawn row that says
- * it's active, and Enter picks the one that was showing as active.
- * `mise run test` runs it.
+ * picking with Enter, and resetting it with `wrap` or `no-initial-active` on.
+ * The active option is always a drawn row that says it's active, and Enter
+ * picks the one that was showing as active, or nothing when none was. Rows
+ * never overlap, a key that moves leaves the active one wholly in view, and
+ * with `no-initial-active` a reset leaves none active. `mise run test` runs
+ * it.
  *
  * @module
  */
@@ -16,7 +19,13 @@ type Act =
   | { readonly op: "type"; readonly text: string }
   | { readonly op: "key"; readonly key: string }
   /** The app swaps in the first `count` options, as async results arriving do. */
-  | { readonly op: "options"; readonly count: number };
+  | { readonly op: "options"; readonly count: number }
+  /** The app sets how it behaves, then shows it again. */
+  | {
+      readonly op: "reset";
+      readonly wrap: boolean;
+      readonly noInitialActive: boolean;
+    };
 
 interface Snap {
   readonly query: string;
@@ -24,17 +33,36 @@ interface Snap {
   readonly fieldActive: string | null;
   readonly listActive: string | null;
   /** The named row, when it's drawn: whether it says it's active, and its label. */
-  readonly row: { readonly active: boolean; readonly label: string } | null;
+  readonly row: {
+    readonly active: boolean;
+    readonly label: string;
+    /** Whether all of it shows in the list. */
+    readonly inView: boolean;
+  } | null;
+  /** The label of the first drawn row another one covers. */
+  readonly overlap: string | null;
   /** Every pick so far, by value. */
   readonly picks: readonly string[];
 }
 
-/** What showed as active before each step, how many picks there were, and whether it's an Enter. */
+/** What showed as active before each step, how many picks there were, and what the step was. */
 interface State {
   before: string | null;
   picks: number;
   enter: boolean;
+  /** Whether it was a key that moves the active option. */
+  moved: boolean;
+  /** Whether it was a reset with `no-initial-active`. */
+  cleared: boolean;
 }
+
+const movingKeys = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+  "End",
+]);
 
 const rooms = ["Kitchen", "Hall", "Office", "Garage", "Garden", "Attic"];
 
@@ -46,7 +74,10 @@ export const options: OptionItem[] = [
       .slice(0, index % 2 === 0 ? 5 : 4)
       .map((spot, at) => ({
         value: `${room.toLowerCase()}-${spot}`,
-        label: `${room} ${spot}`,
+        label:
+          at === 0
+            ? `${room} ${spot}, with a long name that wraps onto a second line`
+            : `${room} ${spot}`,
         group: room,
         ...(at === 1 && { description: `Looks at the ${room.toLowerCase()}` }),
         ...(at === 3 && index === 2 && { disabled: true }),
@@ -86,6 +117,21 @@ const list = browser<void, Act, string>({
       return;
     }
 
+    if (action.op === "reset") {
+      await page.evaluate(async ({ wrap, noInitialActive }) => {
+        const element = document.querySelector("gw-option-list");
+
+        if (element === null) return;
+
+        element.wrap = wrap;
+        element.noInitialActive = noInitialActive;
+        await element.updateComplete;
+        element.reset();
+      }, action);
+
+      return;
+    }
+
     await page.locator("gw-option-list input").focus();
 
     if (action.op === "type") await page.keyboard.type(action.text);
@@ -103,6 +149,21 @@ const list = browser<void, Act, string>({
       const row =
         fieldActive === null ? null : root?.getElementById(fieldActive);
 
+      const box = listbox?.getBoundingClientRect();
+      const rect = row?.getBoundingClientRect();
+
+      const drawn = [...(root?.querySelectorAll(".row") ?? [])];
+
+      const covered = drawn.find((item, index) => {
+        const next = drawn[index + 1];
+
+        return (
+          next !== undefined &&
+          item.getBoundingClientRect().bottom >
+            next.getBoundingClientRect().top + 1
+        );
+      });
+
       return JSON.stringify({
         query: input?.value ?? "",
         fieldActive,
@@ -113,7 +174,13 @@ const list = browser<void, Act, string>({
             : {
                 active: row.hasAttribute("data-active"),
                 label: row.querySelector("[part=label]")?.textContent ?? "",
+                inView:
+                  box !== undefined &&
+                  rect !== undefined &&
+                  rect.top >= box.top - 1 &&
+                  rect.bottom <= box.bottom + 1,
               },
+        overlap: covered?.textContent ?? null,
         picks: JSON.parse(element?.getAttribute("data-picks") ?? "[]"),
       });
     }),
@@ -145,7 +212,13 @@ export default test<Step, State, { ui: typeof list }>({
   id: "option-list",
   maxSteps: 14,
   hosts: { ui: list },
-  state: () => ({ before: null, picks: 0, enter: false }),
+  state: () => ({
+    before: null,
+    picks: 0,
+    enter: false,
+    moved: false,
+    cleared: false,
+  }),
   choices: (): Choice<Step>[] => [
     ...["ka", "g", "o", "door", "out", "z"].map((text) =>
       step({ op: "type", text }),
@@ -162,6 +235,11 @@ export default test<Step, State, { ui: typeof list }>({
       "Enter",
     ].map((key) => step({ op: "key", key }, key === "Enter" ? 2 : 3)),
     ...[3, 12, options.length].map((count) => step({ op: "options", count })),
+    ...[false, true].flatMap((wrap) =>
+      [false, true].map((noInitialActive) =>
+        step({ op: "reset", wrap, noInitialActive }),
+      ),
+    ),
   ],
   act(w, { ui }) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
@@ -169,6 +247,8 @@ export default test<Step, State, { ui: typeof list }>({
     w.state.before = snap?.row?.label ?? null;
     w.state.picks = snap?.picks.length ?? 0;
     w.state.enter = ui.op === "key" && ui.key === "Enter";
+    w.state.moved = ui.op === "key" && movingKeys.has(ui.key);
+    w.state.cleared = ui.op === "reset" && ui.noInitialActive;
     w.hosts.ui.send(ui);
   },
   reply(w) {
@@ -215,6 +295,22 @@ export default test<Step, State, { ui: typeof list }>({
         `${snap.fieldActive} isn't marked active`,
       );
     }
+
+    assert(
+      snap.overlap === null,
+      "rows-stack",
+      `${snap.overlap} is covered by the row after it`,
+    );
+    assert(
+      !w.state.moved || snap.row?.inView !== false,
+      "moved-in-view",
+      `${snap.row?.label} moved to without all of it in view`,
+    );
+    assert(
+      !w.state.cleared || snap.fieldActive === null,
+      "none-after-reset",
+      `${snap.row?.label} is active right after a reset`,
+    );
   },
 });
 
@@ -231,6 +327,8 @@ export async function mount(root: HTMLElement) {
   element.setAttribute("focus-search", "always");
   element.setAttribute("options", JSON.stringify(options));
   element.style.height = "320px";
+  // Narrow, so the long labels wrap
+  element.style.width = "260px";
   element.addEventListener("pick", (event) => {
     if (event instanceof CustomEvent) {
       picks.push(String(event.detail.value));

@@ -96,6 +96,7 @@ let lastSuggestions = 0;
  * @csspart chip - An option's chip.
  * @csspart chip-icon - An icon in a chip.
  * @csspart chip-spinner - The spinner in a chip with `chipBusy`.
+ * @csspart next - The chevron on an option with `next`.
  * @csspart tree - The branch lines before a nested option.
  * @csspart none - The no matches line.
  *
@@ -221,7 +222,7 @@ export class GwSuggestions extends GwElement {
     part: "list",
     "focus-search": "none",
     exportparts:
-      "listbox, option, option-icon, swatch, swatches, label, description, match, group, chip, chip-icon, chip-spinner, tree, none",
+      "listbox, option, option-icon, swatch, swatches, label, description, match, group, chip, chip-icon, chip-spinner, next, tree, none",
   });
 
   readonly #surface = h(
