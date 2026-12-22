@@ -587,7 +587,14 @@ export class GwResizeHandle extends GwElement {
     event.stopPropagation();
     this.#pressed = undefined;
     this.#clearPendingMenu();
-    this.#stopGlide();
+
+    // A glide caught by the press ends where it is, and says so, so the page
+    // keeps the size it shows even when no drag follows
+    if (this.#glide !== undefined) {
+      this.#stopGlide();
+      this.#fireChange(false);
+    }
+
     this.#handle.setPointerCapture(event.pointerId);
     window.addEventListener("keydown", this.#onEscape, { capture: true });
 

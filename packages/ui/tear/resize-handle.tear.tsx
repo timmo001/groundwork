@@ -8,9 +8,10 @@
  * between its least and most, lands where the step says, matches its
  * separator's `aria-valuenow`, the size the page drew and the size the page
  * kept from `change`, and a drag put back with Esc changes nothing. A
- * click's menu opens, once the double click's wait is over, beside the bar
- * by the spot clicked, and Enter's by the middle of the bar, inside the
- * window; Esc closes it and focus goes back to the handle.
+ * press that catches it gliding settles it there with a `change`. A click's
+ * menu opens, once the double click's wait is over, beside the bar by the
+ * spot clicked, and Enter's by the middle of the bar, inside the window; Esc
+ * closes it and focus goes back to the handle.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -27,6 +28,8 @@ type Act =
     }
   | { readonly op: "menu-key"; readonly key: "j" | "l" | "0" }
   | { readonly op: "double-click" }
+  /** A press that catches the bar gliding, let go with Esc so no menu follows. */
+  | { readonly op: "catch" }
   /** A click at `at` of the way down the bar, which opens the menu once the double click's wait is over. */
   | { readonly op: "press"; readonly at: number }
   /** Enter on the focused handle, which opens the menu at once. */
@@ -51,6 +54,7 @@ interface Snap {
   readonly drawn: number;
   /** What the page kept from the last `change`. */
   readonly kept: number;
+  readonly changes: number;
   readonly cancels: number;
   readonly dragging: boolean;
   /** The bar's box. */
@@ -104,6 +108,26 @@ const page = browser<void, Act, string>({
       await tab.keyboard.press("Enter");
     } else if (action.op === "escape") {
       await tab.keyboard.press("Escape");
+    } else if (action.op === "catch") {
+      const box = await handle.boundingBox();
+
+      if (box === null) return;
+
+      // Long enough that the press lands while it's still on its way. tear
+      // holds the page's frames while this runs, so it hasn't moved yet
+      await tab.evaluate(() => {
+        const element = document.querySelector("gw-resize-handle");
+
+        if (element === null) return;
+
+        element.style.setProperty("--gw-motion-fast", "10s");
+        element.glideTo(element.value === element.max ? 120 : 480);
+        element.style.removeProperty("--gw-motion-fast");
+      });
+      await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await tab.mouse.down();
+      await tab.keyboard.press("Escape");
+      await tab.mouse.up();
     } else if (action.op === "drag" || action.op === "double-click") {
       // With the mouse itself, as a person drags, since the handle holds
       // the pointer and reads where it moves
@@ -188,6 +212,7 @@ const page = browser<void, Act, string>({
         now: Number(handle?.getAttribute("aria-valuenow")),
         drawn: panel?.getBoundingClientRect().width ?? Number.NaN,
         kept: Number(panel?.getAttribute("data-kept")),
+        changes: Number(panel?.getAttribute("data-changes")),
         cancels: Number(panel?.getAttribute("data-cancels")),
         dragging: element?.hasAttribute("dragging") ?? false,
         bar: boxOf(handle?.getBoundingClientRect()),
@@ -310,6 +335,7 @@ export default test<Step, State, { ui: typeof page }>({
       ),
       ...(["j", "l", "0"] as const).map((key) => pick({ op: "menu-key", key })),
       pick({ op: "double-click" }),
+      pick({ op: "catch" }),
       ...[0.1, 0.5, 0.9].map((at) => pick({ op: "press", at })),
       pick({ op: "open-key" }),
     ];
@@ -358,6 +384,16 @@ export default test<Step, State, { ui: typeof page }>({
     const { prev, last } = w.state;
 
     if (prev === null || last === null) return;
+
+    if (last.op === "catch") {
+      assert(
+        snap.changes === prev.changes + 1,
+        "catching-settles",
+        `${snap.changes - prev.changes} change events from a press that caught it gliding`,
+      );
+
+      return;
+    }
 
     const want = expected(last, prev.value);
 
@@ -460,6 +496,7 @@ export async function mount(root: HTMLElement) {
   panel.id = "panel";
   panel.style.cssText = "flex: none; width: 240px;";
   panel.dataset["kept"] = "240";
+  panel.dataset["changes"] = "0";
   panel.dataset["cancels"] = "0";
 
   handle.addEventListener("input", () => {
@@ -467,6 +504,7 @@ export async function mount(root: HTMLElement) {
   });
   handle.addEventListener("change", () => {
     panel.dataset["kept"] = String(handle.value);
+    panel.dataset["changes"] = String(Number(panel.dataset["changes"]) + 1);
   });
   handle.addEventListener("cancel", () => {
     panel.dataset["cancels"] = String(Number(panel.dataset["cancels"]) + 1);
