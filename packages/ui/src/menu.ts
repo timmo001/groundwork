@@ -4,7 +4,8 @@
  * and a bottom sheet on a narrow or short screen. An element puts its
  * `scrim` and `popover` in its shadow root, adopts `menuStyles` and opens
  * it; the menu renders the items, keeps the keys and says when something's
- * chosen. An app's own element can open the same menu.
+ * chosen. An app's own element can open the same menu, and `LongPress` is
+ * the press and hold both open it with on a touch screen.
  * Docs: https://groundwork.timmo.dev/components/context-menu
  *
  * @module
@@ -300,6 +301,134 @@ export const menuStyles = (element: string) => css`
     color: var(--gw-color-text-secondary);
   }
 `;
+
+/** How far a finger can move, in pixels, before a long press becomes a drag or a scroll. */
+const pressSlop = 10;
+
+/** Presses a menu has opened for, so one around it doesn't open for them too. */
+const openedPresses = new WeakSet<Event>();
+
+/**
+ * The press and hold on a touch screen that opens a menu. It waits on a
+ * `pointerdown`, gives up when the finger moves more than 10px or something
+ * under it scrolls, and once it has opened drops the click the lift sends.
+ * Of menus nested around one another, only the first opens for a press.
+ * Give it the `pointerdown` through `start`, `pointermove` through `move`,
+ * and `pointerup` and `pointercancel` through `end`.
+ */
+export class LongPress {
+  /** A press that may become a long one. */
+  #press:
+    | {
+        /** Its `pointerdown`, which a menu inside or around this one hears too. */
+        readonly event: PointerEvent;
+        readonly timer: number;
+        /** Stops listening for a scroll of what's pressed. */
+        readonly scrolling: AbortController;
+      }
+    | undefined;
+
+  /** The pointer whose press opened the menu, until it lifts; `-1` when any lift ends it. */
+  #openedBy: number | undefined;
+
+  /** Whether a press that opened the menu is still down. */
+  get held() {
+    return this.#openedBy !== undefined;
+  }
+
+  /**
+   * Calls `open` once the press of `event` has been held `delay`
+   * milliseconds. `open` says whether it opened the menu. Call it while the
+   * event is being dispatched, so it knows what was pressed.
+   */
+  start(event: PointerEvent, delay: number, open: () => boolean) {
+    this.cancel();
+
+    const timer = window.setTimeout(() => {
+      this.cancel();
+
+      if (openedPresses.has(event) || !open()) return;
+
+      openedPresses.add(event);
+      this.#openedBy = event.pointerId;
+    }, delay);
+
+    const scrolling = new AbortController();
+
+    // A scroll of anything holding what's pressed cancels it. `scroll` stays
+    // inside its shadow root, so each node on the way up is listened to
+    for (const node of event.composedPath()) {
+      node.addEventListener("scroll", () => this.cancel(), {
+        signal: scrolling.signal,
+      });
+    }
+
+    this.#press = { event, timer, scrolling };
+  }
+
+  /** Gives up waiting, and returns the `pointerdown` it was waiting on. */
+  cancel(): PointerEvent | undefined {
+    const press = this.#press;
+
+    if (press === undefined) return undefined;
+
+    window.clearTimeout(press.timer);
+    press.scrolling.abort();
+    this.#press = undefined;
+
+    return press.event;
+  }
+
+  /**
+   * Marks `press`, from `cancel`, as the one that opened the menu, such as
+   * when the browser asked for a context menu as the finger held, before the
+   * wait was up.
+   */
+  opened(press: PointerEvent) {
+    this.#openedBy = -1;
+    openedPresses.add(press);
+  }
+
+  move(event: PointerEvent) {
+    const press = this.#press?.event;
+
+    if (press === undefined || event.pointerId !== press.pointerId) return;
+
+    if (
+      Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) >
+      pressSlop
+    ) {
+      this.cancel();
+    }
+  }
+
+  // The lift that ends a long press also clicks what's under it; that click
+  // belongs to the press, so it's dropped
+  end(event: PointerEvent) {
+    if (this.#press?.event.pointerId === event.pointerId) this.cancel();
+
+    if (
+      this.#openedBy === undefined ||
+      (this.#openedBy !== event.pointerId && this.#openedBy !== -1)
+    ) {
+      return;
+    }
+
+    this.#openedBy = undefined;
+
+    if (event.type !== "pointerup") return;
+
+    const swallow = (click: MouseEvent) => {
+      click.preventDefault();
+      click.stopPropagation();
+    };
+
+    window.addEventListener("click", swallow, { capture: true, once: true });
+    window.setTimeout(() => {
+      window.removeEventListener("click", swallow, { capture: true });
+    }, 400);
+  }
+}
 
 /** What the element that owns a `Menu` does as it's used. */
 export interface MenuHooks {

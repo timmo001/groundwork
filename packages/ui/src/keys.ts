@@ -1,9 +1,10 @@
 /**
  * The keyboard helpers: `listIndex`, the moves of a menu or list (the arrow
  * keys, Home, End and Page Up or Down), as `gw-option-list` and
- * `gw-menu-button` use them, so an app's own list moves the same way; and
- * `shortcutKey`, which reads a page's own shortcut from a key press without
- * taking a key from what already uses it.
+ * `gw-menu-button` use them, so an app's own list moves the same way;
+ * `isMenuKey`, the keys that open a context menu; and `shortcutKey`, which
+ * reads a page's own shortcut from a key press without taking a key from
+ * what already uses it.
  * Docs: https://groundwork.timmo.dev/design/interfaces/keys
  *
  * @module
@@ -24,6 +25,13 @@ export const keyOverlays =
 /** Controls that Space and Enter press. */
 const pressables =
   "button, a[href], summary, gw-button, input[type=checkbox], input[type=radio], [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=option], [role=menuitem], [role=tab]";
+
+/**
+ * Whether a key press asks for a context menu: the ContextMenu key or
+ * Shift+F10.
+ */
+export const isMenuKey = (event: KeyboardEvent) =>
+  event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
 
 /** How `shortcutKey` reads a key press. */
 export interface ShortcutKeyOptions {
@@ -98,9 +106,7 @@ export const shortcutKey = (
 
   if (ignore !== undefined && inside(ignore)) return undefined;
 
-  if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
-    return undefined;
-  }
+  if (isMenuKey(event)) return undefined;
 
   if (event.key.startsWith("Arrow") && inside(arrowOwners)) return undefined;
 

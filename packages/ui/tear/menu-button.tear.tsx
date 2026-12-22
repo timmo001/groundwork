@@ -1,22 +1,31 @@
 /**
  * A tear model test for `gw-menu-button` in Chromium: opening it with a
- * click or Enter, moving with the arrows, Home, End and the page keys,
- * choosing with Enter or a click, and closing with Esc, Tab or a click
- * outside. Whether the menu shows and `aria-expanded` always agree, the
- * focus is always on an enabled item while it shows, or on the menu after a
- * click on a disabled one, with its keys still working, Esc and a click
- * outside put it back on the trigger, a click outside never reaches what's
- * under it, and each choice fires `select` once with the focused item.
- * `mise run test:browser` runs it.
+ * click, Enter, a right-click, the ContextMenu key, Shift+F10 or a long
+ * press, moving with the arrows, Home, End and the page keys, choosing with
+ * Enter or a click, and closing with Esc, Tab or a click outside. Whether the
+ * menu shows and `aria-expanded` always agree, the focus is always on an
+ * enabled item while it shows, or on the menu after a click on a disabled
+ * one, with its keys still working, Esc and a click outside put it back on
+ * the trigger, a click outside never reaches what's under it, and each choice
+ * fires `select` once with the focused item. A held press opens it and its
+ * lift leaves it open, a tap opens it as a click does, and a press that moves
+ * first opens nothing. `mise run test:browser` runs it.
  *
  * @module
  */
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
-import { browser } from "@anomaly/tear-browser";
+import { browser, type Page } from "@anomaly/tear-browser";
 import type { MenuItem } from "../src/menu.js";
 
 type Act =
   | { readonly op: "trigger" }
+  | { readonly op: "right-click" }
+  | { readonly op: "menu-key"; readonly key: string }
+  | { readonly op: "down" }
+  | { readonly op: "move" }
+  /** The finger stays down while tear's clock moves on, past the long press. */
+  | { readonly op: "hold" }
+  | { readonly op: "up" }
   | { readonly op: "key"; readonly key: string }
   | { readonly op: "item"; readonly index: number }
   | { readonly op: "outside" };
@@ -36,6 +45,8 @@ interface Snap {
 interface State {
   act: Act | null;
   before: Snap | null;
+  /** The finger that's down, if any, and whether it stayed past the long press. */
+  touch: { held: boolean } | null;
 }
 
 /** Six items, the first, third and last disabled, so moves skip them at both ends. */
@@ -64,12 +75,85 @@ const onMenu = -2;
 /** Where a click outside lands, on the button under it. */
 const outside = { x: 700, y: 600 };
 
+/**
+ * A touch on the trigger, as the events a browser sends for one, since
+ * Chromium's own touch input waits on frames that tear's clock holds during
+ * a step. A lift sends its click too.
+ */
+const touch = (page: Page, type: "down" | "move" | "up") =>
+  page.evaluate((type) => {
+    const trigger = document
+      .querySelector("gw-menu-button")
+      ?.shadowRoot?.querySelector("[part=trigger]");
+
+    if (!trigger) return;
+
+    const { left, top, width, height } = trigger.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+
+    const send = (name: string, down = 0) =>
+      trigger.dispatchEvent(
+        new PointerEvent(name, {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          pointerId: 2,
+          pointerType: "touch",
+          isPrimary: true,
+          clientX: x,
+          clientY: y + down,
+        }),
+      );
+
+    if (type === "down") {
+      send("pointerdown");
+    } else if (type === "move") {
+      send("pointermove", 40);
+      // Moving that far starts a scroll, which takes the touch from the page
+      send("pointercancel", 40);
+    } else {
+      send("pointerup");
+      trigger.dispatchEvent(
+        new MouseEvent("click", {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+    }
+  }, type);
+
 const ui = browser<void, Act, string>({
   viewport: { width: 900, height: 700 },
   act: async (page, action) => {
     switch (action.op) {
       case "trigger": {
         await page.locator("gw-menu-button [part=trigger]").click();
+        break;
+      }
+
+      case "right-click": {
+        await page
+          .locator("gw-menu-button [part=trigger]")
+          .click({ button: "right" });
+        break;
+      }
+
+      case "menu-key": {
+        await page.locator("gw-menu-button [part=trigger]").focus();
+        await page.keyboard.press(action.key);
+        break;
+      }
+
+      case "down":
+      case "move":
+      case "up": {
+        await touch(page, action.op);
+        break;
+      }
+
+      case "hold": {
         break;
       }
 
@@ -149,9 +233,18 @@ export default test<Step, State, { ui: typeof ui }>({
   id: "menu-button",
   maxSteps: 14,
   hosts: { ui },
-  state: () => ({ act: null, before: null }),
+  state: () => ({ act: null, before: null, touch: null }),
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
+
+    // A finger that's down moves or lifts before anything else happens
+    if (w.state.touch !== null) {
+      return [
+        step({ op: "up" }, 2),
+        step({ op: "move" }, 2),
+        ...(w.state.touch.held ? [] : [step({ op: "hold" }, 3)]),
+      ];
+    }
 
     if (snap?.shown === true) {
       return [
@@ -167,6 +260,11 @@ export default test<Step, State, { ui: typeof ui }>({
 
     return [
       step({ op: "trigger" }, 4),
+      step({ op: "right-click" }, 2),
+      ...["ContextMenu", "Shift+F10"].map((key) =>
+        step({ op: "menu-key", key }),
+      ),
+      step({ op: "down" }, 3),
       ...["Enter", "ArrowDown", "Escape", "Tab"].map((key) =>
         step({ op: "key", key }),
       ),
@@ -176,6 +274,16 @@ export default test<Step, State, { ui: typeof ui }>({
   act(w, { ui: action }) {
     w.state.act = action;
     w.state.before = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+
+    if (action.op === "down") {
+      w.state.touch = { held: false };
+    } else if (action.op === "hold" && w.state.touch !== null) {
+      w.state.touch.held = true;
+      w.env.advance(600);
+
+      return;
+    }
+
     w.hosts.ui.send(action);
   },
   reply(w) {
@@ -192,6 +300,38 @@ export default test<Step, State, { ui: typeof ui }>({
         picked.length === 0,
         "no-select-while-closed",
         `${JSON.stringify(act)} fired select with the menu closed`,
+      );
+    }
+
+    if (act.op === "right-click" || act.op === "menu-key") {
+      assert(snap.shown, "opens", `${JSON.stringify(act)} left it closed`);
+    }
+
+    // A move takes the touch from the page, so only a press held before it
+    // has opened the menu
+    if (act.op === "move" && w.state.touch !== null) {
+      const { held } = w.state.touch;
+
+      w.state.touch = null;
+
+      assert(
+        snap.shown === held,
+        held ? "long-press-opens" : "moving-never-opens",
+        `a ${held ? "held" : "moving"} press left it ${snap.shown ? "open" : "closed"}`,
+      );
+    }
+
+    if (act.op === "up" && w.state.touch !== null) {
+      const { held } = w.state.touch;
+
+      w.state.touch = null;
+
+      // A held press's lift clicks nothing, so it can't close what it opened,
+      // and a tap is a click
+      assert(
+        snap.shown,
+        held ? "long-press-stays-open" : "tap-opens",
+        `the lift of a ${held ? "held press" : "tap"} left it closed`,
       );
     }
 

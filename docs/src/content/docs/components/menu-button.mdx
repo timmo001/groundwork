@@ -10,6 +10,9 @@ search:
     - radio group
     - listIndex
     - on()
+    - long press
+    - attach button
+    - take photo
 description: A button that opens a menu of actions, choices or checkboxes, in a bottom sheet on a phone.
 ---
 
@@ -98,6 +101,57 @@ The trigger is a neutral fill with a border by default (`filled`). `outlined`, `
 Set `items` to `[{ "value", "label", "description", "icon", "disabled", "checked", "checkbox", "separator", "group", "danger" }]`, as JSON or as a property. They render inside the component, so a page's own button styles can't reach them. `danger` draws an item that removes or ends something, such as Delete, in the danger color; put it last, after a `separator`.
 
 The same menu opens from a row by right-click or a long press as a [context menu](/components/context-menu).
+
+## Right-click, long press and the menu key
+
+A tap or click opens the menu, and so do the ways into a [context menu](/components/context-menu): a right-click, a long press on a touch screen, and the ContextMenu key or Shift+F10 while the button is focused. None of them open it while `loading` disables the button. A menu button inside a context menu opens its own menu, not the one around it.
+
+A long press waits `long-press` milliseconds, `500` by default, or `0` to turn it off. A finger that moves more than 10px, or a scroll, cancels it, and the click its lift sends is dropped.
+
+```html
+<gw-menu-button long-press="0" label="Power" items='[{"value":"sleep","label":"Sleep"}]'></gw-menu-button>
+```
+
+## Attach button
+
+Where the device can [take a photo](/platforms/phones/shell#taking-a-photo), make the attach button a menu of Take photo and Upload file. Everywhere else, keep a plain button that opens the file picker.
+
+<Demo id="menu-button-attach">
+  <gw-menu-button labels="hide" label="Attach" icon="M16.5,6V17.5A4,4 0 0,1 12.5,21.5A4,4 0 0,1 8.5,17.5V5A2.5,2.5 0 0,1 11,2.5A2.5,2.5 0 0,1 13.5,5V15.5A1,1 0 0,1 12.5,16.5A1,1 0 0,1 11.5,15.5V6H10V15.5A2.5,2.5 0 0,0 12.5,18A2.5,2.5 0 0,0 15,15.5V5A4,4 0 0,0 11,1A4,4 0 0,0 7,5V17.5A5.5,5.5 0 0,0 12.5,23A5.5,5.5 0 0,0 18,17.5V6H16.5Z" items='[{"value":"photo","label":"Take photo","icon":"M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z"},{"value":"upload","label":"Upload file","icon":"M9,16V10H5L12,3L19,10H15V16H9M5,20V18H19V20H5Z"}]'></gw-menu-button>
+</Demo>
+
+Give each way its own hidden file input. `capture` on the photo's opens the camera.
+
+```html
+<gw-button id="attach" labels="hide" icon="M…">Attach a file</gw-button>
+<gw-menu-button id="attach-menu" hidden labels="hide" label="Attach" icon="M…" items='[
+  {"value":"photo","label":"Take photo","icon":"M…"},
+  {"value":"upload","label":"Upload file","icon":"M…"}
+]'></gw-menu-button>
+
+<input id="photo" type="file" accept="image/*" capture="environment" hidden>
+<input id="upload" type="file" hidden>
+```
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const button = document.querySelector<HTMLElement>("#attach")!;
+const menu = document.querySelector("gw-menu-button#attach-menu")!;
+const photo = document.querySelector<HTMLInputElement>("#photo")!;
+const upload = document.querySelector<HTMLInputElement>("#upload")!;
+
+// From connectMobile
+if (await mobile.cameraAvailable()) {
+  button.hidden = true;
+  menu.hidden = false;
+}
+
+button.addEventListener("click", () => upload.click());
+on(menu, "select", ({ detail: { value } }) => (value === "photo" ? photo : upload).click());
+```
+
+Call `input.click()` straight away in `select`. The browser opens a camera or picker only while it still counts the press as the person's own, so anything awaited first can lose it.
 
 ## Choices
 
@@ -213,7 +267,7 @@ The trigger is the `trigger` part, with `trigger-icon`, `trigger-label`, `chevro
 
 ## Accessibility and other languages
 
-Enter or Space opens the menu and focuses the first enabled item. Up and Down wrap around, Home and End go to the first and last items, and Page Up and Page Down jump eight at a time. Disabled items are skipped. Enter or Space picks an item. In forced colors, the focused item gets an outline in the system's highlight color.
+Enter or Space opens the menu and focuses the first enabled item, as do the ContextMenu key and Shift+F10. Up and Down wrap around, Home and End go to the first and last items, and Page Up and Page Down jump eight at a time. Disabled items are skipped. Enter or Space picks an item. In forced colors, the focused item gets an outline in the system's highlight color.
 
 | Attribute | Its words |
 | --- | --- |

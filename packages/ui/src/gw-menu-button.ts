@@ -11,7 +11,8 @@ import {
 } from "./adaptive.js";
 import { Below } from "./below.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
-import { Menu, menuStyles, type MenuItem } from "./menu.js";
+import { isMenuKey } from "./keys.js";
+import { LongPress, Menu, menuStyles, type MenuItem } from "./menu.js";
 import {
   base,
   controlSizes,
@@ -29,6 +30,10 @@ export type { MenuItem } from "./menu.js";
  * while it's open, so that click only closes it, and nothing beneath reacts.
  * Set `items`; arrow keys, Home and End move between them, and choosing one
  * fires `select` with its `value` and closes the menu.
+ *
+ * A tap or click on the button opens it, and so do the ways into a context
+ * menu: a right-click, a long press on a touch screen, and the ContextMenu
+ * key or Shift+F10 while it's focused.
  *
  * Contextual actions, such as "Add a schedule", go in `actions`: they stay
  * below the items as the list scrolls, so they're found without scrolling to
@@ -60,6 +65,7 @@ export type { MenuItem } from "./menu.js";
  * @attr {"show"|"hide"|"auto"} labels - Whether the trigger's text shows beside its icon: always, never (a square icon button without the chevron, such as ⋮ for more actions), or not below `labels-below`. Defaults to `show`.
  * @attr {string} labels-below - The viewport width, as a CSS length, below which `labels="auto"` hides the trigger's text. Defaults to `40rem`.
  * @attr {boolean} loading - Shows a spinning ring in the icon's place and disables the trigger, while a chosen action runs.
+ * @attr {number} long-press - How long a press on a touch screen waits before it opens the menu, in milliseconds; `0` turns it off. Defaults to `500`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the menu is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the menu is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
  *
@@ -114,6 +120,7 @@ export class GwMenuButton extends GwElement {
     labels: { reflect: true },
     labelsBelow: { attribute: "labels-below" },
     loading: { type: "boolean", reflect: true },
+    longPress: { type: "number", attribute: "long-press" },
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
   } as const;
@@ -212,6 +219,16 @@ export class GwMenuButton extends GwElement {
 
       .trigger {
         position: relative;
+      }
+
+      /* A long press opens the menu, so on a touch screen it doesn't start a
+         selection or show the browser's callout as well */
+      @media (any-pointer: coarse) {
+        .trigger {
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
+          user-select: none;
+        }
       }
 
       @keyframes spin {
@@ -348,6 +365,8 @@ export class GwMenuButton extends GwElement {
   declare labelsBelow: string;
   /** Shows a spinning ring in the icon's place and disables the trigger. */
   declare loading: boolean;
+  /** How long a press waits before it opens the menu, in milliseconds; `0` turns it off. */
+  declare longPress: number;
   /** The viewport width in pixels below which the menu is a bottom sheet. */
   declare sheetBelow: number;
   /** The viewport height in pixels below which the menu is a bottom sheet. */
@@ -374,6 +393,12 @@ export class GwMenuButton extends GwElement {
   });
 
   readonly #triggerIcon = createIcon("", { part: "trigger-icon" });
+
+  /** A touch or pen press that may become a long one. */
+  readonly #press = new LongPress();
+
+  /** When a key last opened it, so the browser's own event after the key is let go. */
+  #keyedAt = Number.NEGATIVE_INFINITY;
 
   readonly #menu = new Menu({
     sheet: () => ({
@@ -433,6 +458,7 @@ export class GwMenuButton extends GwElement {
     this.labels = "show";
     this.labelsBelow = defaultLabelsBelow;
     this.loading = false;
+    this.longPress = 500;
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
   }
@@ -446,6 +472,7 @@ export class GwMenuButton extends GwElement {
 
   override disconnectedCallback() {
     this.#narrow.stop();
+    this.#press.cancel();
     this.#menu.close();
     super.disconnectedCallback();
   }
@@ -455,7 +482,97 @@ export class GwMenuButton extends GwElement {
     this.#menu.close();
   }
 
+  /** Opens the menu as a click does, unless it's disabled or open already. */
+  #openMenu() {
+    if (this.loading || this.#menu.open) return false;
+
+    // A sheet has no side, so the last open's side goes before it decides
+    this.#menu.popover.style.positionArea = "";
+    this.#menu.show();
+
+    return true;
+  }
+
+  readonly #onContextMenu = (event: MouseEvent) => {
+    const path = event.composedPath();
+
+    // Over the scrim or the menu while it's open: a right-click outside
+    // closes it, as a click does, and the press that opened it is let go
+    if (
+      path.includes(this.#menu.popover) ||
+      path.includes(this.#menu.scrim.element)
+    ) {
+      event.preventDefault();
+
+      if (
+        path.includes(this.#menu.scrim.element) &&
+        !this.#press.held &&
+        performance.now() - this.#keyedAt > 1000
+      ) {
+        this.#menu.close();
+        this.#trigger.focus({ preventScroll: true });
+      }
+
+      return;
+    }
+
+    if (event.defaultPrevented || this.loading) return;
+
+    if (!path.includes(this.#trigger)) return;
+
+    event.preventDefault();
+
+    // A long press the browser turned into a context menu first
+    const pressed = this.#press.cancel();
+
+    if (this.#openMenu() && pressed !== undefined) this.#press.opened(pressed);
+  };
+
+  readonly #onKeydown = (event: KeyboardEvent) => {
+    if (
+      event.defaultPrevented ||
+      !isMenuKey(event) ||
+      !event.composedPath().includes(this.#trigger) ||
+      !this.#openMenu()
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    this.#keyedAt = performance.now();
+  };
+
+  readonly #onPointerDown = (event: PointerEvent) => {
+    if (
+      !event.isPrimary ||
+      event.pointerType === "mouse" ||
+      event.defaultPrevented ||
+      this.longPress <= 0 ||
+      this.loading ||
+      this.#menu.open ||
+      !event.composedPath().includes(this.#trigger)
+    ) {
+      return;
+    }
+
+    this.#press.start(event, this.longPress, () => this.#openMenu());
+  };
+
+  readonly #onPointerMove = (event: PointerEvent) => {
+    this.#press.move(event);
+  };
+
+  readonly #onPointerEnd = (event: PointerEvent) => {
+    this.#press.end(event);
+  };
+
   protected override create(root: ShadowRoot) {
+    this.addEventListener("contextmenu", this.#onContextMenu);
+    this.addEventListener("keydown", this.#onKeydown);
+    this.addEventListener("pointerdown", this.#onPointerDown);
+    this.addEventListener("pointermove", this.#onPointerMove);
+    this.addEventListener("pointerup", this.#onPointerEnd);
+    this.addEventListener("pointercancel", this.#onPointerEnd);
     this.#trigger.append(
       h(
         "span",
