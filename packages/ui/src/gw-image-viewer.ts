@@ -858,6 +858,8 @@ export class GwImageViewer extends GwElement {
     this.#message.hidden = true;
 
     if (item === undefined) {
+      // So the same picture given again loads
+      this.#loading = undefined;
       this.#show(undefined, item);
 
       return;

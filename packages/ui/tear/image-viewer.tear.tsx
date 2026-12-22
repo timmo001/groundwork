@@ -24,6 +24,8 @@ type Act =
   | { readonly op: "above" }
   /** Opens a second viewer inside a dialog, steps it and closes it with Esc. */
   | { readonly op: "inside" }
+  /** Takes its pictures away and gives the same ones back. */
+  | { readonly op: "refill" }
   | { readonly op: "resize"; readonly width: number; readonly height: number }
   | { readonly op: "close"; readonly via: "key" | "button" | "margin" };
 
@@ -54,6 +56,8 @@ interface Snap {
   readonly onOpener: boolean;
   /** Where the viewer inside a dialog was stepped to, and what stayed open after Esc. */
   readonly inside: string;
+  /** Whether a picture showed after its pictures were taken away and given back. */
+  readonly refilled: boolean;
   /** What has the focus, for a failure's report. */
   readonly focus: string;
 }
@@ -142,6 +146,28 @@ const page = browser<void, Act, string>({
         nested?.close();
         around?.close();
       });
+    } else if (action.op === "refill") {
+      await tab.evaluate(async () => {
+        const viewer = document.querySelector("gw-image-viewer");
+
+        if (viewer === null) return;
+
+        const { images } = viewer;
+
+        viewer.images = [];
+        await viewer.updateComplete;
+        viewer.images = images;
+        await viewer.updateComplete;
+
+        const image = () => viewer.shadowRoot?.querySelector("img") ?? null;
+
+        // A blank viewer looks the same as one still loading, so give it time
+        for (let turn = 0; turn < 200 && image() === null; turn += 1) {
+          await fetch("data:,");
+        }
+
+        document.body.dataset.refilled = String(image() !== null);
+      });
     } else if (action.op === "resize") {
       await tab.setViewportSize({
         width: action.width,
@@ -206,6 +232,7 @@ const page = browser<void, Act, string>({
         nextDisabled: button("next")?.disabled ?? false,
         onOpener: active?.id === "opener",
         inside: document.body.dataset.inside ?? "",
+        refilled: document.body.dataset.refilled !== "false",
         focus: active?.className || active?.id || active?.localName || "",
       });
     }),
@@ -273,6 +300,7 @@ export default test<Step, State, { ui: typeof page }>({
       ...(snap.phone ? [] : [step({ op: "toggle", via: "press" }, 2)]),
       step({ op: "pan" }),
       step({ op: "above" }),
+      step({ op: "refill" }),
       step({ op: "close", via: "key" }),
       ...(buttons ? [step({ op: "close", via: "button" })] : []),
       ...(snap.phone || snap.pressed
@@ -297,6 +325,14 @@ export default test<Step, State, { ui: typeof page }>({
         snap.inside === "at 1, dialog open, viewer closed",
         "works-inside-a-dialog",
         `the arrow and Esc left the viewer in a dialog ${snap.inside}`,
+      );
+    }
+
+    if (last.op === "refill") {
+      assert(
+        snap.refilled,
+        "refills",
+        "its pictures taken away and given back left it blank",
       );
     }
 
