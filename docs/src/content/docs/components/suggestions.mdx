@@ -71,7 +71,11 @@ const follow = () => {
 };
 
 box.addEventListener("input", follow);
-box.addEventListener("selectionchange", follow);
+// The caret moving out of a word, or back into it. A press elsewhere moves
+// the selection too, after it has closed the list
+box.addEventListener("selectionchange", () => {
+  if (box.matches(":focus")) follow();
+});
 
 on(suggestions, "close", ({ detail: { reason } }) => {
   if (reason === "escape") dismissed = trigger()?.from;
@@ -95,7 +99,7 @@ Put the element beside the field. Inside a [dialog](/components/dialog) or [shee
 
 ## Keys
 
-While it's open it takes these keys from the field, before the field's own `keydown` listeners, and calls `preventDefault()` on each. A listener that sends on Enter should return when `event.defaultPrevented`.
+While it's open it takes these keys from the field, before the field's own `keydown` listeners, and calls `preventDefault()` on each. A listener that sends on Enter should return when `event.defaultPrevented`. Esc goes no further, so those listeners don't get it.
 
 | Key | What it does |
 | --- | --- |

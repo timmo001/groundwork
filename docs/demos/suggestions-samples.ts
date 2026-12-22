@@ -73,8 +73,11 @@ export const fillSampleSuggestions = async (root: HTMLElement) => {
   };
 
   box.addEventListener("input", follow);
-  // The caret moving out of a word, or back into it
-  box.addEventListener("selectionchange", follow);
+  // The caret moving out of a word, or back into it. A press elsewhere moves
+  // the selection too, after it has closed the list
+  box.addEventListener("selectionchange", () => {
+    if (box.matches(":focus")) follow();
+  });
 
   on(suggestions, "close", ({ detail: { reason } }) => {
     if (reason === "escape") dismissed = trigger(box)?.from;
