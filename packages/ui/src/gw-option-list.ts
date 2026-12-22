@@ -219,6 +219,13 @@ let lastList = 0;
  * option's `value` and the item's, and a checkbox item fires `menu-check`.
  * Options without `menu` keep the browser's own menu.
  *
+ * With `focus-search="none"` the list is driven from outside, such as from a
+ * text box that keeps the focus, as `gw-suggestions` does: it never takes the
+ * focus, on `reset()` or on a press. Leave `search` off, set `query` to
+ * search, move with `move(by)`, pick with `pickActive()` and read the active
+ * option from `active`. Options show no menus then, since a menu takes the
+ * focus.
+ *
  * @element gw-option-list
  * @summary A searchable, windowed list of options.
  *
@@ -232,12 +239,13 @@ let lastList = 0;
  * @attr {string} no-match-label - What it says when the search matches nothing, for an app in another language. Defaults to `No matches`.
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each option matches, `contains` keeps the list's order. Defaults to `ranked`.
  * @attr {string[]} groups - Shows only the options in these groups, and `pinned` ones, as JSON. Empty, the default, shows every group.
- * @attr {"auto"|"always"|"never"} focus-search - Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.
+ * @attr {"auto"|"always"|"never"|"none"} focus-search - Whether `reset()` focuses the search field or the list. `auto` focuses the search field unless the device likely has no keyboard (`noKeyboardQuery`), such as a phone, so its on-screen keyboard only comes up when the field is tapped. `never` focuses the list, and `none` neither, nor does anything else in it, for a list driven from outside. Defaults to `auto`.
  * @attr {boolean} foldable - Gives each option with nested `children` a chevron that folds them away, and makes the list a tree.
  * @attr {string[]} folded - The values of the options whose children are folded away, with `foldable`, as JSON. The list updates it as someone folds and unfolds, and fires `fold`.
  * @attr {"auto"|"always"|"none"} menu-trigger - When an option with `menu` shows its ⋮ button: `auto` on the active and chosen rows and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.
  * @attr {string} menu-label - The ⋮ button's tooltip, for an app in another language. Defaults to `More actions`.
  * @prop {(option: OptionItem) => number} boost - Multiplies each option's score in a ranked search, such as by how recently it was picked.
+ * @prop {string} query - What's searched for. Setting it ranks the options as typing does and makes the first one active, without firing `search`.
  *
  * @slot filters - Controls between the search field and the list, such as chips that set `groups`.
  *
@@ -306,6 +314,8 @@ export class GwOptionList extends GwElement {
     menuTrigger: { attribute: "menu-trigger", reflect: true },
     menuLabel: { attribute: "menu-label" },
     boost: { attribute: false },
+    // Its own accessors are below; listed so one set before upgrade is kept
+    query: { attribute: false },
   } as const;
 
   static override styles = [
@@ -659,8 +669,8 @@ export class GwOptionList extends GwElement {
   declare match: "ranked" | "contains";
   /** Shows only the options in these groups, and pinned ones; empty shows every group. */
   declare groups: readonly string[];
-  /** Whether `reset()` focuses the search field; `auto` does unless the device likely has no keyboard. */
-  declare focusSearch: "auto" | "always" | "never";
+  /** Whether `reset()` focuses the search field; `auto` does unless the device likely has no keyboard. `none` never takes the focus. */
+  declare focusSearch: "auto" | "always" | "never" | "none";
   /** Multiplies each option's score in a ranked search. */
   declare boost: ((option: OptionItem) => number) | undefined;
   /** Gives options with nested children a chevron that folds them away. */
@@ -729,6 +739,9 @@ export class GwOptionList extends GwElement {
   /** The groups it was last reset or narrowed to, as `#groupsKey` gives them. */
   #shownGroups = "";
 
+  /** `options` as the list was last built with them. */
+  #builtOptions: readonly OptionItem[] | undefined;
+
   /** Whether the current options carry any nested children. */
   #hasTree = false;
 
@@ -783,9 +796,45 @@ export class GwOptionList extends GwElement {
     return this.#filtered;
   }
 
-  /** What's typed in the search field. */
+  /**
+   * What's typed in the search field. Setting it searches as typing does,
+   * without a `search` event; setting the same text again changes nothing, so
+   * the active option stays where it is.
+   */
   get query() {
     return this.#query;
+  }
+
+  set query(query: string) {
+    if (query === this.#query) return;
+
+    this.#input.value = query;
+    this.#search(query);
+  }
+
+  /** The active option, the one Enter would pick, or `undefined` with none. */
+  get active(): OptionItem | undefined {
+    this.#catchUp();
+
+    return this.#filtered[this.#active];
+  }
+
+  /**
+   * Picks the active option as a click does, firing `pick`. Returns it, or
+   * `undefined` where there's none or it's disabled.
+   */
+  pickActive() {
+    const option = this.active;
+
+    return this.#pick(option) ? option : undefined;
+  }
+
+  #search(query: string) {
+    this.#query = query;
+    this.#searchFolded.clear();
+    this.#build();
+    this.#active = 0;
+    this.#reveal(true);
   }
 
   /**
@@ -808,9 +857,12 @@ export class GwOptionList extends GwElement {
       this.#active = Math.max(0, this.#indexOf(this.value));
     }
 
-    (this.#focusesSearch() ? this.#input : this.#listbox).focus({
-      preventScroll: true,
-    });
+    if (this.focusSearch !== "none") {
+      (this.#focusesSearch() ? this.#input : this.#listbox).focus({
+        preventScroll: true,
+      });
+    }
+
     this.#reveal(true);
   }
 
@@ -950,8 +1002,15 @@ export class GwOptionList extends GwElement {
     );
   }
 
+  /** Builds from options set since the last update, so a move or pick right after them sees them. */
+  #catchUp() {
+    if (this.options !== this.#builtOptions) this.#build();
+  }
+
   /** Moves the active option, as the arrow keys do. */
   move(by: number) {
+    this.#catchUp();
+
     const last = this.#filtered.length - 1;
 
     if (last < 0) return;
@@ -969,7 +1028,7 @@ export class GwOptionList extends GwElement {
   }
 
   #pick(option: OptionItem | undefined) {
-    if (option === undefined || option.disabled === true) return;
+    if (option === undefined || option.disabled === true) return false;
 
     this.dispatchEvent(
       new CustomEvent("pick", {
@@ -978,6 +1037,8 @@ export class GwOptionList extends GwElement {
         composed: true,
       }),
     );
+
+    return true;
   }
 
   readonly #onKeydown = (event: KeyboardEvent) => {
@@ -1142,11 +1203,7 @@ export class GwOptionList extends GwElement {
 
   protected override create(root: ShadowRoot) {
     this.#input.addEventListener("input", () => {
-      this.#query = this.#input.value;
-      this.#searchFolded.clear();
-      this.#build();
-      this.#active = 0;
-      this.#reveal(true);
+      this.#search(this.#input.value);
       this.dispatchEvent(
         new CustomEvent("search", {
           detail: { query: this.#query },
@@ -1187,11 +1244,12 @@ export class GwOptionList extends GwElement {
 
       if (index !== undefined) this.#pick(this.#filtered[index]);
     });
-    // Keeps focus in the search field when an option is pressed, and off a
-    // chevron, which each render draws anew. On `mousedown`, so the context
-    // menu around it doesn't take the press for one already handled
+    // Keeps focus in the search field when an option is pressed, or where it
+    // is for a list driven from outside, and off a chevron, which each render
+    // draws anew. On `mousedown`, so the context menu around it doesn't take
+    // the press for one already handled
     this.#listbox.addEventListener("mousedown", (event) => {
-      if (this.search) {
+      if (this.search || this.focusSearch === "none") {
         event.preventDefault();
       } else if (this.#foldAt(event) !== undefined || this.#moreAt(event)) {
         event.preventDefault();
@@ -1212,7 +1270,8 @@ export class GwOptionList extends GwElement {
       if (event.target === this.#input) return;
 
       event.preventDefault();
-      this.#input.focus();
+
+      if (this.focusSearch !== "none") this.#input.focus();
     });
     root.append(
       search,
@@ -1246,7 +1305,8 @@ export class GwOptionList extends GwElement {
       changed.has("boost") ||
       changed.has("foldable") ||
       changed.has("menuTrigger") ||
-      changed.has("menuLabel")
+      changed.has("menuLabel") ||
+      changed.has("focusSearch")
     ) {
       this.#build();
       this.#render();
@@ -1301,6 +1361,8 @@ export class GwOptionList extends GwElement {
   }
 
   #build() {
+    this.#builtOptions = this.options;
+
     const query = this.#query.trim().toLowerCase();
     const all = Array.isArray(this.options) ? this.options : [];
     const groups = Array.isArray(this.groups) ? this.groups : [];
@@ -1659,7 +1721,9 @@ export class GwOptionList extends GwElement {
             option.chip,
           );
 
-    const hasMenu = (option.menu?.length ?? 0) > 0;
+    // A menu takes the focus, which a list driven from outside never does
+    const hasMenu =
+      this.focusSearch !== "none" && (option.menu?.length ?? 0) > 0;
 
     const more =
       !hasMenu || this.menuTrigger === "none"
