@@ -605,6 +605,7 @@ const preUpgrade = {
     "padding-inline": "0",
     "font-size": "0",
   },
+  "gw-menu-button[full]": { display: "block", "inline-size": "100%" },
   "gw-control-bar": {
     display: "flex",
     gap: "var(--gw-control-bar-group-gap, var(--gw-space-2))",

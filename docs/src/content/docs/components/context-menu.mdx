@@ -42,7 +42,7 @@ Use `gw-context-menu` for the actions of one thing in a list or a view, such as 
 </gw-context-menu>
 ```
 
-It's the [menu button's](/components/menu-button) menu, not a copy of it: the same `items` and `actions`, with separators, groups, choices, checkboxes and keys, on the Popover API over a clear [scrim](/components/overlays#clicks-outside), and a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a narrow or short screen. An app's own element can open the same menu with `Menu` and `menuStyles`.
+It's the [menu button's](/components/menu-button) menu, not a copy of it: the same `items` and `actions`, with separators, groups, choices, checkboxes and keys, on the Popover API over a clear [scrim](/components/overlays#clicks-outside), and a [bottom sheet](/components/overlays#bottom-sheets-on-phones) titled with `label` on a narrow or short screen. An app's own element can open the same menu with `Menu` and `menuStyles`.
 
 ## The standard
 
@@ -192,7 +192,7 @@ Give each item that opens one a way to be focused, such as `tabindex="0"`, so th
 
 | Attribute | Its words |
 | --- | --- |
-| `label` | The menu's accessible name, such as `Actions for Groundwork docs` |
+| `label` | The menu's accessible name and its title as a bottom sheet, such as `Actions for Groundwork docs` |
 | `empty` | What the menu says with no items but some actions (`Nothing here yet`) |
 | `menu-label` | An option list's ⋮ tooltip (`More actions`) |
 

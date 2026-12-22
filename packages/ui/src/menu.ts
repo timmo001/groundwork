@@ -153,6 +153,24 @@ export const menuStyles = (element: string) => css`
     background: var(--gw-${element}-backdrop, rgb(0 0 0 / 40%));
   }
 
+  /* What the menu is for. Beside the button or at the pointer, what opened
+     it says so; a sheet has left it, so it takes a title */
+  .heading {
+    flex: none;
+    padding: var(--gw-space-3) var(--gw-space-4) var(--gw-space-2);
+    margin: 0;
+    font-size: var(--gw-font-size-m);
+    font-weight: var(--gw-font-weight-strong);
+    color: var(--gw-color-text-strong);
+    text-wrap: balance;
+    border-block-end: max(var(--gw-border-width), 1px) solid
+      var(--gw-color-border-quiet);
+  }
+
+  [part="menu"]:not([data-placement="sheet"]) .heading {
+    display: none;
+  }
+
   /* The items scroll; the actions stay put below them, so "Add" is always in
      reach rather than at the end of a long list */
   .items,
@@ -472,6 +490,14 @@ export interface MenuHooks {
 export class Menu {
   readonly #hooks: MenuHooks;
 
+  // The popover's name says the same, so this is only for the eye
+  readonly #heading = h("p", {
+    class: "heading",
+    part: "heading",
+    role: "none",
+    hidden: true,
+  });
+
   readonly #items = h("div", { class: "items", part: "items", role: "none" });
 
   readonly #actions = h("div", {
@@ -499,6 +525,7 @@ export class Menu {
       // Focusable by a press alone, so one on a disabled item leaves the focus
       // in the menu and its keys working
       { id, part: "menu", popover: "manual", role: "menu", tabindex: -1 },
+      this.#heading,
       this.#items,
       this.#actions,
     );
@@ -609,6 +636,12 @@ export class Menu {
   /** How far the items list scrolls past its height, for placing the menu whole. */
   get overflow() {
     return this.#items.scrollHeight - this.#items.clientHeight;
+  }
+
+  /** Titles the menu while it's a bottom sheet, or leaves it out when empty. */
+  setHeading(text: string) {
+    this.#heading.textContent = text;
+    this.#heading.hidden = text === "";
   }
 
   /**

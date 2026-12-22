@@ -336,6 +336,11 @@
     font-size: 0;
   }
 
+  gw-menu-button[full]:not(:defined) {
+    display: block;
+    inline-size: 100%;
+  }
+
   gw-control-bar:not(:defined) {
     display: flex;
     gap: var(--gw-control-bar-group-gap, var(--gw-space-2));

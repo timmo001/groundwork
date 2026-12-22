@@ -30,7 +30,7 @@ Use `gw-menu-button` for related actions that share a button, such as Sleep, Res
 ]'></gw-menu-button>
 ```
 
-The menu opens on the Popover API, in the top layer, and closes on Esc, a click outside, or Tab, which moves on from the button. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones), and `sheet-below` and `sheet-below-height` override where, which apps shouldn't need. Arrow keys, Home and End move between items and actions.
+The menu opens on the Popover API, in the top layer, and closes on Esc, a click outside, or Tab, which moves on from the button. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones), titled with `heading`, or `label` without one, since the sheet has left the button that said what it's for. `sheet-below` and `sheet-below-height` override where, which apps shouldn't need. Arrow keys, Home and End move between items and actions.
 
 ## Anatomy
 
@@ -81,6 +81,21 @@ The trigger is a neutral fill with a border by default (`filled`). `outlined`, `
 ```html
 <gw-menu-button size="small" label="Small" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
 <gw-menu-button size="xl" label="Extra large" items='[{"value":"copy","label":"Copy"}]'></gw-menu-button>
+```
+
+## Full width
+
+`full` fills the width the button is in, such as a form field or the foot of a panel: the text takes the room and the chevron sits at the end, and beside the button the menu is at least as wide. With `labels="hide"` the icon stays centered.
+
+<Demo id="menu-button-full" layout="stack">
+  <gw-menu-button full heading="Machine" label="Desktop" items='[{"value":"desktop","label":"Desktop","checked":true},{"value":"laptop","label":"Laptop","checked":false}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button full heading="Machine" label="Desktop" items='[
+  {"value":"desktop","label":"Desktop","checked":true},
+  {"value":"laptop","label":"Laptop","checked":false}
+]'></gw-menu-button>
 ```
 
 ## Icon-only trigger and item icons
@@ -260,6 +275,7 @@ The trigger is the `trigger` part, with `trigger-icon`, `trigger-label`, `chevro
 | Part | What it is |
 | --- | --- |
 | `menu`, `scrim` | The menu's surface and the clear layer that takes a click outside |
+| `heading` | The title of the menu as a bottom sheet |
 | `items`, `actions` | The scrolling list and the actions pinned below it |
 | `group-heading`, `separator` | A group's heading and the line before an item |
 
@@ -272,7 +288,7 @@ Enter or Space opens the menu and focuses the first enabled item, as do the Cont
 | Attribute | Its words |
 | --- | --- |
 | `label` | The trigger's text, kept as its name when only the icon shows |
-| `heading` | The menu's name and trigger's tooltip when the trigger shows a choice |
+| `heading` | The menu's name, its title as a bottom sheet, and the trigger's tooltip when the trigger shows a choice |
 | `empty` | What the menu says with no items (`Nothing here yet`) |
 
 ## API reference

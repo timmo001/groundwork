@@ -11897,6 +11897,10 @@
               "name": "menu"
             },
             {
+              "description": "The title of the menu as a bottom sheet.",
+              "name": "heading"
+            },
+            {
               "description": "The clear layer over the page that takes a click outside.",
               "name": "scrim"
             },
@@ -12673,7 +12677,7 @@
               "type": {
                 "text": "string"
               },
-              "description": "The menu's accessible name, such as `Actions for Groundwork`.",
+              "description": "The menu's accessible name, such as `Actions for Groundwork`, and its title as a bottom sheet.",
               "name": "label"
             },
             {
@@ -28089,7 +28093,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A button that opens a menu on the Popover API, so it shows in the top\nlayer and closes on Esc, a click outside, or Tab, which moves on from it.\nA clear scrim covers the page\nwhile it's open, so that click only closes it, and nothing beneath reacts.\nSet `items`; arrow keys, Home and End move between them, and choosing one\nfires `select` with its `value` and closes the menu.\n\nA tap or click on the button opens it, and so do the ways into a context\nmenu: a right-click, a long press on a touch screen, and the ContextMenu\nkey or Shift+F10 while it's focused.\n\nContextual actions, such as \"Add a schedule\", go in `actions`: they stay\nbelow the items as the list scrolls, so they're found without scrolling to\nthe end, and with no items the menu says `empty` above them.\n\nFor a menu of choices, such as sort and order, give each item `checked`:\nthe picked one shows a tick, and `separator` starts the next group.\nItems with `checkbox` toggle instead, firing `check` and keeping the menu\nopen, and `group` lists items under a heading.\n\nItems render inside the component, so a page's own button styles can't\nreach them; style them through the `menu`, `item` and other parts.\n\nOn a narrow or short screen, under 600px wide or 500px tall, the menu is a\nbottom sheet.",
+          "description": "A button that opens a menu on the Popover API, so it shows in the top\nlayer and closes on Esc, a click outside, or Tab, which moves on from it.\nA clear scrim covers the page\nwhile it's open, so that click only closes it, and nothing beneath reacts.\nSet `items`; arrow keys, Home and End move between them, and choosing one\nfires `select` with its `value` and closes the menu.\n\nA tap or click on the button opens it, and so do the ways into a context\nmenu: a right-click, a long press on a touch screen, and the ContextMenu\nkey or Shift+F10 while it's focused.\n\nContextual actions, such as \"Add a schedule\", go in `actions`: they stay\nbelow the items as the list scrolls, so they're found without scrolling to\nthe end, and with no items the menu says `empty` above them.\n\nFor a menu of choices, such as sort and order, give each item `checked`:\nthe picked one shows a tick, and `separator` starts the next group.\nItems with `checkbox` toggle instead, firing `check` and keeping the menu\nopen, and `group` lists items under a heading.\n\nItems render inside the component, so a page's own button styles can't\nreach them; style them through the `menu`, `item` and other parts.\n\nOn a narrow or short screen, under 600px wide or 500px tall, the menu is a\nbottom sheet, titled with `heading`, else `label`.",
           "name": "GwMenuButton",
           "cssProperties": [
             {
@@ -28175,6 +28179,10 @@
               "name": "menu"
             },
             {
+              "description": "The title of the menu as a bottom sheet.",
+              "name": "heading"
+            },
+            {
               "description": "The clear layer over the page that takes a click outside.",
               "name": "scrim"
             },
@@ -28231,7 +28239,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ label: {}, heading: {}, icon: {}, empty: {}, items: { type: \"json\" }, actions: { type: \"json\" }, size: { reflect: true }, appearance: { reflect: true }, active: { type: \"boolean\", reflect: true }, labels: { reflect: true }, labelsBelow: { attribute: \"labels-below\" }, loading: { type: \"boolean\", reflect: true }, longPress: { type: \"number\", attribute: \"long-press\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, }",
+              "default": "{ label: {}, heading: {}, icon: {}, empty: {}, items: { type: \"json\" }, actions: { type: \"json\" }, size: { reflect: true }, appearance: { reflect: true }, active: { type: \"boolean\", reflect: true }, full: { type: \"boolean\", reflect: true }, labels: { reflect: true }, labelsBelow: { attribute: \"labels-below\" }, loading: { type: \"boolean\", reflect: true }, longPress: { type: \"number\", attribute: \"long-press\" }, sheetBelow: { type: \"number\", attribute: \"sheet-below\" }, sheetBelowHeight: { type: \"number\", attribute: \"sheet-below-height\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28244,7 +28252,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, controlSizes(\"menu-button\"), targetArea(\".trigger\"), menuStyles(\"menu-button\"), css` :host { position: relative; display: inline-block; anchor-scope: --gw-menu; } .trigger { --gw-size: var(--gw-menu-button-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); --gw-icon-size: calc(1.25rem * var(--gw-scale)); display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; height: calc(2.5rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-4) * var(--gw-size)); font: inherit; font-size: calc(var(--gw-font-size-s) * var(--gw-size)); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); cursor: pointer; background: var(--gw-color-fill-neutral-resting); border: var(--gw-border-width) solid var(--gw-border-color); border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing); anchor-name: --gw-menu; } .trigger:hover { background: var(--gw-color-fill-neutral-hovered); } /* The same slight press as a button's, shown within --gw-motion-instant so it's seen before the menu opens */ .trigger:active { scale: 0.97; background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } /* While a chosen action runs, a ring takes the icon's place: they share one cell and crossfade after --gw-motion-delay, so a quick action never flashes it and nothing moves. Without an icon, the ring sits over the hidden text. */ .lead { display: grid; flex: none; place-items: center; } .trigger:not(.has-icon) > .lead { display: contents; } .lead > * { grid-area: 1 / 1; } .lead > *, .label { transition: opacity var(--gw-motion-normal) cubic-bezier(0.4, 0, 0.2, 1); } .ring { width: calc(var(--gw-icon-size) * 0.8); height: calc(var(--gw-icon-size) * 0.8); border: calc(2px * var(--gw-scale)) solid alpha(from currentColor / calc(alpha * 0.25)); border-top-color: currentColor; border-radius: 50%; opacity: 0; /* Turns only while it shows, so an idle trigger runs no animation, and pausing rather than removing it lets it fade out where it stopped */ animation: spin 0.9s linear infinite paused; } .trigger:not(.has-icon) .ring { position: absolute; inset: 0; margin: auto; } .trigger { position: relative; } /* A long press opens the menu, so on a touch screen it doesn't start a selection or show the browser's callout as well */ @media (any-pointer: coarse) { .trigger { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } } @keyframes spin { to { transform: rotate(360deg); } } :host([loading]) .trigger { cursor: progress; } :host([loading]) .ring { opacity: 1; transition-delay: var(--gw-motion-delay, 500ms); animation-play-state: running; } :host([loading]) .lead > .icon, :host([loading]) .trigger:not(.has-icon) > .label { opacity: 0; transition-delay: var(--gw-motion-delay, 500ms); } /* The other appearances draw the trigger as gw-button draws a neutral one, a pill, so it sits in a row of buttons without a seam */ :host([appearance=\"accent\"]) .trigger, :host([appearance=\"outlined\"]) .trigger, :host([appearance=\"plain\"]) .trigger { background: transparent; border: max(var(--gw-border-width), 1px) solid transparent; border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), border-color var(--gw-motion-fast) var(--gw-motion-easing), color var(--gw-motion-fast) var(--gw-motion-easing); } :host([appearance=\"outlined\"]) .trigger { border-color: var(--gw-color-text-secondary); } :host([appearance=\"outlined\"]) .trigger:hover, :host([appearance=\"plain\"]) .trigger:hover { background: alpha( from var(--gw-color-text-secondary) / calc(alpha * 0.16) ); } /* A solid fill, with text that flips between black and white by the fill's lightness, as gw-button's accent does */ :host([appearance=\"accent\"]) .trigger { color: oklch( from var(--gw-color-accent) clamp(0, (0.66 - l) * 1000, 1) 0 0 ); background: var(--gw-color-accent); } :host([appearance=\"accent\"]) .trigger:hover { background: oklch( from var(--gw-color-accent) calc(l + (0.6 - l) * 0.2) c h ); } :host([active]:not([appearance=\"accent\"])) .trigger { color: var(--gw-color-accent); border-color: var(--gw-color-accent); } /* Icon only, square like an icon-only gw-button, such as a ⋮ for more actions, with the text kept for assistive technology */ :host([labels=\"hide\"]) .trigger.has-icon { justify-content: center; min-width: calc(2.5rem * var(--gw-scale)); padding: 0; } :host([labels=\"hide\"]) .has-icon .chevron { display: none; } .compact.has-icon .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* auto keeps the chevron below labels-below, so it still reads as a menu */ :host([labels=\"auto\"]) .trigger.compact.has-icon { padding: 0 calc(var(--gw-space-2) * var(--gw-size)); } .chevron { width: 0.4rem; height: 0.4rem; margin-inline-start: var(--gw-space-1); border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; rotate: 45deg; translate: 0 -0.125rem; transition: rotate var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing); } .trigger[aria-expanded=\"true\"] .chevron { rotate: 225deg; translate: 0 0.125rem; } `, ]",
+              "default": "[ base, controlSizes(\"menu-button\"), targetArea(\".trigger\"), menuStyles(\"menu-button\"), css` :host { position: relative; display: inline-block; anchor-scope: --gw-menu; } .trigger { --gw-size: var(--gw-menu-button-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); --gw-icon-size: calc(1.25rem * var(--gw-scale)); display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; height: calc(2.5rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-4) * var(--gw-size)); font: inherit; font-size: calc(var(--gw-font-size-s) * var(--gw-size)); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); cursor: pointer; background: var(--gw-color-fill-neutral-resting); border: var(--gw-border-width) solid var(--gw-border-color); border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-fast) var(--gw-motion-easing); anchor-name: --gw-menu; } .trigger:hover { background: var(--gw-color-fill-neutral-hovered); } /* The same slight press as a button's, shown within --gw-motion-instant so it's seen before the menu opens */ .trigger:active { scale: 0.97; background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } /* While a chosen action runs, a ring takes the icon's place: they share one cell and crossfade after --gw-motion-delay, so a quick action never flashes it and nothing moves. Without an icon, the ring sits over the hidden text. */ .lead { display: grid; flex: none; place-items: center; } .trigger:not(.has-icon) > .lead { display: contents; } .lead > * { grid-area: 1 / 1; } .lead > *, .label { transition: opacity var(--gw-motion-normal) cubic-bezier(0.4, 0, 0.2, 1); } .ring { width: calc(var(--gw-icon-size) * 0.8); height: calc(var(--gw-icon-size) * 0.8); border: calc(2px * var(--gw-scale)) solid alpha(from currentColor / calc(alpha * 0.25)); border-top-color: currentColor; border-radius: 50%; opacity: 0; /* Turns only while it shows, so an idle trigger runs no animation, and pausing rather than removing it lets it fade out where it stopped */ animation: spin 0.9s linear infinite paused; } .trigger:not(.has-icon) .ring { position: absolute; inset: 0; margin: auto; } .trigger { position: relative; } /* A long press opens the menu, so on a touch screen it doesn't start a selection or show the browser's callout as well */ @media (any-pointer: coarse) { .trigger { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } } @keyframes spin { to { transform: rotate(360deg); } } :host([loading]) .trigger { cursor: progress; } :host([loading]) .ring { opacity: 1; transition-delay: var(--gw-motion-delay, 500ms); animation-play-state: running; } :host([loading]) .lead > .icon, :host([loading]) .trigger:not(.has-icon) > .label { opacity: 0; transition-delay: var(--gw-motion-delay, 500ms); } /* The other appearances draw the trigger as gw-button draws a neutral one, a pill, so it sits in a row of buttons without a seam */ :host([appearance=\"accent\"]) .trigger, :host([appearance=\"outlined\"]) .trigger, :host([appearance=\"plain\"]) .trigger { background: transparent; border: max(var(--gw-border-width), 1px) solid transparent; border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), border-color var(--gw-motion-fast) var(--gw-motion-easing), color var(--gw-motion-fast) var(--gw-motion-easing); } :host([appearance=\"outlined\"]) .trigger { border-color: var(--gw-color-text-secondary); } :host([appearance=\"outlined\"]) .trigger:hover, :host([appearance=\"plain\"]) .trigger:hover { background: alpha( from var(--gw-color-text-secondary) / calc(alpha * 0.16) ); } /* A solid fill, with text that flips between black and white by the fill's lightness, as gw-button's accent does */ :host([appearance=\"accent\"]) .trigger { color: oklch( from var(--gw-color-accent) clamp(0, (0.66 - l) * 1000, 1) 0 0 ); background: var(--gw-color-accent); } :host([appearance=\"accent\"]) .trigger:hover { background: oklch( from var(--gw-color-accent) calc(l + (0.6 - l) * 0.2) c h ); } :host([active]:not([appearance=\"accent\"])) .trigger { color: var(--gw-color-accent); border-color: var(--gw-color-accent); } /* Icon only, square like an icon-only gw-button, such as a ⋮ for more actions, with the text kept for assistive technology */ :host([labels=\"hide\"]) .trigger.has-icon { justify-content: center; min-width: calc(2.5rem * var(--gw-scale)); padding: 0; } :host([labels=\"hide\"]) .has-icon .chevron { display: none; } .compact.has-icon .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* auto keeps the chevron below labels-below, so it still reads as a menu */ :host([labels=\"auto\"]) .trigger.compact.has-icon { padding: 0 calc(var(--gw-space-2) * var(--gw-size)); } .chevron { width: 0.4rem; height: 0.4rem; margin-inline-start: var(--gw-space-1); border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; rotate: 45deg; translate: 0 -0.125rem; transition: rotate var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing); } .trigger[aria-expanded=\"true\"] .chevron { rotate: 225deg; translate: 0 0.125rem; } :host([full]) { display: block; width: 100%; } /* Centered for a trigger with its text hidden; a shown label takes the room, with the chevron at the end */ :host([full]) .trigger { justify-content: center; width: 100%; } :host([full]) .label { flex: 1; min-width: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; } :host([full]) [part=\"menu\"]:not([data-placement=\"sheet\"]) { min-width: max( anchor-size(width), var(--gw-menu-button-menu-width, 15rem) ); } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28325,6 +28333,15 @@
                 "text": "boolean"
               },
               "description": "Marks the trigger as set, such as a grouping that's on.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "full",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Fills the width it's in, with the chevron at the end.",
               "default": "false"
             },
             {
@@ -28883,6 +28900,13 @@
               },
               "description": "Marks the trigger as set, such as a grouping that's on, with an accent border and text.",
               "name": "active"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Fills the width it's in: the text takes the room with the chevron at the end, or the icon stays centered with the text hidden, and the menu is at least as wide.",
+              "name": "full"
             },
             {
               "type": {
@@ -29793,7 +29817,7 @@
               "name": "context-menu"
             },
             {
-              "description": "That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.",
+              "description": "That menu's surface; `menu-heading`, `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.",
               "name": "menu"
             }
           ],
@@ -31896,7 +31920,7 @@
               "name": "context-menu"
             },
             {
-              "description": "That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator` and `menu-group-heading` are its pieces.",
+              "description": "That menu's surface; `menu-heading`, `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator` and `menu-group-heading` are its pieces.",
               "name": "menu"
             },
             {
@@ -55565,6 +55589,12 @@
             },
             {
               "kind": "field",
+              "name": "#heading",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#items",
               "privacy": "private",
               "readonly": true
@@ -55653,6 +55683,19 @@
               "name": "overflow",
               "description": "How far the items list scrolls past its height, for placing the menu whole.",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "setHeading",
+              "parameters": [
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Titles the menu while it's a bottom sheet, or leaves it out when empty."
             },
             {
               "kind": "method",

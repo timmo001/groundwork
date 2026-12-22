@@ -199,7 +199,7 @@ const treeSlot = (kind: TreeSlotKind) => {
  * @csspart more - The ⋮ button on a row with `menu`.
  * @csspart more-icon - The dots in it.
  * @csspart context-menu - The `gw-context-menu` around the list, which opens a row's `menu`.
- * @csspart menu - That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.
+ * @csspart menu - That menu's surface; `menu-heading`, `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.
  *
  * @cssprop --gw-nav-list-row-height - A row's least height. Defaults to `2.25rem`.
  * @cssprop --gw-nav-list-indent - How far each level of children steps in. Defaults to `1.25rem`.
@@ -699,7 +699,7 @@ export class GwNavList extends GwElement {
       part: "context-menu",
       targets: "[data-menu]",
       exportparts:
-        "menu, scrim: menu-scrim, item: menu-item, item-icon: menu-item-icon, item-label: menu-item-label, item-description: menu-item-description, separator: menu-separator, group-heading: menu-group-heading, tick: menu-tick, checkbox: menu-checkbox",
+        "menu, heading: menu-heading, scrim: menu-scrim, item: menu-item, item-icon: menu-item-icon, item-label: menu-item-label, item-description: menu-item-description, separator: menu-separator, group-heading: menu-group-heading, tick: menu-tick, checkbox: menu-checkbox",
     },
     this.#nav,
   );

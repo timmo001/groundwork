@@ -48,7 +48,7 @@ export type { MenuItem } from "./menu.js";
  * reach them; style them through the `menu`, `item` and other parts.
  *
  * On a narrow or short screen, under 600px wide or 500px tall, the menu is a
- * bottom sheet.
+ * bottom sheet, titled with `heading`, else `label`.
  *
  * @element gw-menu-button
  * @summary A button that opens a menu of items and actions.
@@ -62,6 +62,7 @@ export type { MenuItem } from "./menu.js";
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The trigger's size, 24 to 56px tall. Defaults to `medium`.
  * @attr {"accent"|"filled"|"outlined"|"plain"} appearance - How the trigger is drawn: `filled` is a neutral fill with a border, and the others match a neutral `gw-button` of that appearance, so it sits in a row of them. Defaults to `filled`.
  * @attr {boolean} active - Marks the trigger as set, such as a grouping that's on, with an accent border and text.
+ * @attr {boolean} full - Fills the width it's in: the text takes the room with the chevron at the end, or the icon stays centered with the text hidden, and the menu is at least as wide.
  * @attr {"show"|"hide"|"auto"} labels - Whether the trigger's text shows beside its icon: always, never (a square icon button without the chevron, such as ⋮ for more actions), or not below `labels-below`. Defaults to `show`.
  * @attr {string} labels-below - The viewport width, as a CSS length, below which `labels="auto"` hides the trigger's text. Defaults to `40rem`.
  * @attr {boolean} loading - Shows a spinning ring in the icon's place and disables the trigger, while a chosen action runs.
@@ -75,6 +76,7 @@ export type { MenuItem } from "./menu.js";
  * @csspart chevron - The chevron after the trigger's text.
  * @csspart ring - The spinning ring while `loading`.
  * @csspart menu - The menu's surface.
+ * @csspart heading - The title of the menu as a bottom sheet.
  * @csspart scrim - The clear layer over the page that takes a click outside.
  * @csspart items - The scrolling list of items.
  * @csspart actions - The actions pinned under the items.
@@ -117,6 +119,7 @@ export class GwMenuButton extends GwElement {
     size: { reflect: true },
     appearance: { reflect: true },
     active: { type: "boolean", reflect: true },
+    full: { type: "boolean", reflect: true },
     labels: { reflect: true },
     labelsBelow: { attribute: "labels-below" },
     loading: { type: "boolean", reflect: true },
@@ -342,6 +345,34 @@ export class GwMenuButton extends GwElement {
         rotate: 225deg;
         translate: 0 0.125rem;
       }
+
+      :host([full]) {
+        display: block;
+        width: 100%;
+      }
+
+      /* Centered for a trigger with its text hidden; a shown label takes the
+         room, with the chevron at the end */
+      :host([full]) .trigger {
+        justify-content: center;
+        width: 100%;
+      }
+
+      :host([full]) .label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-align: start;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      :host([full]) [part="menu"]:not([data-placement="sheet"]) {
+        min-width: max(
+          anchor-size(width),
+          var(--gw-menu-button-menu-width, 15rem)
+        );
+      }
     `,
   ];
 
@@ -359,6 +390,8 @@ export class GwMenuButton extends GwElement {
   declare appearance: "accent" | "filled" | "outlined" | "plain";
   /** Marks the trigger as set, such as a grouping that's on. */
   declare active: boolean;
+  /** Fills the width it's in, with the chevron at the end. */
+  declare full: boolean;
   /** Whether the trigger's text shows beside its icon: always, never, or not below `labelsBelow`. */
   declare labels: "show" | "hide" | "auto";
   /** The viewport width, as a CSS length, below which `labels="auto"` hides the trigger's text. */
@@ -455,6 +488,7 @@ export class GwMenuButton extends GwElement {
     this.size = "medium";
     this.appearance = "filled";
     this.active = false;
+    this.full = false;
     this.labels = "show";
     this.labelsBelow = defaultLabelsBelow;
     this.loading = false;
@@ -626,6 +660,7 @@ export class GwMenuButton extends GwElement {
           : null),
     );
     this.#menu.popover.setAttribute("aria-label", this.heading || this.label);
+    this.#menu.setHeading(this.heading || this.label);
     this.#trigger.disabled = this.loading;
     setAttribute(this.#trigger, "aria-busy", this.loading ? "true" : null);
 

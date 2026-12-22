@@ -271,7 +271,7 @@ let lastList = 0;
  * @csspart more - The ⋮ button on an option with `menu`.
  * @csspart more-icon - The dots in it.
  * @csspart context-menu - The `gw-context-menu` around the list, which opens an option's `menu`.
- * @csspart menu - That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator` and `menu-group-heading` are its pieces.
+ * @csspart menu - That menu's surface; `menu-heading`, `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator` and `menu-group-heading` are its pieces.
  * @csspart none - The no matches line.
  *
  * @cssprop --gw-option-list-height - The list's maximum height. Defaults to `20rem`.
@@ -712,7 +712,7 @@ export class GwOptionList extends GwElement {
       part: "context-menu",
       targets: "[data-menu]",
       exportparts:
-        "menu, scrim: menu-scrim, item: menu-item, item-icon: menu-item-icon, item-label: menu-item-label, item-description: menu-item-description, separator: menu-separator, group-heading: menu-group-heading, tick: menu-tick, checkbox: menu-checkbox",
+        "menu, heading: menu-heading, scrim: menu-scrim, item: menu-item, item-icon: menu-item-icon, item-label: menu-item-label, item-description: menu-item-description, separator: menu-separator, group-heading: menu-group-heading, tick: menu-tick, checkbox: menu-checkbox",
     },
     this.#listbox,
   );

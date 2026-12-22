@@ -71,7 +71,7 @@ const deepFocus = () => {
  *
  * @attr {MenuItem[]} items - The items, as JSON. Set them in `open` for the row it's for.
  * @attr {MenuItem[]} actions - Actions pinned under the items, as JSON.
- * @attr {string} label - The menu's accessible name, such as `Actions for Groundwork`.
+ * @attr {string} label - The menu's accessible name, such as `Actions for Groundwork`, and its title as a bottom sheet.
  * @attr {string} empty - What the menu says with no items but some actions. Defaults to `Nothing here yet`.
  * @attr {string} targets - A CSS selector for the elements in it that open the menu, such as `li`. Empty, the default, makes the whole region one target.
  * @attr {number} long-press - How long a press on a touch screen waits before it opens the menu, in milliseconds; `0` turns it off. Defaults to `500`.
@@ -82,6 +82,7 @@ const deepFocus = () => {
  * @slot - The region: the rows or content the menu acts on.
  *
  * @csspart menu - The menu's surface.
+ * @csspart heading - The title of the menu as a bottom sheet.
  * @csspart scrim - The clear layer over the page that takes a click outside.
  * @csspart items - The scrolling list of items.
  * @csspart actions - The actions pinned under the items.
@@ -625,6 +626,7 @@ export class GwContextMenu extends GwElement {
 
   protected override update(changed: ReadonlySet<string>) {
     setAttribute(this.#menu.popover, "aria-label", this.label || null);
+    this.#menu.setHeading(this.label);
 
     if (changed.has("items") || changed.has("empty")) {
       this.#menu.setItems(
