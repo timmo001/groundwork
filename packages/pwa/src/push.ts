@@ -137,6 +137,11 @@ export const PushPayload = Schema.Struct({
   /** An alert shows on screen; a passive one only goes to the shade. */
   level: Schema.optionalKey(Schema.Literals(["alert", "passive"])),
   ongoing: Schema.optionalKey(PushOngoing),
+  /**
+   * When the notification stops being useful, in Unix milliseconds. The shell
+   * takes it away then; a browser can't time one out, so the PWA ignores it.
+   */
+  expires: Schema.optionalKey(Schema.Number),
   data: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 });
 

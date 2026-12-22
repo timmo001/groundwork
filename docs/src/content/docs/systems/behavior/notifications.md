@@ -93,6 +93,7 @@ Only `title` is required. `decodePushPayload` returns `undefined` for invalid pa
 | `tag` | Replace the previous notification with the same tag |
 | `level` | `alert` or `passive`, as in [Notifications](#notifications) |
 | `ongoing` | Update one notification as work progresses, or clear it with `cancel: true` |
+| `expires` | When the notification stops being useful, in Unix milliseconds. The shell takes it away then, and the PWA ignores it |
 | `data` | The app's own string values, keyed by name |
 
 For ongoing work, send `id` and `status` in `ongoing`. Each push with that ID updates the same notification until `done` is true, or removes it immediately when `cancel` is true. Include `progress` as `{ value, max }` or `started` in Unix milliseconds when known. Android shows a running timer from `started`, while a browser shows the start time. Android 16 shows a Live Update and earlier versions show a regular ongoing notification.
@@ -103,6 +104,6 @@ Actions with `request` (and optional `reply`) run in the background on Android w
 
 A notification goes once what it's about no longer needs the person, such as a question answered on another device. Send a `PushClose`, `{ close: [...tags] }`, and the PWA and the shell remove each notification showing with one of those tags. It shows nothing of its own, and a client that doesn't know it ignores it. `decodePushClose` reads one. Keep track of the tags each client was sent, so a close goes out even when the item went while the service was down.
 
-A close also removes ongoing work whose `id` is one of the tags.
+A close also removes ongoing work whose `id` is one of the tags. When you know ahead how long something matters, send `expires` too: the shell takes the notification or ongoing work away then, and a push that arrives already expired shows nothing and removes what's showing under its tag or ongoing `id`. A browser can't time a notification out, so the PWA ignores `expires`.
 
 A browser makes every push show something, and shows its own "updated in the background" notice for a close that leaves none of the app's notifications on screen. Send closes to the shell's subscriptions (`platform: "android"`), and to a PWA's only where that notice is acceptable.

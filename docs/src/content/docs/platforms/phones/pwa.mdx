@@ -335,6 +335,7 @@ servePush(self, config);
 | `ongoing` | Update by `id` until `done`. Show status, progress as a percentage when `max` is positive and the start time if `started` is set. |
 | `link`, `actions` | A tap opens the main link, bringing an existing app window forward when possible. Each button opens its own link. Keep the main destination on the tap because `Notification.maxActions` can be zero. |
 | `image` | Show a large picture where supported, such as Chrome on Android. Relative URLs resolve against the scope. The browser sends cookies for images on the app's origin. |
+| `expires` | Nothing: a browser can't time a notification out. The [shell](/platforms/phones/shell#push-notifications) uses it. |
 
 ![The demo's test push in the shade, on Base, dark](/screenshots/phones/push-base-dark.png)
 

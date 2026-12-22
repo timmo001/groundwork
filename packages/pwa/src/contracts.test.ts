@@ -63,8 +63,14 @@ describe("pairing input", () => {
 describe("push payloads", () => {
   test("reads a payload and refuses anything else", () => {
     expect(
-      decodePushPayload('{"title":"Restart needed","tone":"warning"}'),
-    ).toEqual({ title: "Restart needed", tone: "warning" });
+      decodePushPayload(
+        '{"title":"Restart needed","tone":"warning","expires":1800000000000}',
+      ),
+    ).toEqual({
+      title: "Restart needed",
+      tone: "warning",
+      expires: 1800000000000,
+    });
     expect(decodePushPayload('{"title":1}')).toBeUndefined();
     expect(decodePushPayload("plain text")).toBeUndefined();
   });
