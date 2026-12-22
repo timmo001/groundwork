@@ -50650,6 +50650,24 @@
         },
         {
           "kind": "function",
+          "name": "dataUrlTab",
+          "return": {
+            "type": {
+              "text": "Blob | undefined"
+            }
+          },
+          "parameters": [
+            {
+              "name": "src",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "The blob that shows a `data:` address in a tab of its own, or `undefined`\nfor any other address or a malformed one. A `blob:` tab is part of the\napp, so a script in an SVG or in anything that isn't a picture could act as\nit: those show as an image on a page instead, where scripts don't run."
+        },
+        {
+          "kind": "function",
           "name": "downloadName",
           "parameters": [
             {
@@ -50734,6 +50752,14 @@
           "name": "dataUrlBlob",
           "declaration": {
             "name": "dataUrlBlob",
+            "module": "src/image-view.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "dataUrlTab",
+          "declaration": {
+            "name": "dataUrlTab",
             "module": "src/image-view.ts"
           }
         },

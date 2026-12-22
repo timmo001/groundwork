@@ -19,6 +19,7 @@ import {
   actualLevel,
   canActualSize,
   dataUrlBlob,
+  dataUrlTab,
   downloadName,
   fitImage,
   stepIndex,
@@ -923,7 +924,7 @@ export class GwImageViewer extends GwElement {
       return;
     }
 
-    const blob = dataUrlBlob(url);
+    const blob = dataUrlTab(url);
 
     if (blob === undefined) return;
 

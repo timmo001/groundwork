@@ -135,6 +135,34 @@ export const dataUrlBlob = (src: string): Blob | undefined => {
   }
 };
 
+/** Pictures of pixels alone, which a tab can only show, never run. */
+const pixelTypes = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "image/avif",
+  "image/bmp",
+]);
+
+/**
+ * The blob that shows a `data:` address in a tab of its own, or `undefined`
+ * for any other address or a malformed one. A `blob:` tab is part of the
+ * app, so a script in an SVG or in anything that isn't a picture could act as
+ * it: those show as an image on a page instead, where scripts don't run.
+ */
+export const dataUrlTab = (src: string): Blob | undefined => {
+  const blob = dataUrlBlob(src);
+
+  if (blob === undefined || pixelTypes.has(blob.type)) return blob;
+
+  const address = src.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+
+  return new Blob([`<!doctype html><img src="${address}" alt="">`], {
+    type: "text/html",
+  });
+};
+
 const extensions = new Map([
   ["image/png", "png"],
   ["image/jpeg", "jpg"],

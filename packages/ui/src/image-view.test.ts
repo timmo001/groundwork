@@ -11,6 +11,7 @@ import {
   actualLevel,
   canActualSize,
   dataUrlBlob,
+  dataUrlTab,
   downloadName,
   fitImage,
   stepIndex,
@@ -124,6 +125,22 @@ test("a data address becomes a blob of its type", async () => {
   expect(svg?.type).toBe("image/svg+xml");
   expect(await svg?.text()).toBe("<svg xmlns='http://www.w3.org/2000/svg'/>");
   expect(dataUrlBlob("https://example.com/a.png")).toBeUndefined();
+});
+
+test("a data address that could run a script opens in a tab as an image", async () => {
+  expect(dataUrlTab("data:image/png;base64,iVBORw0KGgo=")?.type).toBe(
+    "image/png",
+  );
+  expect(dataUrlTab("https://example.com/a.png")).toBeUndefined();
+
+  for (const type of ["image/svg+xml", "IMAGE/SVG+XML", " text/html", ""]) {
+    const tab = dataUrlTab(`data:${type},<svg onload="a&b">`);
+
+    expect(tab?.type).toStartWith("text/html");
+    expect(await tab?.text()).toBe(
+      `<!doctype html><img src="data:${type},<svg onload=&quot;a&amp;b&quot;>" alt="">`,
+    );
+  }
 });
 
 test("a download is named for the picture, with its type's extension if it has none", () => {
