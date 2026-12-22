@@ -7,7 +7,8 @@
  * size, and touches the area unless it's at its own size; at actual size it's
  * its own size in CSS pixels. Stepping shows the next picture whole, stops at
  * the ends with the buttons disabled and the count right, and closing returns
- * the focus to the button that opened it. `bun scripts/test.ts browser
+ * the focus to the button that opened it. Inside a dialog its keys still
+ * work and closing it leaves the dialog open. `bun scripts/test.ts browser
  * image-viewer` runs it. Its pictures are drawn in the page.
  *
  * @module
@@ -21,6 +22,8 @@ type Act =
   | { readonly op: "toggle"; readonly via: "key" | "button" | "press" }
   | { readonly op: "pan" }
   | { readonly op: "above" }
+  /** Opens a second viewer inside a dialog, steps it and closes it with Esc. */
+  | { readonly op: "inside" }
   | { readonly op: "resize"; readonly width: number; readonly height: number }
   | { readonly op: "close"; readonly via: "key" | "button" | "margin" };
 
@@ -49,6 +52,8 @@ interface Snap {
   readonly nextDisabled: boolean;
   /** Whether the focus is on the button that opened it. */
   readonly onOpener: boolean;
+  /** Where the viewer inside a dialog was stepped to, and what stayed open after Esc. */
+  readonly inside: string;
   /** What has the focus, for a failure's report. */
   readonly focus: string;
 }
@@ -84,19 +89,15 @@ const page = browser<void, Act, string>({
         await tab.keyboard.press(action.by < 0 ? "ArrowLeft" : "ArrowRight");
       } else {
         await tab
-          .locator(
-            `gw-image-viewer [part=${action.by < 0 ? "previous" : "next"}]`,
-          )
+          .locator(`#viewer [part=${action.by < 0 ? "previous" : "next"}]`)
           .click();
       }
     } else if (action.op === "toggle") {
       if (action.via === "key") await tab.keyboard.press("z");
       else if (action.via === "button") {
-        await tab.locator("gw-image-viewer [part=actual]").click();
+        await tab.locator("#viewer [part=actual]").click();
       } else {
-        const box = await tab
-          .locator("gw-image-viewer [part=image]")
-          .boundingBox();
+        const box = await tab.locator("#viewer [part=image]").boundingBox();
 
         if (box !== null) {
           await tab.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -115,6 +116,32 @@ const page = browser<void, Act, string>({
       }
 
       await tab.keyboard.press("Escape");
+    } else if (action.op === "inside") {
+      await tab.evaluate(() => {
+        // The one around the second viewer comes after the one over the first
+        const around = document.querySelectorAll("gw-dialog")[1];
+        const nested = around?.querySelector("gw-image-viewer");
+
+        around?.show();
+        nested?.show(nested.images);
+      });
+      await tab.keyboard.press("ArrowRight");
+      await tab.keyboard.press("Escape");
+      await tab.evaluate(() => {
+        const around = document.querySelectorAll("gw-dialog")[1];
+        const nested = around?.querySelector("gw-image-viewer");
+
+        // The native dialogs close with the key, before their `close` events
+        // set `open`
+        const state = (element: Element | null | undefined) =>
+          element?.shadowRoot?.querySelector("dialog")?.open
+            ? "open"
+            : "closed";
+
+        document.body.dataset.inside = `at ${nested?.index}, dialog ${state(around)}, viewer ${state(nested)}`;
+        nested?.close();
+        around?.close();
+      });
     } else if (action.op === "resize") {
       await tab.setViewportSize({
         width: action.width,
@@ -122,7 +149,7 @@ const page = browser<void, Act, string>({
       });
     } else if (action.via === "key") await tab.keyboard.press("Escape");
     else if (action.via === "button") {
-      await tab.locator("gw-image-viewer [part=close]").click();
+      await tab.locator("#viewer [part=close]").click();
     } else await tab.mouse.click(4, 4);
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
@@ -178,6 +205,7 @@ const page = browser<void, Act, string>({
         previousDisabled: button("previous")?.disabled ?? false,
         nextDisabled: button("next")?.disabled ?? false,
         onOpener: active?.id === "opener",
+        inside: document.body.dataset.inside ?? "",
         focus: active?.className || active?.id || active?.localName || "",
       });
     }),
@@ -220,6 +248,7 @@ export default test<Step, State, { ui: typeof page }>({
     if (snap?.open !== true) {
       return [
         ...[0, 1, 2, 3].map((index) => step({ op: "open", index }, 3)),
+        step({ op: "inside" }),
         ...resizes,
       ];
     }
@@ -262,6 +291,14 @@ export default test<Step, State, { ui: typeof page }>({
     const { prev, last } = w.state;
 
     if (snap === undefined || last === null) return;
+
+    if (last.op === "inside") {
+      assert(
+        snap.inside === "at 1, dialog open, viewer closed",
+        "works-inside-a-dialog",
+        `the arrow and Esc left the viewer in a dialog ${snap.inside}`,
+      );
+    }
 
     if (!snap.open) {
       if (prev?.open === true && last.op === "close") {
@@ -430,6 +467,9 @@ export async function mount(root: HTMLElement) {
 
   const viewer = document.createElement("gw-image-viewer");
 
+  // The other viewer, inside the dialog, has none
+  viewer.id = "viewer";
+
   const above = document.createElement("gw-dialog");
 
   above.heading = "Above";
@@ -445,5 +485,13 @@ export async function mount(root: HTMLElement) {
   opener.addEventListener("click", () => {
     viewer.show(images, Number(opener.dataset.index ?? 0));
   });
-  root.append(opener, viewer, above);
+
+  const around = document.createElement("gw-dialog");
+  const nested = document.createElement("gw-image-viewer");
+
+  nested.images = images.slice(0, 2);
+  around.id = "around";
+  around.heading = "Around";
+  around.append(nested);
+  root.append(opener, viewer, above, around);
 }

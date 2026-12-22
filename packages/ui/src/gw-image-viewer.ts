@@ -743,21 +743,17 @@ export class GwImageViewer extends GwElement {
       return;
     }
 
-    const path = event
+    const pressed = event
       .composedPath()
       .filter((target) => target instanceof Element);
 
+    // What's around the viewer, such as a gw-dialog it was put in, is under it
+    // while it's open and takes none of its keys
+    const edge = pressed.indexOf(this.#dialog);
+    const path = edge < 0 ? pressed : pressed.slice(0, edge);
+
     // An overlay opened above the viewer has its own keys
-    if (
-      path.some(
-        (target) =>
-          target !== this &&
-          target !== this.#dialog &&
-          target.matches(keyOverlays),
-      )
-    ) {
-      return;
-    }
+    if (path.some((target) => target.matches(keyOverlays))) return;
 
     const inside = (selector: string) =>
       path.some((target) => target.matches(selector));
