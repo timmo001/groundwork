@@ -6,7 +6,8 @@
  * search matches, in the order the sort asks for, under one heading per
  * group that counts its rows and folds on its own. However the columns are
  * resized, every heading shows whole, clear of its handle, no column is
- * narrower than its heading, and the rows' cells line up under the headings.
+ * narrower than its heading, the rows' cells line up under the headings, and
+ * a listener on the table hears none of the handles' own events.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -62,6 +63,8 @@ interface Snap {
   readonly narrow: readonly string[];
   /** Rows whose cells don't line up under the headings. */
   readonly misaligned: readonly string[];
+  /** The resize handles' own events a listener on the table heard. */
+  readonly strays: string;
 }
 
 interface Plant {
@@ -281,6 +284,7 @@ const page = browser<void, Act, string>({
         cut,
         narrow,
         misaligned,
+        strays: table?.dataset["strays"] ?? "",
         sort: table?.sort ?? "",
         descending: table?.descending ?? false,
         query: table?.query ?? "",
@@ -384,6 +388,12 @@ export default test<Step, null, { ui: typeof page }>({
       snap.misaligned.length === 0,
       "cells-under-headings",
       `rows whose cells don't line up under the headings: ${snap.misaligned.join()}`,
+    );
+
+    assert(
+      snap.strays === "",
+      "handle-events-stay-in",
+      `the table let its handles' events out: ${snap.strays}`,
     );
 
     const query = snap.query.toLowerCase();
@@ -505,5 +515,15 @@ export async function mount(root: HTMLElement) {
     { name: "iris", n: 8, kind: "flower" },
     { name: "juniper", n: 9, kind: "tree" },
   ];
+
+  // The table's own `change` is a plain event, and the handles' has a detail
+  for (const type of ["input", "change", "cancel"]) {
+    table.addEventListener(type, (event) => {
+      if (type !== "change" || event instanceof CustomEvent) {
+        table.dataset["strays"] = `${table.dataset["strays"] ?? ""} ${type}`;
+      }
+    });
+  }
+
   root.append(table);
 }

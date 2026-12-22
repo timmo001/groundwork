@@ -1841,6 +1841,11 @@ export class GwTable extends GwElement {
     handle.max = widestColumn;
     handle.items = this.#menuItems();
 
+    // The table says when its widths change; the handle's own events stay in it
+    for (const type of ["input", "change", "cancel"]) {
+      handle.addEventListener(type, (event) => event.stopPropagation());
+    }
+
     handle.addEventListener("input", () => {
       const value = handle.value;
 
