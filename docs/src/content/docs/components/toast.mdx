@@ -3,6 +3,8 @@ title: Toast
 search:
   keywords:
     - gw-toaster
+    - toast()
+    - dismissToast
     - snackbar
     - temporary message
     - duration
@@ -21,16 +23,48 @@ description: A brief message in the corner for an outcome nothing on screen can 
 
 A toast is the last resort, for something brief that nothing on screen can show, such as a link copied with a keyboard shortcut. It only tells: it has no buttons or links, and clicks go straight through it. Anything with an action, such as "Update now", is a notification or a bar instead, since a toast leaves before it can be used.
 
-```html
-<gw-toaster duration="4000"></gw-toaster>
-```
+## Show one
 
 ```ts
-const toaster = document.querySelector("gw-toaster");
-toaster?.show("Link copied");
+import { dismissToast, toast } from "@timmo001/groundwork-ui";
+
+toast("Link copied");
+toast("Saved without its pictures", "warning");
+
+const key = toast("Opening in the background", { duration: 8000 });
+dismissToast(key);
 ```
 
-Put one `gw-toaster` on the page and call `show(message, tone)`. Toasts stack in the bottom corner on the end side, away from the controls people reach for, and in the top layer, so they show above dialogs. Never use one for routine success.
+`toast(message, options)` shows a toast in the page's one toaster: the first `gw-toaster` that's a child of `<body>`, or one it adds there. Pass a tone, or `tone`, `key` and `duration`. It returns the toast's key. `dismissToast(key)` takes that one away early, and `dismissToast()` all of them.
+
+Toasts stack in the bottom corner on the end side, away from the controls people reach for, and in the top layer, so they show above dialogs. Never use one for routine success.
+
+## Repeated outcomes
+
+Give the outcomes of one flow the same `key`, such as answering several items in a row. While that toast is still up, the next one updates its words and tone in place, starts its time again and is announced again, instead of adding another.
+
+<Demo id="toast-key">
+  <gw-button variant="neutral" appearance="outlined" data-toast="Approved" data-toast-key="answer" data-tone="success">Approve</gw-button>
+  <gw-button variant="neutral" appearance="outlined" data-toast="Sent back" data-toast-key="answer">Send back</gw-button>
+  <gw-toaster duration="4000"></gw-toaster>
+</Demo>
+
+```ts
+toast("Approved", { tone: "success", key: "answer" });
+toast("Sent back", { key: "answer" });
+```
+
+## The stack
+
+At most three toasts are up at once, and one more removes the oldest. To change that, or the usual time, put your own toaster on the body and `toast()` uses it. `max="1"` shows one at a time.
+
+```html
+<body>
+  <gw-toaster max="1" duration="4000"></gw-toaster>
+</body>
+```
+
+A toaster anywhere else, such as inside a component, has the same `show(message, options)` and `dismiss(key)`.
 
 ## What to use instead
 
@@ -42,9 +76,15 @@ Avoid toasts. A toast shows up away from what caused it, covers content and leav
 - **A [slim bar](/components/banner) across the top** for app-wide state: a restart is needed, the connection is lost, or a new version is ready. It's small and out of the way, and its action opens what it's about.
 - **A [notification](/components/notifications)** for something new the person needs to decide or know. It stays in the notification center until it's dealt with.
 
+While a [`gw-dialog`](/components/dialog) is open, show the outcome of something in the dialog inside it, on its [action button](/components/button#action-button) or an [alert](/components/status#alert). A modal dialog makes the rest of the page inert to screen readers, a toast included.
+
 ## Tones and how long it shows
 
-The second argument colors the stripe: `neutral` by default, or `accent`, `info`, `success`, `warning`, `danger` or `important`. Each toast fades out after `duration` milliseconds, 5000 by default. These stay for 3000. Press both buttons to see how the stack makes room.
+The tone colors the stripe: `neutral` by default, or `accent`, `info`, `success`, `warning`, `danger` or `important`.
+
+Each toast fades out after `duration` milliseconds, 5000 by default. A `warning` or `danger` toast shows for at least 6000. A toast's own `duration` overrides both. Every toast leaves: a `duration` of 0 or less counts as none. While the page is hidden, such as in a background tab, toasts wait, then carry on with the time they had left.
+
+This toaster's `duration` is 3000, so the warning stays for 6000. Press both buttons to see how the stack makes room.
 
 <Demo id="toast-tones">
   <gw-button variant="neutral" appearance="outlined" data-toast="Copied as plain text" data-tone="info">Copy as text</gw-button>
@@ -52,13 +92,9 @@ The second argument colors the stripe: `neutral` by default, or `accent`, `info`
   <gw-toaster duration="3000"></gw-toaster>
 </Demo>
 
-```html
-<gw-toaster duration="3000"></gw-toaster>
-```
-
 ```ts
-toaster.show("Copied as plain text", "info");
-toaster.show("Copied without images", "warning");
+toast("Copied as plain text", "info");
+toast("Copied without images", "warning");
 ```
 
 ## Styling
@@ -67,7 +103,7 @@ toaster.show("Copied without images", "warning");
 
 ## Accessibility
 
-Each toast is announced politely as a status. It takes no input and never moves focus. Keep the message short, put the meaning in the words so it survives forced colors, and use a notification for anything someone needs to come back to. With reduced motion the wait stays the same but the toast appears and leaves without a fade.
+Each toast is announced politely as a status, on its own: the stack on screen is hidden from screen readers and one live region reads the new words, so another toast never reads the ones already up again. A toast has no buttons, links, close button or HTML, takes no input and never moves focus. Keep the message short, put the meaning in the words so it survives forced colors, and use a notification for anything someone needs to come back to. With reduced motion the wait stays the same but the toast appears and leaves without a fade.
 
 ## API reference
 

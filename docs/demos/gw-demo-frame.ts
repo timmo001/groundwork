@@ -101,7 +101,7 @@ const shownValue = (event: Event, source: HTMLElement) => {
  * Demos are plain markup, so the frame wires up what would need script: a
  * button with `data-opens="id"` opens that dialog, one with `data-toggles="id"`
  * opens or closes that banner, one with `data-toast`
- * shows a toast in the frame's `gw-toaster`, a `gw-table` with `data-sample`
+ * shows a toast in the frame's `gw-toaster`, keyed by any `data-toast-key`, a `gw-table` with `data-sample`
  * gets sample rows (`table-samples.ts`), a `gw-pairing` with `data-sample`
  * gets a stand-in service (`pairing-samples.ts`), a `gw-install-banner` with
  * `data-sample` gets a stand-in browser (`install-samples.ts`), a
@@ -261,7 +261,10 @@ export class GwDemoFrame extends GwElement {
       if (target.dataset.toast) {
         const tone = tones.find((item) => item === target.dataset.tone) ?? "neutral";
 
-        this.querySelector("gw-toaster")?.show(target.dataset.toast, tone);
+        this.querySelector("gw-toaster")?.show(target.dataset.toast, {
+          tone,
+          ...(target.dataset.toastKey && { key: target.dataset.toastKey }),
+        });
       }
     });
 
