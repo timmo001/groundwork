@@ -579,7 +579,12 @@ export class GwButton extends GwElement {
     }).observe(this, {
       subtree: true,
       attributes: true,
-      attributeFilter: ["aria-current"],
+      attributeFilter: [
+        "aria-current",
+        "aria-haspopup",
+        "aria-keyshortcuts",
+        "title",
+      ],
     });
   }
 
@@ -660,14 +665,24 @@ export class GwButton extends GwElement {
     this.#icon.style.display = this.icon ? "" : "none";
     this.#swatch.style.background = this.swatch;
     this.#swatch.hidden = this.swatch === "" || this.icon !== "";
+    // The app's own title wins over the text a hidden label leaves behind
     setAttribute(
       control,
       "title",
-      hasIcon && this.labels !== "show"
-        ? this.textContent.trim() || null
-        : null,
+      this.getAttribute("title") ??
+        (hasIcon && this.labels !== "show"
+          ? this.textContent.trim() || null
+          : null),
     );
     setAttribute(control, "aria-busy", this.loading ? "true" : null);
+
+    // The native control takes the focus, so it's what announces these; a
+    // slotted link carries its own
+    if (!(control instanceof HTMLSpanElement)) {
+      for (const name of ["aria-haspopup", "aria-keyshortcuts"]) {
+        setAttribute(control, name, this.getAttribute(name));
+      }
+    }
 
     if (control instanceof HTMLSpanElement) {
       // The slotted link is the control, so it carries the name
