@@ -106,6 +106,39 @@ With `side="auto"` it comes up from the bottom wherever popups open as [bottom s
 </gw-sheet>
 ```
 
+## Keeping actions at the bottom
+
+What has to stay in reach goes in the `footer` slot, such as a message field or a Save button. It stays at the bottom while the content scrolls above it, and there's no footer until something is in it. It doesn't lay out what you give it, so put buttons in a [`gw-row`](/components/stack-row-and-grid).
+
+<Demo id="sheet-footer">
+  <gw-button data-opens="sheet-footer-demo">Recipients</gw-button>
+  <gw-sheet id="sheet-footer-demo" heading="Recipients" wide-side="end">
+    <gw-checkbox label="Living room speaker" checked></gw-checkbox>
+    <gw-checkbox label="Kitchen speaker"></gw-checkbox>
+    <gw-checkbox label="Hallway speaker"></gw-checkbox>
+    <gw-row slot="footer">
+      <gw-button>Announce</gw-button>
+    </gw-row>
+  </gw-sheet>
+</Demo>
+
+```html
+<gw-sheet heading="Recipients">
+  <gw-checkbox label="Living room speaker" checked></gw-checkbox>
+  <gw-checkbox label="Kitchen speaker"></gw-checkbox>
+  <gw-checkbox label="Hallway speaker"></gw-checkbox>
+  <gw-row slot="footer">
+    <gw-button>Announce</gw-button>
+  </gw-row>
+</gw-sheet>
+```
+
+A text field in the footer of a bottom sheet needs the page's viewport to shrink with the on-screen keyboard, or the keyboard covers it. Set `interactive-widget=resizes-content` in the viewport meta tag:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+```
+
 ## Over live content
 
 For settings beside a live picture, `live` [keeps the picture in view](/components/overlays#staying-out-of-the-way) by dimming the page by 15% instead of 40%. Apply each change as the slider moves, so there's no Save button.
@@ -133,7 +166,7 @@ In a [full-screen player](/components/overlays#full-screen), put the sheet insid
 
 ## Styling
 
-The parts are `surface`, `scrim`, `header`, `close`, `heading` and `body`.
+The parts are `surface`, `scrim`, `header`, `close`, `heading`, `body` and `footer`.
 
 | Property | What it sets |
 | --- | --- |

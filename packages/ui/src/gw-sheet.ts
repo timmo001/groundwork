@@ -39,7 +39,9 @@ type Side = keyof typeof chevrons;
  * closes it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,
  * wrapping at the ends. Open it with `show()`, or
  * `toggle()` from the button that opens it. Its content scrolls under a
- * header with the heading and an `actions` slot, such as a Clear button.
+ * header with the heading and an `actions` slot, such as a Clear button, and
+ * over an optional `footer` slot that stays at the bottom, such as a message
+ * field or a Save button.
  *
  * @element gw-sheet
  * @summary A panel that slides in from an edge of the screen.
@@ -54,6 +56,7 @@ type Side = keyof typeof chevrons;
  *
  * @slot - The content, which scrolls.
  * @slot actions - Buttons in the header, after the heading.
+ * @slot footer - Kept below the content, which scrolls above it.
  *
  * @csspart surface - The sheet's surface.
  * @csspart scrim - The clear layer over the page that takes a click outside.
@@ -61,6 +64,7 @@ type Side = keyof typeof chevrons;
  * @csspart close - The close button, a `gw-button`.
  * @csspart heading - The heading.
  * @csspart body - The content.
+ * @csspart footer - The row below the content, left out while nothing is in the `footer` slot.
  *
  * @cssprop --gw-sheet-width - Its width from the start or end edge. Defaults to `20rem`.
  * @cssprop --gw-sheet-height - Its greatest height from the bottom, kept below the status bar. Defaults to `85vh`.
@@ -241,6 +245,13 @@ export class GwSheet extends GwElement {
         overflow: hidden auto;
         overscroll-behavior: contain;
       }
+
+      footer {
+        flex: none;
+        padding: var(--gw-space-3) var(--gw-space-4);
+        border-block-start: var(--gw-border-width) solid
+          var(--gw-color-border-quiet);
+      }
     `,
   ];
 
@@ -271,6 +282,14 @@ export class GwSheet extends GwElement {
     "Close",
   );
 
+  readonly #footerSlot = h("slot", { name: "footer" });
+
+  readonly #footer: HTMLElement = h(
+    "footer",
+    { part: "footer", hidden: true },
+    this.#footerSlot,
+  );
+
   readonly #surface: HTMLDivElement = h(
     "div",
     {
@@ -288,6 +307,7 @@ export class GwSheet extends GwElement {
       h("slot", { name: "actions" }),
     ),
     h("div", { class: "body", part: "body" }, h("slot")),
+    this.#footer,
   );
 
   readonly #scrim = new Scrim(() => this.close());
@@ -395,6 +415,10 @@ export class GwSheet extends GwElement {
       this.close();
     });
     this.#closeButton.addEventListener("click", () => this.close());
+    this.#footerSlot.addEventListener("slotchange", () => {
+      this.#footer.hidden =
+        this.#footerSlot.assignedNodes({ flatten: true }).length === 0;
+    });
     root.append(this.#scrim.element, this.#surface);
   }
 

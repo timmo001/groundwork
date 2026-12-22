@@ -41131,7 +41131,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A panel of filters, settings or details that slides in from an edge of the\nscreen over the page, rather than taking a place in its layout. With\n`side=\"auto\"` it comes up from the bottom where popups open as bottom\nsheets, under 600px wide or 500px tall (`opensAsSheet`), so a phone on its\nside gets one too, and from the start edge, full height, everywhere else.\n`wide-side=\"end\"` brings it from the end edge there instead.\n\nIt's on the Popover API, in the top layer, and closes on Esc, a click\noutside or its close button, whose chevron points the way it leaves. A\nclear scrim covers the page while it's open, so a click outside only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends. Open it with `show()`, or\n`toggle()` from the button that opens it. Its content scrolls under a\nheader with the heading and an `actions` slot, such as a Clear button.",
+          "description": "A panel of filters, settings or details that slides in from an edge of the\nscreen over the page, rather than taking a place in its layout. With\n`side=\"auto\"` it comes up from the bottom where popups open as bottom\nsheets, under 600px wide or 500px tall (`opensAsSheet`), so a phone on its\nside gets one too, and from the start edge, full height, everywhere else.\n`wide-side=\"end\"` brings it from the end edge there instead.\n\nIt's on the Popover API, in the top layer, and closes on Esc, a click\noutside or its close button, whose chevron points the way it leaves. A\nclear scrim covers the page while it's open, so a click outside only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends. Open it with `show()`, or\n`toggle()` from the button that opens it. Its content scrolls under a\nheader with the heading and an `actions` slot, such as a Clear button, and\nover an optional `footer` slot that stays at the bottom, such as a message\nfield or a Save button.",
           "name": "GwSheet",
           "cssProperties": [
             {
@@ -41191,6 +41191,10 @@
             {
               "description": "The content.",
               "name": "body"
+            },
+            {
+              "description": "The row below the content, left out while nothing is in the `footer` slot.",
+              "name": "footer"
             }
           ],
           "slots": [
@@ -41201,6 +41205,10 @@
             {
               "description": "Buttons in the header, after the heading.",
               "name": "actions"
+            },
+            {
+              "description": "Kept below the content, which scrolls above it.",
+              "name": "footer"
             }
           ],
           "members": [
@@ -41224,7 +41232,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` [part=\"surface\"] { position: fixed; box-sizing: border-box; flex-direction: column; padding: 0; margin: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var(--gw-sheet-background, var(--gw-color-surface-overlay)); border: 0 solid var(--gw-sheet-border-color, var(--gw-color-border-normal)); box-shadow: var(--gw-sheet-shadow, var(--gw-shadow-l)); transition: translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open { display: flex; translate: 0 0; } /* The page dims as the sheet slides in, and back as it leaves */ [part=\"surface\"]::backdrop { background: rgb(0 0 0 / 0%); transition: background-color var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 40%)); } /* Over live content, the change being made shows through */ :host([live]) [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 15%)); } @starting-style { [part=\"surface\"]:popover-open::backdrop { background: rgb(0 0 0 / 0%); } } /* Full height from the start or end edge */ [data-side=\"start\"], [data-side=\"end\"] { inset: 0 auto; width: min(var(--gw-sheet-width, 20rem), 100vw); height: 100%; max-height: none; box-sizing: border-box; padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); } [data-side=\"start\"] { inset-inline-start: 0; padding-inline-start: env(safe-area-inset-left, 0px); border-inline-end-width: max(var(--gw-border-width), 1px); translate: -100% 0; } [data-side=\"end\"] { inset-inline-end: 0; padding-inline-end: env(safe-area-inset-right, 0px); border-inline-start-width: max(var(--gw-border-width), 1px); translate: 100% 0; } :host(:dir(rtl)) [data-side=\"start\"] { translate: 100% 0; } :host(:dir(rtl)) [data-side=\"end\"] { translate: -100% 0; } /* Up from the bottom, with room for the phone's home bar, and never under the status bar however tall it's set */ [data-side=\"bottom\"] { inset: auto 0 0; width: 100%; max-width: none; max-height: min( var(--gw-sheet-height, 85vh), 100dvh - env(safe-area-inset-top, 0px) ); box-sizing: border-box; padding-block-end: env(safe-area-inset-bottom, 0px); padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); border-block-start-width: max(var(--gw-border-width), 1px); border-start-start-radius: var( --gw-sheet-radius, var(--gw-radius-panel) ); border-start-end-radius: var(--gw-sheet-radius, var(--gw-radius-panel)); translate: 0 100%; } @starting-style { [data-side=\"start\"]:popover-open { translate: -100% 0; } [data-side=\"end\"]:popover-open { translate: 100% 0; } [data-side=\"bottom\"]:popover-open { translate: 0 100%; } } header { display: flex; flex: none; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-2) var(--gw-space-3); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-wrap: balance; } .close { --gw-button-scale: var(--gw-sheet-close-scale, 0.8); } .body { display: flex; flex: 1; flex-direction: column; gap: var(--gw-space-3); min-height: 0; padding: var(--gw-space-4); /* It scrolls down only, so content reaching into its padding never makes it scroll sideways */ overflow: hidden auto; overscroll-behavior: contain; } `, ]",
+              "default": "[ base, css` [part=\"surface\"] { position: fixed; box-sizing: border-box; flex-direction: column; padding: 0; margin: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var(--gw-sheet-background, var(--gw-color-surface-overlay)); border: 0 solid var(--gw-sheet-border-color, var(--gw-color-border-normal)); box-shadow: var(--gw-sheet-shadow, var(--gw-shadow-l)); transition: translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open { display: flex; translate: 0 0; } /* The page dims as the sheet slides in, and back as it leaves */ [part=\"surface\"]::backdrop { background: rgb(0 0 0 / 0%); transition: background-color var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 40%)); } /* Over live content, the change being made shows through */ :host([live]) [part=\"surface\"]:popover-open::backdrop { background: var(--gw-sheet-backdrop, rgb(0 0 0 / 15%)); } @starting-style { [part=\"surface\"]:popover-open::backdrop { background: rgb(0 0 0 / 0%); } } /* Full height from the start or end edge */ [data-side=\"start\"], [data-side=\"end\"] { inset: 0 auto; width: min(var(--gw-sheet-width, 20rem), 100vw); height: 100%; max-height: none; box-sizing: border-box; padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); } [data-side=\"start\"] { inset-inline-start: 0; padding-inline-start: env(safe-area-inset-left, 0px); border-inline-end-width: max(var(--gw-border-width), 1px); translate: -100% 0; } [data-side=\"end\"] { inset-inline-end: 0; padding-inline-end: env(safe-area-inset-right, 0px); border-inline-start-width: max(var(--gw-border-width), 1px); translate: 100% 0; } :host(:dir(rtl)) [data-side=\"start\"] { translate: 100% 0; } :host(:dir(rtl)) [data-side=\"end\"] { translate: -100% 0; } /* Up from the bottom, with room for the phone's home bar, and never under the status bar however tall it's set */ [data-side=\"bottom\"] { inset: auto 0 0; width: 100%; max-width: none; max-height: min( var(--gw-sheet-height, 85vh), 100dvh - env(safe-area-inset-top, 0px) ); box-sizing: border-box; padding-block-end: env(safe-area-inset-bottom, 0px); padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); border-block-start-width: max(var(--gw-border-width), 1px); border-start-start-radius: var( --gw-sheet-radius, var(--gw-radius-panel) ); border-start-end-radius: var(--gw-sheet-radius, var(--gw-radius-panel)); translate: 0 100%; } @starting-style { [data-side=\"start\"]:popover-open { translate: -100% 0; } [data-side=\"end\"]:popover-open { translate: 100% 0; } [data-side=\"bottom\"]:popover-open { translate: 0 100%; } } header { display: flex; flex: none; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-2) var(--gw-space-3); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-wrap: balance; } .close { --gw-button-scale: var(--gw-sheet-close-scale, 0.8); } .body { display: flex; flex: 1; flex-direction: column; gap: var(--gw-space-3); min-height: 0; padding: var(--gw-space-4); /* It scrolls down only, so content reaching into its padding never makes it scroll sideways */ overflow: hidden auto; overscroll-behavior: contain; } footer { flex: none; padding: var(--gw-space-3) var(--gw-space-4); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -41301,6 +41309,21 @@
               "kind": "field",
               "name": "#closeButton",
               "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#footerSlot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#footer",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement"
+              },
               "readonly": true
             },
             {
