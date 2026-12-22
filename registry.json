@@ -163,7 +163,9 @@
         "packages/ui/src/fields.ts",
         "packages/ui/src/motion.ts",
         "packages/ui/src/adaptive.ts",
-        "packages/ui/src/placement.ts"
+        "packages/ui/src/placement.ts",
+        "packages/ui/src/below.ts",
+        "packages/ui/src/follow.ts"
       ]
     },
     {
@@ -217,7 +219,7 @@
       "name": "gw-layout",
       "kind": "element",
       "description": "gw-page, gw-stack, gw-row and gw-grid, and scrollButtons for any horizontal scroller",
-      "files": ["packages/ui/src/layout.ts", "packages/ui/src/scroll-buttons.ts"],
+      "files": ["packages/ui/src/layout.ts", "packages/ui/src/scroll-buttons.ts", "packages/ui/src/drag-scroll.ts"],
       "needs": ["ui-base", "gw-button"]
     },
     {
@@ -298,7 +300,7 @@
       "kind": "element",
       "description": "Code or a diff in its own scrolling frame, with a diff's added and removed lines tinted",
       "files": ["packages/ui/src/gw-code.ts", "packages/ui/src/copy.ts"],
-      "needs": ["ui-base"]
+      "needs": ["ui-base", "ui-storage", "gw-button"]
     },
     {
       "name": "gw-copy",
@@ -312,7 +314,7 @@
       "kind": "element",
       "description": "A ranked command menu on Cmd or Ctrl+K that remembers what's picked, a bottom sheet on phones",
       "files": ["packages/ui/src/gw-command-menu.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts", "packages/ui/src/option-tree.ts", "packages/ui/src/tree-lines.ts"],
-      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-spinner"]
+      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-button", "gw-chip", "gw-context-menu", "gw-layout", "gw-spinner"]
     },
     {
       "name": "gw-command-button",
@@ -340,7 +342,7 @@
       "kind": "element",
       "description": "A modal on the native dialog element, with a close button, that asks before discarding edits",
       "files": ["packages/ui/src/gw-dialog.ts", "packages/ui/src/dismiss.ts"],
-      "needs": ["ui-base", "gw-button"]
+      "needs": ["ui-base", "ui-scrim", "gw-button"]
     },
     {
       "name": "gw-dot",
@@ -375,7 +377,7 @@
       "kind": "element",
       "description": "Waits, then fades its content in, for skeletons and content as it arrives",
       "files": ["packages/ui/src/gw-fade-in.ts"],
-      "needs": []
+      "needs": ["ui-base"]
     },
     {
       "name": "gw-gauge",
@@ -437,7 +439,7 @@
       "name": "gw-popover",
       "kind": "element",
       "description": "A confirmation, rename or small form beside the button that opened it, a bottom sheet on phones, that asks before discarding edits",
-      "files": ["packages/ui/src/gw-popover.ts", "packages/ui/src/dismiss.ts"],
+      "files": ["packages/ui/src/gw-popover.ts", "packages/ui/src/dismiss.ts", "packages/ui/src/focus-trap.ts"],
       "needs": ["ui-base", "ui-scrim", "gw-button"]
     },
     {
@@ -451,7 +453,7 @@
       "name": "gw-sheet",
       "kind": "element",
       "description": "A panel of filters, settings or details that slides in from an edge of the screen, from the bottom on phones",
-      "files": ["packages/ui/src/gw-sheet.ts"],
+      "files": ["packages/ui/src/gw-sheet.ts", "packages/ui/src/focus-trap.ts"],
       "needs": ["ui-base", "ui-scrim", "gw-button"]
     },
     {
