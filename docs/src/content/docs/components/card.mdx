@@ -19,7 +19,9 @@ description: A group of content with a heading, actions and a footer, or a link 
   <gw-card heading="Open as a link" href="#demo-card">The whole card is the link.</gw-card>
 </Demo>
 
-A card groups content about one thing, such as a device and its readings. `heading` adds a header, with an `actions` slot beside it. `href` makes the whole card a link.
+A card groups content about one thing, such as a device and its readings. `heading` adds a header, with an `actions` slot beside it, which also shows on a card with no heading. `href` makes the whole card a link.
+
+A link can't hold buttons, so a card with `href` and actions makes its heading the link instead. A click anywhere else on the card that isn't on a control still follows it. Give such a card a `heading`; without one it stays a plain link and its actions don't show. For the card's actions as a [context menu](/components/context-menu) too, wrap it in `gw-context-menu`.
 
 ```html
 <gw-card heading="Desktop">
