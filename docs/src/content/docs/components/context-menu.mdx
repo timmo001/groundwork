@@ -12,7 +12,7 @@ search:
     - row actions
     - more actions
     - Menu
-description: A menu of a row's own actions, opened by right-click, the menu key or a long press, with a visible ⋮ for the same actions.
+description: A menu of an item's own actions, or a button's variants, opened by right-click, the menu key or a long press.
 ---
 
 <Demo id="context-menu" layout="stack">
@@ -46,13 +46,47 @@ It's the [menu button's](/components/menu-button) menu, not a copy of it: the sa
 
 ## The standard
 
-A context menu is a shortcut, never the only way in. Right-click and a long press can't be seen, a phone has no right-click, and a keyboard or screen reader reaches neither, so follow these for every one:
+Any clickable area with actions of its own, such as a row, card, chip, list item or tile, opens them as a context menu: on right-click, a long press, and the ContextMenu key or Shift+F10. From the pointer it opens at the pointer, and from the keyboard at the focused element.
 
-- **Always a visible way to the same actions.** Give each row a ⋮ button that opens the same menu, or put the actions in a toolbar or the item's own page. Show the ⋮ on hover, focus and the current row, and always on a touch screen, where nothing hovers. An [option list](#in-an-option-list) does this for its rows.
+On an item, a context menu is a shortcut, never the only way in. Right-click and a long press can't be seen, a phone has no right-click, and a keyboard or screen reader reaches neither, so follow these for every one:
+
+- **Always a visible way to the same actions.** Give each item a ⋮ or menu button that opens the same menu, or put the actions in a toolbar or the item's own page. Show a row's ⋮ on hover, focus and the current row, and always on a touch screen, where nothing hovers. An [option list](#in-an-option-list) does this for its rows.
 - **Only the item's own actions.** What acts on the thing under the pointer, not on the page or the app. Leave out what can't apply to this item rather than showing it disabled, unless the reason helps, and then say it in the item's `description`.
 - **Short and in a steady order.** The most used first, related items together after a `separator` or under a `group`, about a dozen at most and no nested menus. Something that removes or ends the item, such as Delete or Archive, goes last, after a separator, with `danger`.
 - **Words, not keys.** Labels are verbs, such as Rename. Keyboard shortcuts belong in the app's Help and main menus, not here.
-- **Leave the browser's own where it helps.** Text fields, selected text and anything outside a target keep the browser's menu, so Copy and Paste still work. Opt in per region, and per row with `targets`.
+- **Leave the browser's own where it helps.** Text fields, selected text and areas with no item actions keep the browser's menu, so Copy and Paste still work. Opt in per region, and per row with `targets`.
+
+### Split buttons
+
+A button with one main action and a few variants of it, such as Send with Queue and Steer, is one button with no arrow beside it. A click or tap runs the main action, and right-click, a long press, or the ContextMenu key or Shift+F10 opens the variants. This is the one place with no visible way in, so say the menu is there:
+
+- a `title` that names what's in it, such as `Send. Right-click or hold for Queue and Steer`
+- `aria-haspopup="menu"` and `aria-keyshortcuts="Shift+F10 ContextMenu"`, which `gw-button` passes to its native button
+- a line in the screen's [Help](/design/interfaces/help)
+
+<Demo id="context-menu-split-button" layout="row">
+  <gw-context-menu label="Ways to send" items='[{"value":"queue","label":"Queue","description":"Send after this reply"},{"value":"steer","label":"Steer","description":"Send into this reply"}]'>
+    <gw-button title="Send. Right-click or hold for Queue and Steer" aria-haspopup="menu" aria-keyshortcuts="Shift+F10 ContextMenu">Send</gw-button>
+  </gw-context-menu>
+</Demo>
+
+```html
+<gw-context-menu label="Ways to send" items='[
+  {"value":"queue","label":"Queue","description":"Send after this reply"},
+  {"value":"steer","label":"Steer","description":"Send into this reply"}
+]'>
+  <gw-button title="Send. Right-click or hold for Queue and Steer" aria-haspopup="menu" aria-keyshortcuts="Shift+F10 ContextMenu">Send</gw-button>
+</gw-context-menu>
+```
+
+```ts
+const split = document.querySelector("gw-context-menu")!;
+
+split.querySelector("gw-button")!.addEventListener("click", () => send("now"));
+on(split, "select", ({ detail: { value } }) => send(value));
+```
+
+Without `targets`, everything in it is one target. When the button is disabled and its variants are too, set `disabled` on the `gw-context-menu` as well.
 
 ## Opening it
 
@@ -65,7 +99,9 @@ A context menu is a shortcut, never the only way in. Right-click and a long pres
 
 Wherever it opens, it stays on the screen, and its items scroll when it's taller than the room there. On a screen under `600px` wide or `500px` tall it's a bottom sheet instead, which `sheet-below` and `sheet-below-height` move, as they do for the menu button. It closes on Esc, Tab, a click or right-click outside, a choice, or a scroll of the page, since a menu placed at a point would be left behind. The focus goes to the first item as it opens and back where it was as it closes.
 
-A long press waits `long-press` milliseconds, `500` by default, or `0` to turn it off. A finger that moves more than 10px, or a scroll, cancels it, and the click its lift sends is dropped, so the press opens the menu and does nothing else. On a touch screen the region doesn't start a text selection or show the browser's callout, so the two don't fight. Set `user-select` on the region in your own CSS to change that.
+A long press waits `long-press` milliseconds, `500` by default, or `0` to turn it off. A finger that moves more than 10px, or a scroll, cancels it, and the click its lift sends is dropped, so the press opens the menu and does nothing else. A press that something inside has taken with `preventDefault()` on `pointerdown`, such as a drag handle, never opens it. On a touch screen the region doesn't start a text selection or show the browser's callout, so the two don't fight. Set `user-select` on the region in your own CSS to change that.
+
+One menu can sit inside another, such as a chip's inside a card's: the inner one opens on the chip, and the outer one on the rest of the card.
 
 ## Rows and their own items
 
@@ -151,7 +187,7 @@ The menu's parts and properties match the [menu button's](/components/menu-butto
 
 The menu is a `menu` of `menuitem`s, named by `label`. Up and Down move through it and wrap, Home and End go to the ends, Page Up and Page Down jump, and Enter or Space chooses. In forced colors the focused item takes an outline in the system's highlight color, and a `danger` item keeps its label, so it reads the same without the color.
 
-Give each row that opens one a way to be focused, such as `tabindex="0"`, so the menu key reaches it. An option list's rows are reached with the arrow keys instead, and its list names Shift+F10 and the ContextMenu key in `aria-keyshortcuts`. Its ⋮ is for the pointer and stays out of the row's name, as the menu key opens the same menu. A row's own ⋮ is a real button with a name, such as More actions.
+Give each item that opens one a way to be focused, such as `tabindex="0"`, so the menu key reaches it. An option list's rows are reached with the arrow keys instead, and its list names Shift+F10 and the ContextMenu key in `aria-keyshortcuts`. Its ⋮ is for the pointer and stays out of the row's name, as the menu key opens the same menu. A row's own ⋮ is a real button with a name, such as More actions.
 
 | Attribute | Its words |
 | --- | --- |

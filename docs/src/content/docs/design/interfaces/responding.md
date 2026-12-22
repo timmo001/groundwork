@@ -1,6 +1,6 @@
 ---
 title: Responding
-description: Choose pending or loading feedback, prevent accidental presses through overlays and make modes easy to leave.
+description: Choose pending or loading feedback, prevent accidental presses through overlays, offer an item's actions in a context menu and make modes easy to leave.
 search:
   keywords:
     - gw-button
@@ -13,6 +13,8 @@ search:
     - scrim
     - click through
     - modes
+    - context menu
+    - split button
 ---
 
 Show the result of a press immediately, or show that work has started. Whether another press is safe determines which feedback to use.
@@ -39,6 +41,14 @@ Give each part of the page a [skeleton](/components/loading) shaped like its con
 - Pressing a [popover](/components/popover)'s opener again closes it. The scrim prevents an immediate reopen. For a [key](/design/interfaces/keys) such as `?`, call `popover.toggle(button)`.
 - Lifting a finger after a [swipe](/design/interfaces/touch) presses nothing.
 - Pressing a button on a tile activates only the button, never the tile.
+
+## Context menus
+
+Any clickable area with actions of its own opens them as a [context menu](/components/context-menu), on right-click, a long press, and the ContextMenu key or Shift+F10.
+
+- An item, such as a row, card, chip, list item or tile, also keeps a ⋮ or menu button, since nothing shows that a long press does anything.
+- A button with a main action and variants of it is one [split button](/components/context-menu#split-buttons), with no arrow.
+- Text fields, selected text and areas with no item actions keep the browser's own menu.
 
 ## Modes
 

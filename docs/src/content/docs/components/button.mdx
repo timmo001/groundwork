@@ -344,7 +344,7 @@ Style the inner element with `::part(button)`, its text with `::part(text)` and 
 
 ## Accessibility and other languages
 
-Enter or Space presses a button, and Enter follows a link. In forced colors, such as Windows' contrast themes, a pressed toggle and a link's current page take the system's highlight colors, since the tints that mark them are dropped. Under reduced motion a pending button stays dim instead of pulsing.
+Enter or Space presses a button, and Enter follows a link. A `title` on the element is the button's tooltip, in place of a hidden label's, and `aria-haspopup` and `aria-keyshortcuts` pass to the native button, such as on a [split button](/components/context-menu#split-buttons). In forced colors, such as Windows' contrast themes, a pressed toggle and a link's current page take the system's highlight colors, since the tints that mark them are dropped. Under reduced motion a pending button stays dim instead of pulsing.
 
 | Attribute | Its words |
 | --- | --- |
