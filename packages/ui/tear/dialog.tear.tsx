@@ -2,7 +2,8 @@
  * A tear model test for `gw-dialog` in Chromium: opening it with `show()`
  * or the app's `open`, typing, Esc, Save, Discard and closing from the app.
  * However it opens, it opens clean, showing its content rather than the
- * discard question, and `open` agrees with whether it shows. `mise run
+ * discard question, and `open` agrees with whether it shows. A popover
+ * closing or a file picker dismissed inside it leaves it open. `mise run
  * test:browser` runs it.
  *
  * @module
@@ -16,7 +17,9 @@ type Act =
   | { readonly op: "type" }
   | { readonly op: "key"; readonly key: string }
   | { readonly op: "save" }
-  | { readonly op: "discard" };
+  | { readonly op: "discard" }
+  /** Opens and closes a popover inside it, or dismisses a file picker. */
+  | { readonly op: "inside"; readonly what: "popover" | "file" };
 
 interface Snap {
   readonly shown: boolean;
@@ -26,9 +29,10 @@ interface Snap {
   readonly asking: boolean;
 }
 
-/** Whether it showed before this step, so an opening shows in `check`. */
+/** Whether it showed before this step, so an opening shows in `check`, and the step. */
 interface State {
   wasShown: boolean;
+  last: Act | null;
 }
 
 const page = browser<void, Act, string>({
@@ -44,9 +48,27 @@ const page = browser<void, Act, string>({
         await tab.locator("gw-dialog #save").click();
       }
     } else if (action.op === "discard") {
-      const discard = tab.locator("gw-dialog [part=discard-confirm]");
+      // The dialog's own: the popover inside it has one too
+      const discard = tab
+        .getByRole("dialog", { name: "Note" })
+        .locator("[part=discard-confirm]")
+        .first();
 
       if (await discard.isVisible()) await discard.click();
+    } else if (action.op === "inside") {
+      await tab.evaluate((what) => {
+        const popover = document.querySelector("gw-popover");
+
+        // The events alone: a file picker can't open in a test
+        if (what === "file") {
+          document
+            .querySelector("#file")
+            ?.dispatchEvent(new Event("cancel", { bubbles: true }));
+        } else if (popover?.checkVisibility() === true) {
+          popover.show();
+          popover.close();
+        }
+      }, action.what);
     } else {
       await tab.evaluate((step) => {
         const dialog = document.querySelector("gw-dialog");
@@ -99,7 +121,7 @@ export default test<Step, State, { ui: typeof page }>({
   id: "dialog",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ wasShown: false }),
+  state: () => ({ wasShown: false, last: null }),
   choices: (): Choice<Step>[] => [
     step({ op: "show" }, 2),
     step({ op: "open", open: true }, 2),
@@ -108,8 +130,11 @@ export default test<Step, State, { ui: typeof page }>({
     step({ op: "key", key: "Escape" }, 2),
     step({ op: "save" }, 2),
     step({ op: "discard" }),
+    step({ op: "inside", what: "popover" }),
+    step({ op: "inside", what: "file" }),
   ],
   act(w, { ui }) {
+    w.state.last = ui;
     w.state.wasShown =
       snapOf(JSON.stringify(w.snapshots.ui ?? null))?.shown ?? false;
     w.hosts.ui.send(ui);
@@ -125,6 +150,14 @@ export default test<Step, State, { ui: typeof page }>({
       `open is ${snap.open} while it ${snap.shown ? "shows" : "is hidden"}`,
     );
 
+    if (w.state.last?.op === "inside" && w.state.wasShown) {
+      assert(
+        snap.shown,
+        "inside-stays-inside",
+        `a ${w.state.last.what} closing inside it closed it too`,
+      );
+    }
+
     if (snap.shown && !w.state.wasShown) {
       assert(!snap.dirty, "opens-clean", "it opened already changed");
       assert(
@@ -136,10 +169,11 @@ export default test<Step, State, { ui: typeof page }>({
   },
 });
 
-/** Runs in the page: a dialog with a field and a Save button. */
+/** Runs in the page: a dialog with a field, a popover, a file field and a Save button. */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-dialog.js");
+  await import("@timmo001/groundwork-ui/define/gw-popover.js");
 
   const dialog = document.createElement("gw-dialog");
 
@@ -156,6 +190,16 @@ export async function mount(root: HTMLElement) {
   save.value = "save";
   save.setAttribute("value", "save");
   save.textContent = "Save";
-  dialog.append(note, save);
+
+  const popover = document.createElement("gw-popover");
+
+  popover.setAttribute("heading", "Help");
+  popover.textContent = "What a note is for";
+
+  const file = document.createElement("input");
+
+  file.id = "file";
+  file.type = "file";
+  dialog.append(note, file, popover, save);
   root.append(dialog);
 }

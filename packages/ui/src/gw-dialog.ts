@@ -308,7 +308,10 @@ export class GwDialog extends GwElement {
     }
   };
 
-  readonly #onClose = () => {
+  readonly #onClose = (event: Event) => {
+    // A `close` from content inside, such as a gw-popover, isn't its own
+    if (event.target !== this.#dialog) return;
+
     this.open = false;
     this.dispatchEvent(new Event("close", { bubbles: true, composed: true }));
   };
@@ -316,6 +319,9 @@ export class GwDialog extends GwElement {
   // Esc and the close button close it at once while nothing has changed,
   // and ask first once something has
   readonly #onCancel = (event: Event) => {
+    // Nor is a `cancel` from inside, such as a file picker's
+    if (event.target !== this.#dialog) return;
+
     event.preventDefault();
     this.#dismissal.request();
   };
