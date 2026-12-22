@@ -159,9 +159,16 @@ export default test<Step, State, { ui: typeof page }>({
     reduce: null,
     hidden: false,
     attached: true,
-    // The one `mount` shows, which makes the page's toaster
+    // The one `mount` shows, which makes the page's toaster, before its
+    // `duration` is set
     toasts: [
-      { id: "m0", key: "seed", left: 1, dismissed: false, leaving: false },
+      {
+        id: "m0",
+        key: "seed",
+        left: 5000,
+        dismissed: false,
+        leaving: false,
+      },
     ],
     shown: ["m0"],
     seenAt: null,
@@ -346,9 +353,12 @@ export default test<Step, State, { ui: typeof page }>({
       }
     }
 
-    const lingering = snap.toasts.filter(
-      (toast) => snap.now > (state.due[toast.id] ?? Infinity),
-    );
+    // The fade's `finish` lands on a frame, which only a wait draws
+    const lingering = state.waited
+      ? snap.toasts.filter(
+          (toast) => snap.now > (state.due[toast.id] ?? Infinity),
+        )
+      : [];
 
     assert(
       lingering.length === 0,
@@ -408,7 +418,7 @@ export async function mount(root: HTMLElement) {
   root.append(wrapper);
 
   // Written out, since the build moves this function away from the constants
-  toast("m0", { key: "seed", duration: 1 });
+  toast("m0", { key: "seed" });
 
   const toaster = document.body.querySelector(":scope > gw-toaster");
   const shadow = toaster?.shadowRoot;
