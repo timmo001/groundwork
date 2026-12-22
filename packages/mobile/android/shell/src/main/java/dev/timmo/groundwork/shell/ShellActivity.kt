@@ -663,7 +663,9 @@ open class ShellActivity : ComponentActivity() {
 
     captures.add(name)
     pendingCapture = uri
-    intent.putExtra(MediaStore.EXTRA_OUTPUT, uri).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    intent
+      .putExtra(MediaStore.EXTRA_OUTPUT, uri)
+      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
 
     try {
       camera.launch(intent)
