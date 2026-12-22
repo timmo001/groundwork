@@ -103,4 +103,6 @@ Actions with `request` (and optional `reply`) run in the background on Android w
 
 A notification goes once what it's about no longer needs the person, such as a question answered on another device. Send a `PushClose`, `{ close: [...tags] }`, and the PWA and the shell remove each notification showing with one of those tags. It shows nothing of its own, and a client that doesn't know it ignores it. `decodePushClose` reads one. Keep track of the tags each client was sent, so a close goes out even when the item went while the service was down.
 
+A close also removes ongoing work whose `id` is one of the tags.
+
 A browser makes every push show something, and shows its own "updated in the background" notice for a close that leaves none of the app's notifications on screen. Send closes to the shell's subscriptions (`platform: "android"`), and to a PWA's only where that notice is acceptable.
