@@ -379,7 +379,7 @@ export class GwSegmented extends GwElement {
   constructor() {
     super();
     this.label = "";
-    this.name = `gw-segmented-${Math.random().toString(36).slice(2)}`;
+    this.name = this.#ownName;
     this.value = "";
     this.labels = "show";
     this.labelsBelow = defaultLabelsBelow;
@@ -394,6 +394,9 @@ export class GwSegmented extends GwElement {
   }
 
   readonly #internals = this.attachInternals();
+
+  /** The name that keeps its radios together until the app gives one. */
+  readonly #ownName = `gw-segmented-${Math.random().toString(36).slice(2)}`;
 
   /** The value it first showed with, which a form's reset puts back. */
   #initial = "";
@@ -820,6 +823,15 @@ export class GwSegmented extends GwElement {
         "title",
         option.hint ??
           (option.icon && this.labels !== "show" ? option.label : null),
+      );
+    }
+
+    // A form reads the attribute, so a name set as a property goes there too
+    if (changed.has("name")) {
+      setAttribute(
+        this,
+        "name",
+        this.name === "" || this.name === this.#ownName ? null : this.name,
       );
     }
 

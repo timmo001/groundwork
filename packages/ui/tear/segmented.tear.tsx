@@ -278,7 +278,9 @@ export async function mount(root: HTMLElement) {
   const segmented = document.createElement("gw-segmented");
 
   segmented.setAttribute("label", "View");
-  segmented.setAttribute("name", "view");
+  // Set both ways, and the one set last, the property, is what a form holds
+  segmented.setAttribute("name", "before");
+  segmented.name = "view";
   segmented.setAttribute("options", JSON.stringify(options));
   segmented.setAttribute("value", "day");
   segmented.dataset.changes = "0";

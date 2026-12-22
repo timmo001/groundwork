@@ -38489,8 +38489,7 @@
               "name": "name",
               "type": {
                 "text": "string"
-              },
-              "default": "`gw-segmented-${Math.random().toString(36).slice(2)}`"
+              }
             },
             {
               "kind": "field",
@@ -38591,6 +38590,14 @@
               "name": "#internals",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#ownName",
+              "privacy": "private",
+              "readonly": true,
+              "default": "`gw-segmented-${Math.random().toString(36).slice(2)}`",
+              "description": "The name that keeps its radios together until the app gives one."
             },
             {
               "kind": "field",
