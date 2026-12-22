@@ -827,7 +827,11 @@ export class GwResizeHandle extends GwElement {
     const menu = h("gw-popover", { part: "menu", fit: true });
 
     menu.addEventListener("keydown", this.#onMenuKey, { capture: true });
-    menu.addEventListener("close", () => this.#handle.classList.remove("open"));
+    menu.addEventListener("close", (event) => {
+      // The menu's own, not the handle's, so an overlay around it stays open
+      event.stopPropagation();
+      this.#handle.classList.remove("open");
+    });
     this.renderRoot.append(menu);
     this.#menu = menu;
 
