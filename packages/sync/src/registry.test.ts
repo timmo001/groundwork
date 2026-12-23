@@ -1,11 +1,12 @@
 /**
  * Checks that every registry item brings what its TypeScript files import, in
- * its own files or in what it needs, so an app that takes one can build it.
+ * its own files or in what it needs, so an app that takes one can build it,
+ * and that an Android module's files are all listed.
  *
  * @module
  */
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import registry from "../../../registry.json" with { type: "json" };
 
@@ -50,4 +51,32 @@ test("every item brings the files its own import", () => {
   });
 
   expect(missing).toEqual([]);
+});
+
+test("every Android item lists all its files", () => {
+  const unlisted = registry.items.flatMap((item) => {
+    if (item.kind !== "android" || item.root === undefined) return [];
+
+    const files = new Set(item.files);
+    const source = join(item.root, "src");
+
+    return [
+      "build.gradle.kts",
+      "consumer-rules.pro",
+      ...readdirSync(join(root, source), { recursive: true }).map((path) =>
+        join("src", String(path)),
+      ),
+    ].flatMap((name) => {
+      const path = join(item.root, name);
+
+      // An app gets the sources, not their tests
+      return !path.startsWith(join(source, "test")) &&
+        statSync(join(root, path), { throwIfNoEntry: false })?.isFile() &&
+        !files.has(path)
+        ? [path]
+        : [];
+    });
+  });
+
+  expect(unlisted).toEqual([]);
 });

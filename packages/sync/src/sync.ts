@@ -176,8 +176,21 @@ export const planApp = Effect.fn("planApp")(function* (
   const copies: Copy[] = [];
 
   for (const item of items) {
-    // An item pulled in as a need goes beside the item that needs it, unless
-    // the app maps it itself.
+    // A rooted item keeps its own layout, so beside another one its files
+    // would land on top of that one's
+    if (item.root !== undefined && file.items[item.name] === undefined) {
+      return yield* new SyncError({
+        message: `${item.name}: needed by ${items
+          .filter(({ needs }) => needs?.includes(item.name))
+          .map(({ name }) => name)
+          .join(
+            ", ",
+          )}, so map it to its own folder under "items" in ${appFileName}`,
+      });
+    }
+
+    // Any other item pulled in as a need goes beside the item that needs it,
+    // unless the app maps it itself.
     const folder = file.items[item.name] ?? Object.values(file.items)[0] ?? ".";
 
     for (const source of item.files) {
