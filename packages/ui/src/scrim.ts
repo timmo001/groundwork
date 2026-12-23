@@ -8,6 +8,7 @@
  * @module
  */
 import { css, h } from "./element.js";
+import { escapeLeftInside } from "./escape.js";
 import { adoptStyles } from "./fields.js";
 
 /**
@@ -253,7 +254,10 @@ export class Scrim {
       if (this.#watcher !== watcher) return;
 
       this.#watcher = undefined;
-      this.#closeRequest();
+
+      // Chromium groups watchers made with no press of the user's, so an Esc
+      // for something inside the overlay reaches this one too
+      if (!escapeLeftInside()) this.#closeRequest();
 
       // Still open, such as a popover asking about its changes first, so the
       // next back gesture asks again

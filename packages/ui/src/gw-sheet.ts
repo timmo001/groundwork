@@ -11,6 +11,7 @@ import {
   sheetQuery,
 } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
+import { escapeTaken } from "./escape.js";
 import { deepActive, trapTab } from "./focus-trap.js";
 import { hideEmptyFooter } from "./footer-slot.js";
 import type {} from "./gw-button.js";
@@ -504,6 +505,9 @@ export class GwSheet extends GwElement {
 
         return;
       }
+
+      // Something inside has it, such as a dialog, which the browser closes
+      if (escapeTaken(event, this.#surface)) return;
 
       event.preventDefault();
       event.stopPropagation();

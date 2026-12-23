@@ -12,6 +12,7 @@ import {
 } from "./adaptive.js";
 import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
+import { escapeTaken } from "./escape.js";
 import { tabbables, trapTab } from "./focus-trap.js";
 import { hideEmptyFooter } from "./footer-slot.js";
 import type {} from "./gw-button.js";
@@ -559,14 +560,17 @@ export class GwPopover extends GwElement {
     this.dispatchEvent(new Event("back", { bubbles: true, composed: true }));
   }
 
-  // Esc closes it at once, unless there are changes: then it asks first.
-  // Tab stays inside, as the scrim keeps the pointer in
+  // Esc closes it at once, unless there are changes: then it asks first, and
+  // one for something inside it is left alone. Tab stays inside, as the scrim
+  // keeps the pointer in
   readonly #onKeydown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") {
       trapTab(event, this.#popover);
 
       return;
     }
+
+    if (escapeTaken(event, this.#popover)) return;
 
     event.preventDefault();
     event.stopPropagation();

@@ -1,10 +1,11 @@
 /**
  * A tear model test for `gw-sheet` in Chromium: opening it from a button,
- * pressing a `gw-expansion` inside it, then Tab, Shift+Tab, the arrow keys,
- * Space and Esc. While it's open the focus never leaves it, since the page
- * behind isn't inert; only Esc closes it, never the expansion's own
- * `toggle`; and when it closes the focus goes back to the button that
- * opened it. `mise run test:browser` runs it.
+ * pressing a `gw-expansion` inside it, opening a `gw-dialog` inside it, then
+ * Tab, Shift+Tab, the arrow keys, Space and Esc. While it's open the focus
+ * never leaves it, since the page behind isn't inert; only Esc closes it,
+ * never the expansion's own `toggle`; Esc closes the dialog inside it on its
+ * own; and when it closes the focus goes back to the button that opened it.
+ * `mise run test:browser` runs it.
  *
  * @module
  */
@@ -14,10 +15,13 @@ import { browser } from "@anomaly/tear-browser";
 type Act =
   | { readonly op: "open" }
   | { readonly op: "expand" }
+  | { readonly op: "ask" }
   | { readonly op: "key"; readonly key: string };
 
 interface Snap {
   readonly open: boolean;
+  /** Whether the dialog inside it is open. */
+  readonly asking: boolean;
   /** Whether the focus is inside the sheet, through its shadow roots. */
   readonly inside: boolean;
   /** The focused element's id, or its tag where it has none. */
@@ -35,6 +39,7 @@ const page = browser<void, Act, string>({
   act: async (tab, action) => {
     if (action.op === "open") await tab.click("#opener");
     else if (action.op === "expand") await tab.click("gw-expansion summary");
+    else if (action.op === "ask") await tab.click("#ask");
     else await tab.keyboard.press(action.key);
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
@@ -57,6 +62,9 @@ const page = browser<void, Act, string>({
 
       return JSON.stringify({
         open: sheet?.shadowRoot?.querySelector(":popover-open") !== null,
+        asking:
+          sheet?.querySelector("gw-dialog")?.shadowRoot?.querySelector("dialog")
+            ?.open ?? false,
         inside: node === sheet,
         focus: active?.id || active?.localName || "",
       });
@@ -93,9 +101,12 @@ export default test<Step, State, { ui: typeof page }>({
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
+    // The dialog is modal, so Esc is all there is while it's open
+    if (snap?.asking === true) return [step({ op: "key", key: "Escape" })];
+
     return [
       ...(snap?.open === true
-        ? [step({ op: "expand" }, 3)]
+        ? [step({ op: "expand" }, 3), step({ op: "ask" }, 2)]
         : [step({ op: "open" }, 3)]),
       ...["Tab", "Shift+Tab"].map((key) => step({ op: "key", key }, 4)),
       ...["ArrowDown", "ArrowUp", "Space", "Escape"].map((key) =>
@@ -113,6 +124,14 @@ export default test<Step, State, { ui: typeof page }>({
     const { prev, last } = w.state;
 
     if (snap === undefined) return;
+
+    if (prev?.asking === true) {
+      assert(
+        snap.open && !snap.asking,
+        "escape-closes-innermost",
+        `Esc left the sheet ${snap.open ? "open" : "closed"} and its dialog ${snap.asking ? "open" : "closed"}`,
+      );
+    }
 
     if (snap.open) {
       assert(snap.inside, "focus-stays-inside", `focus left for ${snap.focus}`);
@@ -141,11 +160,12 @@ export default test<Step, State, { ui: typeof page }>({
   },
 });
 
-/** Runs in the page: buttons around a sheet of a field, an expansion and three radios. */
+/** Runs in the page: buttons around a sheet of a button for a dialog, a field, an expansion and three radios. */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-sheet.js");
   await import("@timmo001/groundwork-ui/define/gw-expansion.js");
+  await import("@timmo001/groundwork-ui/define/gw-dialog.js");
 
   const opener = document.createElement("button");
 
@@ -176,8 +196,16 @@ export async function mount(root: HTMLElement) {
   expansion.setAttribute("heading", "More");
   expansion.append("Hidden until it opens");
 
+  const ask = document.createElement("button");
+  const dialog = document.createElement("gw-dialog");
+
+  ask.id = "ask";
+  ask.textContent = "Save as";
+  dialog.setAttribute("heading", "Save as");
+  ask.addEventListener("click", () => dialog.show());
+
   // The radios end the sheet, so Tab leaves the group last
-  sheet.append(name, expansion, ...radios);
+  sheet.append(ask, dialog, name, expansion, ...radios);
 
   const after = document.createElement("button");
 

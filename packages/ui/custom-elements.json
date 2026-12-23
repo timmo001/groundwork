@@ -1276,6 +1276,54 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/escape.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "escapeLeftInside",
+          "description": "Whether the latest Esc was left to something inside an overlay."
+        },
+        {
+          "kind": "function",
+          "name": "escapeTaken",
+          "parameters": [
+            {
+              "name": "event",
+              "type": {
+                "text": "KeyboardEvent"
+              }
+            },
+            {
+              "name": "surface",
+              "type": {
+                "text": "HTMLElement"
+              }
+            }
+          ],
+          "description": "Whether an Esc pressed inside `surface`, an overlay, is for something in\nit, so the overlay neither prevents nor stops it: something handled it\nalready, with `preventDefault()`, it was pressed in something the browser\nkeeps Esc for, or one of those is open in there and takes Esc from\nanywhere, such as an `auto` or `hint` popover from the button that opened\nit. A `Scrim` leaves that one press alone too."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "escapeLeftInside",
+          "declaration": {
+            "name": "escapeLeftInside",
+            "module": "src/escape.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "escapeTaken",
+          "declaration": {
+            "name": "escapeTaken",
+            "module": "src/escape.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/events.ts",
       "declarations": [],
       "exports": []

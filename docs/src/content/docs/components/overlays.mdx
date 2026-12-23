@@ -105,6 +105,8 @@ In a popover, sheet or date picker's calendar (`aria-modal="true"`), Tab wraps f
 
 Tab leaves a menu button's menu or a select's list. It closes the popup and moves focus on from the trigger.
 
+Esc closes only the innermost thing. A sheet or popover leaves it to what's open inside, such as a modal dialog, a menu, your own `popover="auto"` or `gw-code`'s Find panel, and closes on the next press. A `popover="manual"` or non-modal dialog of yours that handles Esc itself, and a field of your own inside one, keeps it by calling `preventDefault()` on its `keydown`.
+
 For your own modal popup, call [`trapTab`](/components/helpers#popups) on `keydown`. It handles only the two ends of the Tab order, whether focus is on a stop there or on something past it that Tab doesn't stop on. `tabbables(element)` lists the stops, including those in shadow roots and slots.
 
 ```ts

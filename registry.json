@@ -186,7 +186,7 @@
       "name": "ui-scrim",
       "kind": "element",
       "description": "Scrim, the clear layer under an open overlay that keeps a click outside it from reaching the page",
-      "files": ["packages/ui/src/scrim.ts"],
+      "files": ["packages/ui/src/scrim.ts", "packages/ui/src/escape.ts"],
       "needs": ["ui-base"]
     },
     {
