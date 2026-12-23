@@ -318,7 +318,12 @@ class Notifications(private val context: Context, private val config: ShellConfi
         style.setProgress(value)
       }
 
-      builder.setStyle(style).setRequestPromotedOngoing(true).setShortCriticalText(status.take(7))
+      builder.setStyle(style).setShortCriticalText(status.take(7))
+
+      // Android 16.0 has Live Updates but not this request for one
+      if (Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1) {
+        builder.setRequestPromotedOngoing(true)
+      }
     } else if (!done) {
       builder.setProgress(max, value, progress == null)
     }
