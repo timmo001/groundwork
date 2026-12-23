@@ -1,6 +1,7 @@
 /**
- * Builds the Android shell module on its own, to check it here. Apps take
- * only `shell/` through the sync and include it from their own settings.
+ * Builds the Android shell and widget modules on their own, to check them
+ * here. Apps take `shell/`, and `widgets/` when they have widgets, through
+ * the sync and include them from their own settings.
  */
 pluginManagement {
   repositories {
@@ -20,4 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "groundwork-mobile"
 
-include(":shell")
+include(":shell", ":widgets")
