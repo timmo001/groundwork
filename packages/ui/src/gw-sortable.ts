@@ -687,7 +687,7 @@ export class GwSortable extends GwElement {
     row.style.translate = `0 ${top - row.offsetTop}px`;
   }
 
-  /** Lets go of the dragged row; `released` for a pointer let go rather than cancelled. */
+  /** Lets go of the dragged row; `released` for a pointer let go rather than canceled. */
   #drop(released: boolean) {
     const drag = this.#drag;
 

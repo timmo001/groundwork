@@ -7,7 +7,7 @@ Every point carries a source link and a tag, so a reader can tell how far to tru
 - `documented`: stated in the project's own documentation.
 - `implemented`: what the code does, read from the code.
 - `measured`: counted or timed, with the method in the source.
-- `opinion`: a judgement, not a fact.
+- `opinion`: a judgment, not a fact.
 
 ## Summary
 

@@ -692,7 +692,7 @@ export class GwResizeHandle extends GwElement {
     }
   };
 
-  /** A lost pointer, such as a cancelled touch, puts a drag back. */
+  /** A lost pointer, such as a canceled touch, puts a drag back. */
   readonly #onLost = (event: PointerEvent) => {
     const drag = this.#drag;
 
