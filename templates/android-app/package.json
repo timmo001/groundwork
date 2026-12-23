@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun run src/build.ts",
+    "serve": "bun run src/serve.ts",
     "lint": "oxlint .",
     "typecheck": "tsc",
     "format": "prettier --write .",
@@ -14,14 +15,17 @@
     "@fontsource-variable/mona-sans": "5.3.1",
     "@timmo001/groundwork-demo": "workspace:*",
     "@timmo001/groundwork-mobile": "workspace:*",
+    "@timmo001/groundwork-pwa": "workspace:*",
     "@timmo001/groundwork-tokens": "workspace:*",
     "@timmo001/groundwork-ui": "workspace:*",
-    "effect": "4.2.1"
+    "effect": "4.2.1",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",
     "@timmo001/oxlint-rules": "0.7.1",
     "@types/bun": "1.4.5",
+    "@types/web-push": "3.6.4",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.1.2000",
     "prettier": "3.10.3",
