@@ -68,7 +68,7 @@ Once a device uses the code, `wait` resolves with its name and the screen fires 
 
 ## A code set by hand
 
-Without `make`, set `code`, `link` and `expires` from the app, and `device` once it pairs. Here the QR code carries the link, but Copy takes just `4F9C82KD`, without the dashes that separate the pairs of characters on screen.
+Without `make`, set `code`, `link` and `expires` from the app, and `device` once it pairs. Here the QR code carries the link, but Copy takes just `4F9C82KD`. The gaps between the pairs of characters on screen aren't part of the code, so selecting it takes the same.
 
 <Demo id="pairing-code" layout="stack">
   <gw-pairing code="4F9C82KD" link="https://kestrel.local/#pair=4F9C82KD" copies="code" group="2"></gw-pairing>
@@ -82,7 +82,7 @@ Without `make`, set `code`, `link` and `expires` from the app, and `device` once
 | --- | --- |
 | `code`, `link`, `expires` | The code, the link that carries it, and when it stops working, as an ISO date or milliseconds. `make` sets them. Without a link the QR code shows the code itself. Without an expiry there's no countdown |
 | `device` | The name of the device that paired, which shows the paired state. Clearing it asks `make` for a new code |
-| `group` | How many characters each group of the shown code has (`4`, for `4F9C-82KD`). `0` shows it as given |
+| `group` | How many characters each group of the shown code has (`4`, for `4F9C 82KD`). The gap isn't selected or copied. `0` shows it as given |
 | `copies` | What Copy copies when there's a link: `link` or `code` (`link`) |
 
 ## Styling

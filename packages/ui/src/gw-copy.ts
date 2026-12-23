@@ -20,13 +20,19 @@ import { base, controlSizes } from "./styles.js";
  *
  * The value is selectable text in the mono font, and one click selects all
  * of it. `display` shows something else in its place, such as a code
- * grouped for reading while the link it belongs to is copied.
+ * spelled out while the link it belongs to is copied.
+ *
+ * `group` shows the text in groups of that many characters, such as
+ * `4F9C 82KD`, for reading a code off the screen. The gap is drawn with CSS,
+ * so selecting and copying give the text without it, a screen reader reads
+ * it as a space, and a long code wraps at it.
  *
  * @element gw-copy
  * @summary A short value, such as a code, a link or a key, with a Copy button.
  *
  * @attr {string} value - What's copied, and shown unless `display` is set.
- * @attr {string} display - What shows in the value's place, such as a code grouped for reading.
+ * @attr {string} display - What shows in the value's place, such as a code spelled out.
+ * @attr {number} group - How many characters each group of the shown text has, such as 4 for `4F9C 82KD`. 0 shows it unbroken. Defaults to `0`.
  * @attr {string} label - The value's accessible name, such as `Pairing code`.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The Copy button's size, as `gw-button`'s. Defaults to `small`.
  * @attr {"show"|"hide"|"auto"} labels - Whether the Copy button's text shows beside its icon, as `gw-button`'s. Defaults to `show`.
@@ -35,8 +41,10 @@ import { base, controlSizes } from "./styles.js";
  * @attr {string} copy-failed-label - What they say when copying fails. Defaults to `Couldn't copy`.
  *
  * @csspart value - The value as shown.
+ * @csspart group - Each group of the value, when `group` is above 0.
  * @csspart copy - The Copy button, a `gw-button`.
  *
+ * @cssprop --gw-copy-group-spacing - Added to the space between groups, as `word-spacing`. Defaults to `-0.4ch`, a gap narrower than a character; `0` is a full space.
  * @cssprop --gw-copy-font-family - The value's font. Defaults to `--gw-font-mono`.
  * @cssprop --gw-copy-font-size - The value's size. Defaults to `--gw-font-size-m`.
  * @cssprop --gw-copy-scale - Scales the Copy button to any size, around 1 for medium. `size` sets it.
@@ -45,6 +53,7 @@ export class GwCopy extends GwElement {
   static override properties = {
     value: {},
     display: {},
+    group: { type: "number" },
     label: {},
     size: { reflect: true },
     labels: {},
@@ -84,6 +93,12 @@ export class GwCopy extends GwElement {
         user-select: all;
       }
 
+      /* Generated, so the gap is never selected or copied with the value */
+      .group + .group::before {
+        content: " ";
+        word-spacing: var(--gw-copy-group-spacing, -0.4ch);
+      }
+
       gw-button {
         flex: none;
         --gw-button-scale: var(--gw-copy-scale, 0.8);
@@ -102,6 +117,7 @@ export class GwCopy extends GwElement {
 
   declare value: string;
   declare display: string;
+  declare group: number;
   declare label: string;
   declare size: string;
   declare labels: string;
@@ -126,6 +142,7 @@ export class GwCopy extends GwElement {
     super();
     this.value = "";
     this.display = "";
+    this.group = 0;
     this.label = "";
     this.size = "small";
     this.labels = "show";
@@ -166,13 +183,38 @@ export class GwCopy extends GwElement {
           : "";
   }
 
+  #showValue() {
+    const shown = this.display === "" ? this.value : this.display;
+    const size = this.group;
+
+    if (!Number.isInteger(size) || size <= 0) {
+      this.#value.textContent = shown;
+
+      return;
+    }
+
+    const characters = Array.from(shown);
+
+    this.#value.replaceChildren(
+      ...Array.from(
+        { length: Math.ceil(characters.length / size) },
+        (_, index) =>
+          h(
+            "span",
+            { class: "group", part: "group" },
+            characters.slice(index * size, (index + 1) * size).join(""),
+          ),
+      ),
+    );
+  }
+
   protected override create(root: ShadowRoot) {
     this.#button.addEventListener("click", () => void this.copy());
     root.append(this.#value, this.#button, this.#status);
   }
 
   protected override update() {
-    this.#value.textContent = this.display === "" ? this.value : this.display;
+    this.#showValue();
     setAttribute(this.#value, "role", this.label === "" ? undefined : "group");
     setAttribute(
       this.#value,

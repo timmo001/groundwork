@@ -50,13 +50,11 @@ const fill = (template: string, values: Readonly<Record<string, string>>) =>
     Object.hasOwn(values, name) ? (values[name] ?? match) : match,
   );
 
-/** A code in groups of `size`, such as `4F9C-82KD`, or as given with 0. */
-const grouped = (code: string, size: number) => {
+/** The code as shown: letters and digits alone when grouped, else as given. */
+const shownCode = (code: string, size: number) => {
   const plain = code.replaceAll(/[^\da-z]/gi, "");
 
-  if (!Number.isInteger(size) || size <= 0 || plain === "") return code;
-
-  return (plain.match(new RegExp(`.{1,${size}}`, "g")) ?? [plain]).join("-");
+  return Number.isInteger(size) && size > 0 && plain !== "" ? plain : code;
 };
 
 /** When an offer's `expires` falls, in milliseconds, or `undefined`. */
@@ -101,7 +99,7 @@ const clock = (milliseconds: number) => {
  * @attr {string} link - The link that carries the code, which the QR code shows and Copy copies. Without one, the QR code shows the code itself.
  * @attr {string} expires - When the code stops working, as an ISO date or milliseconds. Without it, there's no countdown.
  * @attr {string} device - The name of the device that paired, which shows the paired state in place of the used code. Clear it to show a new code.
- * @attr {number} group - How many characters each group of the shown code has, such as 4 for `4F9C-82KD`. 0 shows the code as given. Defaults to `4`.
+ * @attr {number} group - How many characters each group of the shown code has, such as 4 for `4F9C 82KD`. The gap isn't selected or copied. 0 shows the code as given. Defaults to `4`.
  * @attr {"link"|"code"} copies - What the Copy button copies, when there's a link. Defaults to `link`.
  * @attr {string} label - The code's accessible name. Defaults to `Pairing code`.
  * @attr {string} qr-label - The QR code's accessible name. Defaults to `QR code of the pairing link`.
@@ -511,7 +509,8 @@ export class GwPairing extends GwElement {
 
     this.#copy.hidden = !showing;
     this.#copy.value = showing ? (copiesCode ? this.code : this.link) : "";
-    this.#copy.display = showing ? grouped(this.code, this.group) : "";
+    this.#copy.display = showing ? shownCode(this.code, this.group) : "";
+    this.#copy.group = this.group;
     this.#copy.label = this.label;
     this.#copy.copyLabel = copiesCode ? this.copyCodeLabel : this.copyLinkLabel;
     this.#copy.copiedLabel = this.copiedLabel;

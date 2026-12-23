@@ -67,14 +67,16 @@ markdown.content = [
 
 <Demo id="copy" layout="stack">
   <gw-copy label="API key" value="gwk_7Q2M9X4RTB8KD3VHZ6NC1PFJ5W0SGYAE"></gw-copy>
-  <gw-copy label="Pairing code" value="4F9C82KD" display="4F9C-82KD" size="medium" style="--gw-copy-font-size: var(--gw-font-size-2xl)"></gw-copy>
+  <gw-copy label="Pairing code" value="4F9C82KD" group="4" size="medium" style="--gw-copy-font-size: var(--gw-font-size-2xl)"></gw-copy>
 </Demo>
 
-A short value someone takes somewhere else, such as a pairing code, a link or a key that shows once, with a Copy button. The value is selectable mono text, and one click selects all of it. `value` is what's copied, and shown unless `display` is set. Use `display` to group a code for reading while the plain code or its link is copied.
+A short value someone takes somewhere else, such as a pairing code, a link or a key that shows once, with a Copy button. The value is selectable mono text, and one click selects all of it. `value` is what's copied, and shown unless `display` is set. Use `display` to show something else while the value is copied, such as a short form of a long link.
+
+`group` shows the text in groups of that many characters, for reading a code off the screen: `group="4"` shows `4F9C82KD` as `4F9C 82KD`. The gap is drawn with CSS, so selecting and copying give the text without it, a screen reader reads it as a space, and a long code wraps at it. `0`, the default, shows it unbroken.
 
 ```html
 <gw-copy label="API key" value="gwk_7Q2M9X4RTB8KD3VHZ6NC1PFJ5W0SGYAE"></gw-copy>
-<gw-copy label="Pairing code" value="4F9C82KD" display="4F9C-82KD" size="medium" style="--gw-copy-font-size: var(--gw-font-size-2xl)"></gw-copy>
+<gw-copy label="Pairing code" value="4F9C82KD" group="4" size="medium" style="--gw-copy-font-size: var(--gw-font-size-2xl)"></gw-copy>
 ```
 
 `copy()` copies from code, and resolves with whether it worked. The [code view's](/components/code) Copy button behaves the same, with the same words.
@@ -211,7 +213,7 @@ if (help && popover) help.addEventListener("click", () => popover.show(help));
 ## Styling
 
 - **Markdown:** `content` is the rendered text. Code blocks and wide tables take the `--gw-markdown-scrollbar-*` properties in [Scrollbars](/components/styling#scrollbars).
-- **Copy:** style it through the `value` and `copy` parts, with `--gw-copy-font-family` and `--gw-copy-font-size` for the value and `--gw-copy-scale` for the button.
+- **Copy:** style it through the `value`, `group` and `copy` parts, with `--gw-copy-font-family` and `--gw-copy-font-size` for the value and `--gw-copy-scale` for the button. `--gw-copy-group-spacing` is added to the space between groups (`-0.4ch`, for a gap narrower than a character; `0` is a full space).
 - **QR code:** the SVG is the `code` part. `--gw-qr-size` sets its width and height (`12rem`). `--gw-qr-dark` and `--gw-qr-light` change its colors, such as for a brand. Keep the dark modules much darker than the light, since a scanner may not read the reverse.
 - **Key list:** like the fields, it's light DOM. Its styles are adopted into the document or shadow root it sits in, in the components layer, so a page's own CSS wins.
 
