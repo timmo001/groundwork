@@ -111,7 +111,7 @@ class SampleWidget : ShellWidgetProvider() {
           Samples.picture(widget.palette, id, widget.loadedAt, width, height)
         }
 
-      WidgetPicture.full(widget, picture, Samples.name(id), widget.open(Samples.LINK))
+      WidgetPicture.full(widget, picture, Samples.name(id), widget.open(Samples.link(id)))
     }
 }
 
@@ -208,9 +208,9 @@ import dev.timmo.groundwork.widgets.WidgetLoad
 import dev.timmo.groundwork.widgets.WidgetPalette
 
 object Samples {
-  const val LINK = "groundwork-demo://#phone"
+  const val LINK = "groundwork-demo://widgets"
 
-  fun link(id: String) = "groundwork-demo://?item=$id#phone"
+  fun link(id: String) = "groundwork-demo://widgets?item=$id"
 
   private val names = listOf("Porch", "Garden", "Roof", "Lake", "Hill", "Shed", "Orchard")
 
@@ -515,13 +515,13 @@ A failed load keeps what the widget had. Signed out, empty and gone delete the s
 
 Restoring a phone keeps each widget's choice, drops its content and loads again, as pictures aren't backed up.
 
-To try each state, run the template app and set what its next load finds:
+To try each state, open the demo's **Widgets** page, pick what the next load finds under **Show every state** and press **Set and refresh**. Or set it from a computer:
 
 ```sh
 adb shell am broadcast -n dev.timmo.groundwork.demo/.SampleStates --es state offline --ez refresh true
 ```
 
-The states are listed at the top of [`Samples.kt`](https://github.com/timmo001/groundwork/blob/main/templates/android-app/android/app/src/main/java/dev/timmo/groundwork/demo/Samples.kt). The samples open `#phone`, the demo's only section.
+The states are listed at the top of [`Samples.kt`](https://github.com/timmo001/groundwork/blob/main/templates/android-app/android/app/src/main/java/dev/timmo/groundwork/demo/Samples.kt). Pressing a sample opens the Widgets page, which names it, except where the tiles are too small to press one.
 
 ## Setup: all or picked [#setup]
 
