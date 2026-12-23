@@ -55,6 +55,7 @@ On an item, a context menu is a shortcut, never the only way in. Right-click and
 - **Short and in a steady order.** The most used first, related items together after a `separator` or under a `group`, about a dozen at most and no nested menus. Something that removes or ends the item, such as Delete or Archive, goes last, after a separator, with `danger`.
 - **Words, not keys.** Labels are verbs, such as Rename. Keyboard shortcuts belong in the app's Help and main menus, not here.
 - **Leave the browser's own where it helps.** Text fields, selected text and areas with no item actions keep the browser's menu, so Copy and Paste still work. Opt in per region, and per row with `targets`.
+- **Keep what a link offers.** A menu over a link or a linked card replaces the browser's own link menu, so add Open in new tab and Copy link to it. Or match `targets` only to parts that neither are nor hold the link, and set `-webkit-touch-callout: default` on the link so iOS keeps its own menu too.
 
 ### Split buttons
 
