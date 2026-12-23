@@ -444,6 +444,19 @@
       "labels": 28
     },
     {
+      "repo": "timmo001/aiolyric",
+      "kind": "shared",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution",
+        "shared"
+      ],
+      "areas": [],
+      "labels": 30
+    },
+    {
       "repo": "timmo001/app-opencode",
       "kind": "personal",
       "discussions": false,

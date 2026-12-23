@@ -1,0 +1,11 @@
+---
+repo: timmo001/aiolyric
+kind: shared
+skip:
+  prettier: A small Python library, formatted by Ruff
+  docs-site: A small Python library its README covers
+  agent-surface: A Python library, with no CLI
+  theme: A Python library with no UI to theme
+renovate:
+  - GitHub Actions
+  - Python
