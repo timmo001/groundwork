@@ -613,6 +613,7 @@
         "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetRender.kt",
         "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetSetup.kt",
         "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetStore.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetTicks.kt",
         "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_background.xml",
         "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_badge.xml",
         "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_band.xml",
