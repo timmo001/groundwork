@@ -44,5 +44,6 @@ An Omarchy `colors.toml` maps with `omarchyTheme` from `@timmo001/groundwork-tok
 - On a page, pass the choices to `pageTheme` and build the picker's options with `themeOptions` from `@timmo001/groundwork-tokens/page`. Set the picker's `scheme` from `state().only`, so a one-scheme theme's other modes can't be picked.
 - On a docs site, pass the same choices to docs-kit's `HeaderSearch`, as the docs-kit README shows.
 - A theme the visitor imports, or the desktop's Omarchy theme, is offered where it makes sense, never the default. TUIs are the exception: they follow the terminal's Omarchy theme until `GW_THEME` says otherwise.
+- Android home screen widgets take the theme picked in the app through `connectMobile`, with nothing to set up. An app's own color override reaches them in both modes when it's on `[data-gw-theme]` with `light-dark()`, as the Home screen widgets page shows.
 
 Then switch the docs site, the app and the brand images over, as the Setup page's Theme step lists.

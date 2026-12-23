@@ -17,6 +17,7 @@ The rules live in the docs, with their numbers and sources. Read each page fresh
 | `/design/interfaces/responding` | Respond first, loading, one press one thing, context menus, modes |
 | `/design/interfaces/keys`, `/design/interfaces/touch`, `/design/interfaces/help` | Shortcuts, gestures, and the help that lists them |
 | `/design/interfaces/controls-over-a-picture`, `/design/interfaces/zooming-a-picture`, `/design/interfaces/steering` | Players and pictures |
+| `/platforms/phones/widgets` | Android home screen widgets: the parts, every state, setup, sizes and their checklist |
 | `/systems/behavior/pairing` | Connecting a phone or another device: showing and entering a code, the device list, security |
 | `/components/overlays` | Popover, sheet or dialog, and staying out of the way |
 | `/components/context-menu` | Which areas open a menu of actions, and split buttons |
