@@ -5,6 +5,9 @@
  */
 package dev.timmo.groundwork.widgets
 
+import android.app.ActivityManager
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.appwidget.AppWidgetManager
@@ -87,6 +90,7 @@ abstract class ShellWidgetProvider : AppWidgetProvider() {
 /** Everything that reads and draws a widget, under one lock so it ends on the latest. */
 internal object ShellWidgets {
   const val LOAD_LIMIT_MS = 30_000L
+  private const val START_LIMIT_MS = 15_000L
   const val ASKED = "asked"
   private const val NAMESPACE = "groundwork.widgets"
   private const val TAG = "GroundworkWidgets"
@@ -110,8 +114,8 @@ internal object ShellWidgets {
 
     store.ask(id)
 
-    if (!online(context)) {
-      scheduler(context).cancel(id)
+    if (!online(context) || !executing(context, id) && held(context)) {
+      cancel(context, id)
       store.stop(id)
     } else if (!running && !schedule(context, id)) {
       store.stop(id)
@@ -120,7 +124,10 @@ internal object ShellWidgets {
     draw(context, id)
   }
 
-  /** Schedules the load, expedited unless Android refuses that. */
+  /**
+   * Schedules the load, expedited unless Android refuses that. Android can take
+   * a job and never run it, so an alarm bounds the wait for it to start.
+   */
   fun schedule(context: Context, id: Int): Boolean {
     val job = { expedited: Boolean ->
       JobInfo.Builder(id, ComponentName(context, ShellWidgetJobService::class.java))
@@ -133,12 +140,34 @@ internal object ShellWidgets {
         )
         .setExtras(PersistableBundle().apply { putLong(ASKED, SystemClock.elapsedRealtime()) })
         .setExpedited(expedited)
+        // An expedited job can't have a deadline
+        .apply { if (!expedited) setOverrideDeadline(START_LIMIT_MS) }
         .build()
     }
     val scheduler = scheduler(context)
 
-    return scheduler.schedule(job(true)) == JobScheduler.RESULT_SUCCESS ||
-      scheduler.schedule(job(false)) == JobScheduler.RESULT_SUCCESS
+    val scheduled =
+      scheduler.schedule(job(true)) == JobScheduler.RESULT_SUCCESS ||
+        scheduler.schedule(job(false)) == JobScheduler.RESULT_SUCCESS
+
+    if (scheduled) expect(context, id)
+
+    return scheduled
+  }
+
+  /** Ends the wait for a load that hasn't started in time. */
+  fun overdue(context: Context, id: Int): Unit = synchronized(lock) {
+    // Android may have started it as the alarm fired, so look again later
+    if (executing(context, id)) return expect(context, id)
+
+    cancel(context, id)
+    WidgetStore(context).stop(id)
+    draw(context, id)
+  }
+
+  /** Takes away the alarm, as the job has started. */
+  fun started(context: Context, id: Int) {
+    context.getSystemService(AlarmManager::class.java).cancel(alarm(context, id))
   }
 
   fun draw(context: Context, id: Int): Unit = synchronized(lock) {
@@ -179,12 +208,12 @@ internal object ShellWidgets {
   }
 
   fun remove(context: Context, ids: IntArray) = synchronized(lock) {
-    ids.forEach { scheduler(context).cancel(it) }
+    ids.forEach { cancel(context, it) }
     WidgetStore(context).remove(ids)
   }
 
   fun restore(context: Context, oldIds: IntArray, newIds: IntArray) = synchronized(lock) {
-    oldIds.forEach { scheduler(context).cancel(it) }
+    oldIds.forEach { cancel(context, it) }
     WidgetStore(context).restore(oldIds, newIds)
     newIds.forEach { refresh(context, it) }
   }
@@ -207,6 +236,41 @@ internal object ShellWidgets {
     context.getSystemService(JobScheduler::class.java).forNamespace(NAMESPACE)
 
   private fun pending(context: Context, id: Int) = scheduler(context).getPendingJob(id) != null
+
+  private fun executing(context: Context, id: Int) =
+    scheduler(context).getPendingJobReason(id) == JobScheduler.PENDING_JOB_REASON_EXECUTING
+
+  private fun cancel(context: Context, id: Int) {
+    scheduler(context).cancel(id)
+    started(context, id)
+  }
+
+  private fun expect(context: Context, id: Int) {
+    // Inexact, so it needs no permission
+    context.getSystemService(AlarmManager::class.java)
+      .set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + START_LIMIT_MS, alarm(context, id))
+  }
+
+  private fun alarm(context: Context, id: Int): PendingIntent =
+    PendingIntent.getBroadcast(
+      context,
+      id,
+      Intent(context, ShellWidgetOverdueReceiver::class.java)
+        .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+  /** Whether Android would take the job and then hold it back for good. */
+  private fun held(context: Context): Boolean {
+    if (context.getSystemService(ActivityManager::class.java).isBackgroundRestricted) return true
+
+    val connectivity = context.getSystemService(ConnectivityManager::class.java)
+
+    // Data Saver
+    return connectivity.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED &&
+      connectivity.isActiveNetworkMetered
+  }
 
   private fun online(context: Context): Boolean {
     val connectivity = context.getSystemService(ConnectivityManager::class.java)

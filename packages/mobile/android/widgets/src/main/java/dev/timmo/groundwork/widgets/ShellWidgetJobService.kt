@@ -14,7 +14,10 @@ class ShellWidgetJobService : JobService() {
     val run = Thread { load(params) }
 
     Log.d(TAG, "Loading widget $id, ${SystemClock.elapsedRealtime() - params.extras.getLong(ShellWidgets.ASKED)} ms after it was asked for")
-    synchronized(ShellWidgets.lock) { runs[id] = run }
+    synchronized(ShellWidgets.lock) {
+      ShellWidgets.started(this, id)
+      runs[id] = run
+    }
     run.start()
 
     return true

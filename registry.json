@@ -595,6 +595,7 @@
         "packages/mobile/android/widgets/build.gradle.kts",
         "packages/mobile/android/widgets/src/main/AndroidManifest.xml",
         "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/ShellWidgetJobService.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/ShellWidgetOverdueReceiver.kt",
         "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/ShellWidgetProvider.kt",
         "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetFrame.kt",
         "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetGrid.kt",
