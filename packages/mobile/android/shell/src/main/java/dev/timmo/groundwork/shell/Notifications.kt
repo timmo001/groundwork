@@ -356,8 +356,11 @@ class Notifications(private val context: Context, private val config: ShellConfi
   ): Int? {
     if (!allowed || heading.isEmpty()) return null
 
-    val key = tag ?: heading
     val number = id ?: if (tag == null) nextId++ else 0
+    // Its own for each notification showing: intents that differ only in their
+    // extras are one to Android, so with a shared key a button would send the
+    // request of a later notification with the same heading
+    val key = tag ?: "$heading#$number"
 
     val notification =
       NotificationCompat.Builder(context, CHANNEL_NOTICES)
