@@ -14,7 +14,7 @@ import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-button.js";
 import { dismissOnPress, watchCloseRequests } from "./scrim.js";
-import { base } from "./styles.js";
+import { base, flushOptionList } from "./styles.js";
 
 // MDI's close
 const closeIcon =
@@ -89,6 +89,7 @@ export class GwDialog extends GwElement {
 
   static override styles = [
     base,
+    flushOptionList("var(--gw-space-4)"),
     dismissalStyles,
     css`
       dialog {

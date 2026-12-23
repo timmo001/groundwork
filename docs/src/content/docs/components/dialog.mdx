@@ -115,6 +115,8 @@ With `live`, changing a control isn't an edit, so there's nothing to discard. Fl
 
 The `header` holds `heading` and `close`, the `body` the content, and the `footer` the actions. The view that asks about edits is the `discard` part, with `discard-question`, `discard-actions`, `discard-keep` and `discard-confirm` inside it.
 
+A [`gw-option-list`](/components/option-list) placed straight in the dialog lines its rows up with the heading, with their highlight reaching into the padding. One nested inside your own element keeps the padding around it.
+
 ## Accessibility and other languages
 
 Give the dialog a `heading` for its accessible name. Focus moves into it and back when it closes. The page behind can't be reached with [the keyboard](/components/overlays#the-keyboard) or a [click on the backdrop](/components/overlays#clicks-outside). Name the actions for what each does, so the choice is clear in forced colors too.

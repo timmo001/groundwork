@@ -439,7 +439,7 @@
       "name": "gw-popover",
       "kind": "element",
       "description": "A confirmation, rename or small form beside the button that opened it, a bottom sheet on phones, that asks before discarding edits",
-      "files": ["packages/ui/src/gw-popover.ts", "packages/ui/src/dismiss.ts", "packages/ui/src/focus-trap.ts"],
+      "files": ["packages/ui/src/gw-popover.ts", "packages/ui/src/dismiss.ts", "packages/ui/src/focus-trap.ts", "packages/ui/src/footer-slot.ts"],
       "needs": ["ui-base", "ui-scrim", "gw-button"]
     },
     {
@@ -453,7 +453,7 @@
       "name": "gw-sheet",
       "kind": "element",
       "description": "A panel of filters, settings or details that slides in from an edge of the screen, from the bottom on phones",
-      "files": ["packages/ui/src/gw-sheet.ts", "packages/ui/src/focus-trap.ts"],
+      "files": ["packages/ui/src/gw-sheet.ts", "packages/ui/src/focus-trap.ts", "packages/ui/src/footer-slot.ts"],
       "needs": ["ui-base", "ui-scrim", "gw-button"]
     },
     {

@@ -12,10 +12,11 @@ import {
 } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { trapTab } from "./focus-trap.js";
+import { hideEmptyFooter } from "./footer-slot.js";
 import type {} from "./gw-button.js";
 import { type StepDirection, slideStep } from "./motion.js";
 import { Scrim } from "./scrim.js";
-import { base } from "./styles.js";
+import { base, flushOptionList } from "./styles.js";
 
 // MDI's chevrons, pointing the way the sheet leaves when it closes
 const chevrons = {
@@ -77,7 +78,7 @@ const backIcon =
  * @csspart close - The close button, a `gw-button`.
  * @csspart heading - The heading.
  * @csspart body - The content.
- * @csspart footer - The row below the content, left out while nothing is in the `footer` slot.
+ * @csspart footer - The row below the content, left out while nothing in the `footer` slot shows.
  *
  * @cssprop --gw-sheet-width - Its width from the start or end edge. Defaults to `20rem`.
  * @cssprop --gw-sheet-height - Its greatest height from the bottom, kept below the status bar. Defaults to `85vh`.
@@ -106,6 +107,7 @@ export class GwSheet extends GwElement {
 
   static override styles = [
     base,
+    flushOptionList("var(--gw-space-4)"),
     css`
       [part="surface"] {
         position: fixed;
@@ -505,10 +507,7 @@ export class GwSheet extends GwElement {
     });
     this.#closeButton.addEventListener("click", () => this.close());
     this.#backButton.addEventListener("click", () => this.#goBack());
-    this.#footerSlot.addEventListener("slotchange", () => {
-      this.#footer.hidden =
-        this.#footerSlot.assignedNodes({ flatten: true }).length === 0;
-    });
+    hideEmptyFooter(this, this.#footer, this.#footerSlot);
     root.append(this.#scrim.element, this.#surface);
   }
 

@@ -13,11 +13,12 @@ import {
 import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { tabbables, trapTab } from "./focus-trap.js";
+import { hideEmptyFooter } from "./footer-slot.js";
 import type {} from "./gw-button.js";
 import { type StepDirection, slideStep } from "./motion.js";
 import { besideLayout, besidePositionTry } from "./placement.js";
 import { Scrim } from "./scrim.js";
-import { base } from "./styles.js";
+import { base, flushOptionList } from "./styles.js";
 
 const gap = 8;
 
@@ -75,9 +76,10 @@ const backIcon =
  * @csspart back - The Back button, a `gw-button`.
  * @csspart heading - The heading.
  * @csspart close - The close button, a `gw-button`.
- * @csspart body - The content, which scrolls. Give it no padding, such as
- * for a list, to run it to the popover's edges.
- * @csspart footer - The actions row, kept below the content and left out with no actions.
+ * @csspart body - The content, which scrolls. A `gw-option-list` placed
+ * straight in it lines up with the heading by itself; one inside your own
+ * element keeps the padding around it.
+ * @csspart footer - The actions row, kept below the content and left out while no action shows.
  * @csspart discard - The view asking whether to discard edits, in place of the content.
  * @csspart discard-question - Its question.
  * @csspart discard-actions - The row with Keep editing and Discard.
@@ -124,6 +126,7 @@ export class GwPopover extends GwElement {
 
   static override styles = [
     base,
+    flushOptionList("var(--gw-popover-padding, var(--gw-space-4))"),
     dismissalStyles,
     css`
       ${besidePositionTry}
@@ -256,15 +259,20 @@ export class GwPopover extends GwElement {
         --gw-button-scale: var(--gw-popover-close-scale, 0.8);
 
         flex: none;
-        margin-block: calc(var(--gw-space-2) * -1);
+        /* Never past the padding, where the surface would clip them */
+        --outset: calc(
+          -1 *
+            min(var(--gw-space-2), var(--gw-popover-padding, var(--gw-space-4)))
+        );
+        margin-block: var(--outset);
       }
 
       .close {
-        margin-inline: auto calc(var(--gw-space-2) * -1);
+        margin-inline: auto var(--outset);
       }
 
       .back {
-        margin-inline-start: calc(var(--gw-space-2) * -1);
+        margin-inline-start: var(--outset);
       }
 
       :host(:dir(rtl)) .back::part(icon) {
@@ -285,6 +293,15 @@ export class GwPopover extends GwElement {
         font-size: var(--gw-font-size-s);
       }
 
+      /* One step above the actions, not the body's padding and theirs, with
+         room for the focus ring of a control at the end of the content */
+      .body:has(+ footer:not([hidden])) {
+        padding-block-end: min(
+          var(--gw-space-1),
+          var(--gw-popover-padding, var(--gw-space-4))
+        );
+      }
+
       /* Inside its edges, where the surface doesn't clip it */
       .body:focus-visible {
         outline-offset: calc(-1 * var(--gw-focus-width));
@@ -301,7 +318,7 @@ export class GwPopover extends GwElement {
         gap: var(--gw-space-2);
         justify-content: flex-end;
         padding: var(--gw-popover-padding, var(--gw-space-4));
-        padding-block-start: var(--gw-space-2);
+        padding-block-start: var(--gw-space-1);
       }
 
       [part="surface"] > .discard {
@@ -616,10 +633,7 @@ export class GwPopover extends GwElement {
     });
     this.#backButton.addEventListener("click", () => this.#goBack());
     this.#footer.addEventListener("click", this.#onAction);
-    this.#actionsSlot.addEventListener("slotchange", () => {
-      this.#footer.hidden =
-        this.#actionsSlot.assignedNodes({ flatten: true }).length === 0;
-    });
+    hideEmptyFooter(this, this.#footer, this.#actionsSlot);
     root.append(this.#scrim.element, this.#popover);
   }
 

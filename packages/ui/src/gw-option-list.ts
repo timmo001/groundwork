@@ -19,7 +19,14 @@ import {
   hasOptionChildren,
 } from "./option-tree.js";
 import { type Marks, rankOptions } from "./rank.js";
-import { base, createIcon, targetArea, type Tone } from "./styles.js";
+import {
+  base,
+  createIcon,
+  listPadding,
+  rowPadding,
+  targetArea,
+  type Tone,
+} from "./styles.js";
 import { createTreeSvg } from "./tree-lines.js";
 
 /** One choice in a select or command menu. */
@@ -110,7 +117,6 @@ const isMenuKey = (event: KeyboardEvent) =>
 const optionHeight = 40;
 const describedHeight = 52;
 const groupHeight = 32;
-const listPadding = 6;
 const overscan = 6;
 const pageSize = 8;
 
@@ -419,7 +425,7 @@ export class GwOptionList extends GwElement {
         display: flex;
         gap: var(--gw-space-3);
         align-items: center;
-        padding: 0 var(--gw-space-2);
+        padding: 0 ${rowPadding};
       }
 
       .group {

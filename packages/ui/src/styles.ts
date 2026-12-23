@@ -47,6 +47,23 @@ export const targetArea = (selector: string) => css`
   }
 `;
 
+/** A `gw-option-list` row's inset from the list's edges, in pixels. */
+export const listPadding = 6;
+
+/** The row's own inline padding, inside that inset. */
+export const rowPadding = "var(--gw-space-2)";
+
+/**
+ * Lines a `gw-option-list` slotted straight into an overlay's body up with the
+ * heading and text: it reaches into the body's `padding` by the rows' inset,
+ * so their highlights sit in the padding, never past it.
+ */
+export const flushOptionList = (padding: string) => css`
+  slot:not([name])::slotted(gw-option-list) {
+    margin-inline: calc(-1 * min(${listPadding}px + ${rowPadding}, ${padding}));
+  }
+`;
+
 /**
  * The standard page widths on a `size` attribute, for `gw-page` and
  * `gw-app-bar`: each sets `--gw-content-width` for the element, so a page and

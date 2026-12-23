@@ -6,6 +6,9 @@
  * Space, Esc and a click outside. While it's open the focus is always inside
  * it, one step shows, and Back shows only on the second; Esc and a click
  * outside close it from either step, and a close request steps back first.
+ * The first step's option list lines up with the content's padding without
+ * passing it, even with the popover's padding at 0, the second keeps its
+ * padding, and the footer shows only while its button does.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -21,6 +24,7 @@ type Act =
   | { readonly op: "back" }
   | { readonly op: "request" }
   | { readonly op: "drop" }
+  | { readonly op: "tight" }
   | { readonly op: "key"; readonly key: string }
   | { readonly op: "outside" };
 
@@ -35,6 +39,8 @@ interface Snap {
   readonly steps: string;
   /** Whether its Back button shows. */
   readonly back: boolean;
+  /** What's wrong with where its list, second step or footer sit, or "". */
+  readonly off: string;
 }
 
 interface State {
@@ -102,10 +108,21 @@ const page = browser<void, Act, string>({
 
             overlay.back = false;
 
-            for (const content of overlay.querySelectorAll("div")) {
-              content.hidden = content.dataset.step !== "1";
+            for (const content of overlay.querySelectorAll("[data-step]")) {
+              if (content instanceof HTMLElement) {
+                content.hidden = content.dataset.step !== "1";
+              }
             }
           }
+        });
+        break;
+      }
+
+      case "tight": {
+        await tab.evaluate(() => {
+          document
+            .querySelector("gw-popover")
+            ?.style.setProperty("--gw-popover-padding", "0px");
         });
         break;
       }
@@ -145,8 +162,60 @@ const page = browser<void, Act, string>({
       }
 
       const back = overlay?.shadowRoot?.querySelector("[part=back]");
+      const body = overlay?.shadowRoot?.querySelector("[part=body]");
+
+      const tight =
+        overlay?.style.getPropertyValue("--gw-popover-padding") !== "";
+
+      // Where the content starts inside the body's padding
+      const edge = body
+        ? body.getBoundingClientRect().left +
+          parseFloat(getComputedStyle(body).paddingLeft)
+        : 0;
+
+      const off: string[] = [];
+      const list = overlay?.querySelector("gw-option-list");
+
+      if (body && list?.checkVisibility()) {
+        const box = list.getBoundingClientRect();
+        const around = body.getBoundingClientRect();
+        const icon = list.shadowRoot?.querySelector(".option svg");
+
+        if (box.left < around.left - 1 || box.right > around.right + 1) {
+          off.push("the list reaches past the padding");
+        }
+
+        if (
+          !tight &&
+          icon &&
+          Math.abs(icon.getBoundingClientRect().left - edge) > 1
+        ) {
+          off.push("the rows' icons are off the content's line");
+        }
+      }
+
+      const second = overlay?.querySelector("div[data-step='2']");
+
+      if (
+        !tight &&
+        second?.checkVisibility() &&
+        Math.abs(second.getBoundingClientRect().left - edge) > 1
+      ) {
+        off.push("the second step lost its padding");
+      }
+
+      const footer = overlay?.shadowRoot?.querySelector("[part=footer]");
+      const action = overlay?.querySelector("[slot]");
+
+      if (
+        overlay &&
+        footer?.checkVisibility() === action?.hasAttribute("hidden")
+      ) {
+        off.push("the footer doesn't follow its button");
+      }
 
       return JSON.stringify({
+        off: off.join(", "),
         open: overlay?.localName.slice(3) ?? "",
         inside: overlay !== undefined && node === overlay,
         focus:
@@ -203,6 +272,7 @@ export default test<Step, State, { ui: typeof page }>({
         ? [step({ op: "back" }, 3), step({ op: "drop" })]
         : [step({ op: "next" }, 4)]),
       step({ op: "request" }, 2),
+      ...(snap.open === "popover" ? [step({ op: "tight" })] : []),
       ...["Tab", "Shift+Tab", "Enter", "Space"].map((key) =>
         step({ op: "key", key }, 2),
       ),
@@ -223,11 +293,8 @@ export default test<Step, State, { ui: typeof page }>({
 
     if (snap.open !== "") {
       assert(snap.inside, "focus-stays-inside", `focus left for ${snap.focus}`);
-      assert(
-        snap.steps === (snap.back ? "2" : "1"),
-        "one-step-shows",
-        `steps ${snap.steps} show with Back ${snap.back ? "shown" : "hidden"}`,
-      );
+      assert(snap.steps === (snap.back ? "2" : "1"), "one-step-shows");
+      assert(snap.off === "", "sits-right", snap.off);
     }
 
     if (prev === null || prev.open === "" || last === null) return;
@@ -268,6 +335,15 @@ export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-popover.js");
   await import("@timmo001/groundwork-ui/define/gw-sheet.js");
+  await import("@timmo001/groundwork-ui/define/gw-option-list.js");
+
+  // The spacing tokens an app's theme sets, which the padding is made of
+  const tokens = document.createElement("style");
+
+  tokens.textContent = `:root { ${[1, 2, 3, 4]
+    .map((step) => `--gw-space-${step}: ${step * 0.25}rem;`)
+    .join(" ")} }`;
+  document.head.append(tokens);
 
   const popover = document.createElement("gw-popover");
   const sheet = document.createElement("gw-sheet");
@@ -287,14 +363,27 @@ export async function mount(root: HTMLElement) {
     });
 
     overlay.setAttribute("heading", "Ideas");
+    // The list and the footer's button belong to the first step only
     overlay.innerHTML = `
+      <gw-option-list data-step="1" label="Ideas"></gw-option-list>
       <div data-step="1"><button type="button" data-next>Next</button></div>
       <div data-step="2" hidden>The idea</div>
+      <button type="button" data-step="1" slot="${name === "popover" ? "actions" : "footer"}">All</button>
     `;
 
+    const list = overlay.querySelector("gw-option-list");
+
+    if (list !== null) {
+      list.options = [
+        { value: "a", label: "One", group: "More", icon: "M4,4H20V20H4Z" },
+      ];
+    }
+
     const show = (number: string) => {
-      for (const content of overlay.querySelectorAll("div")) {
-        content.hidden = content.dataset.step !== number;
+      for (const content of overlay.querySelectorAll("[data-step]")) {
+        if (content instanceof HTMLElement) {
+          content.hidden = content.dataset.step !== number;
+        }
       }
 
       overlay.back = number === "2";

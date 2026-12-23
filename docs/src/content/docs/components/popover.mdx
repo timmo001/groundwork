@@ -187,13 +187,7 @@ Use `live` for controls that apply at once. Move a slider and press Esc: there's
 
 `--gw-popover-gap` sets the space beside the button (`8px`), and `--gw-popover-position-area` defaults to `block-end span-inline-end`. The other parts are `scrim`, `header`, `heading`, `body` and `footer`. The `discard` view holds `discard-question` and `discard-actions`, with the two buttons inside.
 
-`--gw-popover-padding` is the space inside the header, content and actions, so change it rather than padding the `surface`. For content that runs to the edges, such as a list with its own insets, take the padding off the content alone:
-
-```css
-gw-popover::part(body) {
-  padding: 0;
-}
-```
+`--gw-popover-padding` is the space inside the header, content and actions, so change it rather than padding the `surface`. A [`gw-option-list`](/components/option-list) placed straight in the popover lines its rows up with the heading by itself, with their highlight reaching into the padding. One nested inside your own element keeps the padding around it.
 
 ## Accessibility and other languages
 
