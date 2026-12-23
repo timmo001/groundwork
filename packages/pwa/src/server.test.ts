@@ -8,7 +8,9 @@
 import { describe, expect, test } from "bun:test";
 import { gen, property } from "@anomaly/tear/pbt";
 import { propTest } from "@anomaly/tear/pbt/bun";
-import { refuseOtherVersion, versionMismatch } from "./server.ts";
+import { Effect, Layer } from "effect";
+import { HttpRouter, HttpServerResponse } from "effect/http";
+import { refuseOtherVersion, versionGuard, versionMismatch } from "./server.ts";
 
 const options = {
   app: "Kestrel",
@@ -47,6 +49,45 @@ describe("refuseOtherVersion", () => {
       refuseOtherVersion(request("/api/health", "1.1.0"), options),
     ).toBeUndefined();
     expect(refuseOtherVersion(request("/", "1.1.0"), options)).toBeUndefined();
+  });
+});
+
+describe("versionGuard", () => {
+  const { handler } = HttpRouter.toWebHandler(
+    Layer.mergeAll(
+      HttpRouter.add("GET", "/api/x", HttpServerResponse.text("reached")),
+      HttpRouter.middleware(Effect.succeed(versionGuard(options)), {
+        global: true,
+      }),
+    ),
+    { disableLogger: true },
+  );
+
+  // Spellings Effect's router takes to `/api/x`, or that a `Request` does.
+  test.each([
+    "/api/x",
+    "//api/x",
+    "///api/x",
+    "/api//x",
+    "/api/x/",
+    "/API/x",
+    "/%61pi/x",
+    "/\\api/x",
+    "//x/../api/x",
+    "/api/x?q=1",
+    "/api/x;q=1",
+  ])("%s is held to the version", async (at) => {
+    expect((await handler(request(at, "1.1.0"))).status).toBe(426);
+    expect(refuseOtherVersion(request(at, "1.1.0"), options)?.status).toBe(426);
+    expect((await handler(request(at))).status).toBe(200);
+  });
+
+  test("paths that reach no route never throw", async () => {
+    for (const at of ["//", "/%", "/api/%zz"]) {
+      const { status } = await handler(request(at, "1.1.0"));
+
+      expect(status).toBeLessThan(500);
+    }
   });
 });
 

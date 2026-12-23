@@ -15,8 +15,12 @@
  * `refuseOtherVersion` on its `Request`, and one in another language follows
  * the same contract: read `x-<app>-version`, and when it's there and isn't
  * the server's own, answer 426 with that JSON body.
+ *
+ * This isn't a sign-in check, since a caller can leave the header out. Check
+ * who is calling with
+ * [client keys](https://groundwork.timmo.dev/systems/behavior/client-keys).
  */
-import { Effect, Predicate } from "effect";
+import { Effect, Predicate, Result } from "effect";
 import {
   HttpMiddleware,
   HttpServerRequest,
@@ -45,7 +49,11 @@ export interface VersionGuardOptions {
   readonly anyVersion?: Iterable<string>;
   /**
    * Which paths are held to a version, such as only those under `/api/`.
-   * Defaults to every path.
+   * Defaults to every path. It's given the path as Effect's router matches it
+   * by default: percent-decoded, in lowercase, without the query, with single
+   * slashes and no trailing one, so compare it with text written that way.
+   * Leaving a path out doesn't protect or expose it: this isn't a sign-in
+   * check, since a caller can leave the header out.
    */
   readonly guards?: (path: string) => boolean;
 }
@@ -57,21 +65,40 @@ export interface VersionMismatch {
   readonly client: string;
 }
 
+// A path or whole URL as Effect's router matches it with its default settings.
+// It doesn't resolve dot segments or backslashes: whatever the server hands the
+// router is what it matches.
+const routedPath = (url: string) => {
+  const [encoded = ""] = (
+    url.startsWith("/") ? url : url.replace(/^https?:\/\/.*?\//, "/")
+  ).split(/[?#;]/, 1);
+
+  // A path the router can't decode matches no route, so it's kept as it came.
+  return Result.getOrElse(
+    Result.try(() => decodeURI(encoded.replaceAll("%25", "%2525"))),
+    () => encoded,
+  )
+    .replace(/\/{2,}/g, "/")
+    .replace(/(?<=.)\/$/, "")
+    .toLowerCase();
+};
+
 /**
  * Whether a call to `path` from a page of version `client` is refused, and
- * the body to refuse it with. `undefined` lets it through.
+ * the body to refuse it with. `undefined` lets it through. `path` can be a
+ * request's URL: it and `anyVersion` are compared as Effect's router matches
+ * them.
  */
 export const versionMismatch = (
   { app, version, anyVersion = [], guards = () => true }: VersionGuardOptions,
   path: string,
   client: string | undefined,
 ): VersionMismatch | undefined => {
-  if (
-    client === undefined ||
-    client === version ||
-    new Set(anyVersion).has(path) ||
-    !guards(path)
-  )
+  if (client === undefined || client === version) return undefined;
+
+  const routed = routedPath(path);
+
+  if (Array.from(anyVersion, routedPath).includes(routed) || !guards(routed))
     return undefined;
 
   return {
@@ -95,7 +122,7 @@ export const versionGuard = (options: VersionGuardOptions) => {
 
       const refusal = versionMismatch(
         options,
-        new URL(request.url, "http://localhost").pathname,
+        request.url,
         request.headers[header],
       );
 
@@ -118,7 +145,7 @@ export const refuseOtherVersion = (
 ): Response | undefined => {
   const refusal = versionMismatch(
     options,
-    new URL(request.url).pathname,
+    request.url,
     request.headers.get(versionHeader(options.app)) ?? undefined,
   );
 

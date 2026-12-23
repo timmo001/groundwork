@@ -277,7 +277,9 @@ The watch has `headers`, `check(response)`, `mismatched()` for a refusal that is
 
 ### Check versions on the server [#server]
 
-Allow calls without the version header so CLIs, hosts and event streams can connect. Use `guards` to limit checks to paths such as the API. Exempt health checks, translations and other paths needed to learn the version with `anyVersion`.
+Allow calls without the version header so CLIs, hosts and event streams can connect. Use `guards` to limit checks to paths such as the API. Exempt health checks, translations and other paths needed to learn the version with `anyVersion`. `guards` gets the path as Effect's router matches it: decoded, in lowercase, without the query, with single slashes and no trailing one.
+
+This isn't a sign-in check, since a caller can leave the header out. Check who is calling with [client keys](/systems/behavior/client-keys#keeping-and-checking-keys).
 
 <Tabs param="server">
 <Tab title="Effect HTTP">
