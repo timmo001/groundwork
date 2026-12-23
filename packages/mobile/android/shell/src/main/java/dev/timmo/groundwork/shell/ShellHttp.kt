@@ -89,8 +89,8 @@ object ShellHttp {
   }
 
   /**
-   * [stored] with [headers] over them, and [cookie] when neither has an
-   * `Authorization` header and [headers] have no `Cookie` of their own.
+   * [stored] with [headers] over them, and [cookie] when that leaves neither an
+   * `Authorization` nor a `Cookie` header.
    */
   internal fun signedHeaders(
     stored: Map<String, String>,
@@ -100,11 +100,11 @@ object ShellHttp {
     val own = headers.keys.mapTo(mutableSetOf()) { it.lowercase() }
     val signed = LinkedHashMap(stored.filterKeys { it.lowercase() !in own })
 
-    if ("authorization" !in own && "cookie" !in own && signed.keys.none { it.equals("authorization", ignoreCase = true) }) {
+    signed.putAll(headers)
+
+    if (signed.keys.none { it.equals("authorization", ignoreCase = true) || it.equals("cookie", ignoreCase = true) }) {
       cookie()?.takeIf { it.isNotEmpty() }?.let { signed["Cookie"] = it }
     }
-
-    signed.putAll(headers)
 
     return signed
   }

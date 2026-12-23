@@ -73,6 +73,7 @@ class ShellHttpTest {
     assertEquals(mapOf("Authorization" to "own"), ShellHttp.signedHeaders(emptyMap(), mapOf("Authorization" to "own"), jar))
     assertEquals(emptyMap<String, String>(), ShellHttp.signedHeaders(emptyMap()) { "" })
     assertEquals(mapOf("cookie" to "own"), ShellHttp.signedHeaders(emptyMap(), mapOf("cookie" to "own"), jar))
+    assertEquals(mapOf("cookie" to "stored"), ShellHttp.signedHeaders(mapOf("cookie" to "stored"), cookie = jar))
   }
 
   @Test
