@@ -529,10 +529,12 @@ The setup screen opens when a widget is added. It's native, so it opens at once 
 
 With `many = false`, one item is picked. With `many = true`, everything starts ticked, and:
 
-- **Everything ticked** shows all, including items added later.
-- **Anything unticked** shows only the ticked ones. New items don't join by themselves. Tick everything again to go back to all.
+- **Left all ticked**, a new widget shows all, including items added later.
+- **With anything unticked**, it shows only the ticked ones. New items don't join by themselves. Tick the last unticked item, or press **Select all**, to go back to all.
 
-With nothing ticked, it can't be saved. In `load`, `choice.from(items) { it.id }` gives the chosen items in their own order. Return `WidgetLoad.Gone` when none of them are left.
+A picked list only changes when the user changes it. An item `items()` leaves out for a while stays picked, and saving with nothing changed keeps the choice as it was, even with every listed item ticked. **Clear all** also clears picks that aren't listed. When the one picked item isn't listed, nothing shows as picked.
+
+With nothing listed ticked, it can't be saved. In `load`, `choice.from(items) { it.id }` gives the chosen items in their own order. Return `WidgetLoad.Gone` when none of them are left.
 
 `items()` runs in the background and returns `WidgetItems.Found` with a `WidgetItem(id, name, detail)` for each, `WidgetItems.SignedOut` or `WidgetItems.Failed`. The screen shows loading, a failure with a retry, signed out with a button to open the app, or nothing to choose. Changing the choice drops the old content and loads again.
 

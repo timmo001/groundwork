@@ -18,14 +18,36 @@ class WidgetStoreTest {
   @Test
   fun allTakesInALaterItemAndAPickedListDoesNot() {
     val items = listOf("a", "b", "c")
-    val all = WidgetChoice.ticked(setOf("a", "b", "c"), items)!!
-    val picked = WidgetChoice.ticked(setOf("c", "a"), items)!!
+    val opened = WidgetTicks.of(null, many = true).list(items)
+    val all = opened.choice(items, null)!!
+    val picked = opened.tick("b", false, items).choice(items, null)!!
 
     assertEquals(WidgetChoice.All, all)
     assertEquals(WidgetChoice.Picked(listOf("a", "c")), picked)
     assertEquals(listOf("a", "b", "c", "d"), all.from(items + "d") { it })
     assertEquals(listOf("a", "c"), picked.from(items + "d") { it })
-    assertNull(WidgetChoice.ticked(emptySet(), items))
+    assertNull(opened.toggle(items).choice(items, null))
+  }
+
+  @Test
+  fun aPickedListOnlyChangesWhenTheUserChangesIt() {
+    // "c" is picked or not, but isn't listed
+    val listed = listOf("a", "b")
+
+    for (ids in listOf(listOf("a", "b"), listOf("a", "c"))) {
+      val before = WidgetChoice.Picked(ids)
+      val opened = WidgetTicks.of(before, many = true).list(listed)
+
+      assertEquals(before, opened.choice(listed, before))
+    }
+
+    val before = WidgetChoice.Picked(listOf("a", "c"))
+    val opened = WidgetTicks.of(before, many = true).list(listed)
+    val everything = WidgetTicks.of(WidgetChoice.Picked(listOf("a", "b")), many = true)
+
+    assertEquals(WidgetChoice.All, everything.toggle(listed).toggle(listed).choice(listed, before))
+    assertEquals(WidgetChoice.All, opened.tick("b", true, listed).choice(listed, before))
+    assertNull(opened.tick("a", false, listed).choice(listed, before))
   }
 
   @Test

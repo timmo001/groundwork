@@ -56,7 +56,7 @@ abstract class WidgetSetup : ComponentActivity() {
   protected abstract fun items(): WidgetItems
 
   private val work = Executors.newSingleThreadExecutor()
-  private val ticked = LinkedHashSet<String>()
+  private var ticks = WidgetTicks()
   private var items: List<WidgetItem>? = null
   private var restored = false
   private var id = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -86,7 +86,7 @@ abstract class WidgetSetup : ComponentActivity() {
     }
 
     savedInstanceState?.getStringArrayList(TICKED)?.let {
-      ticked.addAll(it)
+      ticks = WidgetTicks(it.toSet(), savedInstanceState.getBoolean(ALL))
       restored = true
     }
 
@@ -96,7 +96,10 @@ abstract class WidgetSetup : ComponentActivity() {
 
   override fun onSaveInstanceState(outState: Bundle) {
     super.onSaveInstanceState(outState)
-    if (items != null || restored) outState.putStringArrayList(TICKED, ArrayList(ticked))
+    if (items != null || restored) {
+      outState.putStringArrayList(TICKED, ArrayList(ticks.ids))
+      outState.putBoolean(ALL, ticks.all)
+    }
   }
 
   override fun onDestroy() {
@@ -201,35 +204,29 @@ abstract class WidgetSetup : ComponentActivity() {
 
   private fun list(found: List<WidgetItem>) {
     val ids = found.map { it.id }
-    val chosen = WidgetStore(this).choice(id)
 
     items = found
 
     if (!restored) {
-      ticked.clear()
-      when {
-        chosen is WidgetChoice.Picked -> ticked.addAll(chosen.ids)
-        // Everything is ticked to start with, to take away from
-        many -> ticked.addAll(ids)
-      }
+      ticks = WidgetTicks.of(WidgetStore(this).choice(id), many)
       restored = true
     }
 
-    ticked.retainAll(ids.toSet())
+    ticks = ticks.list(ids)
 
     val boxes = ArrayList<CompoundButton>()
     val all = button("", filled = false) {}
 
     fun changed() {
-      boxes.forEachIndexed { index, box -> box.isChecked = ids[index] in ticked }
-      all.setText(if (ticked.size == ids.size) R.string.gw_widget_setup_none else R.string.gw_widget_setup_all)
-      save.isEnabled = ticked.isNotEmpty()
+      boxes.forEachIndexed { index, box -> box.isChecked = ids[index] in ticks.ids }
+      all.setText(if (ticks.everything(ids)) R.string.gw_widget_setup_none else R.string.gw_widget_setup_all)
+      save.isEnabled = ids.any { it in ticks.ids }
       save.alpha = if (save.isEnabled) 1f else 0.5f
     }
 
     if (many) {
       all.setOnClickListener {
-        if (ticked.size == ids.size) ticked.clear() else ticked.addAll(ids)
+        ticks = ticks.toggle(ids)
         changed()
       }
       body.addView(all)
@@ -245,8 +242,7 @@ abstract class WidgetSetup : ComponentActivity() {
       box.minHeight = dp(56)
       box.setPaddingRelative(dp(12), dp(4), 0, dp(4))
       box.setOnClickListener {
-        if (!many) ticked.clear()
-        if (box.isChecked || !many) ticked.add(item.id) else ticked.remove(item.id)
+        ticks = if (many) ticks.tick(item.id, box.isChecked, ids) else WidgetTicks(setOf(item.id))
         changed()
       }
       boxes.add(box)
@@ -270,16 +266,17 @@ abstract class WidgetSetup : ComponentActivity() {
 
   private fun keep() {
     val found = items ?: return
-    val choice =
-      if (many) {
-        WidgetChoice.ticked(ticked, found.map { it.id })
-      } else {
-        ticked.firstOrNull()?.let { WidgetChoice.Picked(listOf(it)) }
-      } ?: return
+    val store = WidgetStore(this)
 
     synchronized(ShellWidgets.lock) {
-      WidgetStore(this).choose(id, choice)
-      ShellWidgets.refresh(this, id)
+      val before = store.choice(id)
+      val choice = ticks.choice(found.map { it.id }, before) ?: return
+
+      // An unchanged choice leaves a widget that's showing content alone
+      if (choice != before || store.state(id).status != WidgetStatus.Ready) {
+        store.choose(id, choice)
+        ShellWidgets.refresh(this, id)
+      }
     }
     setResult(RESULT_OK, result())
     finish()
@@ -311,5 +308,6 @@ abstract class WidgetSetup : ComponentActivity() {
 
   private companion object {
     const val TICKED = "ticked"
+    const val ALL = "all"
   }
 }

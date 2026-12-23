@@ -23,19 +23,6 @@ sealed interface WidgetChoice {
       All -> items
       is Picked -> items.filter { id(it) in ids }
     }
-
-  companion object {
-    /** What ticking [ticked] out of [items] stores, or null when nothing is ticked. */
-    fun ticked(ticked: Set<String>, items: List<String>): WidgetChoice? {
-      val picked = items.filter { it in ticked }
-
-      return when (picked.size) {
-        0 -> null
-        items.size -> All
-        else -> Picked(picked)
-      }
-    }
-  }
 }
 
 /** How a widget's last load ended. */
