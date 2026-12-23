@@ -1,6 +1,7 @@
 ---
-# Builds the Android demo template, so the Kotlin shell in packages/mobile and
-# the app around it keep building with the pinned SDK, JDK and Gradle. On a
+# Builds the Android demo template, so the Kotlin shell and widgets in
+# packages/mobile and the app around them keep building with the pinned SDK,
+# JDK and Gradle, and lints and tests both modules. On a
 # published release the shared publish-android-release workflow signs the APK,
 # attaches it to the release, and rebuilds the shared F-Droid repository on R2
 # with it.
@@ -47,7 +48,9 @@ jobs:
       setup-command: |
         android --no-metrics sdk install platform-tools "platforms/$ANDROID_API" build-tools/37.0.0
         bun install --frozen-lockfile
-      build-command: mise run android:build
+      build-command: |
+        mise run android:check
+        mise run android:build
       apk-directory: templates/android-app/android/app/build/outputs/apk/
       artifact-name: android-demo
 

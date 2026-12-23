@@ -201,6 +201,11 @@ bun run build
 (cd android && gradle --no-daemon -q --console=plain :app:assembleDebug :app:assembleRelease)
 '''
 
+[tasks."android:check"]
+description = "Lint and test the Android shell and widgets modules"
+dir = "packages/mobile/android"
+run = "gradle --no-daemon -q --console=plain --continue :shell:lintDebug :widgets:lintDebug :shell:testDebugUnitTest :widgets:testDebugUnitTest"
+
 [tasks."android:setup"]
 description = "Install the Android SDK packages and create the groundwork emulator, a medium phone on the latest Android"
 run = '''

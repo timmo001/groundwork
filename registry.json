@@ -582,6 +582,54 @@
         "packages/mobile/android/shell/src/main/res/values-night/themes.xml",
         "packages/mobile/android/shell/src/main/res/xml/gw_capture_paths.xml"
       ]
+    },
+    {
+      "name": "android-widgets",
+      "kind": "android",
+      "description": "Home screen widgets on the Android shell, as a Gradle module beside it: themed frames, pictures and grids, the states, loading in a job and a setup screen",
+      "needs": [
+        "android-shell"
+      ],
+      "root": "packages/mobile/android/widgets",
+      "files": [
+        "packages/mobile/android/widgets/build.gradle.kts",
+        "packages/mobile/android/widgets/src/main/AndroidManifest.xml",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/ShellWidgetJobService.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/ShellWidgetProvider.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetFrame.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetGrid.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetPalette.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetPicture.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetPictures.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetPreview.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetRender.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetSetup.kt",
+        "packages/mobile/android/widgets/src/main/java/dev/timmo/groundwork/widgets/WidgetStore.kt",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_background.xml",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_badge.xml",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_band.xml",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_button.xml",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_circle.xml",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_gap.xml",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_refresh.xml",
+        "packages/mobile/android/widgets/src/main/res/drawable/gw_widget_tile.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_bleed.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_column.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_column_cell.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_columns.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_header.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_initial.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_message.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_picture.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_row.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_row_cell.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_rows.xml",
+        "packages/mobile/android/widgets/src/main/res/layout/gw_widget_tile.xml",
+        "packages/mobile/android/widgets/src/main/res/values/colors.xml",
+        "packages/mobile/android/widgets/src/main/res/values/strings.xml",
+        "packages/mobile/android/widgets/src/main/res/values/themes.xml",
+        "packages/mobile/android/widgets/src/main/res/values-night/colors.xml"
+      ]
     }
   ]
 }
