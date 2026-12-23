@@ -2212,7 +2212,18 @@ export class GwTable extends GwElement {
       else if (event.detail.value === "reset-all") this.#resetWidths();
     });
     handle.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") this.#guide.hidden = true;
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        this.#guide.hidden
+      ) {
+        return;
+      }
+
+      // Hiding the guide is all this Esc does, so a sheet around stays open
+      event.preventDefault();
+      event.stopPropagation();
+      this.#guide.hidden = true;
     });
     handle.addEventListener("focusout", () => {
       if (!handle.hasAttribute("dragging")) this.#guide.hidden = true;
