@@ -56018,8 +56018,15 @@
                   "type": {
                     "text": "\"item\" | \"action\""
                   }
+                },
+                {
+                  "name": "first",
+                  "type": {
+                    "text": "boolean"
+                  }
                 }
-              ]
+              ],
+              "description": "`first` in its list or group, where a `separator` draws nothing."
             },
             {
               "kind": "method",
