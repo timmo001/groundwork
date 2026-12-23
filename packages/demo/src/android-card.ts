@@ -4,7 +4,7 @@
  *
  * @module
  */
-import type { Mobile, ShellShare } from "@timmo001/groundwork-mobile/view";
+import type { Mobile } from "@timmo001/groundwork-mobile/view";
 import { h, type GwButton } from "@timmo001/groundwork-ui";
 import { Schema } from "effect";
 
@@ -35,9 +35,6 @@ export interface DemoContext {
   readonly onLeave: (run: () => void) => void;
   /** Messages from the app's own Kotlin, such as `demoAction`. */
   readonly onMessage: (run: (name: string, data: Schema.Json) => void) => void;
-  /** The last share and deep link the app was opened with, this run. */
-  readonly lastShare: () => ShellShare | undefined;
-  readonly lastLink: () => string | undefined;
 }
 
 const outcomes = {

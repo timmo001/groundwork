@@ -128,3 +128,44 @@ gw-demo-android .demo-uses ul {
   padding-left: var(--gw-space-5);
   overflow-wrap: anywhere;
 }
+
+gw-demo-android .demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-2) var(--gw-space-5);
+  margin: var(--gw-space-3) 0 0;
+}
+
+gw-demo-android .demo-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--gw-target-min);
+  color: var(--gw-color-link);
+}
+
+gw-demo-android .demo-swatches {
+  display: flex;
+  gap: var(--gw-space-2);
+}
+
+gw-demo-android .demo-swatches span {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--gw-color-text-strong);
+  border-radius: var(--gw-radius-md);
+}
+
+gw-demo-android .demo-menu {
+  margin-top: var(--gw-space-2);
+}
+
+gw-demo-android .demo-config {
+  display: block;
+  justify-self: stretch;
+}
+
+gw-demo-android .demo-config pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

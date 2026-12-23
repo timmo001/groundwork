@@ -13,6 +13,8 @@ import {
   ShellShare,
   type Notice,
 } from "@timmo001/groundwork-mobile/bridge";
+// Before the listeners below, so what opened the app is noted first
+import { shortcuts } from "./android-links.ts";
 import type { Mobile } from "@timmo001/groundwork-mobile/view";
 import {
   GwElement,
@@ -36,37 +38,9 @@ const listBelow = "48rem";
 
 const serverKey = "gw-demo-server";
 
-// MDI's arrow-left, bell, camera and share-variant
-const icons = {
-  back: "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",
-  bell: "M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21",
-  camera:
-    "M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z",
-  share:
-    "M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8.91,11.3L15.96,7.19C16.5,7.69 17.21,8 18,8A3,3 0 0,0 21,5A3,3 0 0,0 18,2A3,3 0 0,0 15,5C15,5.24 15.04,5.47 15.09,5.7L8.04,9.81C7.5,9.31 6.79,9 6,9A3,3 0 0,0 3,12A3,3 0 0,0 6,15C6.79,15 7.5,14.69 8.04,14.19L15.16,18.34C15.11,18.55 15.08,18.77 15.08,19C15.08,20.61 16.39,21.91 18,21.91C19.61,21.91 20.92,20.61 20.92,19A2.92,2.92 0 0,0 18,16.08Z",
-};
-
-const shortcuts = [
-  {
-    id: "notifications",
-    label: "Notifications",
-    url: "groundwork-demo://notifications",
-    icon: icons.bell,
-  },
-  {
-    id: "camera",
-    label: "Camera and files",
-    url: "groundwork-demo://camera",
-    icon: icons.camera,
-  },
-  {
-    id: "inbox",
-    label: "Demo inbox",
-    url: "groundwork-demo://links",
-    icon: icons.share,
-    share: true,
-  },
-];
+// MDI's arrow-left
+const backIcon =
+  "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
 
 interface Built {
   readonly element: HTMLElement;
@@ -127,16 +101,12 @@ export class GwDemoAndroid extends GwElement {
 
   #shown: string | undefined;
 
-  #share: ShellShare | undefined;
-
-  #link: string | undefined;
-
   readonly #title = h("h1", {}, appName);
 
   readonly #back: GwButton = h("gw-button", {
     appearance: "plain",
     variant: "neutral",
-    icon: icons.back,
+    icon: backIcon,
     label: "Back",
     hidden: true,
   });
@@ -183,9 +153,16 @@ export class GwDemoAndroid extends GwElement {
     for (const run of this.#messageRuns) run(name, data);
   }
 
-  /** Opens the page at `path`, or the list, as a step Back returns from. */
+  /**
+   * Opens the page at `path`, or the list, as a step Back returns from. The
+   * page already open takes the new search without another step.
+   */
   open(path: string, search = "") {
-    if (path === this.#path() && search === location.search) return;
+    if (path === this.#path()) {
+      history.replaceState(history.state, "", `/${path}${search}`);
+
+      return;
+    }
 
     this.#scroll.set(this.#path(), window.scrollY);
     history.pushState({ depth: this.#depth() + 1 }, "", `/${path}${search}`);
@@ -264,15 +241,14 @@ export class GwDemoAndroid extends GwElement {
 
       const url = new URL(event.detail.url);
 
-      this.#link = url.href;
-
       if (url.origin === location.origin)
         this.open(url.pathname.slice(1), url.search);
     });
 
+    // A share has no address, and Links and sharing is where it shows
     window.addEventListener("gw-share", (event) => {
       if (event instanceof CustomEvent && isShare(event.detail))
-        this.#share = event.detail;
+        this.open("links");
     });
 
     this.#narrow.addEventListener("change", () => this.#render());
@@ -329,8 +305,6 @@ export class GwDemoAndroid extends GwElement {
       onShow: (run) => show.push(run),
       onLeave: (run) => leave.push(run),
       onMessage: (run) => this.#messageRuns.push(run),
-      lastShare: () => this.#share,
-      lastLink: () => this.#link,
     };
 
     const made = {

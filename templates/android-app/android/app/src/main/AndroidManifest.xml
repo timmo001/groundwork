@@ -60,7 +60,7 @@
       <intent-filter>
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
-      <meta-data android:name="groundwork.tileLink" android:value="groundwork-demo://links" />
+      <meta-data android:name="groundwork.tileLink" android:value="groundwork-demo://links?from=tile" />
     </service>
 
     <!-- The home screen widgets: one sample, many, their setup screens and their states -->
