@@ -46,11 +46,22 @@ object Push {
       main.post {
         if (key == null) return@post done("default")
 
-        // Subscribing again keeps the endpoint until the new one arrives, so
-        // `state` stays subscribed meanwhile and `unsubscribe` can still reach
-        // the service
-        val endpoint = saved(activity, service)?.optString("endpoint")?.ifEmpty { null }
-        val record = JSONObject(params.toString()).apply { endpoint?.let { put("endpoint", it) } }
+        // Subscribing again with the same key keeps the endpoint until the new
+        // one arrives, so `state` stays subscribed meanwhile and `unsubscribe`
+        // can still reach the service
+        val old = saved(activity, service)
+        var endpoint = old?.optString("endpoint")?.ifEmpty { null }
+        // FCM ties a registration to the server key it was made with, and
+        // registering again keeps it, so another key needs a new registration.
+        // `unregister` has dropped it here when it returns and never calls
+        // `onUnregistered`, so there's nothing to wait for.
+        if (old != null && otherKey(endpoint, old.optString("key").ifEmpty { null }, key)) {
+          UnifiedPush.unregister(activity, service)
+          endpoint?.let { io.execute { forget(service, old, it) } }
+          endpoint = null
+        }
+        val record = JSONObject(params.toString()).put("key", key)
+        endpoint?.let { record.put("endpoint", it) }
 
         prefs(activity).edit().putString(service, record.toString()).apply()
         waiting[service] = done
@@ -256,6 +267,14 @@ object Push {
       status to ShellHttp.text(connection, status)
     }
 }
+
+/**
+ * Whether a saved registration, with its [endpoint] or the [saved] server key,
+ * was made with a key other than [key]. Older shells saved no key, so theirs
+ * can't be trusted.
+ */
+internal fun otherKey(endpoint: String?, saved: String?, key: String) =
+  (endpoint != null || saved != null) && saved != key
 
 /**
  * Receives UnifiedPush's endpoints and messages. Each message is a
