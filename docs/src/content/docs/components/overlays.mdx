@@ -105,7 +105,7 @@ In a popover, sheet or date picker's calendar (`aria-modal="true"`), Tab wraps f
 
 Tab leaves a menu button's menu or a select's list. It closes the popup and moves focus on from the trigger.
 
-For your own modal popup, call [`trapTab`](/components/helpers#popups) on `keydown`. It handles only the two ends of the Tab order. `tabbables(element)` lists the stops, including those in shadow roots and slots.
+For your own modal popup, call [`trapTab`](/components/helpers#popups) on `keydown`. It handles only the two ends of the Tab order, whether focus is on a stop there or on something past it that Tab doesn't stop on. `tabbables(element)` lists the stops, including those in shadow roots and slots.
 
 ```ts
 import { trapTab } from "@timmo001/groundwork-ui";

@@ -198,7 +198,8 @@ let lastList = 0;
  * `gw-command-menu`. Only the rows in view are rendered, so it stays quick
  * with thousands of options. Type to search, move with the arrow keys, Home,
  * End and Page Up or Down, and pick with Enter or a click; it fires `pick`
- * with the option's value. Call `reset()` each time it's shown.
+ * with the option's value. Call `reset()` each time it's shown. Without
+ * `search`, Tab stops on the list itself and the same keys work from there.
  *
  * The search ranks by default: each word has to match somewhere, best
  * matches first, with abbreviations such as `shp` for "Shepherd", and the
@@ -412,6 +413,14 @@ export class GwOptionList extends GwElement {
         overflow-y: auto;
         overscroll-behavior: contain;
         outline: none;
+      }
+
+      /* With no search field the list takes the focus itself. The ring sits
+         inside, so what clips the list doesn't clip it too */
+      .list:focus-visible {
+        outline: var(--gw-focus-width) solid var(--gw-color-focus);
+        outline-offset: calc(-1 * var(--gw-focus-width));
+        border-radius: var(--gw-radius-control);
       }
 
       .spacer {
@@ -1322,6 +1331,10 @@ export class GwOptionList extends GwElement {
     });
     this.#input.addEventListener("keydown", this.#onKeydown);
     this.#listbox.addEventListener("keydown", this.#onKeydown);
+    // Arriving by Tab, the active option may be scrolled out of view
+    this.#listbox.addEventListener("keyup", (event) => {
+      if (event.key === "Tab") this.#reveal();
+    });
     this.#listbox.addEventListener("scroll", () => {
       this.#schedule();
     });
@@ -1408,6 +1421,13 @@ export class GwOptionList extends GwElement {
     const listId = `${this.#id}-list`;
 
     this.#listbox.id = listId;
+    // With no search field, Tab stops on the list. Never one driven from
+    // outside, whose focus is elsewhere
+    setAttribute(
+      this.#listbox,
+      "tabindex",
+      this.search || this.focusSearch === "none" ? "-1" : "0",
+    );
     setAttribute(this.#input, "aria-controls", listId);
     setAttribute(this.#input, "placeholder", this.placeholder);
     this.#none.textContent = this.noMatchLabel;

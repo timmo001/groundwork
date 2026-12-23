@@ -1,7 +1,8 @@
 /**
  * A tear model test for `gw-option-list` in Chromium: typing a search,
  * moving with the keys, folding and unfolding a tree with Left and Right,
- * picking with Enter, and resetting it with `wrap` or `no-initial-active` on.
+ * picking with Enter, resetting it with `wrap` or `no-initial-active` on, and
+ * reaching it by Tab with no search field, where it's one stop with a ring.
  * The active option is always a drawn row that says it's active, and Enter
  * picks the one that was showing as active, or nothing when none was. Rows
  * never overlap, a key that moves leaves the active one wholly in view, and
@@ -18,6 +19,8 @@ import { flattenOptions } from "../src/option-tree.js";
 type Act =
   | { readonly op: "type"; readonly text: string }
   | { readonly op: "key"; readonly key: string }
+  /** Tabs to it with no search field, out and back, then presses `key`. */
+  | { readonly op: "tab"; readonly key: string }
   /** The app swaps in the first `count` options, as async results arriving do. */
   | { readonly op: "options"; readonly count: number }
   /** The app sets how it behaves, then shows it again. */
@@ -43,6 +46,8 @@ interface Snap {
   readonly overlap: string | null;
   /** Every pick so far, by value. */
   readonly picks: readonly string[];
+  /** Where Tab, Tab and Shift+Tab left the focus, the last time it was tried. */
+  readonly stops: string | null;
 }
 
 /** What showed as active before each step, how many picks there were, and what the step was. */
@@ -54,6 +59,8 @@ interface State {
   moved: boolean;
   /** Whether it was a reset with `no-initial-active`. */
   cleared: boolean;
+  /** Whether it was reached by Tab. */
+  tabbed: boolean;
 }
 
 const movingKeys = new Set([
@@ -132,6 +139,50 @@ const list = browser<void, Act, string>({
       return;
     }
 
+    if (action.op === "tab") {
+      await page.evaluate(async () => {
+        const element = document.querySelector("gw-option-list");
+
+        if (element === null) return;
+
+        element.search = false;
+        await element.updateComplete;
+        document.querySelector("button")?.focus();
+      });
+
+      const stops: string[] = [];
+
+      for (const key of ["Tab", "Tab", "Shift+Tab"]) {
+        await page.keyboard.press(key);
+        stops.push(
+          await page.evaluate(() => {
+            const inside =
+              document.querySelector("gw-option-list")?.shadowRoot
+                ?.activeElement;
+
+            if (!inside) return document.activeElement?.id ?? "";
+
+            const ring = getComputedStyle(inside).outlineStyle !== "none";
+
+            return `${inside.getAttribute("part")}${ring ? " ringed" : ""}`;
+          }),
+        );
+      }
+
+      await page.keyboard.press(action.key);
+      await page.evaluate(async (seen) => {
+        const element = document.querySelector("gw-option-list");
+
+        if (element === null) return;
+
+        element.setAttribute("data-stops", seen);
+        element.search = true;
+        await element.updateComplete;
+      }, stops.join(", "));
+
+      return;
+    }
+
     await page.locator("gw-option-list input").focus();
 
     if (action.op === "type") await page.keyboard.type(action.text);
@@ -182,6 +233,7 @@ const list = browser<void, Act, string>({
               },
         overlap: covered?.textContent ?? null,
         picks: JSON.parse(element?.getAttribute("data-picks") ?? "[]"),
+        stops: element?.getAttribute("data-stops") ?? null,
       });
     }),
 });
@@ -218,6 +270,7 @@ export default test<Step, State, { ui: typeof list }>({
     enter: false,
     moved: false,
     cleared: false,
+    tabbed: false,
   }),
   choices: (): Choice<Step>[] => [
     ...["ka", "g", "o", "door", "out", "z"].map((text) =>
@@ -234,6 +287,9 @@ export default test<Step, State, { ui: typeof list }>({
       "End",
       "Enter",
     ].map((key) => step({ op: "key", key }, key === "Enter" ? 2 : 3)),
+    ...["ArrowDown", "Home", "End", "Enter"].map((key) =>
+      step({ op: "tab", key }),
+    ),
     ...[3, 12, options.length].map((count) => step({ op: "options", count })),
     ...[false, true].flatMap((wrap) =>
       [false, true].map((noInitialActive) =>
@@ -246,15 +302,26 @@ export default test<Step, State, { ui: typeof list }>({
 
     w.state.before = snap?.row?.label ?? null;
     w.state.picks = snap?.picks.length ?? 0;
-    w.state.enter = ui.op === "key" && ui.key === "Enter";
-    w.state.moved = ui.op === "key" && movingKeys.has(ui.key);
+    w.state.tabbed = ui.op === "tab";
+    w.state.enter = "key" in ui && ui.key === "Enter";
+    w.state.moved =
+      (ui.op === "key" && movingKeys.has(ui.key)) ||
+      (ui.op === "tab" && ui.key !== "Enter");
     w.state.cleared = ui.op === "reset" && ui.noInitialActive;
     w.hosts.ui.send(ui);
   },
   reply(w) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
-    if (!w.state.enter || snap === undefined) return;
+    if (snap === undefined) return;
+
+    assert(
+      !w.state.tabbed || snap.stops === "listbox ringed, after, listbox ringed",
+      "one-tab-stop",
+      `Tab, Tab, Shift+Tab went to ${snap.stops}`,
+    );
+
+    if (!w.state.enter) return;
 
     const { picks } = snap;
     const picked = picks.length > w.state.picks ? picks.at(-1) : undefined;
@@ -314,7 +381,10 @@ export default test<Step, State, { ui: typeof list }>({
   },
 });
 
-/** Runs in the page: one searchable list, keeping each pick in `data-picks`. */
+/**
+ * Runs in the page: one searchable list between two buttons, keeping each
+ * pick in `data-picks`.
+ */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-option-list.js");
@@ -329,11 +399,26 @@ export async function mount(root: HTMLElement) {
   element.style.height = "320px";
   // Narrow, so the long labels wrap
   element.style.width = "260px";
+  // Short enough to keep its height with the search field or without
+  element.style.setProperty("--gw-option-list-height", "270px");
+  // No theme on this page, and the ring takes its size and color from one
+  element.style.setProperty("--gw-focus-width", "2px");
+  element.style.setProperty("--gw-color-focus", "blue");
   element.addEventListener("pick", (event) => {
     if (event instanceof CustomEvent) {
       picks.push(String(event.detail.value));
       element.setAttribute("data-picks", JSON.stringify(picks));
     }
   });
-  root.append(element);
+
+  const button = (id: string) => {
+    const made = document.createElement("button");
+
+    made.id = id;
+    made.textContent = id;
+
+    return made;
+  };
+
+  root.append(button("before"), element, button("after"));
 }

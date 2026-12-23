@@ -1,7 +1,8 @@
 /**
  * A tear model test for `gw-popover` in Chromium: opening it from its
  * button, typing in its field, Tab and Shift+Tab through a form with a radio
- * group and skipped controls, Esc, a click outside, the close button, and
+ * group and skipped controls, and from something inside it that Tab doesn't
+ * stop on, Esc, a click outside, the close button, and
  * Keep editing or Discard once it asks. The focus never leaves it while it
  * shows and goes back to the button as it closes; a clean one closes at
  * once, one with edits asks first and a click outside leaves it be; a click
@@ -20,6 +21,8 @@ type Act =
   | { readonly op: "type" }
   | { readonly op: "key"; readonly key: string }
   | { readonly op: "outside" }
+  /** Tabs from something inside that isn't a Tab stop, after every stop. */
+  | { readonly op: "loose"; readonly key: string }
   | { readonly op: "part"; readonly part: string }
   | { readonly op: "action"; readonly value: string };
 
@@ -30,6 +33,8 @@ interface Snap {
   readonly asking: boolean;
   readonly focusInside: boolean;
   readonly focusOnTrigger: boolean;
+  /** The part of its own that has the focus, such as `close`. */
+  readonly focusPart: string | null;
   /** How many times `close` has fired, and the last `returnValue`. */
   readonly closes: number;
   readonly returnValue: string;
@@ -77,6 +82,15 @@ const ui = browser<void, Act, string>({
         break;
       }
 
+      case "loose": {
+        await page
+          .locator("#loose [part=listbox]")
+          .focus(quick)
+          .catch(() => undefined);
+        await page.keyboard.press(action.key);
+        break;
+      }
+
       case "outside": {
         await page.mouse.click(outside.x, outside.y);
         break;
@@ -113,6 +127,8 @@ const ui = browser<void, Act, string>({
           surface instanceof HTMLElement && surface.dataset.view === "discard",
         focusInside: active !== null && popover?.contains(active) === true,
         focusOnTrigger: active?.id === "trigger",
+        focusPart:
+          popover?.shadowRoot?.activeElement?.getAttribute("part") ?? null,
         closes: Number(document.body.dataset.closes ?? "0"),
         returnValue: popover?.returnValue ?? "",
         behind: Number(document.body.dataset.behind ?? "0"),
@@ -168,6 +184,7 @@ export default test<Step, State, { ui: typeof ui }>({
     return [
       step({ op: "type" }, 2),
       ...["Tab", "Shift+Tab"].map((key) => step({ op: "key", key }, 3)),
+      ...["Tab", "Shift+Tab"].map((key) => step({ op: "loose", key }, 2)),
       step({ op: "key", key: "Escape" }, 2),
       step({ op: "outside" }, 2),
       step({ op: "trigger" }),
@@ -277,6 +294,15 @@ export default test<Step, State, { ui: typeof ui }>({
       }
     }
 
+    // Nothing follows it, so Tab from it wraps to the first stop
+    if (act.op === "loose" && act.key === "Tab") {
+      assert(
+        snap.focusPart === "close",
+        "loose-tab-wraps",
+        `Tab from after the last stop went to ${snap.focusPart ?? "something other than the close button"}`,
+      );
+    }
+
     if (act.op === "action" && (act.value === "cancel" || before.dirty)) {
       assert(
         !snap.shown && snap.returnValue === act.value,
@@ -302,11 +328,13 @@ export default test<Step, State, { ui: typeof ui }>({
 
 /**
  * Runs in the page: a button that toggles a popover holding a field, a
- * radio group, a disabled and a hidden button, Cancel and Save, and a
+ * radio group, a disabled and a hidden button, Cancel and Save, then a list
+ * driven from outside, whose listbox takes the focus but isn't a Tab stop, and a
  * button where a click outside lands.
  */
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
+  await import("@timmo001/groundwork-ui/define/gw-option-list.js");
   await import("@timmo001/groundwork-ui/define/gw-popover.js");
 
   const trigger = document.createElement("button");
@@ -334,6 +362,8 @@ export async function mount(root: HTMLElement) {
     <a href="#help">Help</a>
     <button slot="actions" value="cancel">Cancel</button>
     <button slot="actions" value="save" data-needs-changes disabled>Save</button>
+    <gw-option-list slot="actions" id="loose" focus-search="none" label="Recent"
+      options='[{"value":"a","label":"Draft"}]'></gw-option-list>
   `;
   popover.addEventListener("close", () => {
     closes += 1;
