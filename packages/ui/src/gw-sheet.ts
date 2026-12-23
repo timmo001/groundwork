@@ -11,7 +11,7 @@ import {
   sheetQuery,
 } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
-import { trapTab } from "./focus-trap.js";
+import { deepActive, trapTab } from "./focus-trap.js";
 import { hideEmptyFooter } from "./footer-slot.js";
 import type {} from "./gw-button.js";
 import { type StepDirection, slideStep } from "./motion.js";
@@ -395,7 +395,7 @@ export class GwSheet extends GwElement {
   show() {
     if (this.open) return;
 
-    const active = document.activeElement;
+    const active = deepActive();
 
     this.#returnFocus = active instanceof HTMLElement ? active : undefined;
     this.#place();

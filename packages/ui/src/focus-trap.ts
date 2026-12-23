@@ -94,7 +94,7 @@ const sameStop = (active: Element | null, stop: HTMLElement) =>
     active.getRootNode() === stop.getRootNode());
 
 /** The focused element, inside whichever shadow roots hold it. */
-const deepActive = () => {
+export const deepActive = () => {
   let active = document.activeElement;
 
   while (active?.shadowRoot?.activeElement) {
