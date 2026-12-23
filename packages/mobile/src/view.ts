@@ -451,9 +451,12 @@ export const connectMobile = async (
     Schema.decodeUnknownPromise(reply)(await send(name, params));
 
   // A shell older than the request can't do what it asks about
-  const available = async (name: "cameraAvailable" | "speechAvailable") => {
+  const available = async (
+    name: "cameraAvailable" | "speechAvailable" | "systemBars",
+    params?: Schema.Json,
+  ) => {
     try {
-      return await call(name, mobileRequests[name]);
+      return await call(name, mobileRequests[name], params);
     } catch (error) {
       if (error instanceof Error && error.message === unknownRequest(name))
         return false;
@@ -540,10 +543,7 @@ export const connectMobile = async (
   }
 
   if (config.systemBars) {
-    followScheme(
-      (scheme) =>
-        void call("systemBars", mobileRequests.systemBars, { scheme }),
-    );
+    followScheme((scheme) => void available("systemBars", { scheme }));
   }
 
   return {
