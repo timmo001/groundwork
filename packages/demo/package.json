@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./android": "./src/android.ts",
+    "./android.css": "./src/android.css",
     "./web": "./src/web.ts",
     "./web.css": "./src/web.css"
   },
@@ -15,6 +17,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@timmo001/groundwork-mobile": "workspace:*",
+    "@timmo001/groundwork-pwa": "workspace:*",
     "@timmo001/groundwork-ui": "workspace:*",
     "effect": "4.2.1"
   },

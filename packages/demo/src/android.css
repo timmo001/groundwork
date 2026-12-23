@@ -1,0 +1,131 @@
+/* The Android demo's frame and cards. */
+gw-demo-android {
+  display: block;
+}
+
+gw-demo-android .demo-bar {
+  display: inline-flex;
+  gap: var(--gw-space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+gw-demo-android .demo-bar h1 {
+  margin: 0;
+  color: var(--gw-color-text-strong);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+gw-demo-android [hidden] {
+  display: none;
+}
+
+gw-demo-android gw-side-layout {
+  box-sizing: border-box;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--gw-space-5) var(--gw-space-4);
+}
+
+gw-demo-android main,
+gw-demo-android .demo-content,
+gw-demo-android .demo-page,
+gw-demo-android .demo-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gw-space-4);
+  align-content: start;
+  max-width: 45rem;
+}
+
+gw-demo-android .demo-notices {
+  position: sticky;
+  top: calc(var(--gw-app-bar-height, 3.5rem) + var(--gw-space-2));
+  z-index: 1;
+  background: var(--gw-color-surface-default);
+}
+
+gw-demo-android .demo-notices:empty {
+  display: none;
+}
+
+gw-demo-android .demo-buttons,
+gw-demo-android .demo-forward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-2);
+}
+
+gw-demo-android .demo-forward:not(:empty) {
+  margin-top: var(--gw-space-3);
+}
+
+gw-demo-android gw-card gw-input {
+  display: block;
+  margin-bottom: var(--gw-space-3);
+}
+
+gw-demo-android .demo-result {
+  display: flex;
+  gap: var(--gw-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Empty until something happens, and there before it does so it's announced.
+   Until then it takes no room */
+gw-demo-android .demo-result:not(:has(gw-chip)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+gw-demo-android .demo-result:has(gw-chip) {
+  margin-top: var(--gw-space-3);
+}
+
+gw-demo-android .demo-forward:empty,
+gw-demo-android .demo-preview:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+gw-demo-android .demo-result-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+gw-demo-android .demo-result gw-chip {
+  flex: none;
+}
+
+gw-demo-android .demo-preview:not(:empty) {
+  display: grid;
+  gap: var(--gw-space-2);
+  justify-items: start;
+  margin-top: var(--gw-space-3);
+}
+
+gw-demo-android .demo-preview > :is(img, video) {
+  max-width: 100%;
+  max-height: 16rem;
+  border-radius: var(--gw-radius-md);
+}
+
+gw-demo-android .demo-preview gw-meter {
+  justify-self: stretch;
+}
+
+gw-demo-android .demo-uses {
+  display: block;
+  margin-top: var(--gw-space-3);
+}
+
+gw-demo-android .demo-uses ul {
+  margin: 0;
+  padding-left: var(--gw-space-5);
+  overflow-wrap: anywhere;
+}

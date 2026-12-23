@@ -24,6 +24,8 @@ const result = await Bun.build({
   outdir: outDir,
   target: "browser",
   minify: true,
+  // A page opened directly is at its own path, so assets come from the root
+  publicPath: "/",
   naming: { entry: "[name].[ext]", asset: "assets/[name]-[hash].[ext]" },
 });
 

@@ -90,6 +90,8 @@
     "packages/demo": {
       "name": "@timmo001/groundwork-demo",
       "dependencies": {
+        "@timmo001/groundwork-mobile": "workspace:*",
+        "@timmo001/groundwork-pwa": "workspace:*",
         "@timmo001/groundwork-ui": "workspace:*",
         "effect": "4.2.1",
       },

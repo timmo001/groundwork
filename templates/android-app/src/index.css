@@ -1,4 +1,4 @@
-/* The app's page: the theme's surface and type, with the app centered. */
+/* The app's page: the theme's surface and type. */
 html {
   background: var(--gw-color-surface-default);
   color: var(--gw-color-text-primary);
@@ -11,34 +11,4 @@ body {
      and the page keeps clear of the cutout and navigation bar */
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
-}
-
-.brand {
-  display: inline-flex;
-  gap: var(--gw-space-2);
-  align-items: center;
-  color: var(--gw-color-text-strong);
-  font-weight: 600;
-}
-
-.brand svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: currentColor;
-}
-
-main {
-  box-sizing: border-box;
-  display: grid;
-  gap: var(--gw-space-6);
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--gw-space-6) var(--gw-space-5);
-}
-
-.phone-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gw-space-2);
-  margin-top: var(--gw-space-4);
 }
