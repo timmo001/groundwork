@@ -1393,9 +1393,11 @@ export class GwOptionList extends GwElement {
     };
 
     this.#hasTree = hasOptionChildren(options);
-    this.#hasMenus = (this.#hasTree ? flattenOptions(options) : options).some(
-      (option) => (option.menu?.length ?? 0) > 0,
-    );
+    this.#hasMenus =
+      this.focusSearch !== "none" &&
+      (this.#hasTree ? flattenOptions(options) : options).some(
+        (option) => (option.menu?.length ?? 0) > 0,
+      );
     this.#folding = this.foldable && this.#hasTree;
     this.#builtFolded = this.#foldedKey();
     setAttribute(this.#listbox, "role", this.#folding ? "tree" : "listbox");
