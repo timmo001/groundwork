@@ -149,7 +149,9 @@ open class ShellActivity : ComponentActivity() {
           // Any page in the app falls back to index.html, as a static host
           // set up for a single-page app would
           WebViewAssetLoader.PathHandler { path ->
-            assets.handle("web/${path.ifEmpty { "index.html" }}") ?: assets.handle("web/index.html")
+            // A missing asset answers with a response that holds nothing
+            assets.handle("web/${path.ifEmpty { "index.html" }}")?.takeIf { it.data != null }
+              ?: assets.handle("web/index.html")
           }
         })
         .build()
