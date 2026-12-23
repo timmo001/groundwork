@@ -285,6 +285,9 @@ class DemoBridge(
 
     for ((provider, many) in listOf(SampleWidget::class.java to false, SamplesWidget::class.java to true)) {
       for (id in manager.getAppWidgetIds(ComponentName(activity, provider))) {
+        // One just taken off the home screen keeps its id for a moment
+        if (manager.getAppWidgetInfo(id) == null) continue
+
         val choice = store.choice(id)
 
         list.put(

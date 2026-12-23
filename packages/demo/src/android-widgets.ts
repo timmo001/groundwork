@@ -95,6 +95,10 @@ const pressedNotice = (context: DemoContext) => {
 
   pressRuns.push(render);
   context.onShow(render);
+  context.onLeave(() => {
+    pressed = undefined;
+    render();
+  });
   render();
 
   return notice;
@@ -105,7 +109,7 @@ const addCard = (context: DemoContext) => {
     if (await context.mobile.call("pinWidget", Schema.Boolean, { widget }))
       card.show(
         "waiting",
-        "Android asks where to put it. It lands as Not set up yet: press it on the home screen, or Set up below.",
+        "Android asks where to put it. Once added it says Not set up yet: press it on the home screen, or Set up below.",
         { badge: "Asked" },
       );
     else
@@ -146,7 +150,8 @@ const listCard = (context: DemoContext) => {
   });
 
   const row = ({ id, many, all, picked }: Widget) => {
-    const setUp = all || picked !== null;
+    const name = many ? "Samples" : "One sample";
+    const press = all || picked !== null ? "Change" : "Set up";
 
     const shows = all
       ? "Shows all of them"
@@ -158,14 +163,20 @@ const listCard = (context: DemoContext) => {
 
     const button = h(
       "gw-button",
-      { appearance: "outlined", variant: "neutral" },
-      setUp ? "Change" : "Set up",
+      {
+        appearance: "outlined",
+        variant: "neutral",
+        label: `${press} ${name}`,
+      },
+      press,
     );
 
     button.addEventListener("click", async () => {
       try {
         await context.mobile.call("setUpWidget", Schema.Boolean, { id });
       } catch (error) {
+        // It may have just been taken off the home screen
+        await read();
         card.show(
           "failed",
           error instanceof Error ? error.message : String(error),
@@ -176,12 +187,7 @@ const listCard = (context: DemoContext) => {
     return h(
       "li",
       {},
-      h(
-        "span",
-        {},
-        h("strong", {}, many ? "Samples" : "One sample"),
-        h("span", {}, shows),
-      ),
+      h("span", {}, h("strong", {}, name), h("span", {}, shows)),
       button,
     );
   };
@@ -207,7 +213,7 @@ const listCard = (context: DemoContext) => {
   context.onShow(() => void read());
   // Android's sheet for adding one only pauses the app, so the page stays shown
   context.onMessage((name) => {
-    if (name === "demoResumed") void read();
+    if (name === "demoResumed" && list.isConnected) void read();
   });
 
   // After the card's own first result
