@@ -195,17 +195,18 @@ export class GwCopy extends GwElement {
 
     const characters = Array.from(shown);
 
-    this.#value.replaceChildren(
-      ...Array.from(
-        { length: Math.ceil(characters.length / size) },
-        (_, index) =>
-          h(
-            "span",
-            { class: "group", part: "group" },
-            characters.slice(index * size, (index + 1) * size).join(""),
-          ),
-      ),
+    const groups = Array.from(
+      { length: Math.ceil(characters.length / size) },
+      (_, index) =>
+        h(
+          "span",
+          { class: "group", part: "group" },
+          characters.slice(index * size, (index + 1) * size).join(""),
+        ),
     );
+
+    // Groups of digits would swap places on a right-to-left page
+    this.#value.replaceChildren(h("bdi", { dir: "ltr" }, ...groups));
   }
 
   protected override create(root: ShadowRoot) {
