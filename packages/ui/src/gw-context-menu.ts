@@ -584,7 +584,8 @@ export class GwContextMenu extends GwElement {
     popover.style.maxHeight = "";
 
     const width = popover.offsetWidth;
-    const height = popover.offsetHeight + this.#menu.overflow;
+    // Capped by `--gw-context-menu-menu-height` already: the items past it scroll
+    const height = popover.offsetHeight;
     const below = window.innerHeight - box.bottom - edge;
     const above = box.top - edge;
     const downward = height <= below || below >= above;
