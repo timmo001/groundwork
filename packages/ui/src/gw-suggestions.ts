@@ -284,7 +284,9 @@ export class GwSuggestions extends GwElement {
 
     this.#attach();
 
-    if (this.#field === undefined) {
+    // Out of the page, the field leaves nothing to sit beside
+    if (!this.#field?.isConnected) {
+      this.#close("app");
       this.open = false;
 
       return;
@@ -406,6 +408,12 @@ export class GwSuggestions extends GwElement {
     const field = this.#field;
 
     if (field === undefined) return;
+
+    if (!field.isConnected) {
+      this.#close("app");
+
+      return;
+    }
 
     const surface = this.#surface;
     const rect = field.getBoundingClientRect();
