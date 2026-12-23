@@ -724,6 +724,18 @@
       "labels": 27
     },
     {
+      "repo": "timmo001/ha-integration-upkeep",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 27
+    },
+    {
       "repo": "timmo001/ha-opencode",
       "kind": "personal",
       "discussions": false,

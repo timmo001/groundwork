@@ -1,0 +1,9 @@
+---
+repo: timmo001/ha-integration-upkeep
+kind: personal
+skip:
+  prettier: Published from timmo001/upkeep, which formats it
+  docs-site: The Marketplace shows its README
+  agent-surface: A Home Assistant integration, with no CLI
+renovate:
+  - GitHub Actions
