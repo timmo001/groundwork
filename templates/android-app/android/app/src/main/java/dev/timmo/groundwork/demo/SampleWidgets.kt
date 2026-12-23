@@ -47,6 +47,10 @@ class SamplesWidget : ShellWidgetProvider() {
       val width = (widget.size.width - 16).coerceAtLeast(40f)
       val height = (widget.size.height - 64).coerceAtLeast(40f)
       val rows = rows(ids, width / height)
+      // A cell under 48dp either way is too small to press on its own, so then
+      // every tile opens the list and the grid is one target
+      val longest = rows.maxOf { it.size }
+      val small = (width - 2 * (longest - 1)) / longest < 48 || (height - 2 * (rows.size - 1)) / rows.size < 48
       val offline = Samples.state(widget.context) == "one-offline"
       var index = 0
 
@@ -65,7 +69,9 @@ class SamplesWidget : ShellWidgetProvider() {
                 null
               }
 
-            WidgetPicture.tile(widget, picture, Samples.name(id), widget.open(Samples.LINK), badge)
+            val link = if (small) Samples.LINK else Samples.link(id)
+
+            WidgetPicture.tile(widget, picture, Samples.name(id), widget.open(link), badge)
           }
         },
       )

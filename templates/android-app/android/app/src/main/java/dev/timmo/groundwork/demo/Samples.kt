@@ -27,6 +27,8 @@ import dev.timmo.groundwork.widgets.WidgetPalette
 object Samples {
   const val LINK = "groundwork-demo://#phone"
 
+  fun link(id: String) = "groundwork-demo://?item=$id#phone"
+
   private val names = listOf("Porch", "Garden", "Roof", "Lake", "Hill", "Shed", "Orchard")
 
   private fun prefs(context: Context) = context.getSharedPreferences("samples", Context.MODE_PRIVATE)
