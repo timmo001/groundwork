@@ -210,6 +210,14 @@ const pairCard = (context: DemoContext) => {
             return;
           }
 
+          if (!(await reachable(link.service))) {
+            card.show("failed", "The server didn't answer. Start it first.", {
+              badge: "Server down",
+            });
+
+            return;
+          }
+
           const paired = await pair(link, {
             id: crypto.randomUUID(),
             name: "Groundwork demo",
@@ -235,7 +243,18 @@ const pairCard = (context: DemoContext) => {
       {
         label: "Show a code",
         server: true,
-        press: () => {
+        press: async () => {
+          const address = context.server();
+
+          if (address === undefined || !(await reachable(address))) {
+            pairing.hidden = true;
+            card.show("failed", "The server didn't answer. Start it first.", {
+              badge: "Server down",
+            });
+
+            return;
+          }
+
           pairing.device = "";
           pairing.make = make;
           pairing.hidden = false;
