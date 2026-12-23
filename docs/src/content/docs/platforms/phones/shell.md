@@ -315,6 +315,14 @@ The status and navigation bar icons follow the page rather than the phone. `conn
 
 The shell draws under the status bar, cutout and navigation bar. Only the keyboard resizes the page. Set `viewport-fit=cover` in the viewport meta tag so the WebView fills in `env(safe-area-inset-*)`. Extend [`gw-app-bar`](/components/app-bar) under the status bar and pad the sides and bottom with the remaining [safe area insets](/platforms/phones/android#safe-areas), as in the template's `index.css`.
 
+## Background requests and widgets
+
+The shell has these for [home screen widgets](/platforms/phones/widgets) and other work done without the page, from shell 0.11.0:
+
+- `ShellHttp.request(context, service, path)` makes a signed-in request from Kotlin. It sends the headers push stored for `service`, and the WebView's cookies when there's no `Authorization` header. It never sends them to another origin or follows a redirect: a 401, a 403 or a redirect is `SignedOut`. Pass `method`, `headers` to add to the stored ones, `body` and the connect and read timeouts, 5 and 10 seconds by default. It blocks, with no limit on the whole request, so call it off the main thread and set your own.
+- `ShellIntents.openAppPendingIntent(context, link)` opens a page of the app, as notifications, tiles and shortcuts do. `openApp` gives the `Intent`. A link opened while the app shows a sign-in or error page loads at once.
+- `ShellTheme` keeps the page's colors for widgets. `connectMobile` sends them through `widgetTheme` when the theme or mode changes, with nothing for the app to call.
+
 ## Shares, tiles, Live Updates and push
 
 ### Receive a share

@@ -23,6 +23,7 @@ Use `sync.json` for shared files an app keeps in its own repository. [Upkeep](ht
 | [QML panel components](/platforms/desktop/panels) | Each app owns a copy. Shared edits travel back to Groundwork and out to the other apps. |
 | [lit-effect](/systems/effect/lit) | The `lit-effect` registry item copies the source files into the app. |
 | [Android shell](/platforms/phones/shell) | The `android-shell` item copies the Gradle module. Extend it with the app's own Kotlin and config alongside the copy. |
+| [Android widgets](/platforms/phones/widgets) | The `android-widgets` item copies the module for home screen widgets, beside the shell's. |
 
 ## Run a sync locally [#commands]
 
@@ -76,12 +77,13 @@ Put the panel components and their dependencies in the plugin folder.
   </Tab>
   <Tab title="Android shell">
 
-Map the whole module to the folder `settings.gradle.kts` includes as `:shell`.
+Map the whole module to the folder `settings.gradle.kts` includes as `:shell`. [Widgets](/platforms/phones/widgets) are a second item, `android-widgets`, mapped to the `:widgets` folder. It needs `android-shell`: an item that needs another with its own `root` must have that item mapped too, and sync says so when it isn't.
 
 ```json
 {
   "items": {
-    "android-shell": "android/shell"
+    "android-shell": "android/shell",
+    "android-widgets": "android/widgets"
   }
 }
 ```
