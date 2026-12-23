@@ -126,6 +126,10 @@ class SamplesWidget : ShellWidgetProvider() {
       val width = (widget.size.width - 16).coerceAtLeast(40f)
       val height = (widget.size.height - 64).coerceAtLeast(40f)
       val rows = rows(ids, width / height)
+      // A cell under 48dp either way is too small to press on its own, so then
+      // every tile opens the list and the grid is one target
+      val longest = rows.maxOf { it.size }
+      val small = (width - 2 * (longest - 1)) / longest < 48 || (height - 2 * (rows.size - 1)) / rows.size < 48
       val offline = Samples.state(widget.context) == "one-offline"
       var index = 0
 
@@ -144,7 +148,9 @@ class SamplesWidget : ShellWidgetProvider() {
                 null
               }
 
-            WidgetPicture.tile(widget, picture, Samples.name(id), widget.open(Samples.LINK), badge)
+            val link = if (small) Samples.LINK else Samples.link(id)
+
+            WidgetPicture.tile(widget, picture, Samples.name(id), widget.open(link), badge)
           }
         },
       )
@@ -203,6 +209,8 @@ import dev.timmo.groundwork.widgets.WidgetPalette
 
 object Samples {
   const val LINK = "groundwork-demo://#phone"
+
+  fun link(id: String) = "groundwork-demo://?item=$id#phone"
 
   private val names = listOf("Porch", "Garden", "Roof", "Lake", "Hill", "Shed", "Orchard")
 
@@ -395,7 +403,9 @@ The strings and still preview layouts are in the template's [`res` folder](https
 | `WidgetLoad.Empty` | There's nothing to show |
 | `WidgetLoad.Gone` | The chosen item isn't there any more |
 
-A load that throws, or takes longer than 30 seconds, counts as offline. With no network at all, the widget shows offline at once and keeps what it had. A network that only reaches the home, or a VPN, is enough to load. Android decides when the background work starts.
+A load that throws, or takes longer than 30 seconds, counts as offline. A network that only reaches the home, or a VPN, is enough to load.
+
+Where Android won't load a widget, it shows offline and keeps what it had. That happens at once with no network, with the app's background use restricted, or with Data Saver on for the app and the network metered. Otherwise Android decides when the background work starts, and a load still waiting to start after about half a minute is dropped as offline, so the spinner doesn't stay. A tap on refresh tries again.
 
 For a signed-in service, fetch with the shell's [`ShellHttp`](/platforms/phones/shell#background-requests-and-widgets), where `service` is its URL:
 
@@ -450,6 +460,8 @@ In a full bleed widget, the refresh button comes with `WidgetPicture.full`.
 ### Grid
 
 `WidgetGrid.rows(context, rows)` and `WidgetGrid.columns(context, columns)` take lists of lists of views. Each line, and each cell in a line, gets an equal share, so the grid fills its space at any size. Each cell keeps its own tap, and a cell can be another grid. The app picks the arrangement, as `rows` does in the example.
+
+Many items on a small widget make cells too small to press. Where a cell would be under 48dp wide or high, still show every picture, and give every tile the same tap, to the app's list of items, so the grid is one target. The app works out a cell's size from `widget.size`, less the frame and the 2dp gaps between cells, as the example does.
 
 ### Stored pictures
 
@@ -553,7 +565,7 @@ Keep it outside a [cascade layer](/design/themes/using#overriding-tokens), so it
 The provider XML sets the smallest size and the size a widget starts at, and `render` gets each real size in dp. Lay out from that size, as people resize widgets up to a full page.
 
 - The outer and inner corners are the launcher's, with no margin outside the frame.
-- Refresh is 48dp. Keep anything else that can be pressed at least that size, grid cells included.
+- Refresh is 48dp. Keep anything else that can be pressed at least that size. Where [grid](#grid) cells would be smaller, make the grid one target.
 - Refresh and opening an item are always separate targets.
 - Text is in `sp`, so it grows with the phone's font size up to 200%.
 - Layouts use start and end, so they mirror in right to left languages.
