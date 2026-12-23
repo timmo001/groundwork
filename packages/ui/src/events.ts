@@ -97,11 +97,10 @@ export interface GwEventMap {
   };
   "gw-resize-handle": {
     reset: Event;
-    type: Event;
     change: CustomEvent<{ reset: boolean }>;
-    "menu-select": CustomEvent<{ value: string }>;
     input: Event;
     cancel: Event;
+    "menu-select": CustomEvent<{ value: string }>;
   };
   "gw-section": {
     toggle: Event;

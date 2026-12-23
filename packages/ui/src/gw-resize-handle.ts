@@ -539,10 +539,6 @@ export class GwResizeHandle extends GwElement {
     this.#glide = undefined;
   }
 
-  #fire(type: string) {
-    this.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
-  }
-
   /** Fires `change`, saying whether Reset set the size. */
   #fireChange(reset: boolean) {
     this.dispatchEvent(
@@ -559,7 +555,7 @@ export class GwResizeHandle extends GwElement {
     if (value === this.value) return;
 
     this.value = value;
-    this.#fire("input");
+    this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
   }
 
   /** Which way a positive move along the axis takes the value: 1 or -1. */
@@ -709,7 +705,7 @@ export class GwResizeHandle extends GwElement {
 
   #putBack(drag: Drag) {
     this.#set(drag.from);
-    this.#fire("cancel");
+    this.dispatchEvent(new Event("cancel", { bubbles: true, composed: true }));
   }
 
   /** Esc while dragging puts it back as it was. */

@@ -37275,19 +37275,6 @@
             },
             {
               "kind": "method",
-              "name": "#fire",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "type",
-                  "type": {
-                    "text": "string"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "#fireChange",
               "privacy": "private",
               "parameters": [
@@ -37791,12 +37778,6 @@
               "description": "Before Reset sets `default-value`, cancelable: call `preventDefault()` to set the size yourself."
             },
             {
-              "name": "type",
-              "type": {
-                "text": "Event"
-              }
-            },
-            {
               "name": "change",
               "type": {
                 "text": "CustomEvent<{ reset: boolean }>"
@@ -37804,25 +37785,25 @@
               "description": "Once `value` settles at a new size. Keep it then; `detail.reset` is true when Reset set it, to forget a kept size rather than keep the default."
             },
             {
+              "name": "input",
+              "type": {
+                "text": "Event"
+              },
+              "description": "As `value` changes during a drag or a glide, and when Esc puts a drag back."
+            },
+            {
+              "name": "cancel",
+              "type": {
+                "text": "Event"
+              },
+              "description": "When Esc ends a drag, after `input` puts `value` back."
+            },
+            {
               "name": "menu-select",
               "type": {
                 "text": "CustomEvent<{ value: string }>"
               },
               "description": "When a menu entry of the page's own is pressed, or a double click runs one."
-            },
-            {
-              "type": {
-                "text": "Event"
-              },
-              "description": "As `value` changes during a drag or a glide, and when Esc puts a drag back.",
-              "name": "input"
-            },
-            {
-              "type": {
-                "text": "Event"
-              },
-              "description": "When Esc ends a drag, after `input` puts `value` back.",
-              "name": "cancel"
             }
           ],
           "attributes": [
