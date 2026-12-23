@@ -1,6 +1,7 @@
 /**
  * The demo widgets' items, drawn on the phone from the theme's colors, with
- * no server. `SampleStates` sets what a load finds, to show every state:
+ * no server. The demo's Widgets page sets what a load finds, to show every
+ * state, and so does `SampleStates`:
  *
  *     adb shell am broadcast -n dev.timmo.groundwork.demo/.SampleStates --es state offline
  *
@@ -25,9 +26,9 @@ import dev.timmo.groundwork.widgets.WidgetLoad
 import dev.timmo.groundwork.widgets.WidgetPalette
 
 object Samples {
-  const val LINK = "groundwork-demo://#phone"
+  const val LINK = "groundwork-demo://widgets"
 
-  fun link(id: String) = "groundwork-demo://?item=$id#phone"
+  fun link(id: String) = "groundwork-demo://widgets?item=$id"
 
   private val names = listOf("Porch", "Garden", "Roof", "Lake", "Hill", "Shed", "Orchard")
 

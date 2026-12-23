@@ -32,7 +32,7 @@ class SampleWidget : ShellWidgetProvider() {
           Samples.picture(widget.palette, id, widget.loadedAt, width, height)
         }
 
-      WidgetPicture.full(widget, picture, Samples.name(id), widget.open(Samples.LINK))
+      WidgetPicture.full(widget, picture, Samples.name(id), widget.open(Samples.link(id)))
     }
 }
 
