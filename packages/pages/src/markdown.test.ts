@@ -182,4 +182,16 @@ test("underscore emphasis renders, and snake_case and URLs keep their underscore
 test("plain text drops the marks", () => {
   expect(plainMarkdown("**a** `b` [c](https://x.test)")).toBe("a b c");
   expect(plainMarkdown("_a_ *b* snake_case")).toBe("a b snake_case");
+  expect(plainMarkdown("**a *b* `c`**")).toBe("a b c");
+});
+
+test("asterisks that mark nothing stay, in text and in code", () => {
+  for (const text of ["2 * 3 * 4", "2 ** 3 ** 4", "*.ts and *.js files"]) {
+    expect(md.inline(text)).toBe(text);
+    expect(plainMarkdown(text)).toBe(text);
+  }
+
+  expect(plainMarkdown("`src/**/*.ts` and `*.js`")).toBe(
+    "src/**/*.ts and *.js",
+  );
 });

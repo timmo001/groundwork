@@ -191,14 +191,29 @@ export const parseMarkdown = (source: string): MarkdownBlock[] => {
   return blocks;
 };
 
-/** Inline Markdown as text: links, code, bold and emphasis marks removed, for attributes and table cells. */
-export const plainMarkdown = (text: string) =>
-  text
-    .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))+\)/g, "$1")
-    .replaceAll("`", "")
-    .replaceAll("**", "")
-    .replace(/\*([^*\n]+)\*/g, "$1")
-    .replace(/(?<!\w)_((?:[^_\n]|(?<=\w)_(?=\w))+)_(?!\w)/g, "$1");
+// Code, bold, a link, then emphasis with either mark. Bold and emphasis hug
+// their text, so a sum such as `2 * 3 * 4` keeps its marks
+const token =
+  /`([^`]+)`|\*\*(?!\s)(.+?)(?<!\s)\*\*|\[((?:[^\][]|\[[^\]]*\])+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*(?!\s)([^*\n]+)(?<!\s)\*|(?<!\w)_(?!\s)((?:[^_\n]|(?<=\w)_(?=\w))+)(?<!\s)_(?!\w)/g;
+
+/**
+ * Inline Markdown as text: links, code, bold and emphasis marks removed, for
+ * attributes and table cells. What's inside code stays as written.
+ */
+export const plainMarkdown = (text: string): string => {
+  let out = "";
+  let last = 0;
+
+  for (const match of text.matchAll(token)) {
+    out += text.slice(last, match.index);
+    last = match.index + match[0].length;
+    out +=
+      match[1] ??
+      plainMarkdown(match[2] ?? match[3] ?? match[5] ?? match[6] ?? "");
+  }
+
+  return out + text.slice(last);
+};
 
 /** A link's address when it's safe to follow: no scheme, or http, https or mailto. */
 export const safeHref = (href: string) => {
@@ -210,9 +225,6 @@ export const safeHref = (href: string) => {
     ? href.trim()
     : undefined;
 };
-
-const token =
-  /`([^`]+)`|\*\*(.+?)\*\*|\[((?:[^\][]|\[[^\]]*\])+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*([^*\n]+)\*|(?<!\w)_((?:[^_\n]|(?<=\w)_(?=\w))+)_(?!\w)/g;
 
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
