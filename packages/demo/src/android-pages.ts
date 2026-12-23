@@ -7,6 +7,7 @@
 import { h } from "@timmo001/groundwork-ui";
 
 import "./web.ts";
+import { cameraCards } from "./android-camera.ts";
 import type { DemoPage } from "./android-card.ts";
 import { notificationCards } from "./android-notifications.ts";
 
@@ -16,6 +17,12 @@ export const demoPages: readonly DemoPage[] = [
     name: "Notifications",
     text: "Actions, replies, Live Updates, push",
     cards: notificationCards,
+  },
+  {
+    path: "camera",
+    name: "Camera, voice and files",
+    text: "Photos, QR codes, speech, picking and saving",
+    cards: cameraCards,
   },
   {
     path: "sample",
