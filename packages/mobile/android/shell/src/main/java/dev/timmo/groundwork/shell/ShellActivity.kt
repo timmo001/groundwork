@@ -37,6 +37,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.webkit.WebResourceErrorCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
@@ -481,7 +482,9 @@ open class ShellActivity : ComponentActivity() {
 
     val url = deepLinkUrl(intent) ?: return
 
-    bridge.send("deepLink", JSONObject().put("url", url))
+    // A page that can't be told, such as one that failed to load or a sign-in
+    // page, makes way for the link's
+    if (bridge.connected) bridge.send("deepLink", JSONObject().put("url", url)) else webView.loadUrl(url)
   }
 
   override fun onSaveInstanceState(outState: Bundle) {
@@ -594,6 +597,11 @@ open class ShellActivity : ComponentActivity() {
     override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
       bridge.detach()
       captures.clear()
+    }
+
+    // A load that fails shows an error page without starting one
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceErrorCompat) {
+      if (request.isForMainFrame) bridge.detach()
     }
   }
 
