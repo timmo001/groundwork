@@ -48,7 +48,7 @@ Check `mobile.shell` before calling a shell-only method. Both versions send `gw-
 | Feature | In the shell | As a PWA |
 | --- | --- | --- |
 | `notify` | System notification, or `onNotice` when it can't be shown. It never asks for permission. | Service worker notification once allowed, otherwise `onNotice` |
-| `requestNotifications` | Asks to post notifications | Asks for the browser's notification permission |
+| `requestNotifications` | Asks to post notifications, from shell 0.12.0 | Asks for the browser's notification permission |
 | `subscribePush` | UnifiedPush | Web Push |
 | `openExternal` | Browser or app that handles the link | New tab |
 | Shares | Android share sheet | [Share target](/platforms/phones/pwa#shares) |
@@ -312,7 +312,7 @@ A page that uses the microphone needs `MODIFY_AUDIO_SETTINGS` declared as well a
 
 Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr`, `cameraAvailable`, `speechAvailable`, `recognizeSpeech` and `declares` too.
 
-`permissionState(permission)` says where a permission stands, to show before asking: `granted`, `denied` once the person refused it, or `default` when not yet asked.
+From shell 0.12.0, `permissionState(permission)` says where a permission stands, to show before asking: `granted`, `denied` once the person refused it, or `default` when not yet asked.
 
 ### Dark mode and safe areas
 
