@@ -571,6 +571,7 @@
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShellConfig.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShellHttp.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShellIntents.kt",
+        "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShellTheme.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShellTileService.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/Shortcuts.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/Speech.kt",

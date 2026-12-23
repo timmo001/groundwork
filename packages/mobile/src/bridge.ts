@@ -175,6 +175,11 @@ export const mobileRequests = {
    * false when the config leaves them following the phone.
    */
   systemBars: Schema.Boolean,
+  /**
+   * Keeps the theme widgets draw with: the roles of `ShellTheme` in light and
+   * dark. `connectMobile` sends it; there's nothing for an app to call.
+   */
+  widgetTheme: Schema.Boolean,
   /** Registers for UnifiedPush and posts the endpoint through the push contract. */
   subscribePush: ShellPushState,
   unsubscribePush: Schema.Boolean,

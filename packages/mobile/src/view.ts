@@ -48,6 +48,7 @@ import {
   type MobileConfig,
   type ResolvedMobileConfig,
 } from "./config.ts";
+import { readWidgetTheme, type WidgetTheme } from "./widget-theme.ts";
 
 export * from "./bridge.ts";
 
@@ -297,24 +298,14 @@ const pageScheme = (system: MediaQueryList): PageScheme => {
 };
 
 /**
- * Calls `then` with the page's scheme now and on every change: a theme or
- * mode switch on `<html>`, a theme's `<style>` replaced in `<head>`, or the
- * system's dark mode.
+ * Calls `check` now and on every change that can restyle the page: a theme or
+ * mode switch on `<html>`, a theme's `<style>` replaced in `<head>`, a late
+ * stylesheet, or the system's dark mode and contrast.
  */
-const followScheme = (then: (scheme: PageScheme) => void) => {
+const followTheme = (check: (system: MediaQueryList) => void) => {
   const system = matchMedia("(prefers-color-scheme: dark)");
-  let last: PageScheme | undefined;
-
-  const check = () => {
-    const scheme = pageScheme(system);
-
-    if (scheme === last) return;
-
-    last = scheme;
-    then(scheme);
-  };
-
-  const observer = new MutationObserver(check);
+  const run = () => check(system);
+  const observer = new MutationObserver(run);
 
   observer.observe(document.documentElement, { attributes: true });
   observer.observe(document.head, {
@@ -322,8 +313,53 @@ const followScheme = (then: (scheme: PageScheme) => void) => {
     subtree: true,
     characterData: true,
   });
-  system.addEventListener("change", check);
-  check();
+  system.addEventListener("change", run);
+  matchMedia("(prefers-contrast: more)").addEventListener("change", run);
+  window.addEventListener("load", run, { once: true });
+  run();
+};
+
+/** Calls `then` with the page's scheme now and on every change to it. */
+const followScheme = (then: (scheme: PageScheme) => void) => {
+  let last: PageScheme | undefined;
+
+  followTheme((system) => {
+    const scheme = pageScheme(system);
+
+    if (scheme === last) return;
+
+    last = scheme;
+    then(scheme);
+  });
+};
+
+/**
+ * Calls `then` with the theme widgets draw with, now and when it changes,
+ * once a burst of changes has settled.
+ */
+const followWidgetTheme = (then: (theme: WidgetTheme) => void) => {
+  let last: string | undefined;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+
+  followTheme((system) => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+      const theme = readWidgetTheme(pageScheme(system));
+      const text = JSON.stringify(theme);
+
+      if (theme === undefined || text === last) return;
+
+      last = text;
+      then(theme);
+    }, 100);
+  });
+};
+
+/** Whether the shell keeps a theme for widgets, so an older one isn't sent it. */
+const keepsWidgetTheme = ({ version }: ShellInfo) => {
+  const [major = 0, minor = 0] = version.split(".").map(Number);
+
+  return major > 0 || minor >= 11;
 };
 
 const dispatchShare = (share: ShellShare) =>
@@ -452,7 +488,7 @@ export const connectMobile = async (
 
   // A shell older than the request can't do what it asks about
   const available = async (
-    name: "cameraAvailable" | "speechAvailable" | "systemBars",
+    name: "cameraAvailable" | "speechAvailable" | "systemBars" | "widgetTheme",
     params?: Schema.Json,
   ) => {
     try {
@@ -544,6 +580,10 @@ export const connectMobile = async (
 
   if (config.systemBars) {
     followScheme((scheme) => void available("systemBars", { scheme }));
+  }
+
+  if (keepsWidgetTheme(info)) {
+    followWidgetTheme((theme) => void available("widgetTheme", theme));
   }
 
   return {

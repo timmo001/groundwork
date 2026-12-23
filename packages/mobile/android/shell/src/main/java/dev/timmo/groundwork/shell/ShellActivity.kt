@@ -228,6 +228,10 @@ open class ShellActivity : ComponentActivity() {
       if (config.systemBars) setSystemBars(request.paramsObject.getString("scheme") == "light")
       reply.ok(config.systemBars)
     }
+    bridge.handle("widgetTheme") { request, reply ->
+      ShellTheme.keep(this, request.paramsObject)
+      reply.ok(true)
+    }
     bridge.handle("localNetwork") { _, reply -> withLocalNetwork { reply.ok(it) } }
     bridge.handle("discoverServices") { request, reply ->
       val params = request.paramsObject
@@ -753,7 +757,7 @@ open class ShellActivity : ComponentActivity() {
     const val APP_ORIGIN = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}"
 
     /** The shell's version, reported to the view by `info`. */
-    const val VERSION = "0.10.1"
+    const val VERSION = "0.11.0"
 
     /** Android 17's local network permission, by name so older SDKs compile. */
     const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
