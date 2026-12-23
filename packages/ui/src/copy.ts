@@ -54,6 +54,17 @@ const whileSelecting = (copy: () => boolean) => {
   if (selection === null) return false;
 
   const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  const root = focused?.getRootNode();
+
+  // The selection names only the host for a cursor in a shadow root's
+  // editable text
+  const inside =
+    field === undefined &&
+    root instanceof ShadowRoot &&
+    "getComposedRanges" in selection
+      ? selection.getComposedRanges({ shadowRoots: [root] })[0]
+      : undefined;
+
   const mark = document.createElement("span");
 
   mark.textContent = "copy";
@@ -61,32 +72,40 @@ const whileSelecting = (copy: () => boolean) => {
   mark.style.cssText =
     "position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text";
 
-  // Only a place inside the top dialog works, and which one is on top can't
-  // be asked, so each is tried
-  const copied = [...modalDialogs(document), document.body].some((place) => {
-    place.append(mark);
-    selection.selectAllChildren(mark);
+  try {
+    // Only a place inside the top dialog works, and which one is on top can't
+    // be asked, so each is tried
+    return [...modalDialogs(document), document.body].some((place) => {
+      place.append(mark);
+      selection.selectAllChildren(mark);
 
-    return copy();
-  });
+      return copy();
+    });
+  } finally {
+    mark.remove();
 
-  mark.remove();
+    if (inside !== undefined) {
+      selection.setBaseAndExtent(
+        inside.startContainer,
+        inside.startOffset,
+        inside.endContainer,
+        inside.endOffset,
+      );
+    } else if (anchorNode === null || focusNode === null) {
+      selection.removeAllRanges();
+    } else {
+      selection.setBaseAndExtent(
+        anchorNode,
+        anchorOffset,
+        focusNode,
+        focusOffset,
+      );
+    }
 
-  if (anchorNode === null || focusNode === null) selection.removeAllRanges();
-  else {
-    selection.setBaseAndExtent(
-      anchorNode,
-      anchorOffset,
-      focusNode,
-      focusOffset,
-    );
+    if (start !== null && end !== null) {
+      field?.setSelectionRange(start, end, direction);
+    }
   }
-
-  if (start !== null && end !== null) {
-    field?.setSelectionRange(start, end, direction);
-  }
-
-  return copied;
 };
 
 /**
@@ -105,15 +124,20 @@ const copyByCommand = (text: string) => {
 
   // Marked deprecated, and still the only way to copy without
   // `navigator.clipboard`
-  const run = () => document.execCommand("copy") && heard;
+  const run = () => {
+    heard = false;
 
-  document.addEventListener("copy", listen, true);
+    return document.execCommand("copy") && heard;
+  };
+
+  // On the window, so it runs before the page's own on the document
+  window.addEventListener("copy", listen, true);
 
   try {
     // WebKit reports nothing copied, or sends no event, with nothing selected
     return run() || whileSelecting(run);
   } finally {
-    document.removeEventListener("copy", listen, true);
+    window.removeEventListener("copy", listen, true);
   }
 };
 
