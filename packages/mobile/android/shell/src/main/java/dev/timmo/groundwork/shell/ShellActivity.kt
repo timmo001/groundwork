@@ -129,6 +129,8 @@ open class ShellActivity : ComponentActivity() {
 
   private val askMedia =
     registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+      keepAnswers(granted)
+
       val request = pendingPermission ?: return@registerForActivityResult
       pendingPermission = null
       val allowed = request.resources.filter { granted[permissionFor(it)] == true }.toTypedArray()
@@ -326,14 +328,35 @@ open class ShellActivity : ComponentActivity() {
   // with nothing, which mustn't count as the person refusing
   private val askPermission =
     registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
-      val granted = answers[askedPermission]
-
-      if (granted != null && askedPermission == Manifest.permission.POST_NOTIFICATIONS) {
-        notifications.keepAnswer(granted)
-      }
-
-      pendingPermissionResult?.invoke(granted == true)
+      keepAnswers(answers)
+      pendingPermissionResult?.invoke(answers[askedPermission] == true)
       pendingPermissionResult = null
+    }
+
+  private val refusals
+    get() = getSharedPreferences(PERMISSION_PREFS, MODE_PRIVATE)
+
+  private fun keepAnswers(answers: Map<String, Boolean>) =
+    answers.forEach { (permission, granted) ->
+      if (permission == Manifest.permission.POST_NOTIFICATIONS) {
+        notifications.keepAnswer(granted)
+      } else {
+        refusals.edit().putBoolean(permission, !granted).apply()
+      }
+    }
+
+  /**
+   * Where `permission` stands: `granted`, `denied` once the person refused it,
+   * and otherwise `default`, as not yet asked. Notifications answer as
+   * [Notifications.permission].
+   */
+  fun permissionState(permission: String): String =
+    when {
+      permission == Manifest.permission.POST_NOTIFICATIONS -> notifications.permission
+      checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED -> "granted"
+      // Android stops suggesting a rationale after the second refusal
+      refusals.getBoolean(permission, false) || shouldShowRequestPermissionRationale(permission) -> "denied"
+      else -> "default"
     }
 
   private var pendingScan: ((String?) -> Unit)? = null
@@ -793,6 +816,8 @@ open class ShellActivity : ComponentActivity() {
 
     /** Android 17's local network permission, by name so older SDKs compile. */
     const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+
+    private const val PERMISSION_PREFS = "groundwork.permissions"
 
     private fun originOf(url: String): String =
       Uri.parse(url).let { uri ->

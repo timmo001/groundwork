@@ -312,6 +312,8 @@ A page that uses the microphone needs `MODIFY_AUDIO_SETTINGS` declared as well a
 
 Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr`, `cameraAvailable`, `speechAvailable`, `recognizeSpeech` and `declares` too.
 
+`permissionState(permission)` says where a permission stands, to show before asking: `granted`, `denied` once the person refused it, or `default` when not yet asked.
+
 ### Dark mode and safe areas
 
 The WebView passes the theme's `isLightTheme` to the page as `prefers-color-scheme` so the page follows the phone's dark mode. The WebView doesn't darken it again.

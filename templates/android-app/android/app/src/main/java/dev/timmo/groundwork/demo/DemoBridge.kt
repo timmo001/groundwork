@@ -10,7 +10,6 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -177,8 +176,8 @@ class DemoBridge(
       reply.ok(
         JSONObject()
           .put("notifications", activity.notifications.permission)
-          .put("camera", state(Manifest.permission.CAMERA))
-          .put("microphone", state(Manifest.permission.RECORD_AUDIO))
+          .put("camera", activity.permissionState(Manifest.permission.CAMERA))
+          .put("microphone", activity.permissionState(Manifest.permission.RECORD_AUDIO))
           .put("localNetwork", localNetwork())
       )
     }
@@ -227,33 +226,12 @@ class DemoBridge(
   private val localNetworkGated: Boolean
     get() = ServiceDiscovery(activity).localNetworkGated
 
-  private fun granted(permission: String) =
-    activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-
-  private fun refused(permission: String) =
-    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(permission, false)
-
-  /**
-   * `granted`, `denied` or `default` for one not asked yet. Android only says
-   * a permission was refused until the second refusal, so `askPermission`'s
-   * answers are kept too.
-   */
-  private fun state(permission: String): String =
-    when {
-      granted(permission) -> "granted"
-      refused(permission) || activity.shouldShowRequestPermissionRationale(permission) -> "denied"
-      else -> "default"
-    }
-
-  /** As [state], or `unavailable` before Android 17, which doesn't ask. */
+  /** The permission's state, or `unavailable` before Android 17, which doesn't ask. */
   private fun localNetwork(): String =
-    if (localNetworkGated) state(ShellActivity.ACCESS_LOCAL_NETWORK) else "unavailable"
+    if (localNetworkGated) activity.permissionState(ShellActivity.ACCESS_LOCAL_NETWORK) else "unavailable"
 
   private fun askFor(permission: String, reply: BridgeReply) =
-    ask(permission) {
-      activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(permission, !it).apply()
-      reply.ok(state(permission))
-    }
+    ask(permission) { reply.ok(activity.permissionState(permission)) }
 
   private fun offer(reply: BridgeReply) {
     val socket = ServerSocket(0)
