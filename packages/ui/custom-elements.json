@@ -47448,7 +47448,7 @@
               "name": "context-menu"
             },
             {
-              "description": "That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.",
+              "description": "That menu's surface; `menu-heading`, `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.",
               "name": "menu"
             }
           ],
