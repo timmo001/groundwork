@@ -88,8 +88,7 @@ gw-demo-android .demo-result:has(gw-chip) {
   margin-top: var(--gw-space-3);
 }
 
-gw-demo-android .demo-forward:empty,
-gw-demo-android .demo-preview:not(:has(> :not([hidden]))) {
+gw-demo-android .demo-forward:empty {
   display: none;
 }
 
@@ -102,7 +101,7 @@ gw-demo-android .demo-result gw-chip {
   flex: none;
 }
 
-gw-demo-android .demo-preview:not(:empty) {
+gw-demo-android .demo-preview:has(> :not([hidden])) {
   display: grid;
   gap: var(--gw-space-2);
   justify-items: start;

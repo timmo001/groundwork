@@ -238,6 +238,27 @@ export class GwDemoAndroid extends GwElement {
 
     window.addEventListener("popstate", () => void this.#travel("gw-back"));
 
+    // Android's Back. The app steps back itself, since the WebView skips
+    // history a page made without a press, such as a page opened directly
+    let asking = false;
+
+    window.addEventListener("gw-close-request", (event) => {
+      if (asking || event.defaultPrevented || this.#depth() === 0) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      asking = true;
+
+      // An open overlay takes it first, whenever it started listening
+      const free = window.dispatchEvent(
+        new Event("gw-close-request", { cancelable: true }),
+      );
+
+      asking = false;
+
+      if (free) history.back();
+    });
+
     window.addEventListener("gw-deep-link", (event) => {
       if (!(event instanceof CustomEvent) || !isDeepLink(event.detail)) return;
 
