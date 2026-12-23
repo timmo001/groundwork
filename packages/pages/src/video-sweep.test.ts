@@ -115,3 +115,19 @@ test("parseSize and formatAxisValue handle valid and invalid inputs", () => {
   expect(formatAxisValue(14.9, "s")).toBe("14.9 s");
   expect(formatAxisValue(60, "s")).toBe("60 s");
 });
+
+test("formatAxisValue labels a tick with the decimals its step needs", () => {
+  const labels = (max: number, step: number, unit: "s" | "ms") =>
+    axisTicks(max, step).map((tick) => formatAxisValue(tick, unit, step));
+
+  expect(labels(1, 0.25, "s")).toEqual([
+    "0 s",
+    "0.25 s",
+    "0.5 s",
+    "0.75 s",
+    "1 s",
+  ]);
+  expect(labels(0.6, 0.3, "s")).toEqual(["0 s", "0.3 s", "0.6 s"]);
+  expect(labels(1, 0.5, "ms")).toEqual(["0 ms", "0.5 ms", "1 ms"]);
+  expect(labels(2000, 1000, "ms")).toEqual(["0 ms", "1,000 ms", "2,000 ms"]);
+});

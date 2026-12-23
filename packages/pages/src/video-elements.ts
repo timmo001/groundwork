@@ -2001,7 +2001,7 @@ export class GwTimingSweep extends GwElement {
           class: "tick",
           "data-gw-tick": "true",
         },
-        formatAxisValue(tick, unit),
+        formatAxisValue(tick, unit, step),
       );
 
       el.style.left = `${(tick / max) * 100}%`;

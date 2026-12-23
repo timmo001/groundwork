@@ -209,9 +209,28 @@ export const playheadOpacity = (
   return fadeProgress >= 1 ? 0 : Math.max(0, 1 - fadeProgress);
 };
 
-/** Formats an axis or elapsed value concisely in its unit. */
-export const formatAxisValue = (value: number, unit: TimingUnit): string => {
+/** How many decimals `step` is written with, up to three. */
+const stepDecimals = (step: number): number =>
+  [0, 1, 2].find((digits) => {
+    const scaled = step * 10 ** digits;
+
+    return Math.abs(scaled - Math.round(scaled)) < epsilon;
+  }) ?? 3;
+
+/**
+ * Formats an axis or elapsed value concisely in its unit. A tick's `step`
+ * keeps the decimals its label needs, so 0.25 doesn't read as 0.3.
+ */
+export const formatAxisValue = (
+  value: number,
+  unit: TimingUnit,
+  step?: number,
+): string => {
   if (!Number.isFinite(value)) return `0${unit}`;
+
+  if (step !== undefined) {
+    return `${value.toLocaleString("en-US", { maximumFractionDigits: stepDecimals(step) })} ${unit}`;
+  }
 
   if (unit === "ms") {
     return `${Math.round(value).toLocaleString("en-US")} ms`;
