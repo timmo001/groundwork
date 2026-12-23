@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A still sample picture for the Android 14 previews. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="120dp"
+  android:height="90dp"
+  android:viewportWidth="120"
+  android:viewportHeight="90">
+  <path
+    android:fillColor="@android:color/system_accent1_300"
+    android:pathData="M0,0h120v90h-120z" />
+  <path
+    android:fillColor="@android:color/system_accent3_200"
+    android:pathData="M84,24m-10,0a10,10 0,1 0,20 0a10,10 0,1 0,-20 0" />
+  <path
+    android:fillColor="@android:color/system_accent2_600"
+    android:pathData="M0,56Q40,30 120,62V90H0z" />
+</vector>

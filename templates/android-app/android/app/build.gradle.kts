@@ -68,4 +68,7 @@ android {
   }
 }
 
-dependencies { implementation(project(":shell")) }
+dependencies {
+  implementation(project(":shell"))
+  implementation(project(":widgets"))
+}

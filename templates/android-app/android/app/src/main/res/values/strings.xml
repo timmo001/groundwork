@@ -2,4 +2,11 @@
 <resources>
   <string name="app_name">Updates</string>
   <string name="tile_label">Updates</string>
+
+  <string name="widget_sample">Sample</string>
+  <string name="widget_sample_description">One sample picture you choose</string>
+  <string name="widget_sample_item">Porch</string>
+  <string name="widget_samples">Samples</string>
+  <string name="widget_samples_description">All your sample pictures, or the ones you choose</string>
+  <string name="widget_offline_badge">Offline, from %1$s</string>
 </resources>
