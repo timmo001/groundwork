@@ -72,8 +72,11 @@ const page = browser<void, Act, string>({
         more instanceof HTMLElement && more.getBoundingClientRect().width > 0;
 
       const listed = new Set(
-        moreShown && "items" in more && Array.isArray(more.items)
-          ? more.items.map((item: { label: string }) => item.label)
+        moreShown
+          ? [
+              ...(more.shadowRoot?.querySelectorAll('[part="item-label"]') ??
+                []),
+            ].map((item) => item.textContent)
           : [],
       );
 

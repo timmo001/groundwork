@@ -13,6 +13,7 @@ import { Below } from "./below.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { isMenuKey } from "./keys.js";
 import { LongPress, Menu, menuStyles, type MenuItem } from "./menu.js";
+import { mirroredAttributes, overflowItem, workControl } from "./overflow.js";
 import {
   base,
   controlSizes,
@@ -116,6 +117,7 @@ export class GwMenuButton extends GwElement {
     empty: {},
     items: { type: "json" },
     actions: { type: "json" },
+    overflow: { attribute: false },
     size: { reflect: true },
     appearance: { reflect: true },
     active: { type: "boolean", reflect: true },
@@ -385,6 +387,22 @@ export class GwMenuButton extends GwElement {
   declare empty: string;
   declare items: readonly MenuItem[];
   declare actions: readonly MenuItem[];
+  /**
+   * Controls listed after the items, such as ones folded out of a bar, each
+   * mirroring its own label, icon and state. Choosing one works the control
+   * and fires no `select` or `check`.
+   */
+  declare overflow: readonly Element[];
+
+  /** Each overflow control's item value, kept so the focus stays with it. */
+  readonly #values = new WeakMap<Element, string>();
+
+  #lastValue = 0;
+
+  /** The overflow controls by their items' values. */
+  #mirrored = new Map<string, Element>();
+
+  readonly #mirror = new MutationObserver(() => this.#fillItems());
   declare size: "xs" | "small" | "medium" | "large" | "xl";
   /** How the trigger is drawn: a neutral fill, or as a neutral `gw-button` of that appearance. */
   declare appearance: "accent" | "filled" | "outlined" | "plain";
@@ -451,6 +469,18 @@ export class GwMenuButton extends GwElement {
         : "block-start span-inline-end";
     },
     select: (value) => {
+      const control = this.#mirrored.get(value);
+
+      // Closed with the focus on the button first, so what the control opens
+      // takes it from there and gives it back there
+      if (control !== undefined) {
+        this.#menu.close();
+        this.#trigger.focus({ preventScroll: true });
+        workControl(control);
+
+        return true;
+      }
+
       this.dispatchEvent(
         new CustomEvent("select", {
           detail: { value },
@@ -458,9 +488,19 @@ export class GwMenuButton extends GwElement {
           composed: true,
         }),
       );
+
+      return undefined;
     },
     // A checkbox keeps the menu open, so several can be changed in a row
     check: (value, checked) => {
+      const control = this.#mirrored.get(value);
+
+      if (control !== undefined) {
+        workControl(control);
+
+        return;
+      }
+
       this.dispatchEvent(
         new CustomEvent("check", {
           detail: { value, checked },
@@ -485,6 +525,7 @@ export class GwMenuButton extends GwElement {
     this.empty = "Nothing here yet";
     this.items = [];
     this.actions = [];
+    this.overflow = [];
     this.size = "medium";
     this.appearance = "filled";
     this.active = false;
@@ -501,11 +542,12 @@ export class GwMenuButton extends GwElement {
 
   override connectedCallback() {
     super.connectedCallback();
-    this.requestUpdate("labels");
+    this.requestUpdate("labels", "overflow");
   }
 
   override disconnectedCallback() {
     this.#narrow.stop();
+    this.#mirror.disconnect();
     this.#press.cancel();
     this.#menu.close();
     super.disconnectedCallback();
@@ -516,9 +558,53 @@ export class GwMenuButton extends GwElement {
     this.#menu.close();
   }
 
+  #watchOverflow() {
+    this.#mirror.disconnect();
+
+    for (const control of this.#overflow()) {
+      this.#mirror.observe(control, {
+        attributes: true,
+        attributeFilter: mirroredAttributes,
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
+  }
+
+  #overflow() {
+    return Array.isArray(this.overflow) ? this.overflow : [];
+  }
+
+  /** The items, then what mirrors the overflow controls that aren't hidden. */
+  #fillItems() {
+    this.#mirrored = new Map();
+
+    const after = this.#overflow().flatMap((control) => {
+      if (control.hasAttribute("hidden")) return [];
+
+      const value =
+        this.#values.get(control) ?? `gw-overflow-${++this.#lastValue}`;
+
+      this.#values.set(control, value);
+      this.#mirrored.set(value, control);
+
+      return [overflowItem(control, value)];
+    });
+
+    this.#menu.setItems(
+      Array.isArray(this.items) ? this.items : [],
+      this.empty,
+      after,
+    );
+  }
+
   /** Opens the menu as a click does, unless it's disabled or open already. */
   #openMenu() {
     if (this.loading || this.#menu.open) return false;
+
+    // A property set on a control since shows no mutation
+    if (this.#mirrored.size > 0) this.#fillItems();
 
     // A sheet has no side, so the last open's side goes before it decides
     this.#menu.popover.style.positionArea = "";
@@ -621,6 +707,8 @@ export class GwMenuButton extends GwElement {
     this.#trigger.addEventListener("click", () => {
       if (this.#menu.open) return;
 
+      if (this.#mirrored.size > 0) this.#fillItems();
+
       // A sheet has no side, so the last open's side goes before it decides
       this.#menu.popover.style.positionArea = "";
       this.#menu.scrim.show();
@@ -664,11 +752,14 @@ export class GwMenuButton extends GwElement {
     this.#trigger.disabled = this.loading;
     setAttribute(this.#trigger, "aria-busy", this.loading ? "true" : null);
 
-    if (changed.has("items") || changed.has("empty")) {
-      this.#menu.setItems(
-        Array.isArray(this.items) ? this.items : [],
-        this.empty,
-      );
+    if (changed.has("overflow")) this.#watchOverflow();
+
+    if (
+      changed.has("items") ||
+      changed.has("empty") ||
+      changed.has("overflow")
+    ) {
+      this.#fillItems();
     }
 
     if (changed.has("actions")) {

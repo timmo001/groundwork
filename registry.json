@@ -204,6 +204,13 @@
       "needs": ["ui-base", "ui-keys", "ui-scrim"]
     },
     {
+      "name": "ui-overflow",
+      "kind": "element",
+      "description": "What controls folded out of a bar share: the menu item each mirrors and what stands in for it as an anchor",
+      "files": ["packages/ui/src/overflow.ts"],
+      "needs": ["ui-base", "ui-menu"]
+    },
+    {
       "name": "ui-picture",
       "kind": "element",
       "description": "zoomPicture, onSwipe and overlayControls: the zoom of a picture, the touch swipes of a surface, and controls over a picture that slide away",
@@ -405,7 +412,7 @@
       "kind": "element",
       "description": "A button that opens a menu on the Popover API",
       "files": ["packages/ui/src/gw-menu-button.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-menu", "ui-scrim"]
+      "needs": ["ui-base", "ui-keys", "ui-menu", "ui-overflow", "ui-scrim"]
     },
     {
       "name": "gw-meter",
@@ -440,7 +447,7 @@
       "kind": "element",
       "description": "A confirmation, rename or small form beside the button that opened it, a bottom sheet on phones, that asks before discarding edits",
       "files": ["packages/ui/src/gw-popover.ts", "packages/ui/src/dismiss.ts", "packages/ui/src/focus-trap.ts", "packages/ui/src/footer-slot.ts"],
-      "needs": ["ui-base", "ui-scrim", "gw-button"]
+      "needs": ["ui-base", "ui-overflow", "ui-scrim", "gw-button"]
     },
     {
       "name": "gw-qr",

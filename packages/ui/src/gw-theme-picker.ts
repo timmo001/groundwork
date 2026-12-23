@@ -410,6 +410,14 @@ export class GwThemePicker extends GwElement {
     );
   }
 
+  /**
+   * Presses its button, as a click on it from outside would, such as from a
+   * menu it has folded into.
+   */
+  override click() {
+    this.#button.click();
+  }
+
   /** Opens the popover under the button, or with `cycle`, steps to the next mode. */
   show() {
     if (this.layout === "inline") return;

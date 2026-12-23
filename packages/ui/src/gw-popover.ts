@@ -19,6 +19,7 @@ import { type StepDirection, slideStep } from "./motion.js";
 import { besideLayout, besidePositionTry } from "./placement.js";
 import { Scrim } from "./scrim.js";
 import { base, flushOptionList } from "./styles.js";
+import { standIn } from "./overflow.js";
 
 const gap = 8;
 
@@ -130,6 +131,12 @@ export class GwPopover extends GwElement {
     dismissalStyles,
     css`
       ${besidePositionTry}
+
+      /* Shown even from inside a control folded out of sight */
+      [part="surface"],
+      .gw-scrim {
+        visibility: visible;
+      }
 
       [part="surface"] {
         position: fixed;
@@ -432,6 +439,18 @@ export class GwPopover extends GwElement {
 
   #anchor: Element | undefined;
 
+  // A menu's button standing in for a folded control can go while this is
+  // open, taking the place beside it along
+  readonly #standInGone = new ResizeObserver(([entry]) => {
+    if (
+      entry !== undefined &&
+      !entry.target.checkVisibility() &&
+      this.#popover.dataset.placement === "below"
+    ) {
+      this.#popover.dataset.placement = "center";
+    }
+  });
+
   constructor() {
     super();
     this.heading = "";
@@ -465,13 +484,18 @@ export class GwPopover extends GwElement {
   /** Opens next to `anchor`, or in the middle without one. */
   show(anchor?: Element) {
     this.#anchor = anchor;
+
+    // A folded control can't be seen, so the menu's button stands in for it
+    const at = anchor && standIn(anchor);
+
     this.returnValue = "";
     this.#dismissal.reset();
-    this.#popover.dataset.placement = this.#placementFor(anchor);
+    this.#popover.dataset.placement = this.#placementFor(at);
     this.#scrim.show();
-    this.#popover.showPopover(
-      anchor instanceof HTMLElement ? { source: anchor } : {},
-    );
+    this.#popover.showPopover(at instanceof HTMLElement ? { source: at } : {});
+    this.#standInGone.disconnect();
+
+    if (at !== undefined && at !== anchor) this.#standInGone.observe(at);
   }
 
   close(value = "") {
@@ -568,7 +592,11 @@ export class GwPopover extends GwElement {
    * the button, under it or above it when there's more room there.
    */
   readonly #position = () => {
-    this.#popover.dataset.placement = this.#placementFor(this.#anchor);
+    const at = this.#anchor && standIn(this.#anchor);
+
+    this.#popover.dataset.placement = this.#placementFor(
+      at !== this.#anchor && at?.checkVisibility() === false ? undefined : at,
+    );
     this.#reachBody();
   };
 
@@ -603,9 +631,12 @@ export class GwPopover extends GwElement {
     }
 
     window.removeEventListener("resize", this.#position);
+    this.#standInGone.disconnect();
     this.#scrim.hide();
 
-    if (this.#anchor instanceof HTMLElement) this.#anchor.focus();
+    const back = this.#anchor && standIn(this.#anchor);
+
+    if (back instanceof HTMLElement) back.focus();
 
     this.dispatchEvent(new Event("close", { bubbles: true, composed: true }));
   };

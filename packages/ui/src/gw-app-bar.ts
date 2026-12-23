@@ -5,6 +5,13 @@
  * @module
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
+import { deepActive } from "./focus-trap.js";
+import type { GwMenuButton } from "./gw-menu-button.js";
+import {
+  foldedAttribute,
+  moreIcon as moreDots,
+  setFolded,
+} from "./overflow.js";
 import {
   base,
   contentWidths,
@@ -18,6 +25,119 @@ const menuIcon = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
 
 const closeIcon =
   "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";
+
+/** How far past its box anything may reach before it counts, in pixels. */
+const slack = 1;
+
+interface Span {
+  readonly left: number;
+  readonly right: number;
+}
+
+/**
+ * Whether `element`, or anything it draws, is clipped or runs past `box`,
+ * looking through shadow roots and slots. Folded controls, anything out of the
+ * flow and what an ellipsis shortens don't count. Each element looked at is
+ * added to `seen`.
+ */
+function spills(
+  element: Element,
+  box: Span | undefined,
+  seen: Set<Element>,
+): boolean {
+  if (element.hasAttribute(foldedAttribute)) return false;
+
+  const style = getComputedStyle(element);
+
+  if (
+    style.display === "none" ||
+    style.position === "absolute" ||
+    style.position === "fixed"
+  ) {
+    return false;
+  }
+
+  const slotted =
+    element instanceof HTMLSlotElement
+      ? element.assignedElements({ flatten: true })
+      : [];
+
+  const children =
+    slotted.length > 0
+      ? slotted
+      : [...(element.shadowRoot ?? element).children];
+
+  const within = (next: Span | undefined) =>
+    children.some((child) => spills(child, next, seen));
+
+  if (style.display === "contents") return within(box);
+
+  seen.add(element);
+  const rect = element.getBoundingClientRect();
+
+  if (
+    box !== undefined &&
+    style.visibility !== "hidden" &&
+    // A negative margin reaches out by design
+    (rect.left <
+      box.left + Math.min(0, Number.parseFloat(style.marginLeft)) - slack ||
+      rect.right >
+        box.right - Math.min(0, Number.parseFloat(style.marginRight)) + slack)
+  ) {
+    return true;
+  }
+
+  const clips = style.overflowX !== "visible";
+
+  if (clips && style.textOverflow === "ellipsis") return false;
+
+  // Text of its own that doesn't fit, which no child's box would show
+  if (
+    element instanceof HTMLElement &&
+    element.clientWidth > 0 &&
+    element.scrollWidth > element.clientWidth + slack &&
+    [...(element.shadowRoot ?? element).childNodes].some(
+      (node) => node instanceof Text && node.data.trim() !== "",
+    )
+  ) {
+    return true;
+  }
+
+  // An auto theme picker tucks its own controls in to whatever room it has
+  if (
+    element instanceof SVGElement ||
+    element.matches('select, gw-theme-picker[layout="auto"]')
+  ) {
+    return false;
+  }
+
+  return within(style.display === "inline" ? box : rect);
+}
+
+/** Whether `node` is in `ancestor`, counting what's in shadow roots. */
+function holds(ancestor: Node, node: Node) {
+  for (
+    let at: Node | null = node;
+    at !== null;
+    at = at instanceof ShadowRoot ? at.host : at.parentNode
+  ) {
+    if (at === ancestor) return true;
+  }
+
+  return false;
+}
+
+const triggerOf = (menu: GwMenuButton) => {
+  const trigger = menu.shadowRoot?.querySelector(".trigger");
+
+  return trigger instanceof HTMLElement ? trigger : undefined;
+};
+
+const sizeOf = (element: Element) => {
+  const { width, height } = element.getBoundingClientRect();
+
+  return `${Math.round(width)}x${Math.round(height)}`;
+};
 
 /**
  * A site or app header pinned to the top of the page, with a brand, nav
@@ -38,6 +158,14 @@ const closeIcon =
  * With no nav links there's no menu button, so a bar of only a brand and
  * actions keeps its layout at every width.
  *
+ * Actions marked `data-overflow` fold into a menu when the row can't hold
+ * everything, so it stays one row with nothing clipped: one at a time, the
+ * last first, only as many as needed. The brand gives way before any does, so
+ * give it a `min-inline-size` to keep more of it. They go into `overflowMenu`,
+ * a `gw-menu-button` of yours, or without one, a More button after the
+ * actions. It fits again by itself; call `fit()` when something changes size
+ * with nothing to show for it.
+ *
  * @element gw-app-bar
  * @summary A header pinned to the top, floating once the page scrolls.
  *
@@ -49,16 +177,20 @@ const closeIcon =
  * @attr {boolean} menu-open - Whether the nav menu is open on narrow screens.
  * @attr {string} menu-label - The menu button's accessible name. Defaults to `Menu`.
  * @attr {"narrow"|"default"|"wide"|"full"} size - The standard width its content keeps to, as on `gw-page`. Defaults to `default`.
+ * @attr {string} more-label - The More button's accessible name. Defaults to `More`.
+ * @attr {string} more-icon - The More button's icon, as SVG path data. Defaults to three dots.
  *
  * @slot brand - A logo or name linking home.
  * @slot - The nav links.
- * @slot actions - Icon links and buttons at the end.
+ * @slot actions - Icon links and buttons at the end. One marked `data-overflow` may fold into a menu.
+ * @slot end - What stays last and never folds, after the More button.
  *
  * @csspart bar - The bar.
  * @csspart brand - The brand's container.
  * @csspart nav - The nav links' container, the menu panel on narrow screens.
  * @csspart menu - The button that opens the nav menu on narrow screens.
  * @csspart actions - The actions' container.
+ * @csspart more - The More button, shown while something is folded and there's no `overflowMenu`.
  * @csspart scrim - The clear layer over the page that takes a click outside the open nav menu.
  *
  * @cssprop --gw-app-bar-height - The bar's least height. Defaults to `3.5rem`.
@@ -81,6 +213,9 @@ export class GwAppBar extends GwElement {
     menuBelow: { type: "number", attribute: "menu-below" },
     collapsed: { type: "boolean", reflect: true },
     size: { reflect: true },
+    moreLabel: { attribute: "more-label" },
+    moreIcon: { attribute: "more-icon" },
+    overflowMenu: { attribute: false },
   } as const;
 
   static override styles = [
@@ -215,6 +350,31 @@ export class GwAppBar extends GwElement {
         min-width: 0;
       }
 
+      /* A folded action stays drawn, unseen, out of the flow: what it opens
+         may be inside it, as a theme picker's popover is */
+      .actions ::slotted([data-gw-folded]) {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        visibility: hidden;
+      }
+
+      /* With actions that fold, the brand gives way before anything else,
+         down to the least width fit() finds for it, all on one line */
+      .folding > .brand {
+        flex-shrink: 100000;
+        white-space: nowrap;
+      }
+
+      .folding > .menu,
+      .more {
+        flex: none;
+      }
+
+      .more[hidden] {
+        display: none;
+      }
+
       .menu {
         position: relative;
         display: none;
@@ -302,6 +462,10 @@ export class GwAppBar extends GwElement {
   /** Whether the nav is in the menu. Set by the bar from `menuBelow`. */
   declare collapsed: boolean;
   declare size: "narrow" | "default" | "wide" | "full";
+  declare moreLabel: string;
+  declare moreIcon: string;
+  /** Where folded actions go, anywhere on the page, rather than the bar's More. */
+  declare overflowMenu: GwMenuButton | null | undefined;
 
   #narrow: MediaQueryList | undefined;
 
@@ -329,6 +493,54 @@ export class GwAppBar extends GwElement {
 
   readonly #bar = h("div", { class: "bar no-nav", part: "bar" });
 
+  readonly #brand: HTMLDivElement = h(
+    "div",
+    { class: "brand", part: "brand" },
+    h("slot", { name: "brand" }),
+  );
+
+  readonly #actionsSlot = h("slot", { name: "actions" });
+
+  readonly #endSlot = h("slot", { name: "end" });
+
+  readonly #more = h("gw-menu-button", {
+    class: "more",
+    part: "more",
+    appearance: "plain",
+    labels: "hide",
+    hidden: true,
+  });
+
+  readonly #actions: HTMLDivElement = h(
+    "div",
+    { class: "actions", part: "actions" },
+    this.#actionsSlot,
+    this.#more,
+    this.#endSlot,
+  );
+
+  /** The folded actions, in order, and the menu holding them. */
+  #folded: readonly Element[] = [];
+
+  #holder: GwMenuButton | undefined;
+
+  /** Each watched element's size at the last fit. */
+  #sizes = new Map<Element, string>();
+
+  #observeFrame = 0;
+
+  readonly #resize = new ResizeObserver((entries) => {
+    if (
+      entries.some(({ target }) => this.#sizes.get(target) !== sizeOf(target))
+    ) {
+      this.fit();
+    }
+  });
+
+  readonly #mutations = new MutationObserver(() => this.fit());
+
+  readonly #refit = () => this.fit();
+
   #observer: IntersectionObserver | undefined;
 
   #frame = 0;
@@ -343,6 +555,8 @@ export class GwAppBar extends GwElement {
     this.menuBelow = 600;
     this.collapsed = false;
     this.size = "default";
+    this.moreLabel = "More";
+    this.moreIcon = moreDots;
   }
 
   /** Follows the viewport across `menuBelow`, setting `collapsed`. */
@@ -362,6 +576,9 @@ export class GwAppBar extends GwElement {
     this.#watchWidth();
     document.addEventListener("keydown", this.#onKeydown);
     document.addEventListener("pointerdown", this.#onOutside, true);
+    document.fonts.addEventListener("loadingdone", this.#refit);
+    void document.fonts.ready.then(this.#refit);
+    this.fit();
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => this.#watch(), {
@@ -378,6 +595,10 @@ export class GwAppBar extends GwElement {
     this.#narrow = undefined;
     document.removeEventListener("keydown", this.#onKeydown);
     document.removeEventListener("pointerdown", this.#onOutside, true);
+    document.fonts.removeEventListener("loadingdone", this.#refit);
+    this.#mutations.disconnect();
+    this.#resize.disconnect();
+    cancelAnimationFrame(this.#observeFrame);
     super.disconnectedCallback();
   }
 
@@ -387,6 +608,223 @@ export class GwAppBar extends GwElement {
 
     this.menuOpen = open;
     this.dispatchEvent(new Event("toggle"));
+  }
+
+  /** The actions that may fold, other than the menu they'd fold into. */
+  #marked() {
+    return this.#actionsSlot
+      .assignedElements()
+      .filter(
+        (control) =>
+          control.hasAttribute("data-overflow") &&
+          control !== this.overflowMenu,
+      );
+  }
+
+  /** The app's menu while it can be used. */
+  #appMenu() {
+    const menu = this.overflowMenu;
+
+    return menu?.isConnected && menu.checkVisibility() ? menu : undefined;
+  }
+
+  /** Hides `controls` behind the app's menu, or More without one. */
+  #fold(controls: readonly Element[], menu: GwMenuButton | undefined) {
+    for (const control of new Set([...this.#marked(), ...this.#folded])) {
+      setFolded(
+        control,
+        controls.includes(control)
+          ? () => triggerOf(this.#appMenu() ?? this.#more)
+          : undefined,
+      );
+    }
+
+    this.#more.hidden = menu !== undefined || controls.length === 0;
+  }
+
+  /** Puts the folded controls in `menu`, taking them out of any other. */
+  #hand(menu: GwMenuButton, controls: readonly Element[]) {
+    if (this.#holder !== undefined && this.#holder !== menu) {
+      this.#holder.overflow = [];
+    }
+
+    this.#holder = menu;
+
+    const held = menu.overflow;
+
+    if (
+      held?.length !== controls.length ||
+      controls.some((control, index) => held[index] !== control)
+    ) {
+      menu.overflow = controls;
+    }
+  }
+
+  /** The least width the brand can have with nothing in it clipped. */
+  #brandFloor(seen: Set<Element>) {
+    const brand = this.#brand;
+
+    brand.style.flex = "none";
+    brand.style.width = "max-content";
+
+    let most = brand.getBoundingClientRect().width;
+    let least = 0;
+
+    // Clipped even with all the room it asks for: no narrower will help
+    if (spills(brand, undefined, seen)) least = most;
+
+    while (most - least > 0.5) {
+      const width = (least + most) / 2;
+
+      brand.style.width = `${width}px`;
+
+      if (spills(brand, undefined, seen)) least = width;
+      else most = width;
+    }
+
+    brand.style.flex = "";
+    brand.style.width = "";
+
+    return most;
+  }
+
+  /** Whether anything in the row is clipped or runs past its box. */
+  #crowded(seen: Set<Element>) {
+    const bar = this.#bar.getBoundingClientRect();
+    const style = getComputedStyle(this.#bar);
+
+    const box = {
+      left: bar.left + Number.parseFloat(style.paddingLeft),
+      right: bar.right - Number.parseFloat(style.paddingRight),
+    };
+
+    return [this.#menu, this.#brand, this.#nav, this.#actions].some((part) =>
+      spills(part, box, seen),
+    );
+  }
+
+  /**
+   * Folds as few of the `data-overflow` actions as leave nothing in the bar
+   * clipped. The bar does this as it, its text or its content changes; call it
+   * when something inside an element of yours changes size in a way the bar
+   * can't see.
+   */
+  fit() {
+    if (!this.isConnected) return;
+
+    this.#mutations.disconnect();
+    this.#resize.disconnect();
+    cancelAnimationFrame(this.#observeFrame);
+
+    const marked = this.#marked();
+
+    // Watching for one to be marked is all it takes until then
+    this.#mutations.observe(this, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-overflow"],
+    });
+
+    if (marked.length === 0 && this.#folded.length === 0) {
+      this.#bar.classList.remove("folding");
+      this.#brand.style.minWidth = "";
+
+      return;
+    }
+
+    // A revealing brand is measured once it's there
+    if (
+      this.#brand
+        .getAnimations()
+        .some((animation) => animation instanceof CSSTransition)
+    ) {
+      return;
+    }
+
+    const active = deepActive();
+    const focused = active instanceof HTMLElement ? active : undefined;
+    const inMore = focused !== undefined && holds(this.#more, focused);
+    const menu = this.#appMenu();
+    const seen = new Set<Element>();
+    const target = this.style.getPropertyValue("--gw-target-min");
+
+    // Touch areas reach past their buttons and would count as overflow
+    this.style.setProperty("--gw-target-min", "0px");
+    this.#bar.classList.toggle("folding", marked.length > 0);
+    this.#brand.style.minWidth = "";
+    this.#fold([], menu);
+
+    const showing = marked.filter(
+      (control) => getComputedStyle(control).display !== "none",
+    );
+
+    let folded: readonly Element[] = [];
+
+    if (showing.length > 0) {
+      this.#brand.style.minWidth = `${this.#brandFloor(seen)}px`;
+
+      while (this.#crowded(seen) && folded.length < showing.length) {
+        folded = showing.slice(showing.length - folded.length - 1);
+        this.#fold(folded, menu);
+      }
+
+      // Nothing left to fold, so the brand gives way further after all
+      if (this.#crowded(seen)) this.#brand.style.minWidth = "";
+    }
+
+    this.style.setProperty("--gw-target-min", target);
+
+    const before = this.#folded;
+
+    this.#folded = folded;
+    this.#hand(menu ?? this.#more, folded);
+
+    if (this.#more.hidden) this.#more.close();
+
+    if (
+      focused !== undefined &&
+      folded.some((control) => holds(control, focused)) &&
+      getComputedStyle(focused).visibility === "hidden"
+    ) {
+      triggerOf(menu ?? this.#more)?.focus();
+    } else if (inMore && this.#more.hidden) {
+      const first = before[0];
+
+      if (first instanceof HTMLElement) first.focus();
+    } else if (focused !== undefined && deepActive() !== focused) {
+      focused.focus({ preventScroll: true });
+    }
+
+    this.#follow(new Set([this, ...marked, ...seen]));
+  }
+
+  /**
+   * Watches what was measured for changes. Sizes are watched from the next
+   * frame, so this fit's own changes can't loop the `ResizeObserver`.
+   */
+  #follow(elements: ReadonlySet<Element>) {
+    // This fit's own changes
+    this.#mutations.takeRecords();
+
+    for (const element of elements) {
+      const root = element === this ? this : element.shadowRoot;
+
+      if (root !== null) {
+        this.#mutations.observe(root, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+      }
+    }
+
+    this.#sizes = new Map(
+      [...elements].map((element) => [element, sizeOf(element)]),
+    );
+    this.#observeFrame = requestAnimationFrame(() => {
+      for (const element of this.#sizes.keys()) this.#resize.observe(element);
+    });
   }
 
   readonly #onScroll = () => {
@@ -459,6 +897,7 @@ export class GwAppBar extends GwElement {
 
     // Without nav links there's nothing to fold, so no menu button
     this.#navSlot.addEventListener("slotchange", () => {
+      queueMicrotask(this.#refit);
       this.#bar.classList.toggle(
         "no-nav",
         this.#navSlot
@@ -471,16 +910,27 @@ export class GwAppBar extends GwElement {
       );
     });
 
+    for (const slot of [
+      this.#brand.querySelector("slot"),
+      this.#actionsSlot,
+      this.#endSlot,
+    ]) {
+      slot?.addEventListener("slotchange", this.#refit);
+    }
+
+    // Measured once a revealing brand is all the way in or out
+    for (const type of ["transitionend", "transitioncancel"] as const) {
+      this.#brand.addEventListener(type, (event) => {
+        if (event.target === this.#brand) this.fit();
+      });
+    }
+
     this.#bar.append(
       // The menu button leads, so a revealed brand opens beside it
       this.#menu,
-      h("div", { class: "brand", part: "brand" }, h("slot", { name: "brand" })),
+      this.#brand,
       this.#nav,
-      h(
-        "div",
-        { class: "actions", part: "actions" },
-        h("slot", { name: "actions" }),
-      ),
+      this.#actions,
     );
 
     const scrim = h("div", {
@@ -498,12 +948,16 @@ export class GwAppBar extends GwElement {
     setAttribute(this.#menu, "aria-label", this.menuLabel);
     setAttribute(this.#menu, "aria-expanded", this.menuOpen ? "true" : "false");
     setIconPath(this.#menuIcon, this.menuOpen ? closeIcon : menuIcon);
+    this.#more.setAttribute("label", this.moreLabel);
+    this.#more.setAttribute("icon", this.moreIcon);
 
     if (changed.has("revealAfter") && this.isConnected) this.#watch();
 
     if (changed.has("menuBelow") && this.#narrow !== undefined) {
       this.#watchWidth();
     }
+
+    this.fit();
   }
 }
 

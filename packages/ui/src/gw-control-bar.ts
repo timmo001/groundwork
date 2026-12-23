@@ -6,14 +6,11 @@
  * @module
  */
 import { GwElement, css, h } from "./element.js";
+import { moreIcon } from "./overflow.js";
 import type { GwButton } from "./gw-button.js";
-import type { MenuItem } from "./gw-menu-button.js";
+import type {} from "./gw-menu-button.js";
 import { animateHeight } from "./motion.js";
 import { base } from "./styles.js";
-
-// MDI's dots-vertical, for the More menu
-const moreIcon =
-  "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";
 
 // MDI's chevrons, for the tab that opens the rows past the first
 const chevrons = {
@@ -360,14 +357,6 @@ export class GwControlBar extends GwElement {
     this.#schedule();
   });
 
-  /** Mirrors the folded controls into More as they change. */
-  readonly #mirror = new MutationObserver(() => {
-    this.#fillMore();
-  });
-
-  /** The controls marked `data-overflow`, in order. */
-  #folded: readonly Element[] = [];
-
   #frame = 0;
 
   constructor() {
@@ -387,9 +376,6 @@ export class GwControlBar extends GwElement {
       slot.addEventListener("slotchange", this.#watch);
     }
 
-    this.#more.addEventListener("select", this.#onSelect);
-    // A toggle's item is a checkbox, which fires check and stays open
-    this.#more.addEventListener("check", this.#onSelect);
     this.#expand.addEventListener("click", () => {
       // The rows past the first grow and shrink rather than appear
       const before = this.#bar.offsetHeight;
@@ -426,7 +412,6 @@ export class GwControlBar extends GwElement {
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#resize.disconnect();
-    this.#mirror.disconnect();
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
   }
@@ -451,31 +436,11 @@ export class GwControlBar extends GwElement {
 
     for (const control of controls) this.#resize.observe(control);
 
-    this.#folded = controls.filter((control) =>
+    // More mirrors and works them
+    this.#more.overflow = controls.filter((control) =>
       control.hasAttribute("data-overflow"),
     );
 
-    this.#mirror.disconnect();
-
-    for (const control of this.#folded) {
-      this.#mirror.observe(control, {
-        attributes: true,
-        attributeFilter: [
-          "label",
-          "icon",
-          "disabled",
-          "toggle",
-          "pressed",
-          "hidden",
-          "href",
-        ],
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-    }
-
-    this.#fillMore();
     this.#schedule();
   };
 
@@ -486,66 +451,6 @@ export class GwControlBar extends GwElement {
       this.#frame = 0;
       this.#fit();
     });
-  };
-
-  /** Each folded control as an item: a toggle's says whether it's on. */
-  #fillMore() {
-    this.#more.items = this.#folded.flatMap((control, index): MenuItem[] => {
-      if (control.hasAttribute("hidden")) return [];
-
-      const icon = control.getAttribute("icon");
-
-      const plain = {
-        value: String(index),
-        label:
-          control.getAttribute("label") ?? control.textContent?.trim() ?? "",
-        disabled: control.hasAttribute("disabled"),
-      };
-
-      const item = icon === null ? plain : { ...plain, icon };
-
-      // A toggle's item is a checkbox that says whether it's on
-      return control.hasAttribute("toggle")
-        ? [
-            {
-              ...item,
-              checkbox: true,
-              checked: control.hasAttribute("pressed"),
-            },
-          ]
-        : [item];
-    });
-  }
-
-  readonly #onSelect = (event: Event) => {
-    if (!(event instanceof CustomEvent)) return;
-
-    const value =
-      event.detail !== null && "value" in event.detail
-        ? Number(event.detail.value)
-        : Number.NaN;
-
-    const control = this.#folded[value];
-
-    if (control === undefined || control.hasAttribute("disabled")) return;
-
-    // A link, such as Download, is followed as its own would be
-    const href = control.getAttribute("href");
-
-    if (href === null) {
-      if (control instanceof HTMLElement) control.click();
-
-      return;
-    }
-
-    const link = h("a", {
-      href,
-      target: control.getAttribute("target"),
-      rel: control.getAttribute("rel"),
-      download: control.getAttribute("download"),
-    });
-
-    link.click();
   };
 
   /** What a group takes with every control showing, and tight. */

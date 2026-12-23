@@ -468,8 +468,11 @@ export interface MenuHooks {
   readonly sheet: () => SheetRule;
   /** Places it once it shows, unless it's a sheet. */
   readonly place?: (popover: HTMLElement) => void;
-  /** An item or action was chosen; the menu closes straight after. */
-  readonly select: (value: string) => void;
+  /**
+   * An item or action was chosen; the menu closes straight after, unless this
+   * returns `true`, having closed it and placed the focus itself.
+   */
+  readonly select: (value: string) => void | true;
   /** A checkbox item was toggled, with the state it should change to; the menu stays open. */
   readonly check: (value: string, checked: boolean) => void;
   /**
@@ -664,7 +667,11 @@ export class Menu {
    * Sets the items, or says `empty` with none. A checkbox's change re-renders
    * the list with the menu open, so the focus goes back to the item that had it.
    */
-  setItems(items: readonly MenuItem[], empty: string) {
+  setItems(
+    items: readonly MenuItem[],
+    empty: string,
+    after: readonly MenuItem[] = [],
+  ) {
     const root = this.popover.getRootNode();
 
     const focused =
@@ -677,14 +684,29 @@ export class Menu {
         ? focused.value
         : undefined;
 
-    this.#items.replaceChildren(
-      ...(items.length === 0
+    const none =
+      after.length === 0
         ? [h("p", { class: "empty", part: "empty", role: "none" }, empty)]
-        : this.#renderItems(items)),
+        : [];
+
+    this.#items.replaceChildren(
+      ...(items.length === 0 ? none : this.#renderItems(items)),
+      // Set apart from the items by a separator, when there are any
+      ...after.flatMap((item, index) =>
+        this.#renderItem(
+          { ...item, separator: index === 0 && items.length > 0 },
+          "item",
+          false,
+        ),
+      ),
     );
 
+    // An item that went leaves the focus on the first, so the keys still work
     if (value !== undefined) {
-      this.#buttons.find((button) => button.value === value)?.focus();
+      (
+        this.#buttons.find((button) => button.value === value) ??
+        this.#buttons[0]
+      )?.focus();
     }
   }
 
@@ -743,8 +765,7 @@ export class Menu {
     button.addEventListener("click", () => {
       if (checkbox) {
         this.#hooks.check(item.value, item.checked !== true);
-      } else {
-        this.#hooks.select(item.value);
+      } else if (this.#hooks.select(item.value) !== true) {
         this.#dismiss();
       }
     });
