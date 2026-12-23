@@ -70,7 +70,7 @@ let generatedKeys = 0;
  * @summary Brief, non-interactive toasts in the bottom end corner.
  *
  * @attr {number} duration - Milliseconds each toast shows for. Defaults to 5000; a `warning` or `danger` toast shows for at least 6000.
- * @attr {number} max - The most toasts up at once; one more removes the oldest. Defaults to 3.
+ * @attr {number} max - The most toasts up at once; one more removes the one shown or updated longest ago. Defaults to 3.
  *
  * @csspart toast - Each toast.
  *
@@ -155,7 +155,7 @@ export class GwToaster extends GwElement {
     "aria-atomic": "true",
   });
 
-  /** The toasts up, oldest first. */
+  /** The toasts up, the one shown or updated longest ago first. */
   readonly #toasts = new Map<string, Shown>();
 
   /** The toasts to announce on the next frame. */
@@ -260,6 +260,9 @@ export class GwToaster extends GwElement {
       this.#toasts.set(key, toast);
       this.#list.append(toast.element);
     } else {
+      // The newest again for `#makeRoom`, in the same place on screen
+      this.#toasts.delete(key);
+      this.#toasts.set(key, toast);
       this.#stop(toast);
 
       const { leave } = toast;

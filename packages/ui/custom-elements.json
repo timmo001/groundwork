@@ -50537,7 +50537,7 @@
               "privacy": "private",
               "readonly": true,
               "default": "new Map<string, Shown>()",
-              "description": "The toasts up, oldest first."
+              "description": "The toasts up, the one shown or updated longest ago first."
             },
             {
               "kind": "field",
@@ -51031,7 +51031,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "The most toasts up at once; one more removes the oldest. Defaults to 3.",
+              "description": "The most toasts up at once; one more removes the one shown or updated longest ago. Defaults to 3.",
               "name": "max"
             }
           ],

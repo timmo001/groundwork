@@ -255,9 +255,15 @@ export default test<Step, State, { ui: typeof page }>({
 
         if (up === -1) {
           if (state.toasts.length >= max) {
-            const leaving = state.toasts.findIndex((toast) => toast.leaving);
+            const leaving = state.toasts.filter((toast) => toast.leaving);
+            const from = leaving.length > 0 ? leaving : state.toasts;
 
-            state.toasts.splice(Math.max(leaving, 0), 1);
+            // The one shown or updated longest ago goes
+            const oldest = state.shown.find((id) =>
+              from.some((toast) => toast.id === id),
+            );
+
+            state.toasts = state.toasts.filter((toast) => toast.id !== oldest);
           }
 
           state.toasts.push(next);

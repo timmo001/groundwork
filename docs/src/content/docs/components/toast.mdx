@@ -56,7 +56,7 @@ toast("Sent back", { key: "answer" });
 
 ## The stack
 
-At most three toasts are up at once, and one more removes the oldest. To change that, or the usual time, put your own toaster on the body and `toast()` uses it. `max="1"` shows one at a time.
+At most three toasts are up at once, and one more removes the one shown longest ago. Updating a toast by its `key` counts as showing it again, though it keeps its place. To change that limit, or the usual time, put your own toaster on the body and `toast()` uses it. `max="1"` shows one at a time.
 
 ```html
 <body>
