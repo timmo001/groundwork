@@ -630,6 +630,8 @@ export class GwAppBar extends GwElement {
   override connectedCallback() {
     super.connectedCallback();
     this.#watchWidth();
+    // On itself first, so a sheet around it doesn't take an Esc for its menu
+    this.addEventListener("keydown", this.#onKeydown);
     document.addEventListener("keydown", this.#onKeydown);
     document.addEventListener("pointerdown", this.#onOutside, true);
     document.fonts.addEventListener("loadingdone", this.#refit);
@@ -649,6 +651,7 @@ export class GwAppBar extends GwElement {
     this.#unwatch();
     this.#narrow?.removeEventListener("change", this.#onNarrow);
     this.#narrow = undefined;
+    this.removeEventListener("keydown", this.#onKeydown);
     document.removeEventListener("keydown", this.#onKeydown);
     document.removeEventListener("pointerdown", this.#onOutside, true);
     document.fonts.removeEventListener("loadingdone", this.#refit);
@@ -1013,10 +1016,16 @@ export class GwAppBar extends GwElement {
   };
 
   readonly #onKeydown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && this.menuOpen) {
-      this.toggleMenu(false);
-      this.#menu.focus();
+    // One something inside has handled, such as a field in the menu, is its
+    if (event.key !== "Escape" || event.defaultPrevented || !this.menuOpen) {
+      return;
     }
+
+    // From inside the bar, closing the menu is all it does
+    if (event.currentTarget === this) event.preventDefault();
+
+    this.toggleMenu(false);
+    this.#menu.focus();
   };
 
   readonly #onOutside = (event: PointerEvent) => {
