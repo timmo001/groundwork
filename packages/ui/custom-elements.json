@@ -2666,7 +2666,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; } .alert { display: flex; gap: var(--gw-space-2); align-items: flex-start; padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); background: var(--gw-tone-fill, var(--gw-color-fill-info-quiet)); border: var(--gw-border-width) solid var(--gw-tone-border, var(--gw-color-border-info)); border-inline-start-width: calc(var(--gw-border-width) * 4); border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); } ::slotted(p) { margin: 0; } ::slotted([slot=\"actions\"]) { align-self: center; } ::slotted([slot=\"icon\"]), .icon { flex: none; color: var(--gw-tone, var(--gw-color-info)); } .body { display: flex; flex: 1; flex-direction: column; min-width: 0; max-block-size: var(--gw-alert-max-block-size, none); text-wrap: balance; } strong { display: block; flex: none; font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } /* Capped, the message scrolls under the heading. It only clips while capped, so a focus ring on a link in an uncapped message isn't cut */ .message { min-block-size: 0; } .message[data-capped] { overflow: auto; overscroll-behavior: contain; } `, ]",
+              "default": "[ base, css` :host { display: block; } .alert { display: flex; gap: var(--gw-space-2); align-items: flex-start; padding: var(--gw-space-2) var(--gw-space-3); font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); background: var(--gw-tone-fill, var(--gw-color-fill-info-quiet)); border: var(--gw-border-width) solid var(--gw-tone-border, var(--gw-color-border-info)); border-inline-start-width: calc(var(--gw-border-width) * 4); border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); } ::slotted(p) { margin: 0; } ::slotted([slot=\"actions\"]) { align-self: center; } ::slotted([slot=\"icon\"]), .icon { flex: none; color: var(--gw-tone, var(--gw-color-info)); } .body { display: flex; flex: 1; flex-direction: column; min-width: 0; max-block-size: var(--gw-alert-max-block-size, none); text-wrap: balance; } strong { display: block; flex: none; font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } /* Capped, the message scrolls under the heading. It only clips while capped, so a focus ring on a link in an uncapped message isn't cut */ .message { min-block-size: 0; } .message[data-capped] { overflow: auto; overscroll-behavior: contain; } /* A box as tall as everything slotted in, for the observer to watch */ .message slot { display: flow-root; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -2738,12 +2738,6 @@
               "name": "#icon",
               "privacy": "private",
               "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "#observe",
-              "privacy": "private",
-              "description": "Watches the body and message, and what's slotted in, for a change in size."
             },
             {
               "kind": "method",

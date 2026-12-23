@@ -124,6 +124,11 @@ export class GwAlert extends GwElement {
         overflow: auto;
         overscroll-behavior: contain;
       }
+
+      /* A box as tall as everything slotted in, for the observer to watch */
+      .message slot {
+        display: flow-root;
+      }
     `,
   ];
 
@@ -175,20 +180,12 @@ export class GwAlert extends GwElement {
     this.urgent = false;
   }
 
-  /** Watches the body and message, and what's slotted in, for a change in size. */
-  #observe() {
-    this.#fit.disconnect();
-    this.#fit.observe(this.#body);
-    this.#fit.observe(this.#message);
-
-    for (const slotted of this.#slot.assignedElements()) {
-      this.#fit.observe(slotted);
-    }
-  }
-
   override connectedCallback() {
     super.connectedCallback();
-    this.#observe();
+    this.#fit.observe(this.#body);
+    this.#fit.observe(this.#message);
+    // At its cap the body stays one size, so the slot shows the text growing
+    this.#fit.observe(this.#slot);
   }
 
   override disconnectedCallback() {
@@ -197,9 +194,6 @@ export class GwAlert extends GwElement {
   }
 
   protected override create(root: ShadowRoot) {
-    this.#slot.addEventListener("slotchange", () => {
-      this.#observe();
-    });
     this.#alert.append(
       h("slot", { name: "icon" }, this.#icon),
       this.#body,

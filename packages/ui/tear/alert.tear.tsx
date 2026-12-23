@@ -1,26 +1,31 @@
 /**
  * A tear model test for `gw-alert`'s `--gw-alert-max-block-size` in Chromium:
- * scrolling a capped alert with the wheel and the keys, and capping and
- * uncapping one. A capped message that overflows scrolls inside the alert,
- * the body never grows past the cap, and the heading and actions stay where
- * they were while it scrolls; the message has a tab stop only while it
- * overflows a capped body, and an alert with no cap, or a message that fits,
- * has none. `mise run test:browser` runs it.
+ * scrolling a capped alert with the wheel and the keys, capping and uncapping
+ * one, and changing the text of one that's at its cap. A capped message that
+ * overflows scrolls inside the alert, the body never grows past the cap, and
+ * the heading and actions stay where they were while it scrolls; the message
+ * has a tab stop only while it overflows a capped body, and an alert with no
+ * cap, or a message that fits, has none. `mise run test:browser` runs it.
  *
  * @module
  */
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
-/** The alerts on the page: capped and long, capped and short, uncapped and long, and one that's capped and uncapped. */
-const ids = ["tall", "short", "plain", "toggle"] as const;
+/**
+ * The alerts on the page: capped and long, capped and short, uncapped and
+ * long, one that's capped and uncapped, and one of plain text that starts
+ * exactly as tall as its cap.
+ */
+const ids = ["tall", "short", "plain", "toggle", "text"] as const;
 
 type Id = (typeof ids)[number];
 
 type Act =
   | { readonly op: "wheel"; readonly id: Id }
   | { readonly op: "key"; readonly id: Id; readonly key: string }
-  | { readonly op: "cap"; readonly capped: boolean };
+  | { readonly op: "cap"; readonly capped: boolean }
+  | { readonly op: "text"; readonly lines: number };
 
 interface AlertSnap {
   /** The message's `tabindex`, or null. */
@@ -76,6 +81,17 @@ const ui = browser<void, Act, string>({
             capped ? "6rem" : "none",
           );
       }, action.capped);
+
+      return;
+    }
+
+    if (action.op === "text") {
+      await page.evaluate((lines) => {
+        const text = document.getElementById("text")?.firstChild;
+
+        // In place, so the slot holds the same node, only taller
+        if (text instanceof Text) text.data = "Failed\n".repeat(lines);
+      }, action.lines);
 
       return;
     }
@@ -148,7 +164,10 @@ const ui = browser<void, Act, string>({
 
       return JSON.stringify(
         Object.fromEntries(
-          ["tall", "short", "plain", "toggle"].map((id) => [id, snap(id)]),
+          ["tall", "short", "plain", "toggle", "text"].map((id) => [
+            id,
+            snap(id),
+          ]),
         ),
       );
     }),
@@ -190,6 +209,7 @@ export default test<Step, State, { ui: typeof ui }>({
     ]),
     step({ op: "cap", capped: true }, 2),
     step({ op: "cap", capped: false }, 2),
+    ...[3, 5, 8].map((lines) => step({ op: "text", lines }, 2)),
   ],
   act(w, { ui: action }) {
     w.state.prev = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
@@ -253,7 +273,10 @@ export default test<Step, State, { ui: typeof ui }>({
       const alert = snap[id];
 
       const isCapped =
-        id === "tall" || id === "short" || (id === "toggle" && capped);
+        id === "tall" ||
+        id === "short" ||
+        id === "text" ||
+        (id === "toggle" && capped);
 
       assert(
         (alert.cap !== null) === isCapped,
@@ -336,10 +359,25 @@ export async function mount(root: HTMLElement) {
     return element;
   };
 
+  const text = document.createElement("gw-alert");
+
+  text.id = "text";
+  text.style.whiteSpace = "pre";
+  text.append("Failed\n".repeat(5));
+
   root.append(
     alert("tall", "6rem", 12),
     alert("short", "20rem", 1),
     alert("plain", null, 12),
     alert("toggle", null, 12),
+    text,
   );
+
+  // Capped at the height it has, so more text changes neither the body's size
+  // nor the message's
+  const height = text.shadowRoot
+    ?.querySelector(".body")
+    ?.getBoundingClientRect().height;
+
+  text.style.setProperty("--gw-alert-max-block-size", `${height}px`);
 }
