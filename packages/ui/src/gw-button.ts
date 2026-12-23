@@ -858,12 +858,14 @@ export class GwButton extends GwElement {
       }
     }
 
-    const counted = this.badge !== "";
-    const said = counted || this.dot ? this.badgeLabel || this.badge : "";
+    // A framework clears a count by setting `undefined`
+    const badge = this.badge || "";
+    const counted = badge !== "";
+    const said = counted || this.dot ? this.badgeLabel || badge : "";
 
-    this.#badge.textContent = this.badge;
+    this.#badge.textContent = badge;
     this.#badge.hidden = !counted;
-    this.#badge.toggleAttribute("data-wide", this.badge.length > 2);
+    this.#badge.toggleAttribute("data-wide", badge.length > 2);
     this.#badge.dataset.tone = this.badgeTone;
     this.#dot.hidden = counted || !this.dot;
     this.#dot.dataset.tone = this.badgeTone;
