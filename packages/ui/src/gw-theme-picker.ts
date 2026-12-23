@@ -424,7 +424,11 @@ export class GwThemePicker extends GwElement {
    * `delegatesFocus`, a press on blank space in it still focuses nothing.
    */
   override focus(options?: FocusOptions) {
-    tabbables(this)[0]?.focus(options);
+    // With a `tabindex` of its own, it's the first of them itself
+    const first = tabbables(this).find((element) => element !== this);
+
+    if (first === undefined) super.focus(options);
+    else first.focus(options);
   }
 
   /** Opens the popover under the button, or with `cycle`, steps to the next mode. */

@@ -3472,9 +3472,9 @@
               "name": "#kept",
               "privacy": "private",
               "type": {
-                "text": "| {\n        readonly floor: number;\n        readonly wide: number;\n        readonly text: string;\n        readonly seen: ReadonlySet<Element>;\n      }\n    | undefined"
+                "text": "| {\n        readonly floor: number;\n        readonly wide: number;\n        readonly text: string;\n        readonly least: string;\n        readonly seen: ReadonlySet<Element>;\n      }\n    | undefined"
               },
-              "description": "The brand's least width, with what it asked for and the text size when it\nwas found, and the elements looked at to find it."
+              "description": "The brand's least width, with what it asked for, the text size and its\ncontent's own least widths when it was found, and the elements looked at\nto find it."
             },
             {
               "kind": "field",

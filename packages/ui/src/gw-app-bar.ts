@@ -158,6 +158,10 @@ const sizeOf = (element: Element) => {
   return `${Math.round(width)}x${Math.round(height)}`;
 };
 
+/** The least width each of `elements` is styled with, which a media query may change. */
+const leastWidths = (elements: ReadonlySet<Element>) =>
+  [...elements].map((element) => getComputedStyle(element).minWidth).join(" ");
+
 /**
  * A site or app header pinned to the top of the page, with a brand, nav
  * links and actions, full width with its content kept to the content width,
@@ -552,14 +556,16 @@ export class GwAppBar extends GwElement {
   #width = 0;
 
   /**
-   * The brand's least width, with what it asked for and the text size when it
-   * was found, and the elements looked at to find it.
+   * The brand's least width, with what it asked for, the text size and its
+   * content's own least widths when it was found, and the elements looked at
+   * to find it.
    */
   #kept:
     | {
         readonly floor: number;
         readonly wide: number;
         readonly text: string;
+        readonly least: string;
         readonly seen: ReadonlySet<Element>;
       }
     | undefined;
@@ -720,7 +726,7 @@ export class GwAppBar extends GwElement {
   /** Whether `node` is in the brand's content, through shadow roots. */
   #inBrand(node: Node) {
     return this.#brandSlot
-      .assignedElements()
+      .assignedElements({ flatten: true })
       .some((element) => holds(element, node));
   }
 
@@ -753,14 +759,17 @@ export class GwAppBar extends GwElement {
     if (
       this.#kept === undefined ||
       this.#kept.text !== text ||
-      Math.abs(this.#kept.wide - wide) >= 0.5
+      Math.abs(this.#kept.wide - wide) >= 0.5 ||
+      this.#kept.least !== leastWidths(this.#kept.seen)
     ) {
       const walked = new Set<Element>();
+      const floor = this.#leastWidth(wide, walked);
 
       this.#kept = {
-        floor: this.#leastWidth(wide, walked),
+        floor,
         wide,
         text,
+        least: leastWidths(walked),
         seen: walked,
       };
     }
@@ -941,12 +950,16 @@ export class GwAppBar extends GwElement {
     }
 
     // More takes room of its own, so with none folded it may all fit where
-    // all but a few don't, if those few are narrower than More
-    if (menu === undefined && count > 1) {
+    // folding a few doesn't, if those few are narrower than More
+    if (menu === undefined && (crowded || count > 1)) {
       const width = (element: Element) => element.getBoundingClientRect().width;
-      const freed = last(count - 1).reduce((sum, one) => sum + width(one), 0);
 
-      if (freed < width(this.#more) - slack) {
+      const freed = last(crowded ? count : count - 1).reduce(
+        (sum, one) => sum + width(one),
+        0,
+      );
+
+      if (freed < width(this.#more)) {
         fold(0);
 
         if (this.#crowded(seen)) fold(count);
