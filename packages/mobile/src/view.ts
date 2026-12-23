@@ -42,6 +42,7 @@ import {
   type LocalNetworkState,
   type ShellInfo,
   type ShellPushState,
+  type NotificationAccess,
 } from "./bridge.ts";
 import {
   resolveConfig,
@@ -123,6 +124,13 @@ export interface Mobile {
   readonly openExternal: (url: string) => Promise<void>;
   /** A system notification, or `onNotice` where there can't be one. */
   readonly notify: (notice: Notice) => Promise<void>;
+  /**
+   * Asks to post notifications when the person hasn't allowed them, which
+   * `notify` never does: the shell's prompt, or the browser's outside it.
+   * `denied` too when the config turns notifications off. Call it from a
+   * press, as browsers need.
+   */
+  readonly requestNotifications: () => Promise<NotificationAccess>;
   /** Subscribes to a service's pushes: UnifiedPush in the shell, Web Push outside. */
   readonly subscribePush: (
     options: MobilePushOptions,
@@ -431,6 +439,15 @@ const connectFloor = (
 
       await worker.showNotification(notice.heading, shown);
     },
+    requestNotifications: async () => {
+      if (!config.notifications || globalThis.Notification === undefined)
+        return "denied";
+
+      // Dismissing the prompt leaves `default`, which can't post either
+      return (await Notification.requestPermission()) === "granted"
+        ? "granted"
+        : "denied";
+    },
     subscribePush: async (push) => subscribePush(await registration(), push),
     unsubscribePush: async (push) =>
       unsubscribePush(await registration(), push),
@@ -602,6 +619,8 @@ export const connectMobile = async (
 
       if (!shown) options.onNotice?.(notice);
     },
+    requestNotifications: () =>
+      call("requestNotifications", mobileRequests.requestNotifications),
     subscribePush: (push) =>
       call("subscribePush", mobileRequests.subscribePush, pushParams(push)),
     unsubscribePush: async (push) => {

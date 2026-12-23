@@ -44,6 +44,7 @@ import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 import java.io.File
+import java.net.URL
 
 /**
  * Hands the camera a file to write a capture to. A subclass, so it can't
@@ -223,6 +224,10 @@ open class ShellActivity : ComponentActivity() {
     bridge.handle("notify") { request, reply ->
       reply.ok(notifications.show(request.paramsObject))
     }
+    bridge.handle("requestNotifications") { _, reply ->
+      if (!config.notifications) reply.ok("denied")
+      else withNotificationPermission { reply.ok(if (notifications.allowed) "granted" else "denied") }
+    }
     bridge.handle("androidTheme") { _, reply -> reply.ok(currentTheme()) }
     bridge.handle("systemBars") { request, reply ->
       if (config.systemBars) setSystemBars(request.paramsObject.getString("scheme") == "light")
@@ -246,7 +251,14 @@ open class ShellActivity : ComponentActivity() {
       // The picker unless asked not to, or the app may browse already
       when {
         params.optString("mode") == "picker" -> run(true)
-        params.optString("mode") == "browse" -> withLocalNetwork { run(false) }
+        params.optString("mode") == "browse" ->
+          withLocalNetwork {
+            when (it) {
+              "granted" -> run(false)
+              "denied" -> reply.error("Local network access was refused")
+              else -> reply.error("The app's manifest doesn't declare the ACCESS_LOCAL_NETWORK permission")
+            }
+          }
         !discovery.localNetworkGated ||
           checkSelfPermission(ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED -> run(false)
         else -> run(true)
@@ -304,10 +316,19 @@ open class ShellActivity : ComponentActivity() {
   }
 
   private var pendingPermissionResult: ((Boolean) -> Unit)? = null
+  private var askedPermission: String? = null
 
+  // The multiple permissions contract, as an interrupted prompt answers it
+  // with nothing, which mustn't count as the person refusing
   private val askPermission =
-    registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-      pendingPermissionResult?.invoke(granted)
+    registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+      val granted = answers[askedPermission]
+
+      if (granted != null && askedPermission == Manifest.permission.POST_NOTIFICATIONS) {
+        notifications.keepAnswer(granted)
+      }
+
+      pendingPermissionResult?.invoke(granted == true)
       pendingPermissionResult = null
     }
 
@@ -345,7 +366,8 @@ open class ShellActivity : ComponentActivity() {
 
     pendingPermissionResult?.invoke(false)
     pendingPermissionResult = then
-    askPermission.launch(permission)
+    askedPermission = permission
+    askPermission.launch(arrayOf(permission))
   }
 
   /** Asks for notifications when they aren't allowed yet, then calls `then`. */
@@ -512,6 +534,12 @@ open class ShellActivity : ComponentActivity() {
     val data = intent.data ?: return null
 
     if (isAllowed(data)) return data.toString()
+
+    // A relative link, such as a push's `./#page`, is relative to where the
+    // app starts, as it is to a PWA's scope
+    if (data.isRelative && data.authority == null) {
+      return URL(URL(URL(startUrl), "."), data.toString()).toString()
+    }
 
     // `my-app://#page` has an empty host and path, which mustn't leave a `//`
     val path = listOfNotNull(data.host, data.path?.trimStart('/')).filter { part -> part.isNotEmpty() }.joinToString("/")

@@ -129,6 +129,14 @@ export const LocalNetworkState = Schema.Literals([
 
 export type LocalNetworkState = Schema.Schema.Type<typeof LocalNetworkState>;
 
+/**
+ * Whether the app may post notifications: `granted`, or `denied` when the
+ * person refused or the config turns them off.
+ */
+export const NotificationAccess = Schema.Literals(["granted", "denied"]);
+
+export type NotificationAccess = Schema.Schema.Type<typeof NotificationAccess>;
+
 /** One mDNS service, resolved. */
 export const DiscoveredService = Schema.Struct({
   /** The instance name, such as `Office PC`. */
@@ -168,6 +176,8 @@ export const mobileRequests = {
   openExternal: Schema.Boolean,
   /** A system notification when the config turns them on, otherwise false. */
   notify: Schema.Boolean,
+  /** Asks to post notifications, when the person hasn't allowed them yet. */
+  requestNotifications: NotificationAccess,
   /** The phone's dynamic color, when the config passes it on. */
   androidTheme: AndroidThemeMessage,
   /**

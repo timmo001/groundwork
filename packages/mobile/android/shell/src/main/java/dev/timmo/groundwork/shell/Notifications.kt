@@ -60,6 +60,23 @@ class Notifications(private val context: Context, private val config: ShellConfi
         NotificationManagerCompat.from(context).areNotificationsEnabled()
 
   /**
+   * Where the phone's permission stands: `granted`, `denied` once the person
+   * refused the shell's prompt, and otherwise `default`, as not yet asked.
+   * Android doesn't keep that apart itself.
+   */
+  val permission: String
+    get() =
+      when {
+        NotificationManagerCompat.from(context).areNotificationsEnabled() -> "granted"
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(REFUSED, false) -> "denied"
+        else -> "default"
+      }
+
+  /** Keeps the person's answer to the permission prompt, for [permission]. */
+  internal fun keepAnswer(granted: Boolean) =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REFUSED, !granted).apply()
+
+  /**
    * Shows a Notice (`heading`, `body`, `tag`, `link`), or returns false when
    * notifications are off or not allowed, for the view to show it itself.
    */
@@ -473,6 +490,7 @@ class Notifications(private val context: Context, private val config: ShellConfi
     private const val PICTURE_WIDTH = 1024
     private const val PREFS = "groundwork.notifications"
     private const val LAST_ID = "lastId"
+    private const val REFUSED = "refused"
     private val idLock = Any()
     private val pictures = Executors.newSingleThreadExecutor()
   }

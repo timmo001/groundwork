@@ -81,11 +81,22 @@ object Push {
     }
   }
 
-  /** `subscribed` when any service has the endpoint, as the view's `pushState`. */
-  fun state(context: Context): String =
-    if (prefs(context).all.values.any { (it as? String)?.let(::JSONObject)?.has("endpoint") == true })
-      "subscribed"
-    else "default"
+  /**
+   * The view's `pushState`: `denied` when notifications are refused, or
+   * turned off since subscribing, otherwise `subscribed` when any service has
+   * the endpoint.
+   */
+  fun state(context: Context): String {
+    val subscribed =
+      prefs(context).all.values.any { (it as? String)?.let(::JSONObject)?.has("endpoint") == true }
+    val permission = Notifications(context, ShellConfig.load(context)).permission
+
+    return when {
+      permission == "denied" || (subscribed && permission != "granted") -> "denied"
+      subscribed -> "subscribed"
+      else -> "default"
+    }
+  }
 
   internal fun onEndpoint(context: Context, service: String, endpoint: PushEndpoint) {
     val saved = saved(context, service) ?: return
