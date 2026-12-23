@@ -274,6 +274,10 @@ export class GwPopover extends GwElement {
       .body {
         flex: 1 1 auto;
         min-height: 0;
+        /* Where there's barely room for the header and actions, such as
+           under a button near the foot of the window, it keeps some of
+           itself in view and the surface scrolls */
+        min-height: calc-size(max-content, min(size, 8rem));
         overflow-y: auto;
         overscroll-behavior: contain;
         padding: var(--gw-popover-padding, var(--gw-space-4));
