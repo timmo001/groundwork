@@ -1048,6 +1048,10 @@ export class GwDockLayout extends GwElement {
 
     slot.addEventListener("slotchange", () => this.#arrange());
     sheet.addEventListener("close", (event) => {
+      // Only the sheet's own: an overlay in the pane closing, such as a
+      // `gw-dialog`, is for the page to hear
+      if (event.target !== sheet) return;
+
       // The layout says so with its own `toggle`
       event.stopPropagation();
       this.#arrange();
