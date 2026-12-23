@@ -53,6 +53,12 @@ test("the card reads the title, description, site name, kind, date and theme fro
   });
 });
 
+test("a drawing's title isn't the page's", () => {
+  expect(
+    readPageCard("<title>Page</title><svg><title>Chart</title></svg>").title,
+  ).toBe("Page");
+});
+
 test("the card names the page's site, unless it's told another", () => {
   const card = readPageCard(built(source, { siteName: "Notes & more" }));
 

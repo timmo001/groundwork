@@ -46,6 +46,7 @@ const blankAsAbsent = (text: string | undefined) =>
 /** Reads a page's title, description, kind, date and starting theme from its markup. */
 export const readPageCard = (source: string): PageCard => {
   let title = "";
+  let titles = 0;
   let config = "";
   let description: string | undefined;
   let siteName: string | undefined;
@@ -53,8 +54,12 @@ export const readPageCard = (source: string): PageCard => {
 
   new HTMLRewriter()
     .on("title", {
+      element() {
+        titles++;
+      },
+      // The page's own comes first; a drawing in it can have one too
       text(chunk) {
-        title += chunk.text;
+        if (titles === 1) title += chunk.text;
       },
     })
     .on('meta[name="description"]', {
