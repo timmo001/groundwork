@@ -19,7 +19,17 @@ import dev.timmo.groundwork.widgets.WidgetSetup
 import kotlin.math.abs
 import kotlin.math.ln
 
+/** Told, on the main thread, once Android has deleted a widget, a moment after it left the home screen. */
+object SampleRemovals {
+  var listener: (() -> Unit)? = null
+}
+
 class SampleWidget : ShellWidgetProvider() {
+  override fun onDeleted(context: Context, ids: IntArray) {
+    super.onDeleted(context, ids)
+    SampleRemovals.listener?.invoke()
+  }
+
   override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad = Samples.load(context, choice)
 
   override fun preview(context: Context) = "porch"
@@ -37,6 +47,11 @@ class SampleWidget : ShellWidgetProvider() {
 }
 
 class SamplesWidget : ShellWidgetProvider() {
+  override fun onDeleted(context: Context, ids: IntArray) {
+    super.onDeleted(context, ids)
+    SampleRemovals.listener?.invoke()
+  }
+
   override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad = Samples.load(context, choice)
 
   override fun preview(context: Context) = "porch,garden,roof,lake"

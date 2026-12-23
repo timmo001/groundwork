@@ -254,6 +254,7 @@ class DemoBridge(
       reply.ok(Samples.state(activity))
     }
     resumed = { bridge.send("demoResumed", JSONObject()) }
+    SampleRemovals.listener = { bridge.send("demoWidgetRemoved", JSONObject()) }
 
     // A service for `discoverServices` to find, when the network has none
     bridge.handle("offerService") { request, reply ->
@@ -348,6 +349,7 @@ class DemoBridge(
     object : Application.ActivityLifecycleCallbacks {
       override fun onActivityDestroyed(destroyed: Activity) {
         DemoActions.listener = null
+        SampleRemovals.listener = null
         withdraw()
       }
 

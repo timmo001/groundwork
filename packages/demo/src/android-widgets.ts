@@ -211,9 +211,14 @@ const listCard = (context: DemoContext) => {
   };
 
   context.onShow(() => void read());
-  // Android's sheet for adding one only pauses the app, so the page stays shown
+  // Android's sheet for adding one only pauses the app, so the page stays shown,
+  // and one taken off the home screen can go after the page is back
   context.onMessage((name) => {
-    if (name === "demoResumed" && list.isConnected) void read();
+    if (
+      (name === "demoResumed" || name === "demoWidgetRemoved") &&
+      list.isConnected
+    )
+      void read();
   });
 
   // After the card's own first result
