@@ -102,6 +102,8 @@ A site can use both, with a mode button in its app bar and the full controls in 
 
 `layout="popover"` keeps everything behind the palette button from the start. `icon` swaps the palette for an icon of the app's own, as SVG path data. With `cycle`, it replaces Auto's icon.
 
+In the popover, and the bottom sheet it becomes on a phone, the modes show their names while every one fits on one line. Once they don't, such as with large text, translated `mode-labels` or an app's `extra-modes`, only their icons show, with each name kept for screen readers and as the tooltip. Any that even the icons leave no room for are in a More menu at the end of the row.
+
 <Demo id="theme-picker-icon">
   <gw-theme-picker layout="popover" icon="M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z" theme="base" themes='[{"value":"base","label":"Base"},{"value":"glazing","label":"Glazing"}]'></gw-theme-picker>
 </Demo>

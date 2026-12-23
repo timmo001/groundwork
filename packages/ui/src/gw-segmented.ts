@@ -615,9 +615,13 @@ export class GwSegmented extends GwElement {
 
     more.hidden = false;
 
-    const widths = segments.map(
-      ({ label }) => label.getBoundingClientRect().width,
-    );
+    // Computed widths, which a transform leaves alone, such as the scale a
+    // popover opens with. An inline box has none, so its rect stands in
+    const widthOf = (element: Element) =>
+      Number.parseFloat(getComputedStyle(element).width) ||
+      element.getBoundingClientRect().width;
+
+    const widths = segments.map(({ label }) => widthOf(label));
 
     // Not laid out, such as in a closed dialog; the resize as it shows
     // fits it then
@@ -633,7 +637,7 @@ export class GwSegmented extends GwElement {
     ].reduce((sum, length) => sum + (Number.parseFloat(length) || 0), 0);
 
     const gap = Number.parseFloat(style.columnGap) || 0;
-    const moreWidth = more.getBoundingClientRect().width;
+    const moreWidth = widthOf(more);
 
     const span = (shown: readonly number[], withMore: boolean) =>
       chrome +
@@ -660,7 +664,7 @@ export class GwSegmented extends GwElement {
       `:host { --_gw-segmented-natural: ${Math.ceil(this.#natural)}px; --_gw-segmented-least: ${Math.ceil(least)}px; }`,
     );
 
-    const room = this.getBoundingClientRect().width + 0.5;
+    const room = widthOf(this) + 0.5;
 
     let shown: readonly number[] = all;
 

@@ -82,6 +82,11 @@ const moreIcon =
  * `scheme`: the modes outside it, Auto among them, show but can't be picked,
  * and `cycle` skips them.
  *
+ * In the popover or its sheet, the modes show their names while every one
+ * fits on one line, then only their icons, with the names kept for screen
+ * readers and tooltips, and whatever even the icons leave no room for is in a
+ * More menu.
+ *
  * @element gw-theme-picker
  * @summary The page's mode, theme and import, in place or in a popover.
  *
@@ -427,6 +432,8 @@ export class GwThemePicker extends GwElement {
     }
 
     this.#popover.show(this.#button);
+    // Measured as it opens, before it paints
+    void this.#fitWords();
 
     // A custom theme's CSS may have changed since the cards were drawn
     if (this.gallery) this.#gallery.refresh();
@@ -488,7 +495,15 @@ export class GwThemePicker extends GwElement {
       this.#controls.prepend(this.#theme);
     }
 
-    this.#mode.labels = mode ? "hide" : "show";
+    // In the popover, `#fitWords` picks between words and icons, and More
+    // takes what even the icons leave no room for
+    const popover = this.layout === "popover" || (auto && !mode);
+
+    this.#mode.overflow = popover;
+
+    if (popover) void this.#fitWords();
+    else this.#mode.labels = mode ? "hide" : "show";
+
     this.#theme.inlineLabel = theme;
     // In the popover, its heading already names the select, so the label is
     // kept only for assistive technology
@@ -508,6 +523,53 @@ export class GwThemePicker extends GwElement {
     // With Reset and Import both left out, the menu would be empty
     this.#menu.hidden = !menu || this.#bare();
   }
+
+  /**
+   * While the popover shows the mode, keeps its words if every option fits on
+   * one line, and only the icons if not. It measures with the words showing,
+   * since a `fit` popover shrinks to the icons.
+   */
+  async #fitWords() {
+    const mode = this.#mode;
+
+    // Closed, it has no width yet, and is measured as it opens
+    const measurable = () =>
+      mode.overflow &&
+      mode.parentNode === this.#controls &&
+      mode.checkVisibility();
+
+    if (!measurable()) return;
+
+    const run = ++this.#wording;
+
+    mode.labels = "show";
+    // Measures again even if the labels haven't changed
+    mode.requestUpdate("labels");
+    await mode.updateComplete;
+
+    if (run !== this.#wording || !measurable()) return;
+
+    // Its computed width, which the popover's opening scale leaves alone
+    const room = Number.parseFloat(getComputedStyle(mode).width);
+
+    if (mode.inlineWidth > room + 0.5) mode.labels = "hide";
+  }
+
+  #wording = 0;
+
+  #wordsFrame = 0;
+
+  // A frame later, so the popover has moved between a sheet and beside its
+  // button first, and a `ResizeObserver` doesn't resize what it watches
+  readonly #scheduleWords = () => {
+    cancelAnimationFrame(this.#wordsFrame);
+    this.#wordsFrame = requestAnimationFrame(() => {
+      void this.#fitWords();
+    });
+  };
+
+  // The mode's height follows the text size, and the controls the popover's width
+  readonly #wordsResize = new ResizeObserver(this.#scheduleWords);
 
   /** Whether nothing's left for the menu: Reset and Import are both left out. */
   #bare() {
@@ -531,6 +593,7 @@ export class GwThemePicker extends GwElement {
 
     if (this.#mode.parentNode !== root) {
       this.#mode.labels = "hide";
+      this.#mode.overflow = false;
       root.insertBefore(this.#mode, this.#button);
     }
 
@@ -593,12 +656,20 @@ export class GwThemePicker extends GwElement {
   override connectedCallback() {
     super.connectedCallback();
     this.#resize.observe(this);
+    this.#wordsResize.observe(this.#mode);
+    this.#wordsResize.observe(this.#controls);
+    window.addEventListener("resize", this.#scheduleWords);
+    document.fonts.addEventListener("loadingdone", this.#scheduleWords);
     void document.fonts.ready.then(() => this.#fit());
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this.#resize.disconnect();
+    this.#wordsResize.disconnect();
+    window.removeEventListener("resize", this.#scheduleWords);
+    document.fonts.removeEventListener("loadingdone", this.#scheduleWords);
+    cancelAnimationFrame(this.#wordsFrame);
   }
 
   #detail<Detail>(type: string, detail: Detail) {
