@@ -576,9 +576,16 @@ export class Menu {
   readonly #onBeforeToggle = (event: ToggleEvent) => {
     if (event.newState !== "open") return;
 
-    this.popover.dataset.placement = opensAsSheet(this.#hooks.sheet())
-      ? "sheet"
-      : this.placement;
+    const sheet = opensAsSheet(this.#hooks.sheet());
+
+    this.popover.dataset.placement = sheet ? "sheet" : this.placement;
+
+    // A sheet sits at the edge, so where `place` last put the menu goes
+    if (sheet) {
+      this.popover.style.left = "";
+      this.popover.style.top = "";
+      this.popover.style.maxHeight = "";
+    }
 
     // The list keeps its scroll from the last time, and only takes a new one
     // once it's rendered: after this, but before the first frame
