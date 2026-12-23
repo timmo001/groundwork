@@ -47,7 +47,8 @@ Check `mobile.shell` before calling a shell-only method. Both versions send `gw-
 
 | Feature | In the shell | As a PWA |
 | --- | --- | --- |
-| `notify` | System notification or `onNotice` if it can't be shown | Service worker notification once allowed, otherwise `onNotice` |
+| `notify` | System notification, or `onNotice` when it can't be shown. It never asks for permission. | Service worker notification once allowed, otherwise `onNotice` |
+| `requestNotifications` | Asks to post notifications | Asks for the browser's notification permission |
 | `subscribePush` | UnifiedPush | Web Push |
 | `openExternal` | Browser or app that handles the link | New tab |
 | Shares | Android share sheet | [Share target](/platforms/phones/pwa#shares) |
@@ -111,7 +112,7 @@ The shell injects `groundworkShell` into allowed pages with `WebViewCompat.addWe
 
 | Request group | Names |
 | --- | --- |
-| App and system | `info`, `openExternal`, `notify`, `androidTheme`, `systemBars` |
+| App and system | `info`, `openExternal`, `notify`, `requestNotifications`, `androidTheme`, `systemBars` |
 | Push | `subscribePush`, `unsubscribePush`, `pushState` |
 | Pairing | `localNetwork`, `discoverServices`, `scanQr` |
 | Camera | `cameraAvailable` |
@@ -147,6 +148,8 @@ For a service's web UI over plain HTTP, allow cleartext in the app manifest or n
 | --- | --- | --- |
 | `browse` | Access is granted or no permission is required | All services resolved within `timeoutMs` (3 seconds by default) |
 | `picker` | Android requires permission and the app doesn't have it | The system asks the person to choose one device and grants access to it alone. The list contains that service or is empty. |
+
+With `mode: "browse"`, `discoverServices` fails when local network access is refused or the manifest doesn't declare it. A browse that finds nothing returns an empty list.
 
 The picker is available only when the Android 17 permission rules apply. Each result has `name`, `type`, `hostname`, `host`, `addresses`, `port` and the TXT record as `txt`. `hostname` and `host` can be null. Use `host` in URLs: it prefers IPv4 and puts IPv6 in brackets.
 
@@ -298,12 +301,14 @@ An origin is a scheme, host and port, such as `http://192.168.1.5:9170`, with IP
 
 ### Assets and permissions
 
-The [template build](/platforms/phones/android#build-and-run) writes `mobile.config.ts` as JSON to `assets/groundwork/mobile.config.json` and the web build to `assets/web/`. The shell serves it at `https://appassets.androidplatform.net`. In debug builds the manifest's `groundwork.devUrl` can point to a dev server instead.
+The [template build](/platforms/phones/android#build-and-run) writes `mobile.config.ts` as JSON to `assets/groundwork/mobile.config.json` and the web build to `assets/web/`. The shell serves it at `https://appassets.androidplatform.net`, and a page opened at its own path, such as by a deep link with the app closed, gets `index.html`. In debug builds the manifest's `groundwork.devUrl` can point to a dev server instead.
 
 | Manifest | Declarations |
 | --- | --- |
 | App | Activity, deep link and App Link intent filters, camera or microphone for the page, camera for `scanQr` and `ACCESS_LOCAL_NETWORK` for the local network, as needed |
 | Shell | Internet, notifications and promoted notifications, the speech prompt and camera app queries, the capture file provider, scanner activity, `ShellPushService` and `PushActionReceiver` |
+
+A page that uses the microphone needs `MODIFY_AUDIO_SETTINGS` declared as well as `RECORD_AUDIO`, or the WebView won't record. Android never asks for the first.
 
 Your handlers can use `withPermission`, `withNotificationPermission`, `withLocalNetwork`, `scanQr`, `cameraAvailable`, `speechAvailable`, `recognizeSpeech` and `declares` too.
 
@@ -314,6 +319,10 @@ The WebView passes the theme's `isLightTheme` to the page as `prefers-color-sche
 The status and navigation bar icons follow the page rather than the phone. `connectMobile` reads `color-scheme` on `<html>`, which each Groundwork theme sets for the mode in use, and sends `systemBars` with `light` or `dark` on connecting and whenever a theme or mode switch changes it. A `color-scheme` that allows both follows the system. The shell then gives the bars dark icons over a light page and light ones over a dark page. Override `setSystemBars` to style the bars another way, or turn `systemBars` off to leave them following the phone.
 
 The shell draws under the status bar, cutout and navigation bar. Only the keyboard resizes the page. Set `viewport-fit=cover` in the viewport meta tag so the WebView fills in `env(safe-area-inset-*)`. Extend [`gw-app-bar`](/components/app-bar) under the status bar and pad the sides and bottom with the remaining [safe area insets](/platforms/phones/android#safe-areas), as in the template's `index.css`.
+
+### Splash screen
+
+The splash screen and the window behind the page use `gw_splash_background`. Override it with a color of the same name in the app's `values` and `values-night`.
 
 ## Background requests and widgets
 
@@ -345,7 +354,9 @@ For multiple services, call `Notifications.showOngoing` with a distinct `id` per
 
 ### Push notifications
 
-`subscribePush` asks for notification permission, fetches the service's VAPID key and registers with UnifiedPush under the service URL. The embedded FCM distributor takes over if the phone has no distributor app. The endpoint and keys go to `push/subscriptions` as the [push contract](/systems/behavior/notifications#push) describes. Subscribing again keeps `pushState` at `subscribed` while the new endpoint arrives.
+`subscribePush` asks for notification permission, fetches the service's VAPID key and registers with UnifiedPush under the service URL. The embedded FCM distributor takes over if the phone has no distributor app. The endpoint and keys go to `push/subscriptions` as the [push contract](/systems/behavior/notifications#push) describes. Subscribing again keeps `pushState` at `subscribed` while the new endpoint arrives. `pushState` is `denied` when the notification prompt was refused or dismissed, or when notifications were turned off after subscribing.
+
+A relative `link` in a push, or in one of its actions, is relative to the folder of the app's start page.
 
 For a regular `PushPayload`, the notification shows up to three `actions` as buttons. With `answerInPlace` enabled in `mobile.config.ts`, an action carrying a `request` posts to the service in the background through `PushActionReceiver` without opening the app, and one carrying `reply` attaches an inline `RemoteInput` field merged into the JSON body. Requests are restricted to the service's own origin and reuse the subscription's stored headers, falling back to WebView cookies only when no `Authorization` or `Cookie` header is stored. A 2xx response clears the notification; any failure, or a redirect such as to a sign-in page, re-posts it with the `answerFailed` label and tap link so an answer is never silently lost. When `answerInPlace` is off, actions fall back to opening their `link` or the payload's `link`. A `PushClose` cancels the notifications and ongoing work with its tags, as [Taking notifications back](/systems/behavior/notifications#taking-notifications-back) describes. With `expires`, Android takes the notification or Live Update away at that time, and a push that arrives after it shows nothing and cancels what's showing under its tag or ongoing `id`. When you call `Notifications.showOngoing` yourself, pass `expires` for the same.
 
