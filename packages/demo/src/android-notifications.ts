@@ -489,7 +489,11 @@ const pushCard = (context: DemoContext) => {
             });
           else if (state === "unsupported")
             card.show("unavailable", "This phone has no push service to use.");
-          else card.show("canceled", "Push wasn't turned on.");
+          else
+            card.show(
+              "failed",
+              "Push wasn't turned on. Check the phone's connection and try again.",
+            );
         },
       },
       {
@@ -555,6 +559,8 @@ const pushCard = (context: DemoContext) => {
 
     void context.mobile.pushState().then((state) => {
       if (state === "subscribed") card.show("done", "Push is on.");
+      else if (state === "denied")
+        card.show("refused", notificationsOff, { settings: "notifications" });
     });
   });
 
