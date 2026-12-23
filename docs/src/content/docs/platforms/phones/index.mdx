@@ -39,7 +39,7 @@ Both use the same [web components](/components) and [theme CSS](/design/themes/u
 
 ## Demo
 
-Both versions run `gw-demo-app` from `@timmo001/groundwork-demo/web`, the same element as the [web demo](/templates/app).
+Both versions include `gw-demo-app` from `@timmo001/groundwork-demo/web`, the same element as the [web demo](/templates/app).
 
 <Tabs param="demo">
 <Tab title="PWA">
@@ -59,7 +59,18 @@ Start the emulator with `mise run android:emulator`, then build and open the dem
 mise run demo:android
 ```
 
-**This phone** shows the shell version, the battery level from the app's own request, the last share and the last deep link. Use the buttons to try a notification and a Live Update.
+The app opens on a list of pages: **Notifications**, **Camera, voice and files**, **Links and sharing**, **Look and feel**, **Network**, **Sample app**, **Permissions** and **This phone**. Each card shows what happened and what it uses. **Sample app** is `gw-demo-app`, and the other pages try what the shell adds.
+
+![The Android demo's list of pages, on Base, dark](/screenshots/phones/android-demo-base-dark.png)
+
+A few cards need the demo's server. In `templates/android-app`, run:
+
+```sh
+bun run serve                  # the demo's server, on port 7371
+adb reverse tcp:7371 tcp:7371  # reach it from the phone
+```
+
+Then set `http://localhost:7371/` on the **Network**, **Notifications** or **Camera, voice and files** page.
 
 </Tab>
 </Tabs>
