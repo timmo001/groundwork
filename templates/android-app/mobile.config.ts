@@ -5,4 +5,9 @@
  */
 import { defineMobileConfig } from "@timmo001/groundwork-mobile";
 
-export default defineMobileConfig({});
+// Demo only: the phone's own pushes answer their actions in place, and
+// serve.ts's hosted page may use the bridge
+export default defineMobileConfig({
+  answerInPlace: true,
+  origins: ["http://localhost:7371"],
+});

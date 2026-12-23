@@ -1,16 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The demo's manifest: its activity with the share and deep link intent
-  filters and the sharing shortcuts' share target, a quick settings tile, the camera for the page and the QR
-  scanner, and the local network, which Android 17 gates for apps that
-  target it. The shell's own manifest adds the internet, notifications, the
-  push service and the scanner.
+  filters and the sharing shortcuts' share target, a quick settings tile, the
+  camera for the page and the QR scanner, and the local network, which
+  Android 17 gates for apps that target it. The shell's own manifest adds the
+  internet, notifications, the push service and the scanner. The lines marked
+  "Demo only" serve the demo's own requests in DemoBridge.kt and serve.ts.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+  <!-- Demo only: the page's live microphone -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+  <!--
+    Demo only: `name` answers the demo's own pushes, and
+    `networkSecurityConfig` lets it reach serve.ts over HTTP
+  -->
   <application
+    android:name=".DemoApplication"
+    android:networkSecurityConfig="@xml/network_security_config"
     android:icon="@mipmap/ic_launcher"
     android:label="@string/app_name"
     android:supportsRtl="true"
@@ -19,7 +28,7 @@
 
     <activity
       android:name=".MainActivity"
-      android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density"
       android:exported="true"
       android:launchMode="singleTask">
       <intent-filter>
@@ -49,7 +58,7 @@
       <intent-filter>
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
-      <meta-data android:name="groundwork.tileLink" android:value="groundwork-demo://#phone" />
+      <meta-data android:name="groundwork.tileLink" android:value="groundwork-demo://links" />
     </service>
 
     <!-- The home screen widgets: one sample, many, their setup screens and their states -->

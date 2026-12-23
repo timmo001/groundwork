@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">Updates</string>
-  <string name="tile_label">Updates</string>
+  <string name="app_name">Groundwork demo</string>
+  <string name="tile_label">Groundwork demo</string>
 
   <string name="widget_sample">Sample</string>
   <string name="widget_sample_description">One sample picture you choose</string>

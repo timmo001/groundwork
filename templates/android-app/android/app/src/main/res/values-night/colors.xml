@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app icon's colors in dark mode: a light mark on a dark background. -->
+<!--
+  The app icon's colors in dark mode, a light mark on a dark background, and
+  the splash screen's, the Base theme's page.
+-->
 <resources>
   <color name="ic_launcher_background">#1B1E23</color>
   <color name="ic_launcher_mark">#E5E8EC</color>
+  <color name="gw_splash_background">#14171C</color>
 </resources>
