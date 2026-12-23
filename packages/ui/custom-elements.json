@@ -37349,7 +37349,7 @@
               "name": "#onLost",
               "privacy": "private",
               "readonly": true,
-              "description": "A lost pointer, such as a cancelled touch, puts a drag back."
+              "description": "A lost pointer, such as a canceled touch, puts a drag back."
             },
             {
               "kind": "method",
@@ -44979,7 +44979,7 @@
                   }
                 }
               ],
-              "description": "Lets go of the dragged row; `released` for a pointer let go rather than cancelled."
+              "description": "Lets go of the dragged row; `released` for a pointer let go rather than canceled."
             },
             {
               "kind": "method",
