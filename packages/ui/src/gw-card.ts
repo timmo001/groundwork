@@ -450,6 +450,7 @@ export class GwCard extends GwElement {
       "linked",
       !cardLink && !this.titleLink && this.#link() !== null,
     );
+    this.#actionsSlot.hidden = cardLink;
     this.#title.textContent = this.heading;
     this.#heading.setAttribute("aria-level", String(this.level || 2));
     this.#description.textContent = this.description;
@@ -458,8 +459,8 @@ export class GwCard extends GwElement {
     this.#icon.toggleAttribute("hidden", !this.icon);
     this.#titleSkeleton.hidden =
       this.heading !== "" || slotted || !this.loading;
-    // A card that's a link itself shows no actions of its own accord, since
-    // a link can't hold them
+    // A card that's a link itself shows no actions, since a link can't hold
+    // them, and they don't count towards showing the header
     this.#header.hidden =
       !this.heading &&
       !this.description &&
