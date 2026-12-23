@@ -410,6 +410,15 @@ export class GwButton extends GwElement {
         height: calc(1rem * var(--gw-scale));
       }
 
+      /* Wider than two digits, such as 99+, it grows out past the corner */
+      .compact.has-icon > .badge[data-wide] {
+        translate: 25%;
+      }
+
+      :host(:dir(rtl)) .compact.has-icon > .badge[data-wide] {
+        translate: -25%;
+      }
+
       .compact.has-icon > .dot {
         inset-block-start: calc(0.5rem * var(--gw-scale));
         inset-inline-end: calc(0.5rem * var(--gw-scale));
@@ -854,6 +863,7 @@ export class GwButton extends GwElement {
 
     this.#badge.textContent = this.badge;
     this.#badge.hidden = !counted;
+    this.#badge.toggleAttribute("data-wide", this.badge.length > 2);
     this.#badge.dataset.tone = this.badgeTone;
     this.#dot.hidden = counted || !this.dot;
     this.#dot.dataset.tone = this.badgeTone;
