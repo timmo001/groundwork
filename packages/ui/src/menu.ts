@@ -403,7 +403,8 @@ export class LongPress {
   }
 
   // The lift that ends a long press also clicks what's under it; that click
-  // belongs to the press, so it's dropped
+  // belongs to the press, so it's dropped. Not every browser sends one, and a
+  // click after another press is that press's own
   end(event: PointerEvent) {
     if (this.#press?.event.pointerId === event.pointerId) this.cancel();
 
@@ -423,10 +424,20 @@ export class LongPress {
       click.stopPropagation();
     };
 
-    window.addEventListener("click", swallow, { capture: true, once: true });
-    window.setTimeout(() => {
-      window.removeEventListener("click", swallow, { capture: true });
-    }, 400);
+    const dropping = new AbortController();
+    const { signal } = dropping;
+
+    window.addEventListener("click", swallow, {
+      capture: true,
+      once: true,
+      signal,
+    });
+    window.addEventListener("pointerdown", () => dropping.abort(), {
+      capture: true,
+      once: true,
+      signal,
+    });
+    window.setTimeout(() => dropping.abort(), 400);
   }
 }
 
