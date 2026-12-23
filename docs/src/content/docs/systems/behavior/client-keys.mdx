@@ -47,9 +47,7 @@ Check the key in each route or API group, or refuse every request except an exac
 With Effect's `HttpApi`, put security middleware on the group. It covers the endpoints added before `.middleware`, so add it last:
 
 ```ts
-import { findByKey } from "@timmo001/groundwork-auth";
-import type { ClientRecord } from "@timmo001/groundwork-auth/client";
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { Schema } from "effect";
 import {
   HttpApiEndpoint,
   HttpApiError,
@@ -62,6 +60,23 @@ class ClientKey extends HttpApiMiddleware.Service<ClientKey>()("ClientKey", {
   security: { bearer: HttpApiSecurity.bearer },
   error: HttpApiError.Unauthorized,
 }) {}
+
+const cameras = HttpApiGroup.make("cameras")
+  .add(
+    HttpApiEndpoint.get("list", "/api/cameras", {
+      success: Schema.Array(Schema.String),
+    }),
+  )
+  .middleware(ClientKey);
+```
+
+The middleware's layer looks up the key, and refuses the request when it finds no record:
+
+```ts
+import { findByKey } from "@timmo001/groundwork-auth";
+import type { ClientRecord } from "@timmo001/groundwork-auth/client";
+import { Effect, Layer, Redacted } from "effect";
+import { HttpApiError } from "effect/http-api";
 
 const clientKeyLayer = (records: ReadonlyArray<ClientRecord>) =>
   Layer.succeed(ClientKey)({
@@ -76,14 +91,6 @@ const clientKeyLayer = (records: ReadonlyArray<ClientRecord>) =>
         return yield* httpEffect;
       }),
   });
-
-const cameras = HttpApiGroup.make("cameras")
-  .add(
-    HttpApiEndpoint.get("list", "/api/cameras", {
-      success: Schema.Array(Schema.String),
-    }),
-  )
-  .middleware(ClientKey);
 ```
 
 Then try other spellings of a protected route without a key. Each should get a 401 or 404, never the route's answer. `--path-as-is` stops `curl` from tidying the path first:
