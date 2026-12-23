@@ -57,6 +57,10 @@ class ShellWidgetJobService : JobService() {
       val result =
         try {
           task.get((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0), TimeUnit.MILLISECONDS)
+        } catch (stopped: InterruptedException) {
+          // The job was stopped, and `onStopJob` has dealt with the widget
+          task.cancel(true)
+          return
         } catch (error: Exception) {
           task.cancel(true)
           Log.w(TAG, "Couldn't load widget $id", error)
