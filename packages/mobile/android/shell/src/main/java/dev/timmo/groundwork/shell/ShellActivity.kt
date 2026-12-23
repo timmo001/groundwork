@@ -118,8 +118,11 @@ open class ShellActivity : ComponentActivity() {
   // The camera writes to the file it was given, so the result holds nothing
   private val camera =
     registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-      finishFiles(pendingCapture?.takeIf { result.resultCode == RESULT_OK }?.let { arrayOf(it) })
+      // Null once a newer file input took this one's place, which this result mustn't answer
+      val capture = pendingCapture ?: return@registerForActivityResult
+
       pendingCapture = null
+      finishFiles(arrayOf(capture).takeIf { result.resultCode == RESULT_OK })
     }
 
   private val askMedia =
@@ -618,6 +621,7 @@ open class ShellActivity : ComponentActivity() {
 
       pendingFiles?.onReceiveValue(null)
       pendingFiles = callback
+      pendingCapture = null
 
       val capture = captureIntent(params)?.takeIf(::canCapture) ?: return pickFiles(params)
       val take = { granted: Boolean ->
