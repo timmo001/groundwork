@@ -259,6 +259,64 @@ test(
 );
 
 test(
+  "a highlight sits on its target at the frame drawn, wherever that moved to",
+  async () => {
+    const session = await openVideoPage({
+      html: `<!doctype html>
+        <html lang="en" data-gw-theme="glazing" data-gw-mode="dark">
+          <head>
+            <style>
+              @keyframes slide { to { transform: translateX(400px); } }
+              .target { width: 100px; height: 50px; }
+              #animated { animation: slide 4s linear both; }
+              #scripted { position: relative; }
+            </style>
+          </head>
+          <body>
+            <gw-video-stage width="1280" height="720" duration="4">
+              <div class="target" id="animated"></div>
+              <div class="target" id="scripted"></div>
+              <gw-video-highlight target="#animated" padding="0" end="4"></gw-video-highlight>
+              <gw-video-highlight target="#scripted" padding="0" end="4"></gw-video-highlight>
+            </gw-video-stage>
+            <script>
+              window.onVideoFrame = (t) => {
+                document.getElementById("scripted").style.left = t * 100 + "px";
+              };
+            </script>
+          </body>
+        </html>`,
+      size: { width: 1280, height: 720 },
+    });
+
+    try {
+      for (const time of [1, 3, 2]) {
+        const gaps = await session.page.evaluate(async (t) => {
+          await window.renderAt?.(t);
+
+          return [...document.querySelectorAll("gw-video-highlight")].map(
+            (highlight) => {
+              const box = highlight.shadowRoot?.querySelector(".box");
+              const target = document.querySelector(highlight.target);
+
+              return Math.round(
+                (box?.getBoundingClientRect().left ?? Number.NaN) -
+                  (target?.getBoundingClientRect().left ?? Number.NaN),
+              );
+            },
+          );
+        }, time);
+
+        expect(gaps).toEqual([0, 0]);
+      }
+    } finally {
+      await session.close();
+    }
+  },
+  { timeout: 30_000 },
+);
+
+test(
   "a loop stage fails when its end state differs from its first frame",
   async () => {
     const page = (endColor: string) => `<!doctype html>

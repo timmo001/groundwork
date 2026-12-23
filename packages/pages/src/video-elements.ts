@@ -255,6 +255,22 @@ export class GwVideoStage extends GwElement {
       }),
     );
 
+    // Animations and the page's own frame hook have only now put a target
+    // where it is at `t`, so what points at one is placed again
+    await Promise.all(
+      [...this.querySelectorAll("gw-video-highlight, gw-video-cursor")].flatMap(
+        (el) => {
+          if (el instanceof GwVideoHighlight || el instanceof GwVideoCursor) {
+            el.requestUpdate("time");
+
+            return [el.updateComplete];
+          }
+
+          return [];
+        },
+      ),
+    );
+
     await waitForPaint();
   }
 
