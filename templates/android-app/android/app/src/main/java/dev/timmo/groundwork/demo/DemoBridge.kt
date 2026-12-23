@@ -8,6 +8,8 @@ package dev.timmo.groundwork.demo
 import android.Manifest
 import android.app.Activity
 import android.app.Application
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,6 +28,8 @@ import dev.timmo.groundwork.shell.ServiceDiscovery
 import dev.timmo.groundwork.shell.ShellActivity
 import dev.timmo.groundwork.shell.ShellHttp
 import dev.timmo.groundwork.shell.ShellHttpResult
+import dev.timmo.groundwork.widgets.WidgetChoice
+import dev.timmo.groundwork.widgets.WidgetStore
 import java.net.ServerSocket
 import org.json.JSONArray
 import org.json.JSONObject
@@ -107,10 +111,11 @@ class DemoBridge(
 ) {
   private val main = Handler(Looper.getMainLooper())
   private var offered: Pair<NsdManager.RegistrationListener, ServerSocket>? = null
+  private var resumed: (() -> Unit)? = null
 
   fun register(bridge: Bridge) {
     DemoActions.listener = { bridge.send("demoAction", it) }
-    activity.registerActivityLifecycleCallbacks(onDestroyed)
+    activity.registerActivityLifecycleCallbacks(lifecycle)
 
     bridge.handle("battery") { _, reply ->
       reply.ok(
@@ -207,6 +212,49 @@ class DemoBridge(
       reply.ok(true)
     }
 
+    // The demo's widgets on the home screen, and what each one shows
+    bridge.handle("widgets") { _, reply -> reply.ok(widgets()) }
+    // False when the home screen can't pin one. Pinning doesn't open its setup
+    bridge.handle("pinWidget") { request, reply ->
+      val manager = AppWidgetManager.getInstance(activity)
+      val provider =
+        if (request.paramsObject.getString("widget") == "samples") SamplesWidget::class.java
+        else SampleWidget::class.java
+
+      reply.ok(
+        manager.isRequestPinAppWidgetSupported &&
+          manager.requestPinAppWidget(ComponentName(activity, provider), null, null)
+      )
+    }
+    bridge.handle("setUpWidget") { request, reply ->
+      val id = request.paramsObject.getInt("id")
+      val screen = AppWidgetManager.getInstance(activity).getAppWidgetInfo(id)?.configure
+
+      if (screen == null) {
+        reply.error("That widget is gone")
+      } else {
+        activity.startActivity(
+          Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+            .setComponent(screen)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        )
+        reply.ok(true)
+      }
+    }
+    // Sets what the next load finds, when a `state` is sent, and answers the one set
+    bridge.handle("widgetState") { request, reply ->
+      val state = request.paramsObject.optString("state")
+
+      if (state.isNotEmpty()) {
+        Samples.setState(activity, state)
+        SampleWidget().refresh(activity)
+        SamplesWidget().refresh(activity)
+      }
+
+      reply.ok(Samples.state(activity))
+    }
+    resumed = { bridge.send("demoResumed", JSONObject()) }
+
     // A service for `discoverServices` to find, when the network has none
     bridge.handle("offerService") { request, reply ->
       withdraw()
@@ -229,6 +277,28 @@ class DemoBridge(
   /** The permission's state, or `unavailable` before Android 17, which doesn't ask. */
   private fun localNetwork(): String =
     if (localNetworkGated) activity.permissionState(ShellActivity.ACCESS_LOCAL_NETWORK) else "unavailable"
+
+  private fun widgets(): JSONArray {
+    val manager = AppWidgetManager.getInstance(activity)
+    val store = WidgetStore(activity)
+    val list = JSONArray()
+
+    for ((provider, many) in listOf(SampleWidget::class.java to false, SamplesWidget::class.java to true)) {
+      for (id in manager.getAppWidgetIds(ComponentName(activity, provider))) {
+        val choice = store.choice(id)
+
+        list.put(
+          JSONObject()
+            .put("id", id)
+            .put("many", many)
+            .put("all", choice == WidgetChoice.All)
+            .put("picked", (choice as? WidgetChoice.Picked)?.let { JSONArray(it.ids) } ?: JSONObject.NULL)
+        )
+      }
+    }
+
+    return list
+  }
 
   private fun askFor(permission: String, reply: BridgeReply) =
     ask(permission) { reply.ok(activity.permissionState(permission)) }
@@ -271,7 +341,7 @@ class DemoBridge(
     socket.close()
   }
 
-  private val onDestroyed =
+  private val lifecycle =
     object : Application.ActivityLifecycleCallbacks {
       override fun onActivityDestroyed(destroyed: Activity) {
         DemoActions.listener = null
@@ -282,7 +352,10 @@ class DemoBridge(
 
       override fun onActivityStarted(activity: Activity) = Unit
 
-      override fun onActivityResumed(activity: Activity) = Unit
+      // Also after Android's sheet for adding a widget, which only pauses the app
+      override fun onActivityResumed(activity: Activity) {
+        if (activity === this@DemoBridge.activity) resumed?.invoke()
+      }
 
       override fun onActivityPaused(activity: Activity) = Unit
 

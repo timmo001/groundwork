@@ -15,6 +15,7 @@ import { networkCards } from "./android-network.ts";
 import { notificationCards } from "./android-notifications.ts";
 import { permissionCards } from "./android-permissions.ts";
 import { phoneCards } from "./android-phone.ts";
+import { widgetCards } from "./android-widgets.ts";
 
 export const demoPages: readonly DemoPage[] = [
   {
@@ -34,6 +35,12 @@ export const demoPages: readonly DemoPage[] = [
     name: "Links and sharing",
     text: "Deep links, shares, shortcuts, tile",
     cards: linksCards,
+  },
+  {
+    path: "widgets",
+    name: "Widgets",
+    text: "Adding, setup, every state",
+    cards: widgetCards,
   },
   {
     path: "look",

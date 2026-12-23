@@ -305,6 +305,7 @@ export class GwDemoAndroid extends GwElement {
       onShow: (run) => show.push(run),
       onLeave: (run) => leave.push(run),
       onMessage: (run) => this.#messageRuns.push(run),
+      open: (path) => this.open(path),
     };
 
     const made = {

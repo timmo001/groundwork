@@ -35,6 +35,8 @@ export interface DemoContext {
   readonly onLeave: (run: () => void) => void;
   /** Messages from the app's own Kotlin, such as `demoAction`. */
   readonly onMessage: (run: (name: string, data: Schema.Json) => void) => void;
+  /** Opens another of the demo's pages, as a step Back returns from. */
+  readonly open: (path: string) => void;
 }
 
 const outcomes = {

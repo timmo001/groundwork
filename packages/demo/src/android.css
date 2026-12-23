@@ -62,9 +62,34 @@ gw-demo-android .demo-forward:not(:empty) {
   margin-top: var(--gw-space-3);
 }
 
-gw-demo-android gw-card gw-input {
+gw-demo-android gw-card :is(gw-input, gw-select) {
   display: block;
   margin-bottom: var(--gw-space-3);
+}
+
+gw-demo-android .demo-widgets {
+  display: grid;
+  gap: var(--gw-space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+gw-demo-android .demo-buttons:empty,
+gw-demo-android .demo-widgets:empty {
+  display: none;
+}
+
+gw-demo-android .demo-widgets li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+gw-demo-android .demo-widgets li > span {
+  display: grid;
 }
 
 gw-demo-android .demo-result {
