@@ -98,6 +98,49 @@ Here `menu-below="9999"` shows the menu button even in a wide window. A bar with
 
 The menu closes on Esc, a click outside or picking a link. `toggleMenu()` opens or closes it from code. Listen for `toggle` and read `menuOpen` (the `menu-open` attribute) to tell which.
 
+## Folding actions
+
+On a narrow screen, or with larger text, a bar keeps one row with nothing clipped. Mark the actions that may move into a menu with `data-overflow`. They fold one at a time, the last first, only as many as needed, so their order in the page is their order of importance. A bar with nothing marked stays as it is.
+
+Drag the corner of the demo to narrow it.
+
+<Demo id="app-bar-fold" layout="stack">
+  <div style="inline-size: 100%; max-inline-size: 100%; min-inline-size: 16rem; padding-block-end: 1rem; overflow: hidden; resize: horizontal">
+    <gw-app-bar style="position: relative">
+      <strong slot="brand">Groundwork</strong>
+      <gw-button slot="actions" data-overflow variant="neutral" appearance="plain" label="Share" icon="M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8.91,11.3L15.96,7.19C16.5,7.69 17.21,8 18,8A3,3 0 0,0 21,5A3,3 0 0,0 18,2A3,3 0 0,0 15,5C15,5.24 15.04,5.47 15.09,5.7L8.04,9.81C7.5,9.31 6.79,9 6,9A3,3 0 0,0 3,12A3,3 0 0,0 6,15C6.79,15 7.5,14.69 8.04,14.19L15.16,18.34C15.11,18.55 15.08,18.77 15.08,19C15.08,20.61 16.39,21.91 18,21.91C19.61,21.91 20.92,20.61 20.92,19A2.92,2.92 0 0,0 18,16.08Z">Share</gw-button>
+      <gw-button slot="actions" data-overflow variant="neutral" appearance="plain" toggle labels="hide" label="Favorite" icon="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z">Favorite</gw-button>
+      <gw-theme-picker slot="actions" data-overflow layout="popover"></gw-theme-picker>
+      <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" label="Side panel" icon="M3,4H21V20H3V4M15,6V18H19V6H15Z">Side panel</gw-button>
+    </gw-app-bar>
+  </div>
+</Demo>
+
+```html
+<gw-app-bar>
+  <strong slot="brand">Groundwork</strong>
+  <gw-button slot="actions" data-overflow variant="neutral" appearance="plain" label="Share" icon="M18,16.08C17.24,16.08 16.56,16.38 16.04,16.85L8.91,12.7C8.96,12.47 9,12.24 9,12C9,11.76 8.96,11.53 8.91,11.3L15.96,7.19C16.5,7.69 17.21,8 18,8A3,3 0 0,0 21,5A3,3 0 0,0 18,2A3,3 0 0,0 15,5C15,5.24 15.04,5.47 15.09,5.7L8.04,9.81C7.5,9.31 6.79,9 6,9A3,3 0 0,0 3,12A3,3 0 0,0 6,15C6.79,15 7.5,14.69 8.04,14.19L15.16,18.34C15.11,18.55 15.08,18.77 15.08,19C15.08,20.61 16.39,21.91 18,21.91C19.61,21.91 20.92,20.61 20.92,19A2.92,2.92 0 0,0 18,16.08Z">Share</gw-button>
+  <gw-button slot="actions" data-overflow variant="neutral" appearance="plain" toggle labels="hide" label="Favorite" icon="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z">Favorite</gw-button>
+  <gw-theme-picker slot="actions" data-overflow layout="popover"></gw-theme-picker>
+  <gw-button slot="end" variant="neutral" appearance="plain" labels="hide" label="Side panel" icon="M3,4H21V20H3V4M15,6V18H19V6H15Z">Side panel</gw-button>
+</gw-app-bar>
+```
+
+- **What gives way first.** The brand shrinks to the least width it has with nothing clipped, all on one line. Then a [command button](/components/command-menu)'s label shortens and an `auto` [theme picker](/components/theme-picker) tucks its controls into its popover. Only then do actions fold. To keep more of the brand, give your element in it a `min-inline-size`. A title in the brand shortens when it has `text-overflow: ellipsis`.
+- **What can fold.** An element slotted straight into `actions`: a button, a link, or a theme picker.
+- **What stays.** Anything unmarked, and everything in the `end` slot, which sits after More so it doesn't move as More comes and goes.
+- **Choosing a folded action** does what the action does: it clicks it, or follows its `href`. A [popover](/components/popover) you open from it sits beside the menu's button, and focus returns there when it closes. A toggle shows as a checkbox.
+
+### Your own menu
+
+A header with a menu of its own shouldn't gain a second one. Set `overflowMenu` to a [menu button](/components/menu-button) anywhere on the page, in another shadow root included, and the folded actions list after its own items. Set it to `null` when that menu goes, and the bar shows its own More instead.
+
+```js
+bar.overflowMenu = chat.shadowRoot.querySelector("gw-menu-button");
+```
+
+The bar fits again by itself as its width, the text size, the fonts or its content changes. If something inside an element of yours changes size in a way it can't see, call `bar.fit()`.
+
 ## With a hero
 
 For a page that opens with a hero, set `reveal-after` to a selector for it, such as `[data-hero]`. The bar then stays transparent and hides its brand until the hero scrolls out from under it, so the hero's large logo hands over to the bar's small one. A hidden brand takes no room: the nav starts at the edge, then slides over as the brand opens. `overlay` lays the bar over the top of the page instead of taking room, so the hero starts at the very top.

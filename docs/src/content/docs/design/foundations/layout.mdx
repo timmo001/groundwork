@@ -54,6 +54,8 @@ Tighten a toolbar in this order. More costs an extra press, a second row takes r
   </Step>
 </Steps>
 
+An [app bar](/components/app-bar#folding-actions) keeps one row by folding the actions marked `data-overflow`, one at a time from the last, into its More button or a menu of the app's.
+
 Use a [control bar](/components/control-bar) for start, middle and end groups. Mark controls that can fold into More with `data-overflow`. The bar adds up widths before anything overflows. For controls that shrink, `inlineWidth` gives the full width and `minInlineWidth` or `min-inline-size` gives the minimum. Supply `minInlineWidth` if page styles such as `* { min-width: 0 }` override the CSS minimum.
 
 ## Sizes that change the layout

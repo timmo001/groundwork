@@ -238,6 +238,16 @@ Contextual actions, such as "Add", go in `actions`, in the same shape. They stay
 <gw-menu-button label="Tags" empty="No tags yet" actions='[{"value":"add-tag","label":"Add a tag"}]'></gw-menu-button>
 ```
 
+## Folded controls
+
+Set `overflow` to a list of elements to list them after the menu's own items, with a separator between. Each item mirrors its control's label, icon, disabled and hidden state, and a toggle's `pressed` as a checkbox. Choosing one clicks the control or follows its `href`, and fires no `select` or `check`, so your handlers only see your own values. Setting `items` again keeps them.
+
+```js
+menu.overflow = [shareButton, favoriteButton];
+```
+
+A [control bar](/components/control-bar) and an [app bar](/components/app-bar#folding-actions) fill it with the controls they fold.
+
 ## Loading
 
 Set `loading` while a chosen action runs: a spinning ring takes the icon's place and the trigger is disabled until it's done.
