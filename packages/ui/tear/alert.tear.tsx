@@ -51,6 +51,21 @@ interface State {
 
 const ui = browser<void, Act, string>({
   viewport: { width: 900, height: 1000 },
+  // The alerts measure in a ResizeObserver, which runs on a frame, and Chromium
+  // can drop the two tear draws as the page opens. Tear draws more for as long
+  // as this waits, and an observer made after the alerts' runs after them
+  start: (page) =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const measured = new ResizeObserver(() => {
+            measured.disconnect();
+            resolve();
+          });
+
+          measured.observe(document.body);
+        }),
+    ),
   act: async (page, action) => {
     if (action.op === "cap") {
       await page.evaluate((capped) => {
