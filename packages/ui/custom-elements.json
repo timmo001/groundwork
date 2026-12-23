@@ -761,6 +761,15 @@
               "description": "Back to a clean slate, showing the content, as when it opens."
             },
             {
+              "kind": "field",
+              "name": "#from",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              },
+              "description": "What had focus as it asked, to go back to."
+            },
+            {
               "kind": "method",
               "name": "request",
               "description": "Closes at once when nothing changed, or asks first. Asked again while\nthe question shows, such as a second Esc, it goes back to editing."
@@ -768,7 +777,7 @@
             {
               "kind": "method",
               "name": "keep",
-              "description": "Goes back to the content, with its edits as they were."
+              "description": "Goes back to the content, with its edits and the focus as they were."
             },
             {
               "kind": "method",
@@ -17353,7 +17362,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A modal on the native `<dialog>`, so focus is trapped and returned, Esc\ncloses it and the page behind is inert. Open it with `show()`. Put buttons\nin the `actions` slot; a click on one with a `value` closes the dialog with\nthat value, and fires `close`. On a narrow or short screen, under 600px\nwide or 500px tall, it's a bottom sheet. A press on the backdrop closes\nit while nothing has changed, even a tap that drifts on a touch screen.",
+          "description": "A modal on the native `<dialog>`, so focus is trapped and returned, Esc\ncloses it and the page behind is inert. Open it with `show()`. Put buttons\nin the `actions` slot; a click on one with a `value` closes the dialog with\nthat value, and fires `close`. On a narrow or short screen, under 600px\nwide or 500px tall, it's a bottom sheet. A press on the backdrop closes\nit while nothing has changed, even a tap that drifts on a touch screen.\nWith changes, Esc asks before discarding them, however often it's pressed.",
           "name": "GwDialog",
           "cssProperties": [
             {
@@ -17653,6 +17662,12 @@
             {
               "kind": "field",
               "name": "#onClose",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onKeydown",
               "privacy": "private",
               "readonly": true
             },

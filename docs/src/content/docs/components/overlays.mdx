@@ -54,7 +54,7 @@ Try changing the name in the popover's [Unsaved changes](/components/popover#uns
 | Nothing has changed | Closes at once | Closes at once | Disabled |
 | Something has changed | Asks "Discard your changes?" first | Does nothing | Enabled |
 
-The question replaces the content. Choose Keep editing or press Esc again to return to the edits.
+The question replaces the content. Choose Keep editing or press Esc again to return to the edits, with focus back where it was. Esc never discards them, however often you press it.
 
 Mark Save with `data-needs-changes` to get the behavior above. An action with a `value` closes the overlay with that value without asking to discard. Closing after a save is confirmation enough, so skip the [toast](/components/toast).
 

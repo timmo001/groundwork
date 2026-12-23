@@ -12,6 +12,7 @@ import {
 } from "./adaptive.js";
 import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h } from "./element.js";
+import { escapeTaken } from "./escape.js";
 import type {} from "./gw-button.js";
 import { dismissOnPress, watchCloseRequests } from "./scrim.js";
 import { deepActive } from "./focus-trap.js";
@@ -29,6 +30,7 @@ const closeIcon =
  * that value, and fires `close`. On a narrow or short screen, under 600px
  * wide or 500px tall, it's a bottom sheet. A press on the backdrop closes
  * it while nothing has changed, even a tap that drifts on a touch screen.
+ * With changes, Esc asks before discarding them, however often it's pressed.
  *
  * @element gw-dialog
  * @summary A modal for what blocks the whole app.
@@ -328,6 +330,21 @@ export class GwDialog extends GwElement {
     this.dispatchEvent(new Event("close", { bubbles: true, composed: true }));
   };
 
+  // After two Escs in a row with nothing else pressed, the browser closes it
+  // whatever `cancel` says, so with changes, or asking about them, Esc is
+  // taken at the key instead. Something open inside still gets it first
+  readonly #onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+
+    if (!this.#dismissal.dirty && !this.#dismissal.asking) return;
+
+    if (escapeTaken(event, this.#dialog)) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    this.#dismissal.request();
+  };
+
   // Esc and the close button close it at once while nothing has changed,
   // and ask first once something has
   readonly #onCancel = (event: Event) => {
@@ -341,6 +358,7 @@ export class GwDialog extends GwElement {
   protected override create(root: ShadowRoot) {
     this.#dialog.addEventListener("close", this.#onClose);
     this.#dialog.addEventListener("cancel", this.#onCancel);
+    this.#dialog.addEventListener("keydown", this.#onKeydown);
     // A press on the backdrop closes it too, but only while nothing has
     // changed, so a stray tap never throws work away
     dismissOnPress(this.#dialog, () => {

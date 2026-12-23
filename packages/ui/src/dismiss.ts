@@ -5,6 +5,7 @@
  * @module
  */
 import { css, h } from "./element.js";
+import { deepActive } from "./focus-trap.js";
 import type {} from "./gw-button.js";
 
 /**
@@ -148,6 +149,9 @@ export class Dismissal {
     delete this.#surface.dataset.view;
   }
 
+  /** What had focus as it asked, to go back to. */
+  #from: Element | undefined;
+
   /**
    * Closes at once when nothing changed, or asks first. Asked again while
    * the question shows, such as a second Esc, it goes back to editing.
@@ -156,6 +160,7 @@ export class Dismissal {
     if (this.asking) {
       this.keep();
     } else if (this.dirty) {
+      this.#from = deepActive() ?? undefined;
       this.#swap(() => {
         this.#surface.dataset.view = "discard";
       });
@@ -165,15 +170,22 @@ export class Dismissal {
     }
   }
 
-  /** Goes back to the content, with its edits as they were. */
+  /** Goes back to the content, with its edits and the focus as they were. */
   keep() {
     this.#swap(() => {
       delete this.#surface.dataset.view;
     });
 
+    const from = this.#from;
+
+    if (from instanceof HTMLElement && from !== document.body) from.focus();
+
+    if (deepActive() === from) return;
+
+    // What had it has gone, or nothing did
     const first = this.#host.querySelector("[slot='actions']");
 
-    if (first instanceof HTMLElement) first.focus();
+    (first instanceof HTMLElement ? first : this.#surface).focus();
   }
 
   // The view swaps without gliding the height: animating it on an anchored

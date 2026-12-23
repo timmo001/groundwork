@@ -2,9 +2,10 @@
  * A tear model test for `gw-dialog` in Chromium: opening it with `show()`
  * or the app's `open`, typing, Esc, Save, Discard and closing from the app.
  * However it opens, it opens clean, showing its content rather than the
- * discard question, and `open` agrees with whether it shows. A popover
- * closing or a file picker dismissed inside it leaves it open. `mise run
- * test:browser` runs it.
+ * discard question, and `open` agrees with whether it shows. Esc, however
+ * often, never closes it with changes unsaved. A popover closing or a file
+ * picker dismissed inside it leaves it open. `mise run test:browser` runs
+ * it.
  *
  * @module
  */
@@ -16,6 +17,8 @@ type Act =
   | { readonly op: "open"; readonly open: boolean }
   | { readonly op: "type" }
   | { readonly op: "key"; readonly key: string }
+  /** Esc three times in a row, when the browser stops letting a page cancel. */
+  | { readonly op: "escapes" }
   | { readonly op: "save" }
   | { readonly op: "discard" }
   /** Opens and closes a popover inside it, or dismisses a file picker. */
@@ -29,9 +32,10 @@ interface Snap {
   readonly asking: boolean;
 }
 
-/** Whether it showed before this step, so an opening shows in `check`, and the step. */
+/** Whether it showed, and had changes, before this step, and the step. */
 interface State {
   wasShown: boolean;
+  wasDirty: boolean;
   last: Act | null;
 }
 
@@ -43,7 +47,11 @@ const page = browser<void, Act, string>({
         await tab.locator("gw-dialog #note").fill("edited");
       }
     } else if (action.op === "key") await tab.keyboard.press(action.key);
-    else if (action.op === "save") {
+    else if (action.op === "escapes") {
+      for (let press = 0; press < 3; press++) {
+        await tab.keyboard.press("Escape");
+      }
+    } else if (action.op === "save") {
       if (await tab.locator("gw-dialog #save").isVisible()) {
         await tab.locator("gw-dialog #save").click();
       }
@@ -121,22 +129,25 @@ export default test<Step, State, { ui: typeof page }>({
   id: "dialog",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ wasShown: false, last: null }),
+  state: () => ({ wasShown: false, wasDirty: false, last: null }),
   choices: (): Choice<Step>[] => [
     step({ op: "show" }, 2),
     step({ op: "open", open: true }, 2),
     step({ op: "open", open: false }),
     step({ op: "type" }, 3),
     step({ op: "key", key: "Escape" }, 2),
+    step({ op: "escapes" }, 2),
     step({ op: "save" }, 2),
     step({ op: "discard" }),
     step({ op: "inside", what: "popover" }),
     step({ op: "inside", what: "file" }),
   ],
   act(w, { ui }) {
+    const before = snapOf(JSON.stringify(w.snapshots.ui ?? null));
+
     w.state.last = ui;
-    w.state.wasShown =
-      snapOf(JSON.stringify(w.snapshots.ui ?? null))?.shown ?? false;
+    w.state.wasShown = before?.shown ?? false;
+    w.state.wasDirty = before?.dirty ?? false;
     w.hosts.ui.send(ui);
   },
   check(w) {
@@ -149,6 +160,18 @@ export default test<Step, State, { ui: typeof page }>({
       "open-matches",
       `open is ${snap.open} while it ${snap.shown ? "shows" : "is hidden"}`,
     );
+
+    const escaped =
+      w.state.last?.op === "escapes" ||
+      (w.state.last?.op === "key" && w.state.last.key === "Escape");
+
+    if (escaped && w.state.wasShown && w.state.wasDirty) {
+      assert(
+        snap.shown && snap.dirty,
+        "escape-keeps-changes",
+        `Esc ${snap.shown ? "cleared its changes" : "closed it"} with changes unsaved`,
+      );
+    }
 
     if (w.state.last?.op === "inside" && w.state.wasShown) {
       assert(
