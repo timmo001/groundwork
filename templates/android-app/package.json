@@ -11,6 +11,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@effect/platform-node": "4.2.1",
     "@fontsource-variable/geist-mono": "5.3.1",
     "@fontsource-variable/mona-sans": "5.3.1",
     "@timmo001/groundwork-demo": "workspace:*",

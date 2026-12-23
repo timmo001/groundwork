@@ -5,11 +5,16 @@
  *
  * It's a push service on the push contract's routes, a picture and a file to
  * download, a pairing on the pairing contract, and a page the app opens from
- * the server, at an origin `mobile.config` allows. It keeps everything in
- * memory, which a real service doesn't.
+ * the server, at an origin `mobile.config` allows. It keeps everything but its
+ * push keys in memory, which a real service doesn't.
+ *
+ * Two running copies of one emulator share a Google device ID, so a push reaches
+ * only one of them.
  */
+import path from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 
+import { NodeServices } from "@effect/platform-node";
 import {
   PairingRequest,
   pairingRoutes,
@@ -21,7 +26,7 @@ import {
   type PushPayload,
   type PushSubscription,
 } from "@timmo001/groundwork-pwa/push";
-import { Option, Schema } from "effect";
+import { Effect, FileSystem, Option, Schema } from "effect";
 import {
   generateVAPIDKeys,
   sendNotification,
@@ -32,7 +37,26 @@ import {
 const port = 7371;
 const address = `http://localhost:${port}/`;
 
-const vapid = generateVAPIDKeys();
+/** Kept between runs: a phone's subscription only works with the keys it was made with. */
+const vapidKeys = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const file = path.join(import.meta.dir, "..", "vapid.json");
+
+  if (!(yield* fs.exists(file)))
+    yield* fs.writeFileString(file, JSON.stringify(generateVAPIDKeys()), {
+      mode: 0o600,
+    });
+
+  return yield* Schema.decodeEffect(
+    Schema.fromJsonString(
+      Schema.Struct({ publicKey: Schema.String, privateKey: Schema.String }),
+    ),
+  )(yield* fs.readFileString(file));
+});
+
+const vapid = await Effect.runPromise(
+  vapidKeys.pipe(Effect.provide(NodeServices.layer)),
+);
 
 setVapidDetails("mailto:demo@example.com", vapid.publicKey, vapid.privateKey);
 
@@ -63,9 +87,12 @@ const send = async (payload: PushPayload) => {
         if (
           error instanceof WebPushError &&
           (error.statusCode === 404 || error.statusCode === 410)
-        )
+        ) {
           subscriptions.delete(client);
-        else console.warn("A push didn't send", error);
+          console.warn(
+            `A subscriber was dropped: the push service answered ${error.statusCode}`,
+          );
+        } else console.warn("A push didn't send", error);
       },
     );
   }
