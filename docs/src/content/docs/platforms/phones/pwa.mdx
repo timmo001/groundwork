@@ -204,6 +204,8 @@ serveShell(self, config);
 
 The worker caches the app shell on install and drops old shell caches on activation. `buildPwa` and the Vite plugin supply `buildVersion` and `buildShell`. For another build, pass `version` (such as a commit ID) and `extraShell` for files to cache alongside `offline.shell`.
 
+A file left out of the shell is kept once a page loads it. When a worker takes control of an open page, `connectPwa` asks again for the scripts and styles the page had already loaded, as long as the shell lists every hashed script and stylesheet the page's HTML names.
+
 | Same-origin GET request | Default behavior |
 | --- | --- |
 | Page navigation | Try the network, then the cached page, then the cached start page. |

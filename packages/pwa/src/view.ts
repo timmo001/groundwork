@@ -19,6 +19,7 @@ import {
   type ResolvedPwaConfig,
   type Share,
 } from "./config.ts";
+import { keepLoadedFiles } from "./keep.ts";
 import {
   pushRoutes,
   VapidKey,
@@ -247,16 +248,18 @@ export const connectPwa = (
       );
   }
 
-  const worker =
-    pwa.offline !== false && "serviceWorker" in navigator
-      ? navigator.serviceWorker
-          .register(pwa.offline.worker, { scope: pwa.scope })
-          .catch((error: Error) => {
-            console.warn("The service worker didn't register", error);
+  let worker: Pwa["worker"] = Promise.resolve(undefined);
 
-            return undefined;
-          })
-      : Promise.resolve(undefined);
+  if (pwa.offline !== false && "serviceWorker" in navigator) {
+    keepLoadedFiles();
+    worker = navigator.serviceWorker
+      .register(pwa.offline.worker, { scope: pwa.scope })
+      .catch((error: Error) => {
+        console.warn("The service worker didn't register", error);
+
+        return undefined;
+      });
+  }
 
   return {
     config: pwa,
