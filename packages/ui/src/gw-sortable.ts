@@ -712,7 +712,9 @@ export class GwSortable extends GwElement {
 
   protected override create(root: ShadowRoot) {
     this.addEventListener("click", this.#onClick);
-    this.#menu.addEventListener("close", () => {
+    this.#menu.addEventListener("close", (event) => {
+      // The menu's own, not the list's, so an overlay around it stays open
+      event.stopPropagation();
       this.#menuValue = undefined;
     });
     root.append(this.#list, this.#none, this.#status, this.#menu);
