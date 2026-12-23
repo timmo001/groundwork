@@ -252,6 +252,7 @@ const iconCard = (context: DemoContext) => {
     actions: [
       {
         label: "See the notification icon",
+        shell: true,
         press: async () => {
           if ((await context.mobile.requestNotifications()) !== "granted") {
             card.show("refused", "Notifications are off for this app.", {
