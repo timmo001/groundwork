@@ -15,7 +15,8 @@ class ShellWidgetJobService : JobService() {
 
     Log.d(TAG, "Loading widget $id, ${SystemClock.elapsedRealtime() - params.extras.getLong(ShellWidgets.ASKED)} ms after it was asked for")
     synchronized(ShellWidgets.lock) {
-      ShellWidgets.started(this, id)
+      // A killed app never gets `onStopJob`, so the alarm outlasts the start
+      ShellWidgets.expect(this, id, params.extras.getLong(ShellWidgets.ASKED))
       runs[id] = run
     }
     run.start()
@@ -29,8 +30,10 @@ class ShellWidgetJobService : JobService() {
     synchronized(ShellWidgets.lock) {
       runs.remove(id)?.interrupt()
 
-      // Cancelled by the app: replaced or removed, and already dealt with
+      // Cancelled by the app: replaced or removed, and already dealt with. The
+      // alarm may be a newer load's by now.
       if (params.stopReason != JobParameters.STOP_REASON_CANCELLED_BY_APP) {
+        ShellWidgets.ended(this, id)
         WidgetStore(this).stop(id)
         ShellWidgets.draw(this, id)
       }
@@ -83,6 +86,7 @@ class ShellWidgetJobService : JobService() {
       if (!runs.remove(id, Thread.currentThread())) return
 
       jobFinished(params, false)
+      ShellWidgets.ended(context, id)
       // Still wanted, and out of time: the next job takes it
       if (again && !ShellWidgets.schedule(context, id)) store.stop(id)
       ShellWidgets.draw(context, id)

@@ -126,9 +126,11 @@ internal object ShellWidgets {
 
   /**
    * Schedules the load, expedited unless Android refuses that. Android can take
-   * a job and never run it, so an alarm bounds the wait for it to start.
+   * a job and never run it, or kill the app while it runs, so an alarm stays
+   * until the load has ended.
    */
   fun schedule(context: Context, id: Int): Boolean {
+    val asked = SystemClock.elapsedRealtime()
     val job = { expedited: Boolean ->
       JobInfo.Builder(id, ComponentName(context, ShellWidgetJobService::class.java))
         // Not the plain "any network", which needs one that reaches the internet
@@ -138,7 +140,7 @@ internal object ShellWidgets {
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build(),
         )
-        .setExtras(PersistableBundle().apply { putLong(ASKED, SystemClock.elapsedRealtime()) })
+        .setExtras(PersistableBundle().apply { putLong(ASKED, asked) })
         .setExpedited(expedited)
         // An expedited job can't have a deadline
         .apply { if (!expedited) setOverrideDeadline(START_LIMIT_MS) }
@@ -150,23 +152,34 @@ internal object ShellWidgets {
       scheduler.schedule(job(true)) == JobScheduler.RESULT_SUCCESS ||
         scheduler.schedule(job(false)) == JobScheduler.RESULT_SUCCESS
 
-    if (scheduled) expect(context, id)
+    if (scheduled) expect(context, id, asked)
 
     return scheduled
   }
 
-  /** Ends the wait for a load that hasn't started in time. */
-  fun overdue(context: Context, id: Int): Unit = synchronized(lock) {
-    // Android may have started it as the alarm fired, so look again later
-    if (executing(context, id)) return expect(context, id)
+  /** Ends the wait for a load whose job isn't running by now. */
+  fun overdue(context: Context, id: Int, asked: Long): Unit = synchronized(lock) {
+    val job = scheduler(context).getPendingJob(id)
+
+    // A newer load's job, which has an alarm of its own
+    if (job != null && job.extras.getLong(ASKED) != asked) return
+    // Still going, so look again later
+    if (executing(context, id)) return expect(context, id, asked)
 
     cancel(context, id)
     WidgetStore(context).stop(id)
     draw(context, id)
   }
 
-  /** Takes away the alarm, as the job has started. */
-  fun started(context: Context, id: Int) {
+  /** Sets the alarm for the load asked for at [asked], over any the widget had. */
+  fun expect(context: Context, id: Int, asked: Long) {
+    // Inexact, so it needs no permission
+    context.getSystemService(AlarmManager::class.java)
+      .set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + START_LIMIT_MS, alarm(context, id, asked))
+  }
+
+  /** Takes away the alarm, as the load has ended. */
+  fun ended(context: Context, id: Int) {
     context.getSystemService(AlarmManager::class.java).cancel(alarm(context, id))
   }
 
@@ -242,22 +255,18 @@ internal object ShellWidgets {
 
   private fun cancel(context: Context, id: Int) {
     scheduler(context).cancel(id)
-    started(context, id)
+    ended(context, id)
   }
 
-  private fun expect(context: Context, id: Int) {
-    // Inexact, so it needs no permission
-    context.getSystemService(AlarmManager::class.java)
-      .set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + START_LIMIT_MS, alarm(context, id))
-  }
-
-  private fun alarm(context: Context, id: Int): PendingIntent =
+  /** One alarm per widget: [asked] isn't part of what tells them apart. */
+  private fun alarm(context: Context, id: Int, asked: Long = 0): PendingIntent =
     PendingIntent.getBroadcast(
       context,
       id,
       Intent(context, ShellWidgetOverdueReceiver::class.java)
         .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id),
+        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        .putExtra(ASKED, asked),
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

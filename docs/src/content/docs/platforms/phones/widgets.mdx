@@ -405,7 +405,7 @@ The strings and still preview layouts are in the template's [`res` folder](https
 
 A load that throws, or takes longer than 30 seconds, counts as offline. A network that only reaches the home, or a VPN, is enough to load.
 
-Where Android won't load a widget, it shows offline and keeps what it had. That happens at once with no network, with the app's background use restricted, or with Data Saver on for the app and the network metered. Otherwise Android decides when the background work starts, and a load still waiting to start after about half a minute is dropped as offline, so the spinner doesn't stay. A tap on refresh tries again.
+Where Android won't load a widget, it shows offline and keeps what it had. That happens at once with no network, with the app's background use restricted, or with Data Saver on for the app and the network metered. Otherwise Android decides when the background work starts, and a load still waiting to start after about half a minute is dropped as offline, so the spinner doesn't stay. A load cut short because Android closed the app ends the same way. A tap on refresh tries again.
 
 For a signed-in service, fetch with the shell's [`ShellHttp`](/platforms/phones/shell#background-requests-and-widgets), where `service` is its URL:
 
