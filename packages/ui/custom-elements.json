@@ -46137,6 +46137,15 @@
             },
             {
               "kind": "field",
+              "name": "#controls",
+              "privacy": "private",
+              "type": {
+                "text": "unknown"
+              },
+              "description": "The elements the field's own `aria-controls` held, where it was set to them."
+            },
+            {
+              "kind": "field",
               "name": "#listening",
               "privacy": "private",
               "type": {

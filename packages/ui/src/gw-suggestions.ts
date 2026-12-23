@@ -239,6 +239,9 @@ export class GwSuggestions extends GwElement {
   /** What the field's attributes were before, to put back. */
   #before: ReadonlyMap<string, string | null> = new Map();
 
+  /** The elements the field's own `aria-controls` held, where it was set to them. */
+  #controls: unknown;
+
   /** Ends the listeners an open list adds. */
   #listening: AbortController | undefined;
 
@@ -604,6 +607,12 @@ export class GwSuggestions extends GwElement {
     this.#before = new Map(
       fieldAttributes.map((name) => [name, field.getAttribute(name)]),
     );
+    // Elements set rather than named leave the attribute empty
+    this.#controls =
+      "ariaControlsElements" in field &&
+      field.getAttribute("aria-controls") === ""
+        ? field.ariaControlsElements
+        : undefined;
     field.addEventListener("keydown", this.#onKeydown, true);
     field.setAttribute("role", "combobox");
     field.setAttribute("aria-autocomplete", "list");
@@ -629,6 +638,10 @@ export class GwSuggestions extends GwElement {
 
     for (const [name, value] of this.#before) {
       setAttribute(field, name, value);
+    }
+
+    if (this.#controls) {
+      Reflect.set(field, "ariaControlsElements", this.#controls);
     }
 
     this.#field = undefined;
