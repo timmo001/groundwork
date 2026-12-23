@@ -15,6 +15,7 @@ import { deepActive, trapTab } from "./focus-trap.js";
 import { hideEmptyFooter } from "./footer-slot.js";
 import type {} from "./gw-button.js";
 import { type StepDirection, slideStep } from "./motion.js";
+import { returnTo } from "./overflow.js";
 import { Scrim } from "./scrim.js";
 import { base, flushOptionList } from "./styles.js";
 
@@ -480,7 +481,10 @@ export class GwSheet extends GwElement {
 
     this.#narrow.removeEventListener("change", this.#place);
     this.#scrim.hide();
-    this.#returnFocus?.focus();
+    const back = this.#returnFocus && returnTo(this.#returnFocus);
+
+    if (back instanceof HTMLElement) back.focus();
+
     this.#returnFocus = undefined;
     this.dispatchEvent(new Event("close", { bubbles: true, composed: true }));
   };

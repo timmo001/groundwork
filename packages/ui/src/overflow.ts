@@ -5,6 +5,7 @@
  * @module
  */
 import { h } from "./element.js";
+import { deepActive } from "./focus-trap.js";
 import type { MenuItem } from "./menu.js";
 
 // MDI's dots-vertical, for a More menu
@@ -52,9 +53,16 @@ export function overflowItem(control: Element, value: string): MenuItem {
     : item;
 }
 
+/** The control last worked from what had focus, such as a menu's button. */
+const worked = new WeakMap<Element, Element>();
+
 /** Does what the control does: follows its link, or else clicks it. */
 export function workControl(control: Element) {
   if (control.hasAttribute("disabled")) return;
+
+  const from = deepActive();
+
+  if (from !== null) worked.set(from, control);
 
   // A link, such as Download, is followed as its own would be
   const href = control.getAttribute("href");
@@ -108,4 +116,15 @@ export function standIn(element: Element): Element {
   }
 
   return element;
+}
+
+/**
+ * Where an overlay opened from `element` gives the focus back to: `element`,
+ * or once that's gone, such as an app's menu taken away while it was open,
+ * what now stands in for the control worked from it.
+ */
+export function returnTo(element: Element): Element {
+  const control = element.checkVisibility() ? undefined : worked.get(element);
+
+  return control === undefined ? element : standIn(control);
 }

@@ -17574,6 +17574,15 @@
               "description": "Whether its content has changed since it opened, so closing it asks first."
             },
             {
+              "kind": "field",
+              "name": "#opener",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              },
+              "description": "What had focus as it opened."
+            },
+            {
               "kind": "method",
               "name": "show"
             },
@@ -57200,6 +57209,24 @@
             }
           ],
           "description": "The menu button standing in for `element` while it's in a folded control,\nlooking up through shadow roots, or else `element` itself. An overlay opens\nbeside it and gives the focus back to it."
+        },
+        {
+          "kind": "function",
+          "name": "returnTo",
+          "return": {
+            "type": {
+              "text": "Element"
+            }
+          },
+          "parameters": [
+            {
+              "name": "element",
+              "type": {
+                "text": "Element"
+              }
+            }
+          ],
+          "description": "Where an overlay opened from `element` gives the focus back to: `element`,\nor once that's gone, such as an app's menu taken away while it was open,\nwhat now stands in for the control worked from it."
         }
       ],
       "exports": [
@@ -57256,6 +57283,14 @@
           "name": "standIn",
           "declaration": {
             "name": "standIn",
+            "module": "src/overflow.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "returnTo",
+          "declaration": {
+            "name": "returnTo",
             "module": "src/overflow.ts"
           }
         }

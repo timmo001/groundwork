@@ -14,6 +14,8 @@ import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-button.js";
 import { dismissOnPress, watchCloseRequests } from "./scrim.js";
+import { deepActive } from "./focus-trap.js";
+import { returnTo } from "./overflow.js";
 import { base, flushOptionList } from "./styles.js";
 
 // MDI's close
@@ -291,6 +293,9 @@ export class GwDialog extends GwElement {
     this.#dismissal.mark(dirty);
   }
 
+  /** What had focus as it opened. */
+  #opener: Element | undefined;
+
   show() {
     this.#dismissal.reset();
     this.open = true;
@@ -314,6 +319,12 @@ export class GwDialog extends GwElement {
     if (event.target !== this.#dialog) return;
 
     this.open = false;
+
+    // The browser gives the focus back itself, unless what had it has gone
+    const back = this.#opener && returnTo(this.#opener);
+
+    if (back !== this.#opener && back instanceof HTMLElement) back.focus();
+
     this.dispatchEvent(new Event("close", { bubbles: true, composed: true }));
   };
 
@@ -363,6 +374,7 @@ export class GwDialog extends GwElement {
       })
         ? "sheet"
         : "center";
+      this.#opener = deepActive() ?? undefined;
       dialog.showModal();
       // The shell's back gesture asks as Esc does
       watchCloseRequests(dialog, () => dialog.requestClose());
