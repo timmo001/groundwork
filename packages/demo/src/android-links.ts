@@ -110,10 +110,12 @@ const arrivedAt = (address: string) => {
   );
 };
 
-// With the app closed there's no event, only the address it starts at
+// With the app closed there's no event, only the address it starts at. A page
+// brought back, after Android made the app again, already has its history
 if (
-  lastArrival() === undefined ||
-  new URLSearchParams(location.search).has("from")
+  history.state === null &&
+  (lastArrival() === undefined ||
+    new URLSearchParams(location.search).has("from"))
 )
   arrivedAt(location.href);
 
