@@ -356,7 +356,7 @@ class Notifications(private val context: Context, private val config: ShellConfi
   ): Int? {
     if (!allowed || heading.isEmpty()) return null
 
-    val number = id ?: if (tag == null) nextId++ else 0
+    val number = id ?: if (tag == null) nextId() else 0
     // Its own for each notification showing: intents that differ only in their
     // extras are one to Android, so with a shared key a button would send the
     // request of a later notification with the same heading
@@ -431,6 +431,32 @@ class Notifications(private val context: Context, private val config: ShellConfi
     return number
   }
 
+  /**
+   * The next untagged notification's id, saved so a restarted process doesn't
+   * replace one still in the shade. With nothing saved yet, as after an update,
+   * it starts past those showing.
+   */
+  private fun nextId(): Int =
+    synchronized(idLock) {
+      val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      val last =
+        if (prefs.contains(LAST_ID)) {
+          prefs.getInt(LAST_ID, 0)
+        } else {
+          context
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .filter { it.tag == null }
+            .maxOfOrNull { it.id }
+            ?.coerceAtLeast(0) ?: 0
+        }
+      // Back to 1 after the largest, as 0 is the tagged ones'
+      val next = last % Int.MAX_VALUE + 1
+
+      prefs.edit().putInt(LAST_ID, next).apply()
+      next
+    }
+
   /** Opens the app's launcher activity, at `link` when there is one. */
   private fun tapIntent(link: String?, key: String): PendingIntent {
     val open =
@@ -456,7 +482,9 @@ class Notifications(private val context: Context, private val config: ShellConfi
 
     private const val ONGOING_TAG = "groundwork.ongoing."
     private const val PICTURE_WIDTH = 1024
-    private var nextId = 1
+    private const val PREFS = "groundwork.notifications"
+    private const val LAST_ID = "lastId"
+    private val idLock = Any()
     private val pictures = Executors.newSingleThreadExecutor()
   }
 }
