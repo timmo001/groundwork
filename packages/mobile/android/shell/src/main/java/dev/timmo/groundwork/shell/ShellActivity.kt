@@ -198,6 +198,8 @@ open class ShellActivity : ComponentActivity() {
   protected open fun createWebView(): WebView =
     WebView(this).apply {
       layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+      // The window's own color until the page paints, so starting doesn't flash
+      setBackgroundColor(getColor(R.color.gw_splash_background))
       settings.javaScriptEnabled = true
       settings.domStorageEnabled = true
       settings.mediaPlaybackRequiresUserGesture = false
