@@ -277,6 +277,7 @@ export class GwSelect extends LightElement {
     this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
     this.#scrim.show();
     this.#popup.showPopover({ source: this.#trigger });
+    this.open = true;
   }
 
   #asSheet() {
@@ -287,6 +288,10 @@ export class GwSelect extends LightElement {
   }
 
   close() {
+    // The `toggle` comes a task later, and an update before it would take
+    // `open` still being set as the app asking for the list again
+    this.open = false;
+
     if (this.#popup.matches(":popover-open")) this.#popup.hidePopover();
   }
 

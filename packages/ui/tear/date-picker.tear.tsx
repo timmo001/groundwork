@@ -3,8 +3,8 @@
  * click, the arrow keys or the app's `open`, moving through the calendar by
  * day, week and month, picking and closing. Whether the calendar shows,
  * `aria-expanded` and `open` always agree, the form's hidden input carries
- * the value, and a picked day is never outside `min` and `max`. `mise run
- * test:browser` runs it.
+ * the value, a picked day is never outside `min` and `max`, and picking a new
+ * one closes the calendar. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -92,11 +92,16 @@ interface Step {
 const step = (action: Act, weight?: number) =>
   choice<Step>({ ui: action }, weight);
 
-export default test<Step, null, { ui: typeof page }>({
+interface State {
+  /** The page just before the last step. */
+  before: Snap | null;
+}
+
+export default test<Step, State, { ui: typeof page }>({
   id: "date-picker",
   maxSteps: 16,
   hosts: { ui: page },
-  state: () => null,
+  state: () => ({ before: null }),
   choices: (): Choice<Step>[] => [
     step({ op: "click" }, 2),
     ...["ArrowDown", "ArrowRight", "ArrowUp", "PageDown", "PageUp"].map((key) =>
@@ -109,6 +114,7 @@ export default test<Step, null, { ui: typeof page }>({
     step({ op: "open", open: false }),
   ],
   act(w, { ui }) {
+    w.state.before = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
     w.hosts.ui.send(ui);
   },
   check(w) {
@@ -135,6 +141,14 @@ export default test<Step, null, { ui: typeof page }>({
       snap.value >= min && snap.value <= max,
       "value-in-range",
       `${snap.value} is outside ${min} to ${max}`,
+    );
+
+    const { before } = w.state;
+
+    assert(
+      before === null || snap.value === before.value || !snap.shown,
+      "picking-closes",
+      `the calendar still shows after picking ${snap.value}`,
     );
   },
 });

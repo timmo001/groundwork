@@ -1,9 +1,9 @@
 /**
  * A tear model test for `gw-select` in Chromium: opening it with a click,
  * the arrow keys or the app's `open`, moving, picking and closing. Whether
- * the list shows, `aria-expanded` and `open` always agree, and the trigger
- * and the form's hidden input always show the chosen value. `mise run
- * test:browser` runs it.
+ * the list shows, `aria-expanded` and `open` always agree, the trigger and
+ * the form's hidden input always show the chosen value, and picking a new
+ * one closes the list. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -100,11 +100,16 @@ interface Step {
 const step = (action: Act, weight?: number) =>
   choice<Step>({ ui: action }, weight);
 
-export default test<Step, null, { ui: typeof page }>({
+interface State {
+  /** The page just before the last step. */
+  before: Snap | null;
+}
+
+export default test<Step, State, { ui: typeof page }>({
   id: "select",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => null,
+  state: () => ({ before: null }),
   choices: (): Choice<Step>[] => [
     step({ op: "click" }, 3),
     ...["ArrowDown", "ArrowUp", "Enter", "Escape", "Tab"].map((key) =>
@@ -114,6 +119,7 @@ export default test<Step, null, { ui: typeof page }>({
     step({ op: "open", open: false }),
   ],
   act(w, { ui }) {
+    w.state.before = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
     w.hosts.ui.send(ui);
   },
   check(w) {
@@ -144,6 +150,14 @@ export default test<Step, null, { ui: typeof page }>({
       snap.input === snap.value,
       "input-carries-value",
       `${snap.input} for ${snap.value}`,
+    );
+
+    const { before } = w.state;
+
+    assert(
+      before === null || snap.value === before.value || !snap.shown,
+      "picking-closes",
+      `the list still shows after picking ${snap.value}`,
     );
   },
 });
