@@ -17,7 +17,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Build
 import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
@@ -458,23 +457,8 @@ class Notifications(private val context: Context, private val config: ShellConfi
     }
 
   /** Opens the app's launcher activity, at `link` when there is one. */
-  private fun tapIntent(link: String?, key: String): PendingIntent {
-    val open =
-      (context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()).apply {
-        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        link?.let {
-          action = Intent.ACTION_VIEW
-          data = Uri.parse(it)
-        }
-      }
-
-    return PendingIntent.getActivity(
-      context,
-      key.hashCode(),
-      open,
-      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
-  }
+  private fun tapIntent(link: String?, key: String): PendingIntent =
+    ShellIntents.openAppPendingIntent(context, link, key.hashCode())
 
   companion object {
     const val CHANNEL_NOTICES = "groundwork.notices"
