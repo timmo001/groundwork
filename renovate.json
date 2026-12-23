@@ -24,7 +24,7 @@
       "allowedVersions": "<15"
     },
     {
-      "description": "typescript-6 is TypeScript 6 on purpose: tear's browser suites need its compiler API, which TypeScript 7 lacks (patches/@anomaly%2Ftear@0.3.1.patch)",
+      "description": "typescript-6 is TypeScript 6 on purpose: tear's browser suites need its compiler API, which TypeScript 7 lacks (the @anomaly/tear patch in patches/)",
       "matchDepNames": ["typescript-6"],
       "allowedVersions": "<7"
     },
