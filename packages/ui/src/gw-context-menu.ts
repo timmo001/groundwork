@@ -581,6 +581,9 @@ export class GwContextMenu extends GwElement {
         ? at.getBoundingClientRect()
         : { left: at.x, top: at.y, right: at.x, bottom: at.y };
 
+    // The last opening's place would leave less room to measure the width in
+    popover.style.left = "";
+    popover.style.top = "";
     popover.style.maxHeight = "";
 
     const width = popover.offsetWidth;
