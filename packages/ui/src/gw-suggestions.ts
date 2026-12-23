@@ -272,7 +272,11 @@ export class GwSuggestions extends GwElement {
 
   /** The active option, the one Enter would pick, or `undefined` while closed or with no rows. */
   get active(): OptionItem | undefined {
-    return this.#shown ? this.#list.active : undefined;
+    if (!this.#shown) return undefined;
+
+    this.#sync();
+
+    return this.#list.active;
   }
 
   /** Opens it with the current `query`, or brings an open one up to date. */
