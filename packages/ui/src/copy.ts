@@ -20,9 +20,130 @@ export const copiedFor = 2000;
 export type CopyState = "idle" | "copied" | "failed";
 
 /**
+ * The open modal dialogs, those in shadow roots too: the rest of the page is
+ * inert under one, so nothing there can be selected.
+ */
+const modalDialogs = (root: Document | ShadowRoot): Element[] =>
+  Array.from(root.querySelectorAll("*")).flatMap((element) => [
+    ...(element.matches("dialog:modal") ? [element] : []),
+    ...(element.shadowRoot === null ? [] : modalDialogs(element.shadowRoot)),
+  ]);
+
+/**
+ * Runs `copy` with something selected, as WebKit needs, then puts the
+ * person's selection and the cursor in their field back.
+ */
+const whileSelecting = (copy: () => boolean) => {
+  let focused = document.activeElement;
+
+  while (focused?.shadowRoot?.activeElement) {
+    focused = focused.shadowRoot.activeElement;
+  }
+
+  const field =
+    focused instanceof HTMLInputElement ||
+    focused instanceof HTMLTextAreaElement
+      ? focused
+      : undefined;
+
+  const start = field?.selectionStart ?? null;
+  const end = field?.selectionEnd ?? null;
+  const direction = field?.selectionDirection ?? undefined;
+  const selection = getSelection();
+
+  if (selection === null) return false;
+
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  const mark = document.createElement("span");
+
+  mark.textContent = "copy";
+  mark.ariaHidden = "true";
+  mark.style.cssText =
+    "position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text";
+
+  // Only a place inside the top dialog works, and which one is on top can't
+  // be asked, so each is tried
+  const copied = [...modalDialogs(document), document.body].some((place) => {
+    place.append(mark);
+    selection.selectAllChildren(mark);
+
+    return copy();
+  });
+
+  mark.remove();
+
+  if (anchorNode === null || focusNode === null) selection.removeAllRanges();
+  else {
+    selection.setBaseAndExtent(
+      anchorNode,
+      anchorOffset,
+      focusNode,
+      focusOffset,
+    );
+  }
+
+  if (start !== null && end !== null) {
+    field?.setSelectionRange(start, end, direction);
+  }
+
+  return copied;
+};
+
+/**
+ * Copies through the `copy` event, which needs no clipboard access but does
+ * need the press: call it before anything is awaited.
+ */
+const copyByCommand = (text: string) => {
+  let heard = false;
+
+  const listen = (event: ClipboardEvent) => {
+    event.clipboardData?.setData("text/plain", text);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    heard = event.clipboardData !== null;
+  };
+
+  // Marked deprecated, and still the only way to copy without
+  // `navigator.clipboard`
+  const run = () => document.execCommand("copy") && heard;
+
+  document.addEventListener("copy", listen, true);
+
+  try {
+    // WebKit reports nothing copied, or sends no event, with nothing selected
+    return run() || whileSelecting(run);
+  } finally {
+    document.removeEventListener("copy", listen, true);
+  }
+};
+
+/**
+ * Copies text, and resolves with whether it worked. It never throws and shows
+ * nothing, for an app that says what happened itself. Call it straight from a
+ * press: without `navigator.clipboard`, such as over plain HTTP, the browser
+ * only copies then.
+ */
+export const copyText = async (text: string) => {
+  try {
+    if (navigator.clipboard !== undefined) {
+      try {
+        await navigator.clipboard.writeText(text);
+
+        return true;
+      } catch {
+        // Refused, so the fallback gets a go
+      }
+    }
+
+    return copyByCommand(text);
+  } catch {
+    return false;
+  }
+};
+
+/**
  * Copies text and holds what happened for `copiedFor`, calling `show` each
- * time that changes. Copying fails where the page has no clipboard access,
- * such as over plain HTTP on a local address.
+ * time that changes.
  */
 export class CopyFeedback {
   state: CopyState = "idle";
@@ -37,13 +158,7 @@ export class CopyFeedback {
 
   /** Copies the text, and resolves with whether it worked. */
   async copy(text: string) {
-    let copied = true;
-
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      copied = false;
-    }
+    const copied = await copyText(text);
 
     this.#set(copied ? "copied" : "failed");
     clearTimeout(this.#timer);

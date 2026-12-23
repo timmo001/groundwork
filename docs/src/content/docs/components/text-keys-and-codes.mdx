@@ -219,7 +219,19 @@ if (help && popover) help.addEventListener("click", () => popover.show(help));
 
 ## Accessibility and other languages
 
-Pressing Copy says `Copied` on the button for two seconds, and a hidden status announces it, so a screen reader hears it too. Where the page can't reach the clipboard, such as over plain HTTP, it says `Couldn't copy` and selects the displayed value, ready for Ctrl+C.
+Pressing Copy says `Copied` on the button for two seconds, and a hidden status announces it, so a screen reader hears it too. It copies over plain HTTP too, where the browser has no `navigator.clipboard`. Where the browser still refuses, it says `Couldn't copy` and selects the displayed value, ready for Ctrl+C.
+
+An app that says what happened itself, such as with its own toast, can copy the same way with `copyText`. It shows nothing and never throws, and resolves with whether it worked. Call it straight from a press, with nothing awaited first:
+
+```ts
+import { copyText } from "@timmo001/groundwork-ui/copy.ts";
+
+const button = document.querySelector("#share");
+
+button?.addEventListener("click", async () => {
+  const copied = await copyText("https://example.com/invite");
+});
+```
 
 By default a QR code stays black on white with a quiet zone of four modules in every theme, mode and forced colors, since that's what scanners look for, so a dark theme never inverts it. Give it a `label` saying what it opens, since a screen reader can't read the code.
 

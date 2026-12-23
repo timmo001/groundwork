@@ -17,6 +17,8 @@ export * from "./scrollbars.js";
 
 export * from "./state.js";
 
+export { copyText } from "./copy.js";
+
 export * from "./motion.js";
 
 export * from "./fields.js";

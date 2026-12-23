@@ -297,8 +297,21 @@
           "description": "How long a Copy button says what happened before it's back."
         },
         {
+          "kind": "function",
+          "name": "copyText",
+          "parameters": [
+            {
+              "name": "text",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "Copies text, and resolves with whether it worked. It never throws and shows\nnothing, for an app that says what happened itself. Call it straight from a\npress: without `navigator.clipboard`, such as over plain HTTP, the browser\nonly copies then."
+        },
+        {
           "kind": "class",
-          "description": "Copies text and holds what happened for `copiedFor`, calling `show` each\ntime that changes. Copying fails where the page has no clipboard access,\nsuch as over plain HTTP on a local address.",
+          "description": "Copies text and holds what happened for `copiedFor`, calling `show` each\ntime that changes.",
           "name": "CopyFeedback",
           "members": [
             {
@@ -378,6 +391,14 @@
           "name": "copiedFor",
           "declaration": {
             "name": "copiedFor",
+            "module": "src/copy.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "copyText",
+          "declaration": {
+            "name": "copyText",
             "module": "src/copy.ts"
           }
         },
@@ -14043,7 +14064,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A short value someone takes somewhere else, such as a pairing code, a\nlink or a key that shows once, with a Copy button. The button says\n`Copied` for a moment and a status announces it, so a screen reader\nhears it too. Where the page can't reach the clipboard, such as over\nplain HTTP, the button says it couldn't and the value is selected, ready\nfor Ctrl+C.\n\nThe value is selectable text in the mono font, and one click selects all\nof it. `display` shows something else in its place, such as a code\nspelled out while the link it belongs to is copied.\n\n`group` shows the text in groups of that many characters, such as\n`4F9C 82KD`, for reading a code off the screen. The gap is drawn with CSS,\nso selecting and copying give the text without it, a screen reader reads\nit as a space, and a long code wraps at it.",
+          "description": "A short value someone takes somewhere else, such as a pairing code, a\nlink or a key that shows once, with a Copy button. The button says\n`Copied` for a moment and a status announces it, so a screen reader\nhears it too. It copies over plain HTTP too. Where the browser still\nrefuses, the button says it couldn't and the value is selected, ready\nfor Ctrl+C.\n\nThe value is selectable text in the mono font, and one click selects all\nof it. `display` shows something else in its place, such as a code\nspelled out while the link it belongs to is copied.\n\n`group` shows the text in groups of that many characters, such as\n`4F9C 82KD`, for reading a code off the screen. The gap is drawn with CSS,\nso selecting and copying give the text without it, a screen reader reads\nit as a space, and a long code wraps at it.",
           "name": "GwCopy",
           "cssProperties": [
             {
@@ -52901,6 +52922,14 @@
           "declaration": {
             "name": "*",
             "module": "src/state.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "copyText",
+          "declaration": {
+            "name": "copyText",
+            "module": "./copy.js"
           }
         },
         {

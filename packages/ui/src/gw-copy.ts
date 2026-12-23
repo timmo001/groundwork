@@ -14,8 +14,8 @@ import { base, controlSizes } from "./styles.js";
  * A short value someone takes somewhere else, such as a pairing code, a
  * link or a key that shows once, with a Copy button. The button says
  * `Copied` for a moment and a status announces it, so a screen reader
- * hears it too. Where the page can't reach the clipboard, such as over
- * plain HTTP, the button says it couldn't and the value is selected, ready
+ * hears it too. It copies over plain HTTP too. Where the browser still
+ * refuses, the button says it couldn't and the value is selected, ready
  * for Ctrl+C.
  *
  * The value is selectable text in the mono font, and one click selects all
