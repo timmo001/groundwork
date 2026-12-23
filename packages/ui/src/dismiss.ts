@@ -147,6 +147,7 @@ export class Dismissal {
   reset() {
     this.mark(false);
     delete this.#surface.dataset.view;
+    this.#from = undefined;
   }
 
   /** What had focus as it asked, to go back to. */
@@ -177,6 +178,8 @@ export class Dismissal {
     });
 
     const from = this.#from;
+
+    this.#from = undefined;
 
     if (from instanceof HTMLElement && from !== document.body) from.focus();
 

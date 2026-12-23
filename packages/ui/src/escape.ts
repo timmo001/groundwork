@@ -1,8 +1,8 @@
 /**
  * Which open thing an Esc is for, so an overlay leaves it to something open
- * inside it. `gw-sheet`, `gw-popover`, `gw-dialog` and `Scrim` use it; it
- * isn't part of the public API, since asking also tells the `Scrim` to leave
- * that press alone.
+ * inside it. `gw-sheet`, `gw-popover`, `gw-dialog`, `gw-app-bar`'s menu and
+ * `Scrim` use it; it isn't part of the public API, since asking also tells the
+ * `Scrim` to leave that press alone.
  *
  * @module
  */

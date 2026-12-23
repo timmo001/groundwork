@@ -5,6 +5,7 @@
  * @module
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
+import { escapeTaken } from "./escape.js";
 import { deepActive } from "./focus-trap.js";
 import type { GwMenuButton } from "./gw-menu-button.js";
 import {
@@ -1021,8 +1022,16 @@ export class GwAppBar extends GwElement {
       return;
     }
 
-    // From inside the bar, closing the menu is all it does
-    if (event.currentTarget === this) event.preventDefault();
+    if (event.currentTarget === this) {
+      // It closes a dialog or popover open in the bar first, not the menu
+      if (escapeTaken(event, this)) return;
+
+      // From inside the bar, closing the menu is all it does
+      event.preventDefault();
+    } else if (event.composedPath().includes(this)) {
+      // Left to something in the bar on its way here
+      return;
+    }
 
     this.toggleMenu(false);
     this.#menu.focus();
