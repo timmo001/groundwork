@@ -35,8 +35,11 @@ abstract class ShellWidgetProvider : AppWidgetProvider() {
   /** Draws the widget at one size, usually inside [WidgetFrame]. */
   abstract fun render(widget: WidgetRender): RemoteViews
 
-  /** The widget picker's live preview on Android 15 and later, drawn from samples or kept data. */
-  open fun preview(context: Context, palette: WidgetPalette): RemoteViews? = null
+  /**
+   * Content for the widget picker's live preview on Android 15 and later,
+   * such as samples or what was last kept, drawn by [render].
+   */
+  open fun preview(context: Context): String? = null
 
   /** Loads every one of this widget again, such as after a push. */
   fun refresh(context: Context) {
@@ -61,6 +64,7 @@ abstract class ShellWidgetProvider : AppWidgetProvider() {
 
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
     ids.forEach { ShellWidgets.update(context, it) }
+    WidgetPreview.publishMissing(context, this)
   }
 
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
