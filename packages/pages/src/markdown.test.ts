@@ -64,6 +64,18 @@ test("blocks keep their order and kind", () => {
   });
 });
 
+test("a table keeps every row, with or without dashes under its header", () => {
+  const rows = [["1", "2"]];
+
+  for (const under of ["|---|:-:|", "| --- | |", ""]) {
+    const [block] = parseMarkdown(
+      ["| A | B |", under, "| 1 | 2 |"].filter(Boolean).join("\n"),
+    );
+
+    expect(block).toEqual({ type: "table", header: ["A", "B"], rows });
+  }
+});
+
 test("a fence takes any language, words after it and longer marks", () => {
   for (const [open, lang, close] of [
     ["```c++", "c++", "```"],

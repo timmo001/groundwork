@@ -95,10 +95,14 @@ export const parseMarkdown = (source: string): MarkdownBlock[] => {
         i++;
       }
 
+      // Without the line of dashes under the header, the second line is a row
+      const under = rows[1]?.join("") ?? "";
+      const ruled = under.includes("-") && /^[:-]+$/.test(under);
+
       blocks.push({
         type: "table",
         header: rows[0] ?? [],
-        rows: rows.slice(2),
+        rows: rows.slice(ruled ? 2 : 1),
       });
       continue;
     }
