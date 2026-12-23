@@ -354,7 +354,7 @@ For multiple services, call `Notifications.showOngoing` with a distinct `id` per
 
 ### Push notifications
 
-`subscribePush` asks for notification permission, fetches the service's VAPID key and registers with UnifiedPush under the service URL. The embedded FCM distributor takes over if the phone has no distributor app. The endpoint and keys go to `push/subscriptions` as the [push contract](/systems/behavior/notifications#push) describes. Subscribing again keeps `pushState` at `subscribed` while the new endpoint arrives. `pushState` is `denied` when the notification prompt was refused or dismissed, or when notifications were turned off after subscribing.
+`subscribePush` asks for notification permission, fetches the service's VAPID key and registers with UnifiedPush under the service URL. The embedded FCM distributor takes over if the phone has no distributor app. The endpoint and keys go to `push/subscriptions` as the [push contract](/systems/behavior/notifications#push) describes. Subscribing again keeps `pushState` at `subscribed` while the new endpoint arrives. When the service's VAPID key has changed, subscribing again replaces the old registration, which can't receive pushes any more. `pushState` is `denied` when the notification prompt was refused or dismissed, or when notifications were turned off after subscribing.
 
 A relative `link` in a push, or in one of its actions, is relative to the folder of the app's start page.
 
