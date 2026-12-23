@@ -1421,13 +1421,6 @@ export class GwOptionList extends GwElement {
     const listId = `${this.#id}-list`;
 
     this.#listbox.id = listId;
-    // With no search field, Tab stops on the list. Never one driven from
-    // outside, whose focus is elsewhere
-    setAttribute(
-      this.#listbox,
-      "tabindex",
-      this.search || this.focusSearch === "none" ? "-1" : "0",
-    );
     setAttribute(this.#input, "aria-controls", listId);
     setAttribute(this.#input, "placeholder", this.placeholder);
     this.#none.textContent = this.noMatchLabel;
@@ -1510,6 +1503,16 @@ export class GwOptionList extends GwElement {
         this.#render();
       }
     }
+
+    // With no search field, Tab stops on the list while it has rows. Never one
+    // driven from outside, whose focus is elsewhere
+    setAttribute(
+      this.#listbox,
+      "tabindex",
+      this.search || this.focusSearch === "none" || this.#filtered.length === 0
+        ? "-1"
+        : "0",
+    );
   }
 
   /** Watches the width while rows wrap, since their heights come from it. */
