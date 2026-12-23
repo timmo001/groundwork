@@ -133,6 +133,8 @@ export interface GwEventMap {
   "gw-table": {
     more: Event;
     change: Event;
+    "menu-select": CustomEvent<{ value: string, item: string }>;
+    "menu-check": CustomEvent<{ value: string, item: string, checked: boolean }>;
   };
   "gw-theme-gallery": {
     theme: CustomEvent<{ id: string }>;

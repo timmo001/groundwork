@@ -5,6 +5,7 @@
  */
 import "./gw-button.js";
 import "./gw-chip.js";
+import "./gw-context-menu.js";
 import "./gw-input.js";
 import "./gw-resize-handle.js";
 import "./gw-skeleton.js";

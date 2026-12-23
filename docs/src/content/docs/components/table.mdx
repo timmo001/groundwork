@@ -11,8 +11,10 @@ search:
     - resize columns
     - pinned columns
     - infinite scroll
+    - row menu
+    - context menu
     - dragScroll
-description: Rows of data that sort, search, group, load more as they scroll and resize their columns, windowed so thousands stay quick.
+description: Rows of data that sort, search, group, load more as they scroll, resize their columns and give each row a menu, windowed so thousands stay quick.
 ---
 
 <Demo id="table" layout="stack">
@@ -55,6 +57,7 @@ table.rows = hosts;
 | `sortable`, `searchable` | `false` leaves it out of sorting or the search |
 | `pinned`, `resizable` | Keeps it in view while scrolling sideways; `false` keeps it from being resized |
 | `groupLabel` | Names a group from its value, when the rows are grouped by this column |
+| `rowName` | Its value names each row for its [menu](#row-menus), instead of the first column's |
 
 With no rows, it says `empty-label` (`Nothing to show`).
 
@@ -173,6 +176,39 @@ table.addEventListener("more", async () => {
 });
 ```
 
+## Row menus
+
+`menu` gives rows actions of their own, with the same items as a [menu button](/components/menu-button) or [context menu](/components/context-menu). Right-click a row, long-press it, or Tab to it and press the ContextMenu key or Shift+F10, and they open in a context menu there. Each of those rows also ends in a ⋮ button that opens the same menu, since right-click and long press can't be seen. Choosing an item fires `menu-select` with the row's key as `value` and the item's value as `item`, so set `row-key`. Try it below: the demo's toolbar shows the last `menu-select`.
+
+<Demo id="table-menu" layout="stack">
+  <gw-table label="Hosts" row-key="name" search="never" data-sample="hosts" menu='[{"value":"open","label":"Open"},{"value":"restart","label":"Restart"},{"value":"remove","label":"Remove","separator":true,"danger":true}]'></gw-table>
+</Demo>
+
+As JSON, one list is every row's menu. Set `menu` as a property to give each row its own from a function of the row. A row it gives no items has no menu and no ⋮, and keeps the browser's own:
+
+```ts
+table.rowKey = "name";
+table.menu = (host) =>
+  host.state === "Offline"
+    ? []
+    : [
+        { value: "restart", label: "Restart" },
+        { value: "pinned", label: "Pinned", checkbox: true, checked: pinned.has(host.name) },
+      ];
+
+table.addEventListener("menu-select", ({ detail: { value, item } }) => act(value, item));
+table.addEventListener("menu-check", ({ detail: { value, checked } }) => {
+  pin(value, checked);
+  table.rows = [...table.rows];
+});
+```
+
+A checkbox item fires `menu-check` with `checked`, the state it should change to, and keeps the menu open; set `rows` or `menu` again to show it. The open menu follows new `rows` too, and closes if its row or the row's actions have gone. When what the function reads changes and the rows don't, set `rows` again.
+
+By default the ⋮ shows on hover, on focus within its row and while its menu is open, and always on a touch screen. It holds its place, so nothing moves as it shows. `menu-trigger="always"` shows it on every row with a menu, and `none` leaves its column out, only where the same actions show elsewhere on the page. The ⋮ is named `menu-label` (`More actions`), then the row's first column, or the column with `rowName: true`, and the menu takes that column's value as its name. When the menu closes, the focus goes back to what had it in the row, or the row itself.
+
+On a touch screen a row with a menu gives its long press to the menu, so it doesn't select text. The rest of the table still does.
+
 ## Keeping how it was left
 
 Give a table a `storage-key` to keep the sort, search, folded groups and column widths someone set in this browser, so it comes back as they left it. Only what they changed is kept, so the attributes still set the rest, and a new default reaches anyone who never changed it. Keys read `app:view:part`, as [View state](/design/interfaces/content#view-state) sets out.
@@ -247,12 +283,16 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 | `resize-handle`, `resize-line`, `resize-guide`, `resize-width` | The handles, each a [`gw-resize-handle`](/components/resize-handle), their lines, the line through the rows while resizing and its width |
 | `resize-menu`, `resize-wider`, `resize-narrower`, `resize-fit`, `resize-reset`, `resize-reset-all`, `resize-divider` | The menu a handle opens and its buttons |
 | `scroll-button`, `scroll-start`, `scroll-end` | The scroll buttons, with `scroll-edges` |
+| `menu-header`, `menu-cell`, `more`, `more-icon` | The ⋮ column's heading and cells, and each ⋮ button and its dots |
+| `context-menu`, `menu` | The context menu around the table, and its surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces |
 
 `--gw-table-header-height` (`2.5rem`, or `--gw-target-min` where that's taller) and `--gw-table-sort-icon-size` (`0.875rem`) size the header row, and `--gw-table-count-scale` the group counts (`0.8`). `--gw-table-resize-line` and `--gw-table-resize-line-active` color the handles' lines, `--gw-table-edge-fade` (`2rem`) sets how far in the edges fade, and `--gw-table-scroll-button-scale` sizes the scroll buttons (`0.8`).
 
 ## Accessibility and other languages
 
 It's a native table, so a screen reader moves through it by row and column and hears each heading. The heading it sorts by says which way, through `aria-sort`. Each resize handle is a [`gw-resize-handle`](/components/resize-handle): a focusable `separator` named by `resize-label` (`Resize {column}`), right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, Home takes it to its heading's width, and Enter or Space open the menu, where J and L step it while it's open and 0 resets it. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
+
+A row with a menu takes keyboard focus, shows the focus ring and says `Shift+F10 ContextMenu` through `aria-keyshortcuts`. Its ⋮ is the next stop in the Tab order, after anything in its cells. A row drawn again, as its data changes, keeps the focus.
 
 | Attribute | Its words |
 | --- | --- |
@@ -262,6 +302,7 @@ It's a native table, so a screen reader moves through it by row and column and h
 | `scroll-left-label`, `scroll-right-label` | The scroll buttons (`Scroll left`, `Scroll right`) |
 | `resize-label` | Each handle, with `{column}` for its heading (`Resize {column}`) |
 | `wider-label`, `narrower-label`, `fit-label`, `reset-width-label`, `reset-all-label` | The resize menu's buttons |
+| `menu-label` | Each ⋮'s tooltip and the start of its name, and its column's hidden heading (`More actions`) |
 
 ## API reference
 

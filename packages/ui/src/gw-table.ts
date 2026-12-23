@@ -37,10 +37,12 @@ import { dragScroll } from "./drag-scroll.js";
 import { GwElement, componentsLayer, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-chip.js";
+import type {} from "./gw-context-menu.js";
 import type {} from "./gw-input.js";
 import type { ResizeMenuItem } from "./gw-resize-handle.js";
 import type {} from "./gw-skeleton.js";
 import { isText, keep, keptAt, sizesOf, textsOf } from "./kept.js";
+import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout } from "./motion.js";
 import { on } from "./on.js";
 import {
@@ -49,7 +51,7 @@ import {
   scrollButtons,
 } from "./scroll-buttons.js";
 import { scrollbarValues } from "./scrollbars.js";
-import { base, createIcon } from "./styles.js";
+import { base, createIcon, targetArea } from "./styles.js";
 
 /** A value a cell holds, which sorting and search read. */
 export type TableValue = string | number | boolean | null | undefined;
@@ -84,7 +86,16 @@ export interface TableColumn<T = TableRow> {
   readonly groupLabel?: (value: TableValue) => string;
   /** Whether a `resizable` table lets someone resize it. Defaults to `true`. */
   readonly resizable?: boolean;
+  /** Its value names each row, on the row's ⋮ and menu. Defaults to the first column drawn. */
+  readonly rowName?: boolean;
 }
+
+/**
+ * The rows' own actions: the same items for every row, or a function giving
+ * each row its own. A row given none has no menu.
+ */
+export type TableRowMenu<T = TableRow> =
+  readonly MenuItem[] | ((row: T) => readonly MenuItem[]);
 
 const cellClass = (column: TableColumn) =>
   [
@@ -236,6 +247,15 @@ type Shown =
  * with `scroll-edges`. If the pinned columns leave too little room to scroll,
  * all columns scroll together until there's room again.
  *
+ * `menu` gives rows actions of their own: right-click a row, long-press it,
+ * or focus it and press the ContextMenu key or Shift+F10, and they open in a
+ * `gw-context-menu` there. Since those are hidden, each such row also ends in
+ * a ⋮ button that opens the same menu, shown on hover, on focus within and
+ * while its menu is open, and always on a touch screen; `menu-trigger`
+ * changes that. Choosing an item fires `menu-select` with the row's key, from
+ * `row-key`, and the item's value, and a checkbox item fires `menu-check`.
+ * Rows without a menu keep the browser's own.
+ *
  * `scroll-edges` makes a table that's wider than its frame easier to scroll
  * sideways: its edges fade where columns are out of view, and a mouse drag
  * on the heading row scrolls it, as a touch screen's swipe does. With a
@@ -279,6 +299,9 @@ type Shown =
  * @attr {string} fit-label - The resize menu's Fit to content button. Defaults to `Fit to content`.
  * @attr {string} reset-width-label - The resize menu's Reset width button. Defaults to `Reset width`.
  * @attr {string} reset-all-label - The resize menu's Reset all widths button, which clears every column's width. Defaults to `Reset all widths`.
+ * @attr {MenuItem[]} menu - Each row's actions: a list for every row, as JSON, or, set as a property, a function of the row giving its own.
+ * @attr {"auto"|"always"|"none"} menu-trigger - When a row with a menu shows its ⋮ button: `auto` on hover, on focus within and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.
+ * @attr {string} menu-label - The ⋮ button's tooltip, the start of its name and its column's heading, for an app in another language. Defaults to `More actions`.
  *
  * @slot toolbar - Controls beside the search field, such as a Filters button.
  *
@@ -314,6 +337,12 @@ type Shown =
  * @csspart scroll-button - Each scroll button, with `scroll-edges`, a `gw-button`.
  * @csspart scroll-start - The button that scrolls toward the start, left in a left-to-right page.
  * @csspart scroll-end - The button that scrolls toward the end.
+ * @csspart menu-header - The heading of the ⋮ column, which is also a `header`.
+ * @csspart menu-cell - Each cell in that column, which is also a `cell`.
+ * @csspart more - The ⋮ button on a row with a menu.
+ * @csspart more-icon - Its icon.
+ * @csspart context-menu - The `gw-context-menu` around the table, which opens a row's menu.
+ * @csspart menu - That menu's surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.
  *
  * @cssprop --gw-table-max-height - How tall a `contained` table grows before it scrolls. Defaults to `70vh`.
  * @cssprop --gw-table-min-height - The least height its frame takes, with the space past the last row left blank under it, such as about four rows' height so a short table doesn't jump as rows come. Defaults to `auto`, no floor.
@@ -337,6 +366,8 @@ type Shown =
  *
  * @fires {Event} change - When the sort, search, folded groups or column widths change. Read `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`.
  * @fires {Event} more - When the skeleton rows that `more` adds come near view, once until the `rows` change. Load the next page then.
+ * @fires {CustomEvent<{ value: string, item: string }>} menu-select - When an item in a row's menu is chosen, with the row's key as `value` and the item's value as `item`.
+ * @fires {CustomEvent<{ value: string, item: string, checked: boolean }>} menu-check - When a checkbox item in a row's menu is toggled, with the row's key, the item's value and the state it should change to. The menu stays open; set `rows` or `menu` again with the new `checked` to show it.
  */
 export class GwTable extends GwElement {
   static override properties = {
@@ -376,10 +407,14 @@ export class GwTable extends GwElement {
     fitLabel: { attribute: "fit-label" },
     resetWidthLabel: { attribute: "reset-width-label" },
     resetAllLabel: { attribute: "reset-all-label" },
+    menu: { type: "json" },
+    menuTrigger: { attribute: "menu-trigger", reflect: true },
+    menuLabel: { attribute: "menu-label" },
   } as const;
 
   static override styles = [
     base,
+    targetArea(".more"),
     css`
       :host {
         display: flex;
@@ -626,8 +661,132 @@ export class GwTable extends GwElement {
         white-space: normal;
       }
 
-      tbody tr:not(.spacer, .skeleton):hover {
+      tbody tr:not(.spacer, .skeleton):hover,
+      tbody tr:not(.spacer, .skeleton)[data-menu-open] {
         background: var(--gw-color-fill-neutral-hovered);
+      }
+
+      /* A row with a menu takes the focus, its ring inside the frame */
+      tbody tr[data-menu]:focus-visible {
+        outline-offset: calc(-1 * var(--gw-focus-width));
+      }
+
+      /* A pinned cell lies over its row's ring, so it draws its share */
+      .pinning tr[data-menu]:focus-visible > td.pinned {
+        box-shadow:
+          inset 0 var(--gw-focus-width) var(--gw-color-focus),
+          inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus);
+      }
+
+      .pinning tr[data-menu]:focus-visible > td.pinned:first-child {
+        box-shadow:
+          inset var(--gw-focus-width) 0 var(--gw-color-focus),
+          inset 0 var(--gw-focus-width) var(--gw-color-focus),
+          inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus);
+      }
+
+      :host(:dir(rtl))
+        .pinning
+        tr[data-menu]:focus-visible
+        > td.pinned:first-child {
+        box-shadow:
+          inset calc(-1 * var(--gw-focus-width)) 0 var(--gw-color-focus),
+          inset 0 var(--gw-focus-width) var(--gw-color-focus),
+          inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus);
+      }
+
+      /* The ⋮ column is only as wide as its button, which is shorter than a
+         line of text's row, clear of a contained table's scrollbar thumb */
+      .menu-cell {
+        width: 1px;
+        padding-block: 0;
+        padding-inline: var(--gw-space-1) var(--gw-space-2);
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      /* The ⋮ for a row's menu holds its place on every such row, so nothing
+         moves as it shows: on hover, on focus within and while its menu is
+         open, and always on a touch screen, which can't hover */
+      .more {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        padding: 0;
+        margin-inline: auto;
+        color: var(--gw-color-text-secondary);
+        cursor: pointer;
+        background: none;
+        border: 0;
+        border-radius: var(--gw-radius-control);
+        opacity: 0;
+        transition:
+          opacity var(--gw-motion-fast) var(--gw-motion-easing),
+          background-color var(--gw-motion-fast) var(--gw-motion-easing);
+        --gw-icon-size: 1.125rem;
+      }
+
+      .more:hover {
+        color: var(--gw-color-text-primary);
+        background: alpha(
+          from var(--gw-color-text-primary) / calc(alpha * 0.12)
+        );
+      }
+
+      .more:active {
+        transition-duration: var(--gw-motion-instant);
+      }
+
+      .more:focus-visible {
+        outline-offset: calc(-1 * var(--gw-focus-width));
+      }
+
+      :host([menu-trigger="always"]) .more,
+      tbody tr:is(:hover, :focus-within, [data-menu-open]) .more {
+        opacity: 1;
+      }
+
+      @media (any-pointer: coarse) {
+        .more {
+          opacity: 1;
+        }
+
+        /* Only a row with a menu gives its long press up to it: the headings,
+           groups and other rows still select text */
+        gw-context-menu,
+        gw-context-menu > table {
+          -webkit-touch-callout: inherit;
+          -webkit-user-select: auto;
+          user-select: auto;
+        }
+
+        tr[data-menu] {
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
+          user-select: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        tbody tr[data-menu-open] {
+          outline: var(--gw-border-width) solid CanvasText;
+          outline-offset: calc(-1 * var(--gw-border-width));
+        }
+
+        /* Forced colors drop the shadows, so a pinned cell takes an outline */
+        .pinning tr[data-menu]:focus-visible > td.pinned {
+          outline: var(--gw-focus-width) solid var(--gw-color-focus);
+          outline-offset: calc(-1 * var(--gw-focus-width));
+        }
       }
 
       tr.spacer td {
@@ -1020,6 +1179,12 @@ export class GwTable extends GwElement {
   declare resetWidthLabel: string;
 
   declare resetAllLabel: string;
+  /** Each row's actions, a list for every row or a function of the row. */
+  declare menu: TableRowMenu;
+  /** When a row with a menu shows its ⋮ button. */
+  declare menuTrigger: "auto" | "always" | "none";
+  /** The ⋮ button's tooltip. */
+  declare menuLabel: string;
 
   /** The search field, a `gw-input`, so it looks and sizes as every field does. */
   readonly #search = h("gw-input", {
@@ -1053,6 +1218,28 @@ export class GwTable extends GwElement {
   );
 
   readonly #internals = this.attachInternals();
+
+  // Around the table, so a row's right-click, long press and ⋮ open its menu;
+  // only rows with one are targets
+  readonly #contextMenu = h(
+    "gw-context-menu",
+    {
+      part: "context-menu",
+      targets: "tr[data-menu]",
+      exportparts:
+        "menu, scrim: menu-scrim, item: menu-item, item-icon: menu-item-icon, item-label: menu-item-label, item-description: menu-item-description, separator: menu-separator, group-heading: menu-group-heading, tick: menu-tick, checkbox: menu-checkbox",
+    },
+    this.#table,
+  );
+
+  /** The key of the row whose menu is open. */
+  #menuFor: string | undefined;
+
+  /** Whether any row has a menu. */
+  #hasMenus = false;
+
+  /** Whether the ⋮ column is drawn. */
+  #moreColumn = false;
 
   /**
    * Rules for the columns given a width: their cells take the `col`'s width
@@ -1098,7 +1285,7 @@ export class GwTable extends GwElement {
   readonly #scroller: HTMLDivElement = h(
     "div",
     { class: "scroller" },
-    this.#table,
+    this.#contextMenu,
     this.#none,
   );
 
@@ -1381,6 +1568,9 @@ export class GwTable extends GwElement {
     this.fitLabel = "Fit to content";
     this.resetWidthLabel = "Reset width";
     this.resetAllLabel = "Reset all widths";
+    this.menu = [];
+    this.menuTrigger = "auto";
+    this.menuLabel = "More actions";
   }
 
   override connectedCallback() {
@@ -1556,6 +1746,7 @@ export class GwTable extends GwElement {
                 h("gw-skeleton-text", { part: "skeleton" }),
               ),
             ),
+            this.#moreColumn ? h("td", { class: "menu-cell" }) : null,
           ),
         )
       : [];
@@ -1623,6 +1814,135 @@ export class GwTable extends GwElement {
   /** What identifies a row, so it keeps its place across updates. */
   #keyOf(row: TableRow, index: number) {
     return this.rowKey === "" ? String(index) : String(row[this.rowKey]);
+  }
+
+  /** A row's own actions, none for a row without a menu. */
+  #menuOf(row: TableRow): readonly MenuItem[] {
+    const items = this.menu instanceof Function ? this.menu(row) : this.menu;
+
+    return Array.isArray(items) ? items : [];
+  }
+
+  /** The row a key names, whether or not it's shown. */
+  #rowOf(key: string) {
+    return this.rows.find((row, index) => this.#keyOf(row, index) === key);
+  }
+
+  /** A row's name, from the column that names it. */
+  #nameOf(row: TableRow, key: string) {
+    const column =
+      this.columns.find((each) => each.rowName) ?? this.#drawn()[0];
+
+    const value = column === undefined ? undefined : this.#valueOf(column, row);
+
+    return String(value ?? "") || key;
+  }
+
+  /** The drawn row with a menu a key names, if it's in view. */
+  #rowElement(key: string) {
+    return [...this.#body.querySelectorAll(":scope > tr[data-menu]")]
+      .filter((row) => row instanceof HTMLElement)
+      .find((row) => row.getAttribute("data-menu") === key);
+  }
+
+  /** Passes the context menu's events on as the table's own, for the row it's for. */
+  #listenToMenu() {
+    const menu = this.#contextMenu;
+
+    // Only the menu's own events: what's in a cell, such as a
+    // `gw-menu-button`, fires some of these names too, for the page to hear
+    on(menu, "open", (event) => {
+      if (event.target !== menu) return;
+
+      event.stopPropagation();
+
+      const { target } = event.detail;
+      const key = target.getAttribute("data-menu");
+      const row = key === null ? undefined : this.#rowOf(key);
+      const items = row === undefined ? [] : this.#menuOf(row);
+
+      if (key === null || row === undefined || items.length === 0) {
+        event.preventDefault();
+
+        return;
+      }
+
+      this.#menuFor = key;
+      menu.items = items;
+      menu.label = this.#nameOf(row, key);
+
+      // The menu gives the focus back to what had it as it opened: what was
+      // focused in the row, or the row itself
+      const active = this.shadowRoot?.activeElement;
+
+      if (target instanceof HTMLElement && !target.contains(active ?? null))
+        target.focus({ preventScroll: true });
+    });
+
+    on(menu, "select", (event) => {
+      if (event.target !== menu) return;
+
+      event.stopPropagation();
+
+      if (this.#menuFor === undefined) return;
+
+      this.dispatchEvent(
+        new CustomEvent("menu-select", {
+          detail: { value: this.#menuFor, item: event.detail.value },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
+
+    on(menu, "check", (event) => {
+      if (event.target !== menu) return;
+
+      event.stopPropagation();
+
+      if (this.#menuFor === undefined) return;
+
+      this.dispatchEvent(
+        new CustomEvent("menu-check", {
+          detail: {
+            value: this.#menuFor,
+            item: event.detail.value,
+            checked: event.detail.checked,
+          },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    });
+
+    on(menu, "close", (event) => {
+      if (event.target !== menu) return;
+
+      event.stopPropagation();
+
+      const key = this.#menuFor;
+
+      this.#menuFor = undefined;
+
+      // Rows drawn again while it was open replaced the one it gives the focus
+      // back to: the new one takes it, unless it has gone somewhere else
+      if (
+        key !== undefined &&
+        !event.detail.target.isConnected &&
+        (document.activeElement === null ||
+          document.activeElement === document.body ||
+          this.shadowRoot?.activeElement === menu)
+      ) {
+        this.#rowElement(key)?.focus({ preventScroll: true });
+      }
+
+      // A row drawn while the menu was open still says it is
+      for (const row of this.#body.querySelectorAll(
+        ":scope > tr[data-menu-open]",
+      )) {
+        row.removeAttribute("data-menu-open");
+      }
+    });
   }
 
   /** Warns when a column is missing `id` or `header`, which otherwise draws blank cells. */
@@ -1822,6 +2142,13 @@ export class GwTable extends GwElement {
 
           return th;
         }),
+        this.#moreColumn
+          ? h(
+              "th",
+              { class: "menu-cell", part: "header menu-header" },
+              h("span", { class: "visually-hidden" }, this.menuLabel),
+            )
+          : null,
       ),
     );
   }
@@ -1842,7 +2169,7 @@ export class GwTable extends GwElement {
     handle.items = this.#menuItems();
 
     // The table says when its widths change; the handle's own events stay in it
-    for (const type of ["input", "change", "cancel"]) {
+    for (const type of ["input", "change", "cancel", "menu-select"]) {
       handle.addEventListener(type, (event) => event.stopPropagation());
     }
 
@@ -2112,6 +2439,11 @@ export class GwTable extends GwElement {
     this.#guide.hidden = false;
   }
 
+  /** How many cells a row spans: the columns drawn and the ⋮'s. */
+  #span() {
+    return this.#drawn().length + (this.#moreColumn ? 1 : 0);
+  }
+
   /** A group's heading: a button that folds it, its name and a chip counting its rows. */
   #renderGroup(
     group: Extract<Shown, { readonly kind: "group" }>,
@@ -2137,7 +2469,7 @@ export class GwTable extends GwElement {
     return h(
       "tr",
       { class: "group", part: "group", "data-index": index },
-      h("td", { colspan: this.#drawn().length }, toggle),
+      h("td", { colspan: this.#span() }, toggle),
     );
   }
 
@@ -2191,7 +2523,7 @@ export class GwTable extends GwElement {
       const row =
         shown.kind === "group"
           ? this.#renderGroup(shown, item.index)
-          : this.#renderRow(shown.row, item.index, drawn);
+          : this.#renderRow(shown, item.index, drawn);
 
       // A new row starts at the height its key last had, until it's measured:
       // what's in its cells can draw later, and until then the frame would
@@ -2207,11 +2539,13 @@ export class GwTable extends GwElement {
 
     if (!this.contained) this.#bodyMargin = margin;
 
-    this.#beforeCell.colSpan = drawn.length;
+    const span = this.#span();
+
+    this.#beforeCell.colSpan = span;
     this.#beforeCell.style.height = `${Math.max(0, before - margin)}px`;
-    this.#gapCell.colSpan = drawn.length;
+    this.#gapCell.colSpan = span;
     this.#gapCell.style.height = `${gap}px`;
-    this.#afterCell.colSpan = drawn.length;
+    this.#afterCell.colSpan = span;
     this.#afterCell.style.height = `${Math.max(0, virtualizer.getTotalSize() - (after - margin))}px`;
 
     const [head, ...rest] = rows;
@@ -2224,6 +2558,15 @@ export class GwTable extends GwElement {
     ];
 
     const wanted = new Set<Element>(next);
+
+    // A focused row with a menu, or its ⋮, keeps the focus as it's drawn again
+    const active = this.shadowRoot?.activeElement;
+    const activeRow = active?.closest("tr[data-menu]");
+
+    const focusKey =
+      activeRow && (active === activeRow || active?.part.contains("more"))
+        ? activeRow.getAttribute("data-menu")
+        : null;
 
     // Only the rows coming into view or leaving it are added or taken off:
     // moving the rest too makes the browser style and lay them all out again,
@@ -2242,6 +2585,16 @@ export class GwTable extends GwElement {
       } else {
         this.#body.insertBefore(row, at);
       }
+    }
+
+    if (focusKey !== null && active && !active.isConnected) {
+      const row = this.#rowElement(focusKey);
+
+      const control =
+        active === activeRow ? row : row?.querySelector("button.more");
+
+      if (control instanceof HTMLElement)
+        control.focus({ preventScroll: true });
     }
 
     // Measured a frame later, once what's in the rows has drawn: measured at
@@ -2276,9 +2629,23 @@ export class GwTable extends GwElement {
     virtualizer._willUpdate();
   }
 
-  /** A row of cells, each its column's `cell` or its value as text. */
-  #renderRow(row: TableRow, index: number, drawn: readonly TableColumn[]) {
-    const tr = h("tr", { part: "row", "data-index": index });
+  /** A row of cells, each its column's `cell` or its value as text, and its ⋮. */
+  #renderRow(
+    shown: Extract<Shown, { readonly kind: "row" }>,
+    index: number,
+    drawn: readonly TableColumn[],
+  ) {
+    const { row, key } = shown;
+    const menu = this.#hasMenus && this.#menuOf(row).length > 0;
+
+    const tr = h("tr", {
+      part: "row",
+      "data-index": index,
+      "data-menu": menu ? key : null,
+      "data-menu-open": menu && key === this.#menuFor,
+      tabindex: menu ? 0 : null,
+      "aria-keyshortcuts": menu ? "Shift+F10 ContextMenu" : null,
+    });
 
     for (const column of drawn) {
       const cell =
@@ -2304,10 +2671,32 @@ export class GwTable extends GwElement {
       );
     }
 
+    if (this.#moreColumn) {
+      // The context menu around the table opens the menu from its press
+      const more = menu
+        ? h(
+            "button",
+            {
+              type: "button",
+              class: "more",
+              part: "more",
+              "data-menu-trigger": true,
+              "aria-haspopup": "menu",
+              "aria-label": `${this.menuLabel}: ${this.#nameOf(row, key)}`,
+              title: this.menuLabel,
+            },
+            createIcon(menuMoreIcon, { part: "more-icon" }),
+          )
+        : null;
+
+      tr.append(h("td", { class: "menu-cell", part: "cell menu-cell" }, more));
+    }
+
     return tr;
   }
 
   protected override create(root: ShadowRoot) {
+    this.#listenToMenu();
     this.#search.addEventListener("input", () => {
       this.query = this.#search.value;
       this.#change({ query: this.query });
@@ -2363,6 +2752,9 @@ export class GwTable extends GwElement {
       "groupsCollapsed",
       "toggledGroups",
       "rowKey",
+      "menu",
+      "menuTrigger",
+      "menuLabel",
     ];
 
     // A new starting state starts every group from it again, unless the
@@ -2380,7 +2772,21 @@ export class GwTable extends GwElement {
 
     if (data.some((name) => changed.has(name))) this.#process();
 
+    if (changed.has("rows") || changed.has("menu")) {
+      this.#hasMenus = this.rows.some((row) => this.#menuOf(row).length > 0);
+      // With no menus the browser's own menu stays, and so does text selection
+      // on a touch screen
+      setAttribute(this.#contextMenu, "disabled", !this.#hasMenus);
+    }
+
+    const moreColumn = this.#hasMenus && this.menuTrigger !== "none";
+    const moreChanged = moreColumn !== this.#moreColumn;
+
+    this.#moreColumn = moreColumn;
+
     if (
+      moreChanged ||
+      changed.has("menuLabel") ||
       changed.has("columns") ||
       changed.has("sort") ||
       changed.has("descending") ||
@@ -2428,9 +2834,11 @@ export class GwTable extends GwElement {
 
     // New skeleton rows with each page, rather than the old ones pushed down
     // past the rows that took their place, which reads as a layout shift
-    const skeletons = ["more", "moreRows", "columns", "group", "rows"].some(
-      (name) => changed.has(name),
-    );
+    const skeletons =
+      moreChanged ||
+      ["more", "moreRows", "columns", "group", "rows"].some((name) =>
+        changed.has(name),
+      );
 
     if (skeletons) this.#renderSkeletons();
 
@@ -2442,6 +2850,18 @@ export class GwTable extends GwElement {
 
     this.#renderBody();
     slide?.();
+
+    // The open menu follows its row's new items, such as a checkbox's state
+    if (
+      this.#menuFor !== undefined &&
+      ["rows", "menu", "rowKey"].some((name) => changed.has(name))
+    ) {
+      const row = this.#rowOf(this.#menuFor);
+      const items = row === undefined ? [] : this.#menuOf(row);
+
+      if (items.length === 0) this.#contextMenu.close();
+      else this.#contextMenu.items = items;
+    }
 
     if (
       skeletons ||

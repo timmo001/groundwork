@@ -7,7 +7,9 @@
  * group that counts its rows and folds on its own. However the columns are
  * resized, every heading shows whole, clear of its handle, no column is
  * narrower than its heading, the rows' cells line up under the headings, and
- * a listener on the table hears none of the handles' own events.
+ * a listener on the table hears none of the handles' own events. A row's
+ * menu stays with its row while the rows are drawn again, its choice names
+ * that row, and the row keeps the focus and takes it back as the menu closes.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -38,7 +40,12 @@ type Act =
   | {
       readonly op: "widths";
       readonly widths: Readonly<Record<string, number>>;
-    };
+    }
+  /** The rows set again, as live data does. */
+  | { readonly op: "reload" }
+  /** Shift+F10 on a row with a menu. */
+  | { readonly op: "row-menu"; readonly row: number }
+  | { readonly op: "row-menu-key"; readonly key: "Enter" | "Escape" };
 
 type Item =
   | {
@@ -65,7 +72,36 @@ interface Snap {
   readonly misaligned: readonly string[];
   /** The resize handles' own events a listener on the table heard. */
   readonly strays: string;
+  /** The row the open row menu names. */
+  readonly menu: string | null;
+  /** The rows marked `data-menu-open`. */
+  readonly marked: readonly string[];
+  /** The row with the focus. */
+  readonly focused: string | null;
+  /** The last choice from a row's menu, as `row:item`. */
+  readonly picked: string;
 }
+
+/** The last step and what the page showed before it. */
+interface State {
+  act: Act | null;
+  before: Snap | null;
+  /** Whether this run has dragged a resize handle with the mouse. */
+  dragged: boolean;
+  /** Whether this run has opened a row's menu. */
+  opened: boolean;
+}
+
+/** Steps that draw the rows again and leave the focus alone. */
+const redraws: readonly Act["op"][] = [
+  "reload",
+  "sort",
+  "query",
+  "group",
+  "fold",
+  "collapsed",
+  "widths",
+];
 
 interface Plant {
   readonly name: string;
@@ -131,6 +167,22 @@ const page = browser<void, Act, string>({
       await tab.mouse.move(x + action.by / 2, y);
       await tab.mouse.move(x + action.by, y);
       await tab.mouse.up();
+    } else if (action.op === "row-menu") {
+      const focused = await tab.evaluate((at) => {
+        const row = document
+          .querySelector("gw-table")
+          ?.shadowRoot?.querySelectorAll("tbody tr[data-menu]")[at];
+
+        if (!(row instanceof HTMLElement)) return false;
+
+        row.focus();
+
+        return true;
+      }, action.row);
+
+      if (focused) await tab.keyboard.press("Shift+F10");
+    } else if (action.op === "row-menu-key") {
+      await tab.keyboard.press(action.key);
     } else if (action.op === "key" || action.op === "menu") {
       await tab.evaluate((step) => {
         const root = document.querySelector("gw-table")?.shadowRoot;
@@ -178,6 +230,7 @@ const page = browser<void, Act, string>({
         else if (step.op === "collapsed")
           table.groupsCollapsed = step.collapsed;
         else if (step.op === "widths") table.columnWidths = step.widths;
+        else if (step.op === "reload") table.rows = [...table.rows];
       }, action);
     }
   },
@@ -280,11 +333,27 @@ const page = browser<void, Act, string>({
           : [],
       );
 
+      const name = (row: Element | null | undefined) =>
+        row?.querySelector("td")?.textContent ?? "";
+
+      const rowMenu = root?.querySelector("gw-context-menu");
+      const surface = rowMenu?.shadowRoot?.querySelector("[part=menu]");
+      const active = root?.activeElement;
+
       return JSON.stringify({
         cut,
         narrow,
         misaligned,
         strays: table?.dataset["strays"] ?? "",
+        menu:
+          surface?.matches(":popover-open") === true
+            ? surface.getAttribute("aria-label")
+            : null,
+        marked: [...(root?.querySelectorAll("tr[data-menu-open]") ?? [])].map(
+          name,
+        ),
+        focused: active?.matches("tr") === true ? name(active) : null,
+        picked: table?.dataset["picked"] ?? "",
         sort: table?.sort ?? "",
         descending: table?.descending ?? false,
         query: table?.query ?? "",
@@ -338,41 +407,110 @@ interface Step {
 const step = (action: Act, weight?: number) =>
   choice<Step>({ ui: action }, weight);
 
-export default test<Step, null, { ui: typeof page }>({
+export default test<Step, State, { ui: typeof page }>({
   id: "table",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => null,
-  choices: (): Choice<Step>[] => [
-    ...[0, 1, 2].map((column) => step({ op: "sort", column }, 2)),
-    ...["", "e", "big", "1", "tree"].map((query) =>
-      step({ op: "query", query }),
-    ),
-    ...["", "kind", "size"].map((group) => step({ op: "group", group }, 2)),
-    ...[0, 1, 2].map((heading) => step({ op: "fold", heading }, 2)),
-    step({ op: "collapsed", collapsed: true }),
-    step({ op: "collapsed", collapsed: false }),
-    ...[0, 1, 2].flatMap((column) => [
-      ...[-400, -60, 90, 240].map((by) => step({ op: "drag", column, by })),
-      ...(["ArrowLeft", "ArrowRight"] as const).flatMap((key) =>
-        [false, true].map((shift) => step({ op: "key", column, key, shift })),
-      ),
-      ...(["wider", "narrower", "fit", "reset"] as const).map((action) =>
-        step({ op: "menu", column, action }),
-      ),
-    ]),
-    // Widths from outside, such as a page's kept ones, even absurd ones
+  state: () => ({ act: null, before: null, dragged: false, opened: false }),
+  choices: (w): Choice<Step>[] => [
+    // What an app does to a table, whether or not a row menu is open: widths
+    // from outside, such as a page's kept ones, even absurd ones, and new data
     step({ op: "widths", widths: {} }),
     step({ op: "widths", widths: { name: 1, kind: 2000 } }),
     step({ op: "widths", widths: { n: 40, size: 90 } }),
+    step({ op: "reload" }, 6),
+    ...(snapOf(JSON.stringify(w.snapshots.ui ?? null))?.menu == null
+      ? [
+          ...[0, 1, 2].map((column) => step({ op: "sort", column }, 2)),
+          ...["", "e", "big", "1", "tree"].map((query) =>
+            step({ op: "query", query }),
+          ),
+          ...["", "kind", "size"].map((group) =>
+            step({ op: "group", group }, 2),
+          ),
+          ...[0, 1, 2].map((heading) => step({ op: "fold", heading }, 2)),
+          step({ op: "collapsed", collapsed: true }),
+          step({ op: "collapsed", collapsed: false }),
+          ...[0, 1, 2].flatMap((column) => [
+            // A run drags a handle or opens row menus, not both: after both,
+            // Chromium under tear's frame control stops answering on a regroup
+            ...(w.state.dragged
+              ? []
+              : [step({ op: "row-menu", row: column }, 6)]),
+            ...(w.state.opened
+              ? []
+              : [-400, -60, 90, 240].map((by) =>
+                  step({ op: "drag", column, by }),
+                )),
+            ...(["ArrowLeft", "ArrowRight"] as const).flatMap((key) =>
+              [false, true].map((shift) =>
+                step({ op: "key", column, key, shift }),
+              ),
+            ),
+            ...(["wider", "narrower", "fit", "reset"] as const).map((action) =>
+              step({ op: "menu", column, action }),
+            ),
+          ]),
+        ]
+      : // The open menu's scrim keeps a person off the table
+        [
+          step({ op: "row-menu-key", key: "Enter" }, 12),
+          step({ op: "row-menu-key", key: "Escape" }, 12),
+        ]),
   ],
   act(w, { ui }) {
+    w.state.act = ui;
+    w.state.dragged ||= ui.op === "drag";
+    w.state.opened ||= ui.op === "row-menu";
+    w.state.before = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
     w.hosts.ui.send(ui);
   },
   check(w) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
     if (snap === undefined) return;
+
+    const { act, before } = w.state;
+
+    const shown = (name: string) =>
+      snap.items.some((item) => item.kind === "row" && item.name === name);
+
+    if (snap.menu !== null) {
+      assert(
+        snap.marked.join() === (shown(snap.menu) ? snap.menu : ""),
+        "row-menu-marks-its-row",
+        `the menu for ${snap.menu} marks ${snap.marked.join() || "no row"}`,
+      );
+    }
+
+    if (act?.op === "row-menu-key" && before?.menu != null) {
+      const name = before.menu;
+
+      assert(
+        act.key === "Escape" || snap.picked === `${name}:open`,
+        "row-menu-names-its-row",
+        `choosing in the menu for ${name} picked ${snap.picked}`,
+      );
+      assert(
+        !shown(name) || snap.focused === name,
+        "row-menu-gives-focus-back",
+        `the menu for ${name} closed with the focus on ${snap.focused}`,
+      );
+    }
+
+    if (
+      act !== null &&
+      redraws.includes(act.op) &&
+      before?.menu === null &&
+      before.focused !== null &&
+      shown(before.focused)
+    ) {
+      assert(
+        snap.focused === before.focused,
+        "row-keeps-focus",
+        `${act.op} moved the focus from ${before.focused} to ${snap.focused}`,
+      );
+    }
 
     assert(
       snap.cut.length === 0,
@@ -516,14 +654,26 @@ export async function mount(root: HTMLElement) {
     { name: "juniper", n: 9, kind: "tree" },
   ];
 
-  // The table's own `change` is a plain event, and the handles' has a detail
-  for (const type of ["input", "change", "cancel"]) {
+  // The table's own `change` is a plain event, and the handles' has a detail.
+  // Its `menu-select` names an item, and the handles' doesn't
+  for (const type of ["input", "change", "cancel", "menu-select"]) {
     table.addEventListener(type, (event) => {
-      if (type !== "change" || event instanceof CustomEvent) {
-        table.dataset["strays"] = `${table.dataset["strays"] ?? ""} ${type}`;
-      }
+      if (type === "menu-select") {
+        if (event instanceof CustomEvent && "item" in event.detail) {
+          table.dataset["picked"] =
+            `${event.detail.value}:${event.detail.item}`;
+
+          return;
+        }
+      } else if (type === "change" && !(event instanceof CustomEvent)) return;
+
+      table.dataset["strays"] = `${table.dataset["strays"] ?? ""} ${type}`;
     });
   }
+
+  // A row without a menu among those with one
+  table.menu = (row) =>
+    row["name"] === "daisy" ? [] : [{ value: "open", label: "Open" }];
 
   root.append(table);
 }
