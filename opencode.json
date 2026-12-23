@@ -15,6 +15,11 @@
       "action": "external_directory",
       "resource": "/sys/class/video4linux/*",
       "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "/dev/*",
+      "effect": "allow"
     }
   ]
 }
