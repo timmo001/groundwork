@@ -35,6 +35,27 @@ interface Span {
 }
 
 /**
+ * Whether text of `element`'s own runs out of it. A touch area adds to
+ * `scrollWidth` too, so the text itself is measured.
+ */
+function textRunsOut(element: HTMLElement, style: CSSStyleDeclaration) {
+  const rect = element.getBoundingClientRect();
+  const left = rect.left + Number.parseFloat(style.borderLeftWidth);
+  const right = rect.right - Number.parseFloat(style.borderRightWidth);
+  const range = document.createRange();
+
+  return [...(element.shadowRoot ?? element).childNodes].some((node) => {
+    if (!(node instanceof Text) || node.data.trim() === "") return false;
+
+    range.selectNodeContents(node);
+
+    return [...range.getClientRects()].some(
+      (text) => text.left < left - slack || text.right > right + slack,
+    );
+  });
+}
+
+/**
  * Whether `element`, or anything it draws, is clipped or runs past `box`,
  * looking through shadow roots and slots. Folded controls, anything out of the
  * flow and what an ellipsis shortens don't count. Each element looked at is
@@ -96,9 +117,7 @@ function spills(
     element instanceof HTMLElement &&
     element.clientWidth > 0 &&
     element.scrollWidth > element.clientWidth + slack &&
-    [...(element.shadowRoot ?? element).childNodes].some(
-      (node) => node instanceof Text && node.data.trim() !== "",
-    )
+    textRunsOut(element, style)
   ) {
     return true;
   }
@@ -493,10 +512,12 @@ export class GwAppBar extends GwElement {
 
   readonly #bar = h("div", { class: "bar no-nav", part: "bar" });
 
+  readonly #brandSlot = h("slot", { name: "brand" });
+
   readonly #brand: HTMLDivElement = h(
     "div",
     { class: "brand", part: "brand" },
-    h("slot", { name: "brand" }),
+    this.#brandSlot,
   );
 
   readonly #actionsSlot = h("slot", { name: "actions" });
@@ -527,17 +548,46 @@ export class GwAppBar extends GwElement {
   /** Each watched element's size at the last fit. */
   #sizes = new Map<Element, string>();
 
+  /** The bar's width at the last fit. */
+  #width = 0;
+
+  /**
+   * The brand's least width, with what it asked for and the text size when it
+   * was found, and the elements looked at to find it.
+   */
+  #kept:
+    | {
+        readonly floor: number;
+        readonly wide: number;
+        readonly text: string;
+        readonly seen: ReadonlySet<Element>;
+      }
+    | undefined;
+
   #observeFrame = 0;
 
   readonly #resize = new ResizeObserver((entries) => {
+    const changed = entries
+      .map(({ target }) => target)
+      .filter((target) => this.#sizes.get(target) !== sizeOf(target));
+
+    if (changed.length === 0) return;
+
+    // At the same width, something in the brand changed size of its own
     if (
-      entries.some(({ target }) => this.#sizes.get(target) !== sizeOf(target))
+      this.getBoundingClientRect().width === this.#width &&
+      changed.some((target) => this.#inBrand(target))
     ) {
-      this.fit();
+      this.#kept = undefined;
     }
+
+    this.#fit();
   });
 
-  readonly #mutations = new MutationObserver(() => this.fit());
+  readonly #mutations = new MutationObserver((records) => {
+    this.#notice(records);
+    this.#fit();
+  });
 
   readonly #refit = () => this.fit();
 
@@ -599,6 +649,13 @@ export class GwAppBar extends GwElement {
     this.#mutations.disconnect();
     this.#resize.disconnect();
     cancelAnimationFrame(this.#observeFrame);
+
+    // The app's menu may outlive the bar
+    if (this.#holder !== undefined) this.#holder.overflow = [];
+
+    this.#holder = undefined;
+    this.#fold([], undefined);
+    this.#folded = [];
     super.disconnectedCallback();
   }
 
@@ -660,14 +717,66 @@ export class GwAppBar extends GwElement {
     }
   }
 
-  /** The least width the brand can have with nothing in it clipped. */
+  /** Whether `node` is in the brand's content, through shadow roots. */
+  #inBrand(node: Node) {
+    return this.#brandSlot
+      .assignedElements()
+      .some((element) => holds(element, node));
+  }
+
+  /** Drops the kept brand width if `records` may have changed it. */
+  #notice(records: readonly MutationRecord[]) {
+    if (
+      records.some(({ target }) => target === this || this.#inBrand(target))
+    ) {
+      this.#kept = undefined;
+    }
+  }
+
+  /**
+   * The least width the brand can have with nothing in it clipped. Finding it
+   * takes many layouts, so it's kept while the brand asks for the same width
+   * in the same text size, and nothing in it is seen to change.
+   */
   #brandFloor(seen: Set<Element>) {
     const brand = this.#brand;
 
     brand.style.flex = "none";
     brand.style.width = "max-content";
 
-    let most = brand.getBoundingClientRect().width;
+    const wide = brand.getBoundingClientRect().width;
+
+    const text = [document.documentElement, brand]
+      .map((element) => getComputedStyle(element).fontSize)
+      .join(" ");
+
+    if (
+      this.#kept === undefined ||
+      this.#kept.text !== text ||
+      Math.abs(this.#kept.wide - wide) >= 0.5
+    ) {
+      const walked = new Set<Element>();
+
+      this.#kept = {
+        floor: this.#leastWidth(wide, walked),
+        wide,
+        text,
+        seen: walked,
+      };
+    }
+
+    brand.style.flex = "";
+    brand.style.width = "";
+
+    for (const element of this.#kept.seen) seen.add(element);
+
+    return this.#kept.floor;
+  }
+
+  /** Narrows the brand from `wide` to the last width that clips nothing. */
+  #leastWidth(wide: number, seen: Set<Element>) {
+    const brand = this.#brand;
+    let most = wide;
     let least = 0;
 
     // Clipped even with all the room it asks for: no narrower will help
@@ -681,9 +790,6 @@ export class GwAppBar extends GwElement {
       if (spills(brand, undefined, seen)) least = width;
       else most = width;
     }
-
-    brand.style.flex = "";
-    brand.style.width = "";
 
     return most;
   }
@@ -710,8 +816,15 @@ export class GwAppBar extends GwElement {
    * can't see.
    */
   fit() {
+    this.#kept = undefined;
+    this.#fit();
+  }
+
+  /** Fits from what's folded now, so a step that changes nothing is cheap. */
+  #fit() {
     if (!this.isConnected) return;
 
+    this.#notice(this.#mutations.takeRecords());
     this.#mutations.disconnect();
     this.#resize.disconnect();
     cancelAnimationFrame(this.#observeFrame);
@@ -746,34 +859,15 @@ export class GwAppBar extends GwElement {
     const inMore = focused !== undefined && holds(this.#more, focused);
     const menu = this.#appMenu();
     const seen = new Set<Element>();
-    const target = this.style.getPropertyValue("--gw-target-min");
 
-    // Touch areas reach past their buttons and would count as overflow
-    this.style.setProperty("--gw-target-min", "0px");
     this.#bar.classList.toggle("folding", marked.length > 0);
     this.#brand.style.minWidth = "";
-    this.#fold([], menu);
 
     const showing = marked.filter(
       (control) => getComputedStyle(control).display !== "none",
     );
 
-    let folded: readonly Element[] = [];
-
-    if (showing.length > 0) {
-      this.#brand.style.minWidth = `${this.#brandFloor(seen)}px`;
-
-      while (this.#crowded(seen) && folded.length < showing.length) {
-        folded = showing.slice(showing.length - folded.length - 1);
-        this.#fold(folded, menu);
-      }
-
-      // Nothing left to fold, so the brand gives way further after all
-      if (this.#crowded(seen)) this.#brand.style.minWidth = "";
-    }
-
-    this.style.setProperty("--gw-target-min", target);
-
+    const folded = this.#leastFolded(showing, menu, seen);
     const before = this.#folded;
 
     this.#folded = folded;
@@ -788,14 +882,82 @@ export class GwAppBar extends GwElement {
     ) {
       triggerOf(menu ?? this.#more)?.focus();
     } else if (inMore && this.#more.hidden) {
-      const first = before[0];
+      for (const control of before) {
+        if (!(control instanceof HTMLElement)) continue;
 
-      if (first instanceof HTMLElement) first.focus();
+        control.focus();
+
+        const now = deepActive();
+
+        if (now !== null && holds(control, now)) break;
+      }
     } else if (focused !== undefined && deepActive() !== focused) {
       focused.focus({ preventScroll: true });
     }
 
     this.#follow(new Set([this, ...marked, ...seen]));
+  }
+
+  /**
+   * Folds the fewest of `showing`, the last first, that leave nothing clipped,
+   * and returns them. It starts from as many as are folded now.
+   */
+  #leastFolded(
+    showing: readonly Element[],
+    menu: GwMenuButton | undefined,
+    seen: Set<Element>,
+  ) {
+    const last = (count: number) => showing.slice(showing.length - count);
+    const fold = (count: number) => this.#fold(last(count), menu);
+    let count = Math.min(this.#folded.length, showing.length);
+
+    if (showing.length === 0) {
+      fold(0);
+
+      return [];
+    }
+
+    this.#brand.style.minWidth = `${this.#brandFloor(seen)}px`;
+    fold(count);
+
+    let crowded = this.#crowded(seen);
+
+    if (crowded) {
+      while (crowded && count < showing.length) {
+        fold(++count);
+        crowded = this.#crowded(seen);
+      }
+    } else {
+      while (count > 0) {
+        fold(count - 1);
+
+        if (this.#crowded(seen)) {
+          fold(count);
+          break;
+        }
+
+        count--;
+      }
+    }
+
+    // More takes room of its own, so with none folded it may all fit where
+    // all but a few don't, if those few are narrower than More
+    if (menu === undefined && count > 1) {
+      const width = (element: Element) => element.getBoundingClientRect().width;
+      const freed = last(count - 1).reduce((sum, one) => sum + width(one), 0);
+
+      if (freed < width(this.#more) - slack) {
+        fold(0);
+
+        if (this.#crowded(seen)) fold(count);
+        else return [];
+      }
+    }
+
+    // Nothing left to fold, so the brand gives way further after all
+    if (crowded) this.#brand.style.minWidth = "";
+
+    return last(count);
   }
 
   /**
@@ -822,6 +984,7 @@ export class GwAppBar extends GwElement {
     this.#sizes = new Map(
       [...elements].map((element) => [element, sizeOf(element)]),
     );
+    this.#width = this.getBoundingClientRect().width;
     this.#observeFrame = requestAnimationFrame(() => {
       for (const element of this.#sizes.keys()) this.#resize.observe(element);
     });
@@ -910,12 +1073,8 @@ export class GwAppBar extends GwElement {
       );
     });
 
-    for (const slot of [
-      this.#brand.querySelector("slot"),
-      this.#actionsSlot,
-      this.#endSlot,
-    ]) {
-      slot?.addEventListener("slotchange", this.#refit);
+    for (const slot of [this.#brandSlot, this.#actionsSlot, this.#endSlot]) {
+      slot.addEventListener("slotchange", this.#refit);
     }
 
     // Measured once a revealing brand is all the way in or out

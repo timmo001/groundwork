@@ -3392,6 +3392,12 @@
             },
             {
               "kind": "field",
+              "name": "#brandSlot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#brand",
               "privacy": "private",
               "type": {
@@ -3453,6 +3459,25 @@
             },
             {
               "kind": "field",
+              "name": "#width",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The bar's width at the last fit."
+            },
+            {
+              "kind": "field",
+              "name": "#kept",
+              "privacy": "private",
+              "type": {
+                "text": "| {\n        readonly floor: number;\n        readonly wide: number;\n        readonly text: string;\n        readonly seen: ReadonlySet<Element>;\n      }\n    | undefined"
+              },
+              "description": "The brand's least width, with what it asked for and the text size when it\nwas found, and the elements looked at to find it."
+            },
+            {
+              "kind": "field",
               "name": "#observeFrame",
               "privacy": "private",
               "type": {
@@ -3465,14 +3490,14 @@
               "name": "#resize",
               "privacy": "private",
               "readonly": true,
-              "default": "new ResizeObserver((entries) => { if ( entries.some(({ target }) => this.#sizes.get(target) !== sizeOf(target)) ) { this.fit(); } })"
+              "default": "new ResizeObserver((entries) => { const changed = entries .map(({ target }) => target) .filter((target) => this.#sizes.get(target) !== sizeOf(target)); if (changed.length === 0) return; // At the same width, something in the brand changed size of its own if ( this.getBoundingClientRect().width === this.#width && changed.some((target) => this.#inBrand(target)) ) { this.#kept = undefined; } this.#fit(); })"
             },
             {
               "kind": "field",
               "name": "#mutations",
               "privacy": "private",
               "readonly": true,
-              "default": "new MutationObserver(() => this.fit())"
+              "default": "new MutationObserver((records) => { this.#notice(records); this.#fit(); })"
             },
             {
               "kind": "field",
@@ -3568,6 +3593,34 @@
             },
             {
               "kind": "method",
+              "name": "#inBrand",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "node",
+                  "type": {
+                    "text": "Node"
+                  }
+                }
+              ],
+              "description": "Whether `node` is in the brand's content, through shadow roots."
+            },
+            {
+              "kind": "method",
+              "name": "#notice",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "records",
+                  "type": {
+                    "text": "readonly MutationRecord[]"
+                  }
+                }
+              ],
+              "description": "Drops the kept brand width if `records` may have changed it."
+            },
+            {
+              "kind": "method",
               "name": "#brandFloor",
               "privacy": "private",
               "parameters": [
@@ -3578,7 +3631,27 @@
                   }
                 }
               ],
-              "description": "The least width the brand can have with nothing in it clipped."
+              "description": "The least width the brand can have with nothing in it clipped. Finding it\ntakes many layouts, so it's kept while the brand asks for the same width\nin the same text size, and nothing in it is seen to change."
+            },
+            {
+              "kind": "method",
+              "name": "#leastWidth",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "wide",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "seen",
+                  "type": {
+                    "text": "Set<Element>"
+                  }
+                }
+              ],
+              "description": "Narrows the brand from `wide` to the last width that clips nothing."
             },
             {
               "kind": "method",
@@ -3598,6 +3671,38 @@
               "kind": "method",
               "name": "fit",
               "description": "Folds as few of the `data-overflow` actions as leave nothing in the bar\nclipped. The bar does this as it, its text or its content changes; call it\nwhen something inside an element of yours changes size in a way the bar\ncan't see."
+            },
+            {
+              "kind": "method",
+              "name": "#fit",
+              "privacy": "private",
+              "description": "Fits from what's folded now, so a step that changes nothing is cheap."
+            },
+            {
+              "kind": "method",
+              "name": "#leastFolded",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "showing",
+                  "type": {
+                    "text": "readonly Element[]"
+                  }
+                },
+                {
+                  "name": "menu",
+                  "type": {
+                    "text": "GwMenuButton | undefined"
+                  }
+                },
+                {
+                  "name": "seen",
+                  "type": {
+                    "text": "Set<Element>"
+                  }
+                }
+              ],
+              "description": "Folds the fewest of `showing`, the last first, that leave nothing clipped,\nand returns them. It starts from as many as are folded now."
             },
             {
               "kind": "method",
@@ -50652,6 +50757,20 @@
               "kind": "method",
               "name": "click",
               "description": "Presses its button, as a click on it from outside would, such as from a\nmenu it has folded into."
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "description": "Focuses its first control, its button where it has one. Unlike\n`delegatesFocus`, a press on blank space in it still focuses nothing."
             },
             {
               "kind": "method",

@@ -5,6 +5,7 @@
  * @module
  */
 import { GwElement, css, h } from "./element.js";
+import { tabbables } from "./focus-trap.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-menu-button.js";
 import type { OptionItem } from "./gw-option-list.js";
@@ -416,6 +417,14 @@ export class GwThemePicker extends GwElement {
    */
   override click() {
     this.#button.click();
+  }
+
+  /**
+   * Focuses its first control, its button where it has one. Unlike
+   * `delegatesFocus`, a press on blank space in it still focuses nothing.
+   */
+  override focus(options?: FocusOptions) {
+    tabbables(this)[0]?.focus(options);
   }
 
   /** Opens the popover under the button, or with `cycle`, steps to the next mode. */

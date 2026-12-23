@@ -15,6 +15,9 @@ type Act =
   | { readonly op: "width"; readonly width: number }
   | { readonly op: "text"; readonly size: number }
   | { readonly op: "menu"; readonly own: boolean }
+  // Gives the title a least width, then takes it away, which changes the
+  // brand's least width and nothing of the width it asks for
+  | { readonly op: "title" }
   | { readonly op: "hide"; readonly hidden: boolean }
   | { readonly op: "choose" }
   | { readonly op: "close" };
@@ -74,6 +77,7 @@ export default test<Step, null, { ui: typeof page }>({
     step({ op: "text", size: 130 }, 3),
     step({ op: "menu", own: true }, 3),
     step({ op: "menu", own: false }, 3),
+    step({ op: "title" }, 6),
     step({ op: "hide", hidden: true }, 2),
     step({ op: "hide", hidden: false }, 2),
     step({ op: "choose" }, 8),
@@ -216,6 +220,14 @@ export async function mount(root: HTMLElement) {
     } else if (action.op === "menu") {
       bar.overflowMenu = action.own ? null : chat;
       chat.hidden = action.own;
+    } else if (action.op === "title") {
+      const title = holder.querySelector("span");
+
+      if (title !== null) {
+        title.style.minWidth = "6rem";
+        bar.fit();
+        title.style.minWidth = "";
+      }
     } else if (action.op === "hide") {
       const theme = marked[1];
 
