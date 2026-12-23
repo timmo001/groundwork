@@ -14,6 +14,7 @@ cd android && gradle :app:installDebug # build the app and install it on a phone
 | Notifications           | Buttons and replies, Live Updates, expiring and taking back, push                               |
 | Camera, voice and files | Photos and video, the live camera and microphone, QR codes, speech, picking and saving          |
 | Links and sharing       | What opened the app, links out, shortcuts, the quick settings tile                              |
+| Widgets                 | Adding the two widgets, what each shows and its setup, every state, the app's theme             |
 | Look and feel           | The phone's colors, system bars, Back with a sheet, dialog and menu, the icon and splash screen |
 | Network                 | Local network access, finding devices, pairing, a page from a server                            |
 | Sample app              | `gw-demo-app`                                                                                   |
@@ -43,6 +44,7 @@ Then take the demo out:
 4. In `mobile.config.ts`, delete `answerInPlace` and `origins`.
 5. Delete `src/serve.ts`, the `.gitignore` beside `package.json`, the `serve` script, and the `@effect/platform-node`, `@timmo001/groundwork-pwa`, `web-push` and `@types/web-push` dependencies.
 6. In `src/index.html`, replace `gw-demo-android` with your own view, under a `gw-app-bar` that holds the theme picker in its `actions` slot and keeps clear of the status bar. In `src/index.ts`, delete the `@timmo001/groundwork-demo` imports and everything that uses `demo`. Drop the `@timmo001/groundwork-demo` dependency.
+7. Delete the sample widgets: `Samples.kt` and `SampleWidgets.kt`, their receivers, setup activities and `SampleStates` in `AndroidManifest.xml`, the `widget_*` files under `android/app/src/main/res/` and the `widget_*` strings. An app with no widgets of its own also drops `:widgets` from `android/settings.gradle.kts` and `android/app/build.gradle.kts`.
 
 The tile, the share filter and the deep link scheme stay. Change the tile's `groundwork.tileLink` to a page of yours.
 
