@@ -457,6 +457,8 @@ In a full bleed widget, the refresh button comes with `WidgetPicture.full`.
 
 `WidgetPicture.full(widget, bitmap, name, open)` is one item filling the widget, with its name and time, an offline badge and refresh. `WidgetPicture.tile(widget, bitmap, name, open, badge)` is a cell of a grid, with an optional badge for a state of its own. The name sits on a dark band and is what TalkBack reads. The band and badge keep their colors in every theme.
 
+Both crop the picture to fill their space. With `whole = true`, all of it shows instead, with the widget's surface around it, or a raised surface in a tile. Give it a picture in its own shape, such as a camera's 4:3, not one already cut to the widget's size.
+
 ### Grid
 
 `WidgetGrid.rows(context, rows)` and `WidgetGrid.columns(context, columns)` take lists of lists of views. Each line, and each cell in a line, gets an equal share, so the grid fills its space at any size. Each cell keeps its own tap, and a cell can be another grid. The app picks the arrangement, as `rows` does in the example.
