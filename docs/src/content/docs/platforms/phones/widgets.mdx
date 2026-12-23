@@ -534,7 +534,7 @@ With `many = false`, one item is picked. With `many = true`, everything starts t
 - **Left all ticked**, a new widget shows all, including items added later.
 - **With anything unticked**, it shows only the ticked ones. New items don't join by themselves. Tick the last unticked item, or press **Select all**, to go back to all.
 
-A picked list only changes when the user changes it. An item `items()` leaves out for a while stays picked, and saving with nothing changed keeps the choice as it was, even with every listed item ticked. **Clear all** also clears picks that aren't listed. When the one picked item isn't listed, nothing shows as picked.
+A picked list only changes when the user changes it. An item `items()` leaves out for a while stays picked. Saving with the same items ticked as before keeps the choice as it was, even when they're all that's listed. **Clear all** also clears picks that aren't listed. When the one picked item isn't listed, nothing shows as picked.
 
 With nothing listed ticked, it can't be saved. In `load`, `choice.from(items) { it.id }` gives the chosen items in their own order. Return `WidgetLoad.Gone` when none of them are left.
 

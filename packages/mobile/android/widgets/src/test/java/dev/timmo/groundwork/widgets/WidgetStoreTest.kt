@@ -20,7 +20,7 @@ class WidgetStoreTest {
     val items = listOf("a", "b", "c")
     val opened = WidgetTicks.of(null, many = true).list(items)
     val all = opened.choice(items, null)!!
-    val picked = opened.tick("b", false, items).choice(items, null)!!
+    val picked = opened.tick("b", false, items, null).choice(items, null)!!
 
     assertEquals(WidgetChoice.All, all)
     assertEquals(WidgetChoice.Picked(listOf("a", "c")), picked)
@@ -38,7 +38,10 @@ class WidgetStoreTest {
       val before = WidgetChoice.Picked(ids)
       val opened = WidgetTicks.of(before, many = true).list(listed)
 
+      val tickedBack = opened.tick("a", false, listed, before).tick("a", true, listed, before)
+
       assertEquals(before, opened.choice(listed, before))
+      assertEquals(before, tickedBack.choice(listed, before))
     }
 
     val before = WidgetChoice.Picked(listOf("a", "c"))
@@ -46,8 +49,8 @@ class WidgetStoreTest {
     val everything = WidgetTicks.of(WidgetChoice.Picked(listOf("a", "b")), many = true)
 
     assertEquals(WidgetChoice.All, everything.toggle(listed).toggle(listed).choice(listed, before))
-    assertEquals(WidgetChoice.All, opened.tick("b", true, listed).choice(listed, before))
-    assertNull(opened.tick("a", false, listed).choice(listed, before))
+    assertEquals(WidgetChoice.All, opened.tick("b", true, listed, before).choice(listed, before))
+    assertNull(opened.tick("a", false, listed, before).choice(listed, before))
   }
 
   @Test
