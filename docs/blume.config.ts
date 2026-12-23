@@ -287,6 +287,7 @@ export default defineConfig(
                   "/platforms/phones/pwa",
                   "/platforms/phones/android",
                   "/platforms/phones/shell",
+                "/platforms/phones/widgets",
                 ],
               },
             ],

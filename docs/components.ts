@@ -24,6 +24,7 @@ import ThemePreview from "./components/theme-preview.astro";
 import ThemeSwatches from "./components/theme-swatches.astro";
 import ThemeEditor from "./components/theme-editor.astro";
 import TokenScale from "./components/token-scale.astro";
+import WidgetMocks from "./components/widget-mocks.astro";
 
 export default defineComponents({
   layout: {
@@ -48,5 +49,6 @@ export default defineComponents({
     ThemeEditor,
     ThemeSwatches,
     TokenScale,
+    WidgetMocks,
   },
 });

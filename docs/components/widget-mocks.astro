@@ -1,0 +1,340 @@
+---
+/**
+ * `<WidgetMocks>`: live mockups of the Android home screen widgets on
+ * /platforms/phones/widgets, drawn with the theme's tokens inside `<Demo>`.
+ * The parts and words follow `packages/mobile/android/widgets`.
+ */
+interface Props {
+  /** The two widgets and their parts, or one for every state. */
+  set: "parts" | "states";
+}
+
+interface Mock {
+  label: string;
+  kind: "header" | "bleed";
+  time?: string;
+  loading?: boolean;
+  offline?: boolean;
+  title?: string;
+  hint?: string;
+}
+
+const names = ["Porch", "Garden", "Roof", "Lake", "Hill"];
+
+const mocks: Mock[] =
+  Astro.props.set === "parts"
+    ? [
+        { label: "One item, full bleed", kind: "bleed", time: "3:40 PM" },
+        { label: "Many items, header and grid", kind: "header", time: "3:40 PM" },
+      ]
+    : [
+        { label: "Ready", kind: "header", time: "3:40 PM" },
+        { label: "Loading", kind: "header", time: "3:40 PM", loading: true },
+        {
+          label: "Offline, content kept",
+          kind: "header",
+          time: "3:40 PM",
+          offline: true,
+        },
+        {
+          label: "Offline, one item",
+          kind: "bleed",
+          time: "3:40 PM",
+          offline: true,
+        },
+        {
+          label: "Offline, nothing kept",
+          kind: "header",
+          title: "Offline",
+          hint: "Tap to try again",
+        },
+        {
+          label: "Never loaded",
+          kind: "header",
+          title: "Nothing loaded yet",
+          hint: "Tap to try again",
+        },
+        {
+          label: "Loading, nothing kept",
+          kind: "bleed",
+          loading: true,
+          title: "Loading",
+        },
+        {
+          label: "Signed out",
+          kind: "header",
+          title: "Signed out",
+          hint: "Tap to sign in",
+        },
+        {
+          label: "Empty",
+          kind: "header",
+          title: "Nothing to show",
+          hint: "Tap to open the app",
+        },
+        {
+          label: "Chosen item gone",
+          kind: "bleed",
+          title: "No longer there",
+          hint: "Tap to choose again",
+        },
+        {
+          label: "Not set up",
+          kind: "bleed",
+          title: "Not set up yet",
+          hint: "Tap to choose",
+        },
+      ];
+---
+
+<div class="widget-mocks" data-set={Astro.props.set}>
+  {
+    mocks.map((mock) => (
+      <figure>
+        <div class="widget" data-kind={mock.kind}>
+          {mock.kind === "header" && (
+            <div class="header">
+              <span class="title">Samples</span>
+              {mock.time && (
+                <span class:list={["time", { offline: mock.offline }]}>
+                  {mock.offline ? `Offline, from ${mock.time}` : mock.time}
+                </span>
+              )}
+              <span class="refresh">
+                {mock.loading ? (
+                  <span class="spinner" />
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z" />
+                  </svg>
+                )}
+              </span>
+            </div>
+          )}
+          {mock.title ? (
+            <div class="message">
+              {mock.loading && <span class="spinner" />}
+              <span class="heading">{mock.title}</span>
+              {mock.hint && <span class="hint">{mock.hint}</span>}
+            </div>
+          ) : mock.kind === "header" ? (
+            <div class="grid">
+              {names.map((name) => (
+                <span class="picture">
+                  <span class="caption">{name}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div class="picture full">
+              {mock.offline && (
+                <span class="badge">Offline, from {mock.time}</span>
+              )}
+              <span class="caption">
+                {mock.offline ? "Garden" : `Garden, ${mock.time}`}
+              </span>
+              <span class="circle">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z" />
+                </svg>
+              </span>
+            </div>
+          )}
+        </div>
+        <figcaption>{mock.label}</figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<style>
+  .widget-mocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--gw-space-5);
+    align-items: end;
+  }
+
+  .widget-mocks[data-set="parts"] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-block-start: var(--gw-space-2);
+    color: var(--gw-color-text-secondary);
+    font-size: var(--gw-font-size-xs);
+    text-align: center;
+  }
+
+  /* The launcher's corners, not the theme's */
+  .widget {
+    display: flex;
+    flex-direction: column;
+    block-size: 11rem;
+    overflow: hidden;
+    border: 1px solid var(--gw-color-border-normal);
+    border-radius: 28px;
+    background: var(--gw-color-surface-default);
+    font-family: Roboto, system-ui, sans-serif;
+    line-height: 1.3;
+  }
+
+  .widget[data-kind="header"] {
+    padding: 8px;
+  }
+
+  .widget[data-kind="bleed"] {
+    inline-size: min(100%, 11rem);
+    margin-inline: auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 48px;
+    padding-inline-start: 8px;
+  }
+
+  .title {
+    flex: 1;
+    overflow: hidden;
+    color: var(--gw-color-text-strong);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .time {
+    color: var(--gw-color-text-secondary);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .time.offline {
+    color: var(--gw-color-danger);
+  }
+
+  .refresh {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    color: var(--gw-color-text-primary);
+  }
+
+  svg {
+    inline-size: 20px;
+    block-size: 20px;
+    fill: currentcolor;
+  }
+
+  .spinner {
+    display: block;
+    inline-size: 20px;
+    block-size: 20px;
+    border: 2px solid var(--gw-color-accent);
+    border-block-start-color: transparent;
+    border-radius: 50%;
+  }
+
+  .message {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    text-align: center;
+  }
+
+  .heading {
+    color: var(--gw-color-text-strong);
+    font-size: 0.875rem;
+  }
+
+  .hint {
+    color: var(--gw-color-text-secondary);
+    font-size: 0.75rem;
+  }
+
+  .grid {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .picture {
+    position: relative;
+    display: block;
+    flex: 1 1 30%;
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: var(--gw-color-info);
+    background-image:
+      radial-gradient(
+        circle at 75% 28%,
+        var(--gw-color-warning) 0 9%,
+        transparent 10%
+      ),
+      radial-gradient(
+        120% 70% at 30% 110%,
+        var(--gw-color-success) 0 70%,
+        transparent 71%
+      );
+  }
+
+  .picture.full {
+    border-radius: 0;
+  }
+
+  /* The dark band and the badge keep their colors, as they sit on pictures */
+  .caption,
+  .badge {
+    position: absolute;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 72%);
+    color: #fff;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .caption {
+    inset-block-end: 4px;
+    inset-inline-start: 4px;
+  }
+
+  .full .caption {
+    inset-block-end: 8px;
+    inset-inline-start: 8px;
+  }
+
+  .badge {
+    inset-block-start: 8px;
+    inset-inline-start: 8px;
+    background: #8f251f;
+  }
+
+  .circle {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inset-block-end: 4px;
+    inset-inline-end: 4px;
+    inline-size: 48px;
+    block-size: 48px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 72%);
+    color: #fff;
+  }
+</style>

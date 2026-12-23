@@ -16,7 +16,7 @@ search:
 
 Start with a [progressive web app (PWA)](/platforms/phones/pwa). When you need Android features such as Quick Settings tiles, load the same page in the [Kotlin shell](/platforms/phones/shell) around the system WebView.
 
-<PageCards paths={["/platforms/phones/pwa", "/platforms/phones/android", "/platforms/phones/shell"]} />
+<PageCards paths={["/platforms/phones/pwa", "/platforms/phones/android", "/platforms/phones/shell", "/platforms/phones/widgets"]} />
 
 ## PWA or Android shell? [#the-floor-and-the-shell]
 
@@ -30,7 +30,7 @@ Both use the same [web components](/components) and [theme CSS](/design/themes/u
 | Taking shares from other apps | Text and links | Text and links, plus the sharing shortcut ID when present. File shares need app code. |
 | Starting offline | After the service worker caches the app | With the [bundled page](/platforms/phones/android#bundled-or-hosted) |
 | [Push notifications](/systems/behavior/notifications#push) | Web Push through the browser | UnifiedPush, with FCM when there's no distributor |
-| Home screen widgets and Quick Settings tiles | No | Add a widget in the app or extend `ShellTileService` for a tile |
+| Home screen widgets and Quick Settings tiles | No | Add [widgets](/platforms/phones/widgets) on the shell or extend `ShellTileService` for a tile |
 | Native background work and foreground services | No | Add them in Kotlin |
 | Biometrics and the system keystore | Passkeys only | Available to the app's Kotlin code |
 | Releases | Wherever the page is hosted | [Signed APKs on GitHub and an F-Droid repository](/platforms/phones/android#releases) |

@@ -1,0 +1,590 @@
+---
+title: Home screen widgets
+description: Add Android home screen widgets that take the app's theme, handle every state and ask what to show.
+search:
+  keywords:
+    - android-widgets
+    - app widget
+    - ShellWidgetProvider
+    - WidgetSetup
+    - WidgetFrame
+    - WidgetPicture
+    - WidgetGrid
+    - RemoteViews
+    - APPWIDGET_UPDATE
+    - lock screen
+---
+
+The `android-widgets` module adds home screen widgets to the [Android shell](/platforms/phones/shell). The app writes what's its own: its data, its items and its manifest entries.
+
+<Demo id="widget-parts" layout="stack">
+  <WidgetMocks set="parts" />
+</Demo>
+
+## What you get
+
+- The theme picked in the app, in light and dark.
+- A header with a title, the time and refresh, or one picture filling the widget.
+- Pictures with their names, and grids that fill any size.
+- [Every state](#every-state), with the last content kept when a refresh fails.
+- A native screen that asks what to show, with [one item or all](#setup).
+- Loading in the background, on a refresh tap or when the app asks.
+
+A widget is made of Android's `RemoteViews`, so it needs no extra libraries. It doesn't refresh on a timer.
+
+Here are the demo's two widgets on an emulator with the phone's own light colors, then the larger one with a dark theme picked in the app:
+
+<div style={{ display: "flex", flexWrap: "wrap", gap: "var(--gw-space-4)", alignItems: "flex-start" }}>
+  <img src="/screenshots/phones/widgets-one.png" alt="The demo's one-sample widget: a picture filling it, with its name, the time and a refresh button" width="470" height="550" style={{ flex: "0 1 10rem", minWidth: 0, height: "auto", margin: 0 }} />
+  <img src="/screenshots/phones/widgets-many.png" alt="The demo's widget with seven sample pictures, in the phone's light colors" width="980" height="840" style={{ flex: "1 1 14rem", minWidth: 0, maxWidth: "18rem", height: "auto", margin: 0 }} />
+  <img src="/screenshots/phones/widgets-theme.png" alt="The same widget in a dark theme picked in the app" width="980" height="1133" style={{ flex: "1 1 14rem", minWidth: 0, maxWidth: "18rem", height: "auto", margin: 0 }} />
+</div>
+
+## What the app writes
+
+### Add the module
+
+Map both items in the app's [`sync.json`](/workflow/sync):
+
+```json
+{
+  "items": {
+    "android-shell": "android/shell",
+    "android-widgets": "android/widgets"
+  }
+}
+```
+
+Include both in `settings.gradle.kts`, and make the app module depend on both:
+
+```kotlin
+include(":app", ":shell", ":widgets")
+```
+
+```kotlin
+dependencies {
+  implementation(project(":shell"))
+  implementation(project(":widgets"))
+}
+```
+
+### A working example
+
+These are the two widgets of the [template app](https://github.com/timmo001/groundwork/tree/main/templates/android-app): one sample picture you choose, and many. They have no server. Each widget is a `ShellWidgetProvider`, with a `WidgetSetup` screen:
+
+| You write | It does |
+| --- | --- |
+| `load` | Gets the content for the chosen items, as a string that `render` reads |
+| `render` | Draws that content at one size |
+| `preview` | Optional sample content for the widget picker |
+| `items` and `many` | Lists what setup offers, and whether many can be ticked |
+
+<Tabs>
+<Tab title="Widgets">
+
+```kotlin
+package dev.timmo.groundwork.demo
+
+import android.content.Context
+import android.widget.RemoteViews
+import dev.timmo.groundwork.widgets.ShellWidgetProvider
+import dev.timmo.groundwork.widgets.WidgetChoice
+import dev.timmo.groundwork.widgets.WidgetFrame
+import dev.timmo.groundwork.widgets.WidgetGrid
+import dev.timmo.groundwork.widgets.WidgetLoad
+import dev.timmo.groundwork.widgets.WidgetPicture
+import dev.timmo.groundwork.widgets.WidgetRender
+import dev.timmo.groundwork.widgets.WidgetSetup
+import kotlin.math.abs
+import kotlin.math.ln
+
+class SampleWidget : ShellWidgetProvider() {
+  override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad = Samples.load(context, choice)
+
+  override fun preview(context: Context) = "porch"
+
+  override fun render(widget: WidgetRender): RemoteViews =
+    WidgetFrame.bleed(widget) { content ->
+      val id = content.substringBefore(",")
+      val picture =
+        widget.pictures.get(id, 1, widget.px(widget.size.width), widget.px(widget.size.height)) { width, height ->
+          Samples.picture(widget.palette, id, widget.loadedAt, width, height)
+        }
+
+      WidgetPicture.full(widget, picture, Samples.name(id), widget.open(Samples.LINK))
+    }
+}
+
+class SamplesWidget : ShellWidgetProvider() {
+  override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad = Samples.load(context, choice)
+
+  override fun preview(context: Context) = "porch,garden,roof,lake"
+
+  override fun render(widget: WidgetRender): RemoteViews =
+    WidgetFrame.header(widget, widget.context.getString(R.string.widget_samples)) { content ->
+      val ids = content.split(",")
+      val width = (widget.size.width - 16).coerceAtLeast(40f)
+      val height = (widget.size.height - 64).coerceAtLeast(40f)
+      val rows = rows(ids, width / height)
+      val offline = Samples.state(widget.context) == "one-offline"
+      var index = 0
+
+      WidgetGrid.rows(
+        widget.context,
+        rows.map { row ->
+          row.map { id ->
+            val picture =
+              widget.pictures.get(id, ids.size, widget.px(width / row.size), widget.px(height / rows.size)) { w, h ->
+                Samples.picture(widget.palette, id, widget.loadedAt, w, h)
+              }
+            val badge =
+              if (offline && index++ == 1) {
+                widget.context.getString(R.string.widget_offline_badge, widget.time.orEmpty())
+              } else {
+                null
+              }
+
+            WidgetPicture.tile(widget, picture, Samples.name(id), widget.open(Samples.LINK), badge)
+          }
+        },
+      )
+    }
+
+  /** As many rows as give tiles nearest 4:3 in a space of [aspect], shorter rows first. */
+  private fun rows(ids: List<String>, aspect: Float): List<List<String>> {
+    val count =
+      (1..ids.size).minBy { rows -> abs(ln(aspect * rows / (ids.size.toFloat() / rows) / (4f / 3f))) }
+    val base = ids.size / count
+    val longer = ids.size % count
+    var start = 0
+
+    return List(count) { row ->
+      val length = base + if (row >= count - longer) 1 else 0
+
+      ids.subList(start, start + length).also { start += length }
+    }
+  }
+}
+
+class SampleSetup : WidgetSetup() {
+  override val many = false
+
+  override fun items() = Samples.items(this)
+}
+
+class SamplesSetup : WidgetSetup() {
+  override val many = true
+
+  override fun items() = Samples.items(this)
+}
+```
+
+</Tab>
+<Tab title="Data">
+
+The demo's stand-in for a service. It keeps a state to return, so every state can be tried, and draws its pictures on the phone.
+
+```kotlin
+package dev.timmo.groundwork.demo
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Shader
+import dev.timmo.groundwork.widgets.WidgetChoice
+import dev.timmo.groundwork.widgets.WidgetColor
+import dev.timmo.groundwork.widgets.WidgetItem
+import dev.timmo.groundwork.widgets.WidgetItems
+import dev.timmo.groundwork.widgets.WidgetLoad
+import dev.timmo.groundwork.widgets.WidgetPalette
+
+object Samples {
+  const val LINK = "groundwork-demo://#phone"
+
+  private val names = listOf("Porch", "Garden", "Roof", "Lake", "Hill", "Shed", "Orchard")
+
+  private fun prefs(context: Context) = context.getSharedPreferences("samples", Context.MODE_PRIVATE)
+
+  fun state(context: Context): String = prefs(context).getString("state", null) ?: "ready"
+
+  fun setState(context: Context, state: String) = prefs(context).edit().putString("state", state).apply()
+
+  fun all(context: Context): List<WidgetItem> =
+    (if (state(context) == "more") names + "Meadow" else names).map { WidgetItem(it.lowercase(), it, "Sample picture") }
+
+  fun load(context: Context, choice: WidgetChoice): WidgetLoad {
+    wait(context)
+
+    return when (state(context)) {
+      "offline" -> WidgetLoad.Offline
+      "signed-out" -> WidgetLoad.SignedOut
+      "empty" -> WidgetLoad.Empty
+      "gone" -> WidgetLoad.Gone
+      else -> {
+        val chosen = choice.from(all(context)) { it.id }
+
+        if (chosen.isEmpty()) WidgetLoad.Gone else WidgetLoad.Ready(chosen.joinToString(",") { it.id })
+      }
+    }
+  }
+
+  fun items(context: Context): WidgetItems {
+    wait(context)
+
+    return when (state(context)) {
+      "setup-failed" -> WidgetItems.Failed
+      "signed-out" -> WidgetItems.SignedOut
+      "empty" -> WidgetItems.Found(emptyList())
+      else -> WidgetItems.Found(all(context))
+    }
+  }
+
+  fun name(id: String): String = id.replaceFirstChar { it.uppercase() }
+
+  // As long as a quick server would take, or one slower than the time limit
+  private fun wait(context: Context) = Thread.sleep(if (state(context) == "slow") 45_000 else 600)
+
+  /** A landscape for [id], with the sun where [time] puts it, so a refresh shows. */
+  fun picture(palette: WidgetPalette, id: String, time: Long, width: Int, height: Int): Bitmap {
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val seed = (names + "Meadow").indexOfFirst { it.lowercase() == id }.coerceAtLeast(0)
+    val w = width.toFloat()
+    val h = height.toFloat()
+
+    fun color(role: WidgetColor) = palette.color(role, night = true)
+
+    paint.shader =
+      LinearGradient(0f, 0f, 0f, h, color(WidgetColor.Info), color(WidgetColor.Accent), Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, w, h, paint)
+    paint.shader = null
+
+    paint.color = color(WidgetColor.Warning)
+    canvas.drawCircle(w * (0.2f + (time / 1000 % 7) * 0.1f), h * 0.28f, minOf(w, h) * 0.11f, paint)
+
+    paint.color = color(WidgetColor.Success)
+    canvas.drawPath(
+      Path().apply {
+        moveTo(0f, h * (0.55f + (seed % 3) * 0.08f))
+        quadTo(w * (0.25f + (seed % 4) * 0.15f), h * 0.35f, w, h * (0.6f + (seed % 2) * 0.1f))
+        lineTo(w, h)
+        lineTo(0f, h)
+        close()
+      },
+      paint,
+    )
+
+    paint.color = color(WidgetColor.Danger)
+    val house = minOf(w, h) * 0.22f
+    val left = w * (0.12f + seed * 0.09f)
+
+    canvas.drawRect(left, h * 0.68f, left + house, h * 0.68f + house, paint)
+
+    return bitmap
+  }
+}
+```
+
+</Tab>
+<Tab title="Manifest">
+
+Each widget is a receiver that isn't exported, with its name as the label. Each setup screen is an exported activity, with its own task so it never lands on top of the app.
+
+```xml
+<receiver
+  android:name=".SampleWidget"
+  android:exported="false"
+  android:label="@string/widget_sample">
+  <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+  </intent-filter>
+  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sample" />
+</receiver>
+<receiver
+  android:name=".SamplesWidget"
+  android:exported="false"
+  android:label="@string/widget_samples">
+  <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+  </intent-filter>
+  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_samples" />
+</receiver>
+<activity
+  android:name=".SampleSetup"
+  android:excludeFromRecents="true"
+  android:exported="true"
+  android:taskAffinity="">
+  <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+  </intent-filter>
+</activity>
+<activity
+  android:name=".SamplesSetup"
+  android:excludeFromRecents="true"
+  android:exported="true"
+  android:taskAffinity="">
+  <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+  </intent-filter>
+</activity>
+```
+
+</Tab>
+<Tab title="Provider XML">
+
+One file per widget in `res/xml`. It names the setup screen and sets the sizes. `gw_widget_initial` comes with the module, `previewLayout` is a still layout of the app's own, and `updatePeriodMillis="0"` turns Android's timer off.
+
+`res/xml/widget_sample.xml`:
+
+```xml
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:configure="dev.timmo.groundwork.demo.SampleSetup"
+  android:description="@string/widget_sample_description"
+  android:initialLayout="@layout/gw_widget_initial"
+  android:minWidth="110dp"
+  android:minHeight="110dp"
+  android:minResizeWidth="110dp"
+  android:minResizeHeight="40dp"
+  android:previewLayout="@layout/widget_sample_preview"
+  android:resizeMode="horizontal|vertical"
+  android:targetCellWidth="2"
+  android:targetCellHeight="2"
+  android:updatePeriodMillis="0"
+  android:widgetCategory="home_screen"
+  android:widgetFeatures="reconfigurable" />
+```
+
+`res/xml/widget_samples.xml`:
+
+```xml
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:configure="dev.timmo.groundwork.demo.SamplesSetup"
+  android:description="@string/widget_samples_description"
+  android:initialLayout="@layout/gw_widget_initial"
+  android:minWidth="250dp"
+  android:minHeight="110dp"
+  android:minResizeWidth="180dp"
+  android:minResizeHeight="110dp"
+  android:previewLayout="@layout/widget_samples_preview"
+  android:resizeMode="horizontal|vertical"
+  android:targetCellWidth="4"
+  android:targetCellHeight="2"
+  android:updatePeriodMillis="0"
+  android:widgetCategory="home_screen"
+  android:widgetFeatures="reconfigurable" />
+```
+
+</Tab>
+</Tabs>
+
+The strings and still preview layouts are in the template's [`res` folder](https://github.com/timmo001/groundwork/tree/main/templates/android-app/android/app/src/main/res).
+
+### Load and refresh
+
+`load` runs in the background and may block. It returns one of these:
+
+| Result | Meaning |
+| --- | --- |
+| `WidgetLoad.Ready(content)` | The content to show and keep, in any form `render` reads |
+| `WidgetLoad.Offline` | No answer. The last content stays. |
+| `WidgetLoad.SignedOut` | The app needs a sign-in |
+| `WidgetLoad.Empty` | There's nothing to show |
+| `WidgetLoad.Gone` | The chosen item isn't there any more |
+
+A load that throws, or takes longer than 30 seconds, counts as offline. With no network at all, the widget shows offline at once and keeps what it had. A network that only reaches the home, or a VPN, is enough to load. Android decides when the background work starts.
+
+For a signed-in service, fetch with the shell's [`ShellHttp`](/platforms/phones/shell#background-requests-and-widgets), where `service` is its URL:
+
+```kotlin
+override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad =
+  when (val result = ShellHttp.request(context, service, "api/cameras")) {
+    is ShellHttpResult.Ok -> WidgetLoad.Ready(result.bytes.decodeToString())
+    ShellHttpResult.SignedOut -> WidgetLoad.SignedOut
+    is ShellHttpResult.HttpError, is ShellHttpResult.NetworkError -> WidgetLoad.Offline
+  }
+```
+
+A widget loads when it's added, when its choice changes, after a phone is restored and when its refresh button is tapped. Two quick taps load once. To load every one of a widget from the app, such as after a push, a sign-in or a change made in the page, call `refresh`:
+
+```kotlin
+override fun onBridgeReady(bridge: Bridge) {
+  bridge.handle("refreshWidgets") { _, reply ->
+    SamplesWidget().refresh(this)
+    reply.ok(true)
+  }
+}
+```
+
+Call it after a sign-in in particular: a one-item widget has no refresh button while it shows signed out, empty or gone.
+
+## The parts
+
+`render` is called once for each size the launcher may show, and can run on the main thread. It only draws: do the fetching in `load`.
+
+| From `widget` | What it is |
+| --- | --- |
+| `context`, `id` | The app's context and the widget's id |
+| `size` | The size to draw, in dp |
+| `choice` | What the widget shows |
+| `status` | How the last load ended |
+| `content`, `loadedAt`, `time` | The last content, when it loaded and that time as the phone shows it |
+| `loading` | Whether a load is running |
+| `palette`, `pictures` | The colors and the picture budget |
+| `px(dp)` | Dp in pixels |
+| `open(link)` | A tap that opens the app, at a page when there's a link |
+
+### Frames
+
+`WidgetFrame.header(widget, title)` puts the title, time and refresh over the content. `WidgetFrame.bleed(widget)` lets the content fill the widget. Both take a block that draws the content, only call it when there's content, and otherwise show the [state](#every-state).
+
+In a full bleed widget, the refresh button comes with `WidgetPicture.full`.
+
+### Pictures
+
+`WidgetPicture.full(widget, bitmap, name, open)` is one item filling the widget, with its name and time, an offline badge and refresh. `WidgetPicture.tile(widget, bitmap, name, open, badge)` is a cell of a grid, with an optional badge for a state of its own. The name sits on a dark band and is what TalkBack reads. The band and badge keep their colors in every theme.
+
+### Grid
+
+`WidgetGrid.rows(context, rows)` and `WidgetGrid.columns(context, columns)` take lists of lists of views. Each line, and each cell in a line, gets an equal share, so the grid fills its space at any size. Each cell keeps its own tap, and a cell can be another grid. The app picks the arrangement, as `rows` does in the example.
+
+### Stored pictures
+
+Keep downloaded pictures with `WidgetStore(context).write(id, name, bytes)`, which writes each file whole. They're in the widget's own folder, `directory(id)`, which is removed with the widget.
+
+```kotlin
+// In load
+WidgetStore(context).write(id, "porch.jpg", bytes)
+
+// In render
+val file = WidgetStore(widget.context).directory(widget.id).resolve("porch.jpg")
+val picture = widget.pictures.get("porch", 1, widget.px(widget.size.width), widget.px(widget.size.height)) { _, _ ->
+  BitmapFactory.decodeFile(file.path)
+}
+```
+
+Android limits how much memory a widget's pictures can take. `widget.pictures.get(key, count, width, height)` gives each of `count` pictures its share, makes a picture once for all sizes and scales down one that's too large. Its block gets the size to draw or decode at.
+
+### Preview
+
+On Android 15 and later, the widget picker shows a live preview: `render` with the content from `preview()`. Return sample content. There are no stored files or widget id then, so draw samples. Android 14 shows the still `previewLayout`.
+
+The live preview is published when the app's theme changes. Call `WidgetPreview.publish(context, SamplesWidget())` when the sample content changes. Android allows about two an hour. An app update drops the live preview: it's published again for widgets already placed, and others show the still one until the theme changes or the app calls `publish`.
+
+### Words
+
+The words the parts show are string resources named `gw_widget_*`, such as `gw_widget_signed_out`. Define a string with the same name to replace one.
+
+## Every state
+
+<Demo id="widget-states" layout="stack">
+  <WidgetMocks set="states" />
+</Demo>
+
+| State | What shows | A tap on the message |
+| --- | --- | --- |
+| Ready | The content and its time | |
+| Loading | The last content, with a spinner in place of refresh | |
+| Offline, content kept | The last content and the time it's from | |
+| Offline, nothing kept | Offline | Tries again |
+| Never loaded | Nothing loaded yet | Tries again |
+| Loading, nothing kept | Loading | Opens the app |
+| Signed out | Signed out | Opens the app |
+| Empty | Nothing to show | Opens the app |
+| Chosen item gone | No longer there | Opens setup |
+| Not set up | Not set up yet | Opens setup |
+
+A failed load keeps what the widget had. Signed out, empty and gone delete the stored content and pictures. A narrow widget hides its title while offline, to fit the whole offline line.
+
+Restoring a phone keeps each widget's choice, drops its content and loads again, as pictures aren't backed up.
+
+To try each state, run the template app and set what its next load finds:
+
+```sh
+adb shell am broadcast -n dev.timmo.groundwork.demo/.SampleStates --es state offline --ez refresh true
+```
+
+The states are listed at the top of [`Samples.kt`](https://github.com/timmo001/groundwork/blob/main/templates/android-app/android/app/src/main/java/dev/timmo/groundwork/demo/Samples.kt). The samples open `#phone`, the demo's only section.
+
+## Setup: all or picked [#setup]
+
+The setup screen opens when a widget is added. It's native, so it opens at once and never lands on a sign-in page. With `reconfigurable`, it opens again from the widget's menu. Cancelling while adding adds no widget.
+
+<img src="/screenshots/phones/widgets-setup.png" alt="The setup screen with nothing ticked, so Save is disabled" width="540" height="1163" style={{ maxWidth: "16rem", height: "auto", marginInline: "auto" }} />
+
+With `many = false`, one item is picked. With `many = true`, everything starts ticked, and:
+
+- **Everything ticked** shows all, including items added later.
+- **Anything unticked** shows only the ticked ones. New items don't join by themselves. Tick everything again to go back to all.
+
+With nothing ticked, it can't be saved. In `load`, `choice.from(items) { it.id }` gives the chosen items in their own order. Return `WidgetLoad.Gone` when none of them are left.
+
+`items()` runs in the background and returns `WidgetItems.Found` with a `WidgetItem(id, name, detail)` for each, `WidgetItems.SignedOut` or `WidgetItems.Failed`. The screen shows loading, a failure with a retry, signed out with a button to open the app, or nothing to choose. Changing the choice drops the old content and loads again.
+
+A widget with no `android:configure` has no setup screen and shows all.
+
+## Colors
+
+Widgets use the theme picked in the app, in light and dark, and the launcher switches between them with the phone, even with the app closed. [`connectMobile`](/platforms/phones/shell#background-requests-and-widgets) hands the colors to the shell, with nothing for the app to call.
+
+- Until the app has been opened once, widgets use the phone's own colors.
+- With the phone's dynamic color picked, widgets read the live colors, so a new wallpaper shows.
+- A mode locked in the app (light, dark or darker) stays locked in the widget.
+
+To draw something of your own, use `widget.palette` with a `WidgetColor` role: `text`, `background` and `image` set a view's color in both modes, and `color` gives the color now.
+
+:::note
+A color the app overrides on `:root` with separate rules for light and dark reaches the widget as the value on screen, in both modes. Put the override where the theme is set instead, with `light-dark()`:
+
+```css
+[data-gw-theme] {
+  --gw-color-accent: light-dark(#5b2bd9, #b69cff);
+}
+```
+
+Keep it outside a [cascade layer](/design/themes/using#overriding-tokens), so it wins over the theme's own.
+:::
+
+## Sizes and touch
+
+The provider XML sets the smallest size and the size a widget starts at, and `render` gets each real size in dp. Lay out from that size, as people resize widgets up to a full page.
+
+- The outer and inner corners are the launcher's, with no margin outside the frame.
+- Refresh is 48dp. Keep anything else that can be pressed at least that size, grid cells included.
+- Refresh and opening an item are always separate targets.
+- Text is in `sp`, so it grows with the phone's font size up to 200%.
+- Layouts use start and end, so they mirror in right to left languages.
+- Every picture and button has a name for TalkBack.
+
+Samsung's launcher hasn't been tried.
+
+## The lock screen
+
+Keep widgets off the lock screen, where anyone holding the phone sees them. Copy each provider XML to `res/xml-v36` and change its category:
+
+```xml
+android:widgetCategory="home_screen|not_keyguard"
+```
+
+## Checklist
+
+Check each widget for:
+
+- **Name:** the receiver's `android:label` says what it shows.
+- **Description:** `android:description` says it in one line.
+- **Preview:** a still `previewLayout`, and sample content from `preview()`. Neither shows anyone's own data.
+- **TalkBack:** every picture, button and state is read out. Name anything you draw yourself.
+- **200% text:** nothing needed is cut off.
+- **Right to left:** the layout mirrors.
+- **A tap:** opens the right page with the app closed, open and in the background.
+- **A refresh:** loads again without opening the app, keeps what's shown meanwhile and ends its spinner.
+- **States:** every one has been seen on a phone or emulator.
+- **Colors:** a theme picked in the app, light and dark, and before the first open.
+- **Lock screen:** the widget isn't offered there.
+
+## References
+
+- Android app widgets: [Docs](https://developer.android.com/develop/ui/views/appwidgets/overview)
