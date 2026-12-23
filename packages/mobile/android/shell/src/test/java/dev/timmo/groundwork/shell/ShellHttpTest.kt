@@ -1,6 +1,6 @@
 /**
  * The rules that guard a sign-in: which origin gets it, which headers it is,
- * and that a redirect is never followed with it.
+ * and that a redirect is never followed with it, whoever sends.
  */
 package dev.timmo.groundwork.shell
 
@@ -58,6 +58,10 @@ class ShellHttpTest {
     assertFalse(same("https://app.example/", "https://app.example:8443/api"))
     assertFalse(same("https://app.example/", "https://app.example.other.example/api"))
     assertFalse(same("file:///tmp/", "a"))
+    assertFalse(same("https:///base/", "api"))
+    assertFalse(same("https://app.example/", "https://user@app.example/api"))
+    assertFalse(same("https://app.example/", "https://user:word@app.example/api"))
+    assertFalse(same("https://user@app.example/", "api"))
   }
 
   @Test
@@ -68,6 +72,7 @@ class ShellHttpTest {
     assertEquals(mapOf("authorization" to "stored"), ShellHttp.signedHeaders(mapOf("authorization" to "stored"), cookie = jar))
     assertEquals(mapOf("Authorization" to "own"), ShellHttp.signedHeaders(emptyMap(), mapOf("Authorization" to "own"), jar))
     assertEquals(emptyMap<String, String>(), ShellHttp.signedHeaders(emptyMap()) { "" })
+    assertEquals(mapOf("cookie" to "own"), ShellHttp.signedHeaders(emptyMap(), mapOf("cookie" to "own"), jar))
   }
 
   @Test
@@ -85,6 +90,19 @@ class ShellHttpTest {
     }
     assertEquals(ShellHttpResult.SignedOut, send("302", "POST"))
     assertTrue(seen.none { it.contains("/200") })
+  }
+
+  /** Push reads the status of this, so it must be the redirect's own. */
+  @Test
+  fun anExchangeKeepsOtherSignInHeadersFromARedirect() {
+    val url = URL("http://127.0.0.1:${server.address.port}/302")
+    val status =
+      ShellHttp.exchange("GET", url, mapOf("X-API-Key" to "key", "Cookie" to "session=1"), null, null, 2_000, 2_000) { _, status ->
+        status
+      }
+
+    assertEquals(302, status)
+    assertEquals(listOf("GET /302 null"), seen)
   }
 
   @Test

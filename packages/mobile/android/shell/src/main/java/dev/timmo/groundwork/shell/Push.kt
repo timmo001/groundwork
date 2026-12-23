@@ -241,9 +241,6 @@ object Push {
       contentType = "application/json",
       connectTimeoutMs = 15_000,
       readTimeoutMs = 15_000,
-      // A redirected write is sent again as a GET, so an expired sign-in's
-      // login page would read as the service taking it
-      followRedirects = method == "GET",
     ) { connection, status ->
       status to ShellHttp.text(connection, status)
     }

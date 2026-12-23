@@ -78,6 +78,7 @@ object ShellHttp {
   internal fun sameOrigin(a: URL, b: URL): Boolean {
     val protocol = b.protocol.lowercase()
     if (protocol != "http" && protocol != "https") return false
+    if (listOf(a, b).any { it.host.isEmpty() || it.userInfo != null }) return false
 
     val portA = if (a.port != -1) a.port else a.defaultPort
     val portB = if (b.port != -1) b.port else b.defaultPort
@@ -87,7 +88,10 @@ object ShellHttp {
       portA == portB
   }
 
-  /** [stored] with [headers] over them, and [cookie] when neither has an `Authorization` header. */
+  /**
+   * [stored] with [headers] over them, and [cookie] when neither has an
+   * `Authorization` header and [headers] have no `Cookie` of their own.
+   */
   internal fun signedHeaders(
     stored: Map<String, String>,
     headers: Map<String, String> = emptyMap(),
@@ -96,7 +100,7 @@ object ShellHttp {
     val own = headers.keys.mapTo(mutableSetOf()) { it.lowercase() }
     val signed = LinkedHashMap(stored.filterKeys { it.lowercase() !in own })
 
-    if ("authorization" !in own && signed.keys.none { it.equals("authorization", ignoreCase = true) }) {
+    if ("authorization" !in own && "cookie" !in own && signed.keys.none { it.equals("authorization", ignoreCase = true) }) {
       cookie()?.takeIf { it.isNotEmpty() }?.let { signed["Cookie"] = it }
     }
 
@@ -108,7 +112,7 @@ object ShellHttp {
   /** The WebView's cookies for [url], or null without a WebView to ask. */
   internal fun cookie(url: URL): String? = runCatching { CookieManager.getInstance().getCookie(url.toString()) }.getOrNull()
 
-  /** One exchange, never following a redirect. */
+  /** One exchange, as a [ShellHttpResult]. */
   internal fun send(
     method: String,
     url: URL,
@@ -118,7 +122,7 @@ object ShellHttp {
     connectTimeoutMs: Int,
     readTimeoutMs: Int,
   ): ShellHttpResult =
-    exchange(method, url, headers, body, contentType, connectTimeoutMs, readTimeoutMs, false) { connection, status ->
+    exchange(method, url, headers, body, contentType, connectTimeoutMs, readTimeoutMs) { connection, status ->
       when {
         status in 200..299 ->
           ShellHttpResult.Ok(status, connection.inputStream.use { it.readBytes() }, connection.contentType)
@@ -127,6 +131,10 @@ object ShellHttp {
       }
     }
 
+  /**
+   * Never follows a redirect: the platform would send `Cookie` and headers such
+   * as `X-API-Key` on to another origin.
+   */
   internal fun <T> exchange(
     method: String,
     url: URL,
@@ -135,7 +143,6 @@ object ShellHttp {
     contentType: String?,
     connectTimeoutMs: Int,
     readTimeoutMs: Int,
-    followRedirects: Boolean,
     read: (HttpURLConnection, Int) -> T,
   ): T {
     val connection = url.openConnection() as HttpURLConnection
@@ -144,7 +151,7 @@ object ShellHttp {
       connection.requestMethod = method
       connection.connectTimeout = connectTimeoutMs
       connection.readTimeout = readTimeoutMs
-      connection.instanceFollowRedirects = followRedirects
+      connection.instanceFollowRedirects = false
       headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
 
       if (body != null) {
