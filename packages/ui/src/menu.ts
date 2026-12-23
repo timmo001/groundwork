@@ -35,7 +35,10 @@ export interface MenuItem {
    * several can be changed in a row. `checked` is its current state.
    */
   readonly checkbox?: boolean;
-  /** Draws a line above the item, starting a new group. */
+  /**
+   * Draws a line above the item, starting a new group. There's none where
+   * nothing is above it to divide, or where its `group` draws one already.
+   */
   readonly separator?: boolean;
   /**
    * Names the group the item is in. Items in a row with the same group are
@@ -674,12 +677,15 @@ export class Menu {
 
   setActions(actions: readonly MenuItem[]) {
     this.#actions.replaceChildren(
-      ...actions.flatMap((item) => this.#renderItem(item, "action")),
+      ...actions.flatMap((item, index) =>
+        this.#renderItem(item, "action", index === 0),
+      ),
     );
     this.#actions.hidden = actions.length === 0;
   }
 
-  #renderItem(item: MenuItem, kind: "item" | "action") {
+  /** `first` in its list or group, where a `separator` draws nothing. */
+  #renderItem(item: MenuItem, kind: "item" | "action", first: boolean) {
     const checkbox = item.checkbox === true;
     const choice = !checkbox && item.checked !== undefined;
 
@@ -730,7 +736,7 @@ export class Menu {
       }
     });
 
-    return item.separator === true
+    return item.separator === true && !first
       ? [
           h("hr", { class: "separator", part: "separator", role: "separator" }),
           button,
@@ -741,7 +747,9 @@ export class Menu {
   /** Items in runs that share a group, each run under its heading. */
   #renderItems(items: readonly MenuItem[]) {
     if (!items.some((item) => item.group !== undefined)) {
-      return items.flatMap((item) => this.#renderItem(item, "item"));
+      return items.flatMap((item, index) =>
+        this.#renderItem(item, "item", index === 0),
+      );
     }
 
     const runs: { group: string | undefined; items: MenuItem[] }[] = [];
@@ -778,7 +786,9 @@ export class Menu {
               },
               group,
             ),
-        ...grouped.flatMap((item) => this.#renderItem(item, "item")),
+        ...grouped.flatMap((item, at) =>
+          this.#renderItem(item, "item", at === 0),
+        ),
       );
     });
   }
