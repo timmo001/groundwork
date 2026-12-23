@@ -579,6 +579,12 @@ export class Menu {
     this.popover.dataset.placement = opensAsSheet(this.#hooks.sheet())
       ? "sheet"
       : this.placement;
+
+    // The list keeps its scroll from the last time, and only takes a new one
+    // once it's rendered: after this, but before the first frame
+    requestAnimationFrame(() => {
+      this.#items.scrollTop = 0;
+    });
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
