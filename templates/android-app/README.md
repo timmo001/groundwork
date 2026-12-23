@@ -42,7 +42,7 @@ Then take the demo out:
 3. In `AndroidManifest.xml`, delete `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `android:name` and `android:networkSecurityConfig`. Keep both audio permissions if your page records.
 4. In `mobile.config.ts`, delete `answerInPlace` and `origins`.
 5. Delete `src/serve.ts`, the `serve` script in `package.json`, and the `@timmo001/groundwork-pwa`, `web-push` and `@types/web-push` dependencies.
-6. In `src/index.html`, replace `gw-demo-android` with your own view, keeping the theme picker. In `src/index.ts`, delete the two `@timmo001/groundwork-demo` imports and everything that uses `demo`. Drop the `@timmo001/groundwork-demo` dependency.
+6. In `src/index.html`, replace `gw-demo-android` with your own view, keeping the theme picker. In `src/index.ts`, delete the `@timmo001/groundwork-demo` imports and everything that uses `demo`. Drop the `@timmo001/groundwork-demo` dependency.
 
 The tile, the share filter and the deep link scheme stay. Change the tile's `groundwork.tileLink` to a page of yours.
 
