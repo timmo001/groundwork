@@ -5,9 +5,10 @@
  * and End, a double click, showing and hiding a pane from a button in the
  * main area, from a close button inside it, from its shortcut, from its
  * `*-collapsed` attribute and with `resetWidth()`, Esc in a sheet, focusing
- * into a pane, typing into a pane's field, resizing the window across both
- * breakpoints and below the room both panes need, keeping both panes
- * docked at every size with `*-below="0"`, pressing inside a handle's menu
+ * into a pane, typing into a pane's field, a `close` from something in a
+ * pane, resizing the window across both breakpoints and below the room both
+ * panes need, keeping both panes docked at every size with `*-below="0"`,
+ * pressing inside a handle's menu
  * and letting go elsewhere, switching to right-to-left, and putting a new
  * layout in its place with the same `storage-key`, as a reload would.
  *
@@ -46,6 +47,8 @@ type Act =
   | { readonly op: "focus"; readonly side: Side }
   /** Types a letter into the pane's field, shown or not. */
   | { readonly op: "type"; readonly side: Side }
+  /** Something in the pane fires `close`, as a `gw-dialog` there would. */
+  | { readonly op: "content-close"; readonly side: Side }
   | { readonly op: "escape" }
   | { readonly op: "viewport"; readonly width: number; readonly height: number }
   | { readonly op: "direction"; readonly rtl: boolean }
@@ -117,6 +120,8 @@ interface Snap {
     readonly reset: boolean;
   } | null;
   readonly resizes: number;
+  /** How many `close` events the page has heard. */
+  readonly closes: number;
   /** The main area's transitions just after the last toggle. */
   readonly glides: readonly Glide[];
   /** Whether the frame is set to glide the main area. */
@@ -191,6 +196,7 @@ interface Noted {
   /** Each pane's field as first put in, to tell it's still the same element. */
   readonly firsts: Readonly<Record<string, Element>>;
   resizes: number;
+  closes: number;
   lastResize: Snap["lastResize"];
   glides: readonly Glide[];
 }
@@ -325,6 +331,18 @@ const page = browser<void, Act, string>({
           const field = document.getElementById(`${side}-input`);
 
           if (field instanceof HTMLInputElement) field.value += "a";
+        }, action.side);
+
+        return;
+      }
+
+      case "content-close": {
+        await tab.evaluate((side) => {
+          document
+            .getElementById(`${side}-input`)
+            ?.dispatchEvent(
+              new Event("close", { bubbles: true, composed: true }),
+            );
         }, action.side);
 
         return;
@@ -548,6 +566,7 @@ const page = browser<void, Act, string>({
         focusSide,
         lastResize: noted?.lastResize ?? null,
         resizes: noted?.resizes ?? 0,
+        closes: noted?.closes ?? 0,
         glides: noted?.glides ?? [],
         gliding: frame?.classList.contains("glide") ?? false,
         reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -652,6 +671,7 @@ export default test<Step, State, { ui: typeof page }>({
 
       return [
         pick({ op: "type", side }),
+        pick({ op: "content-close", side }),
         pick({ op: "shortcut", side }),
         pick({ op: "attribute", side, on: !pane.collapsed }),
         pick({ op: "reset", side }),
@@ -902,6 +922,13 @@ export default test<Step, State, { ui: typeof page }>({
       );
     }
 
+    // A sheet's own close is the layout's `toggle`; the content's is the page's
+    assert(
+      snap.closes === prev.closes + (last.op === "content-close" ? 1 : 0),
+      "content-close-heard",
+      `the page heard ${snap.closes - prev.closes} close events after ${JSON.stringify(last)}`,
+    );
+
     if (last.op === "escape") {
       assert(
         sheets.length === 0,
@@ -1041,9 +1068,18 @@ export async function mount(root: HTMLElement) {
 
   layout.append(main);
 
-  const noted: Noted = { firsts, resizes: 0, lastResize: null, glides: [] };
+  const noted: Noted = {
+    firsts,
+    resizes: 0,
+    closes: 0,
+    lastResize: null,
+    glides: [],
+  };
 
   window.dockTest = noted;
+  document.addEventListener("close", () => {
+    noted.closes += 1;
+  });
   // On the document, since a remount puts a new layout in this one's place
   document.addEventListener("resize", (event) => {
     if (!(event instanceof CustomEvent)) return;
