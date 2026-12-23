@@ -47,6 +47,19 @@ const page = browser<void, Act, string>({
   act: async (tab, action) => {
     const quick = { timeout: 1000 };
 
+    // tear's clock holds a step's slide at its start, off to one side of the
+    // overlay, so it lands before the next press
+    await tab.evaluate(() => {
+      for (const overlay of [
+        ...document.querySelectorAll("gw-popover"),
+        ...document.querySelectorAll("gw-sheet"),
+      ]) {
+        for (const element of overlay.shadowRoot?.querySelectorAll("*") ?? []) {
+          for (const animation of element.getAnimations()) animation.finish();
+        }
+      }
+    });
+
     switch (action.op) {
       case "open": {
         await tab.click(`#open-${action.overlay}`);
