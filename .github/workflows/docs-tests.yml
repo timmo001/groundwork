@@ -58,7 +58,7 @@ jobs:
           - visual --shard 1/3
           - visual --shard 2/3
           - visual --shard 3/3
-          - dragging moved-sections stability table-resizing table-scroll-buttons target-size
+          - dragging moved-sections overlay-touch stability table-resizing table-scroll-buttons target-size
     uses: timmo001/workflows/.github/workflows/run-mise-task.yml@ec83ce0c29daba5e0b7beac14cf27ec2f2b814ec # 20261215.0
     with:
       name: Docs specs (${{ matrix.args }})
