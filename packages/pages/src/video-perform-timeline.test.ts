@@ -245,6 +245,35 @@ describe("mapEventsToStage", () => {
     );
     expect(html).toContain('position="top-right"');
   });
+
+  test("a re-cut takes an edited shot list's words over the logged ones", () => {
+    const mapped = mapEventsToStage({
+      events: [
+        {
+          type: "step",
+          t: 0.5,
+          index: 0,
+          prompt: "Click Save",
+          caption: "Click Save",
+          label: "save",
+        },
+      ],
+      segments,
+      captureRect: { x: 0, y: 0, width: 1000, height: 500 },
+      stageSize: { width: 1920, height: 1080 },
+      videoSize: { width: 2000, height: 1000 },
+      frame: false,
+      shotList: {
+        steps: [{ prompt: "Click Save", caption: "Saves at once", label: "a" }],
+      },
+      cutDuration: 6,
+    });
+
+    expect(mapped.captionCues.map((cue) => cue.text)).toEqual([
+      "Saves at once",
+    ]);
+    expect(mapped.keyframes.map((frame) => frame.label)).toEqual(["a"]);
+  });
 });
 
 describe("evdev decoding and privacy filtering", () => {

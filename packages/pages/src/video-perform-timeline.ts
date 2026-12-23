@@ -520,15 +520,20 @@ export const mapEventsToStage = (options: {
       );
 
       if (clampedEnd - clampedStart >= 0.1) {
+        // The shot list's words over the ones logged during the take, so a
+        // re-cut with an edited list takes them
+        const planned = options.shotList.steps[step.index];
+
         captionCues.push({
           start: clampedStart,
           end: clampedEnd,
-          text: step.caption || step.prompt,
+          text:
+            planned?.caption || planned?.prompt || step.caption || step.prompt,
         });
 
         keyframes.push({
           time: round3(clampedStart + (clampedEnd - clampedStart) * 0.5),
-          label: step.label || `step-${step.index + 1}`,
+          label: planned?.label || step.label || `step-${step.index + 1}`,
         });
       }
     }
