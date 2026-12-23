@@ -31,8 +31,16 @@ const notificationsOff = "Notifications are off for this app.";
 
 const sent = "Sent. Pull down from the top of the screen to see it.";
 
-/** Asks from the press, and says so on the card when the answer is no. */
+const inPage = "Shown at the top of the page.";
+
+/**
+ * Asks from the press, and says so on the card when the answer is no. A
+ * browser tab has no service worker to post with, so `notify` shows in the
+ * page there and nothing is asked.
+ */
 const allowed = async (context: DemoContext, card: DemoCard) => {
+  if (!context.mobile.shell) return true;
+
   if ((await context.mobile.requestNotifications()) === "granted") return true;
 
   card.show("refused", notificationsOff, { settings: "notifications" });
@@ -146,6 +154,7 @@ const sendCard = (context: DemoContext) => {
         primary: true,
         press: async () => {
           const granted =
+            context.mobile.shell &&
             (await context.mobile.requestNotifications()) === "granted";
 
           // Refused or not, `notify` hands it to `onNotice` when it can't post
@@ -157,8 +166,7 @@ const sendCard = (context: DemoContext) => {
             link: "notifications",
           });
 
-          if (!context.mobile.shell)
-            card.show("done", "Shown at the top of the page.");
+          if (!context.mobile.shell) card.show("done", inPage);
           else if (granted) card.show("done", sent);
           else
             card.show(
@@ -230,7 +238,12 @@ const stackCard = (context: DemoContext) => {
             tag: "replaced",
             link: "notifications",
           });
-          card.show("done", `Sent update ${updates}. Only the last one shows.`);
+          card.show(
+            "done",
+            context.mobile.shell
+              ? `Sent update ${updates}. Only the last one shows.`
+              : inPage,
+          );
         },
       },
       {
@@ -244,7 +257,12 @@ const stackCard = (context: DemoContext) => {
             body: "Stays beside the others.",
             link: "notifications",
           });
-          card.show("done", `Sent number ${added}. Each one stays.`);
+          card.show(
+            "done",
+            context.mobile.shell
+              ? `Sent number ${added}. Each one stays.`
+              : inPage,
+          );
         },
       },
     ],
