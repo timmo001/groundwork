@@ -317,19 +317,33 @@ export const makeRouter = <const R extends AnyRoutes>(
     const observer = new ResizeObserver(run);
     const timer = setTimeout(() => stop(), 5000);
 
+    // A held Enter repeating is the press that asked, not a new one
+    const interrupt = (event: Event) => {
+      if ("repeat" in event && event.repeat && "key" in event) {
+        if (event.key === "Enter") return;
+      }
+
+      stop();
+    };
+
     const stop = () => {
       observer.disconnect();
       clearTimeout(timer);
 
       for (const type of ["wheel", "touchstart", "keydown"]) {
-        window.removeEventListener(type, stop);
+        window.removeEventListener(type, interrupt, { capture: true });
       }
 
       cancelRestore = undefined;
     };
 
+    // Capture listeners, so the event under way, such as the Enter that
+    // navigated, has already passed them
     for (const type of ["wheel", "touchstart", "keydown"]) {
-      window.addEventListener(type, stop, { once: true, passive: true });
+      window.addEventListener(type, interrupt, {
+        capture: true,
+        passive: true,
+      });
     }
 
     cancelRestore = stop;
