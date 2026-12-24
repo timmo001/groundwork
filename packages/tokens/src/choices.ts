@@ -194,6 +194,41 @@ export interface ThemeBootOptions {
   readonly defaultTheme: string;
   /** The mode to start with. Defaults to `auto`. */
   readonly defaultMode?: ThemeMode;
+  /**
+   * Takes the theme and mode of a same-origin page that embeds or links to
+   * this one, from the `gw-theme` and `gw-mode` query parameters and, in
+   * `pageTheme`, a `gw-host-theme` message from the parent frame. They're
+   * applied over what's stored and not saved. Off by default.
+   */
+  readonly followHost?: boolean;
+  /**
+   * The themes the app offers. With `followHost`, the boot script takes only
+   * these and `appThemes` from the address.
+   */
+  readonly themes?: readonly ThemeChoice[];
+  /** The app's own theme documents. */
+  readonly appThemes?: readonly Theme[];
+}
+
+/** The query parameter a host passes its theme's id in. */
+export const hostThemeParam = "gw-theme";
+
+/** The query parameter a host passes its mode in. */
+export const hostModeParam = "gw-mode";
+
+/** The `type` of the message a host sends when its theme or mode changes. */
+export const hostThemeMessage = "gw-host-theme";
+
+/** The modes a host passes on: Auto goes as what it resolves to. */
+export type HostMode = Exclude<ThemeMode, "auto">;
+
+export const hostModes: readonly HostMode[] = ["light", "dark", "darker"];
+
+/** The message a host sends a frame it embeds. */
+export interface HostThemeMessage {
+  readonly type: typeof hostThemeMessage;
+  readonly theme?: string | undefined;
+  readonly mode?: HostMode | undefined;
 }
 
 /** The id of the `<style>` holding an app theme's CSS. */
@@ -248,6 +283,36 @@ export const androidStorageKeys = (key: string) => ({
  * it needs, so the two stay in step.
  */
 export const themeBootScript = (options: ThemeBootOptions) => {
+  // Each theme the host may pick, by id, with its one scheme if it has one
+  const host =
+    options.followHost === true
+      ? {
+          themes: Object.fromEntries(
+            [
+              ...(options.themes ?? []),
+              ...(options.appThemes ?? []).map(themeChoice),
+            ].map((choice) => [choice.id, choice.mode ?? null]),
+          ),
+          modes: hostModes,
+          schemes: {
+            [customThemeId]: themeStorageKeys(options.key).scheme,
+            [omarchyThemeId]: omarchyStorageKeys(options.key).mode,
+          },
+        }
+      : undefined;
+
+  // The host's theme goes in before the CSS for a pick is looked up, and its
+  // mode after, fitted to the theme as `pageTheme` does
+  const hostTheme =
+    host === undefined
+      ? ""
+      : `const q=new URLSearchParams(location.search);const u=q.get("${hostThemeParam}");if(u!==null&&Object.hasOwn(c.host.themes,u))t=u;`;
+
+  const hostMode =
+    host === undefined
+      ? ""
+      : `const v=q.get("${hostModeParam}");if(c.host.modes.includes(v))m=v;const w=Object.hasOwn(c.host.themes,t)?c.host.themes[t]:Object.hasOwn(c.host.schemes,t)?g(c.host.schemes[t]):null;if((w==="light"&&m!=="light")||(w==="dark"&&(m==="light"||m==="auto")))m=w;`;
+
   const config = JSON.stringify({
     keys: themeStorageKeys(options.key),
     theme: options.defaultTheme,
@@ -267,11 +332,12 @@ export const themeBootScript = (options: ThemeBootOptions) => {
     },
     app: appThemeStorageKey(options.key, ""),
     appStyle: appThemeStyleId(""),
+    host,
   });
 
   // An imported, Omarchy or Android theme only applies once it's been
   // picked, and falls back to the default when its CSS has gone. Any other
   // pick with cached CSS is an app theme; `pageTheme` solves it when
   // nothing's cached
-  return `(()=>{const c=${config};let s;try{s=localStorage}catch{}const g=(k)=>{try{return s?.getItem(k)??null}catch{return null}};const r=document.documentElement;const a=(id,css)=>{const e=document.createElement("style");e.id=id;e.textContent=css;document.head.append(e)};let m=g(c.keys.mode)??c.mode;let t=g(c.keys.theme)??c.theme;const y=Object.hasOwn(c.system,t)?c.system[t]:null;const o=t===c.custom?g(c.keys.css):y?g(y.css):null;if(t===c.custom||y){if(o)a(t===c.custom?c.style:y.style,o);else{t=c.theme;m=c.mode}}else{const p=g(c.app+t);if(p)a(c.appStyle+t,p)}r.setAttribute("data-gw-theme",t);if(m==="auto")r.removeAttribute("data-gw-mode");else r.setAttribute("data-gw-mode",m)})();`;
+  return `(()=>{const c=${config};let s;try{s=localStorage}catch{}const g=(k)=>{try{return s?.getItem(k)??null}catch{return null}};const r=document.documentElement;const a=(id,css)=>{const e=document.createElement("style");e.id=id;e.textContent=css;document.head.append(e)};let m=g(c.keys.mode)??c.mode;let t=g(c.keys.theme)??c.theme;${hostTheme}const y=Object.hasOwn(c.system,t)?c.system[t]:null;const o=t===c.custom?g(c.keys.css):y?g(y.css):null;if(t===c.custom||y){if(o)a(t===c.custom?c.style:y.style,o);else{t=c.theme;m=c.mode}}else{const p=g(c.app+t);if(p)a(c.appStyle+t,p)}${hostMode}r.setAttribute("data-gw-theme",t);if(m==="auto")r.removeAttribute("data-gw-mode");else r.setAttribute("data-gw-mode",m)})();`;
 };

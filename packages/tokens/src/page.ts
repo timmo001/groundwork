@@ -18,12 +18,17 @@ import {
   appThemeStyleId,
   customThemeId,
   customThemeStyleId,
+  hostModeParam,
+  hostModes,
+  hostThemeMessage,
+  hostThemeParam,
   omarchyStorageKeys,
   omarchyThemeId,
   omarchyThemeStyleId,
   themeAllows,
   themeChoice,
   themeStorageKeys,
+  type HostThemeMessage,
   type ThemeBootOptions,
   type ThemeChoice,
   type ThemeMode,
@@ -43,6 +48,10 @@ export {
   coreThemeChoices,
   customThemeId,
   customThemeStyleId,
+  hostModeParam,
+  hostModes,
+  hostThemeMessage,
+  hostThemeParam,
   omarchyThemeId,
   omarchyThemeStyleId,
   optionalThemeChoices,
@@ -53,6 +62,8 @@ export {
   themeChoices,
   themeCovers,
   themeOptions,
+  type HostMode,
+  type HostThemeMessage,
   type OwnTheme,
   type ThemeBootOptions,
   type ThemeChoice,
@@ -322,16 +333,56 @@ export const pageTheme = (options: PageThemeOptions): PageTheme => {
   /** The default, as `reset` and a vanished pick go back to. */
   const fallback = () => resolve(options.defaultTheme, defaultMode);
 
-  let state: PageThemeState = (() => {
+  /** The app's own pick: what's stored, else the defaults. */
+  const own = () => {
     const theme = read(stored.theme);
-    const mode = modes.find((entry) => entry === read(stored.mode));
 
-    return theme !== null && choiceOf(theme) !== undefined
-      ? resolve(theme, mode ?? defaultMode)
-      : resolve(options.defaultTheme, mode ?? defaultMode);
-  })();
+    return {
+      theme:
+        theme !== null && choiceOf(theme) !== undefined
+          ? theme
+          : options.defaultTheme,
+      mode: modes.find((entry) => entry === read(stored.mode)) ?? defaultMode,
+    };
+  };
 
-  const commit = (next: PageThemeState, save = true) => {
+  /** What a host passed, with the app's own pick for what it didn't. */
+  const fromHost = (theme?: string | null, mode?: string | null) => {
+    const mine = own();
+
+    return resolve(
+      offered.find((choice) => choice.id === theme)?.id ?? mine.theme,
+      hostModes.find((entry) => entry === mode) ?? mine.mode,
+    );
+  };
+
+  const params =
+    options.followHost === true ? new URLSearchParams(location.search) : null;
+
+  // Whether the theme shown is the host's, which is never saved
+  let hosted =
+    params !== null &&
+    (params.has(hostThemeParam) || params.has(hostModeParam));
+
+  let state: PageThemeState = hosted
+    ? fromHost(params?.get(hostThemeParam), params?.get(hostModeParam))
+    : resolve(own().theme, own().mode);
+
+  // The visitor's own pick holds until the host's theme changes, a reload
+  // included, so the parameters leave the address
+  const picked = () => {
+    if (!hosted) return;
+
+    hosted = false;
+
+    const url = new URL(location.href);
+
+    url.searchParams.delete(hostThemeParam);
+    url.searchParams.delete(hostModeParam);
+    history.replaceState(history.state, "", url);
+  };
+
+  const commit = (next: PageThemeState, save = !hosted) => {
     state = next;
 
     if (save) {
@@ -378,6 +429,8 @@ export const pageTheme = (options: PageThemeOptions): PageTheme => {
     write(stored.scheme, scheme ?? null);
     custom = { id: customThemeId, name: document.name, mode: scheme };
 
+    if (pick) picked();
+
     commit(
       resolve(
         pick || state.theme === customThemeId ? customThemeId : state.theme,
@@ -414,6 +467,7 @@ export const pageTheme = (options: PageThemeOptions): PageTheme => {
   const setTheme = (id: string) => {
     if (choiceOf(id) === undefined) return;
 
+    picked();
     commit(resolve(id, state.mode));
   };
 
@@ -429,6 +483,7 @@ export const pageTheme = (options: PageThemeOptions): PageTheme => {
 
       if (choice !== undefined && !themeAllows(choice, mode)) return;
 
+      picked();
       commit(resolve(state.theme, mode));
     },
     setTheme,
@@ -454,6 +509,7 @@ export const pageTheme = (options: PageThemeOptions): PageTheme => {
       dropCustom();
       write(stored.theme, null);
       write(stored.mode, null);
+      picked();
       commit(fallback(), false);
       void options.store?.clear().catch(() => undefined);
     },
@@ -562,7 +618,24 @@ export const pageTheme = (options: PageThemeOptions): PageTheme => {
   // A stored pick is saved back, in case its mode had to move to fit the
   // theme; with nothing stored, the defaults stay unsaved so a new default
   // reaches the visitor
-  commit(state, read(stored.theme) !== null);
+  commit(state, !hosted && read(stored.theme) !== null);
+
+  if (params !== null && window.parent !== window) {
+    window.addEventListener("message", (event) => {
+      if (event.source !== window.parent || event.origin !== location.origin) {
+        return;
+      }
+
+      // Only the parent's message, read as one: what it says is looked up in
+      // the lists, so anything else in it goes nowhere
+      const data: Partial<HostThemeMessage> | null = event.data;
+
+      if (data?.type !== hostThemeMessage) return;
+
+      hosted = true;
+      commit(fromHost(data.theme, data.mode));
+    });
+  }
 
   // An app's own themes are solved on every load, so a solver change
   // reaches them; the cache only serves the boot script's first paint
