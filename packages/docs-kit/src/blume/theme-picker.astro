@@ -404,17 +404,11 @@ const modes = [
     color: inherit;
   }
 
-  /* Phones keep the header to one row, so the select shows only its value */
-  @media (max-width: 40rem) {
-    .gw-theme-picker :global(.gw-select-inline-label) {
-      display: none;
-    }
-  }
-
-  /* Narrower still, the row has no room for a theme's name, so the select is a
-     palette icon, and the spacing and then the modes tighten to fit */
-  @media (width < 40rem) {
-    :global([data-blume-header]:has(.gw-theme-picker)) {
+  /* A phone's row has no room for a theme's name, so the select is a palette
+     icon, and the spacing and then the modes tighten to fit. :where keeps these
+     at no weight, so a site's own rules win */
+  @media (width <= 40rem) {
+    :global(:where([data-blume-header]:has(.gw-theme-picker))) {
       --gw-docs-header-control: min(2.25rem, 10vw);
 
       gap: min(0.5rem, 1.5vw);
@@ -423,61 +417,89 @@ const modes = [
 
     /* The menu button keeps its room, and the site's title only has what the
        controls leave */
-    :global([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle])) {
+    :global(:where([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]))) {
+      position: relative;
+      z-index: 1;
       flex: 1000 1 0;
       min-inline-size: var(--gw-docs-header-control);
       container: gw-docs-header-title / inline-size;
     }
 
-    :global([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a) {
+    :global(:where([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a)) {
       overflow: hidden;
     }
 
     /* Too little left for a name leaves the logo, and too little for that
-       leaves the link to screen readers and the keyboard */
+       leaves the link to screen readers and the keyboard, which shows it over
+       the controls while it has the focus */
     @container gw-docs-header-title (width < 8rem) {
-      :global([data-blume-header]:has(.gw-theme-picker) a > img ~ span) {
+      :global(:where([data-blume-header]:has(.gw-theme-picker) a > :first-child ~ span)) {
         display: none;
       }
     }
 
     @container gw-docs-header-title (width < 4.5rem) {
-      :global([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a:not(:focus-visible)) {
+      :global(:where([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a:not(:focus-visible))) {
         clip-path: inset(50%);
+      }
+
+      :global(:where([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a:focus-visible)) {
+        position: absolute;
+        inset-inline-start: calc(var(--gw-docs-header-control) + 0.5rem);
+        inline-size: max-content;
+        max-inline-size: 70vw;
+        padding: 0.625rem 0.5rem;
+        background: var(--blume-header-background);
+        color: var(--blume-header-foreground);
+      }
+
+      :global(:where([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a:focus-visible > span)) {
+        display: revert-layer;
       }
     }
 
-    :global([data-blume-header] > :has(> .gw-theme-picker)) {
+    :global(:where([data-blume-header] > :has(> .gw-theme-picker))) {
       flex-shrink: 1;
       min-inline-size: 0;
     }
 
-    :global([data-blume-header]:has(.gw-theme-picker) :is([data-blume-nav-toggle], [data-blume-search-open])) {
+    :global(:where([data-blume-header]:has(.gw-theme-picker) :is([data-blume-nav-toggle], [data-blume-search-open]))) {
       inline-size: var(--gw-docs-header-control);
       block-size: var(--gw-docs-header-control);
     }
 
+    /* These replace this file's rules above, so they keep the same weight */
     .gw-theme-picker {
       flex-shrink: 1;
       gap: 0.25rem;
-      min-inline-size: 0;
       margin-inline: 0;
     }
 
     .gw-theme-picker:has(:not(:defined)) {
-      inline-size: calc(11rem + 14px);
       min-inline-size: 0;
     }
 
-    .gw-theme-picker:has(gw-select):has(:not(:defined)) {
+    :global(:where(.gw-theme-picker)) {
+      min-inline-size: 0;
+    }
+
+    :global(:where(.gw-theme-picker:has(:not(:defined)))) {
+      inline-size: calc(11rem + 14px);
+    }
+
+    :global(:where(.gw-theme-picker:has(gw-select):has(:not(:defined)))) {
       inline-size: calc(var(--gw-docs-header-control) + 0.25rem + 11rem + 14px);
     }
 
-    .gw-theme-picker :global(gw-select) {
+    :global(:where(.gw-theme-picker gw-select)) {
       flex-shrink: 0;
     }
 
-    .gw-theme-picker :global(.gw-select-trigger) {
+    :global(:where(.gw-theme-picker .gw-select-inline-label)) {
+      display: none;
+    }
+
+    :global(:where(.gw-theme-picker .gw-select-trigger)) {
       justify-content: center;
       inline-size: var(--gw-docs-header-control);
       padding-inline: 0;
@@ -485,12 +507,12 @@ const modes = [
     }
 
     /* Its hit area stays off the controls on either side */
-    .gw-theme-picker :global(.gw-select-trigger::after) {
+    :global(:where(.gw-theme-picker .gw-select-trigger)::after) {
       inset-inline: 0;
     }
 
     /* MDI's palette */
-    .gw-theme-picker :global(.gw-select-trigger::before) {
+    :global(:where(.gw-theme-picker .gw-select-trigger)::before) {
       flex: none;
       inline-size: 1.25rem;
       block-size: 1.25rem;
@@ -501,11 +523,11 @@ const modes = [
     }
 
     /* The theme's name and the chevron stay for screen readers only */
-    .gw-theme-picker :global(.gw-select-trigger > .icon) {
+    :global(:where(.gw-theme-picker .gw-select-trigger > .icon)) {
       display: none;
     }
 
-    .gw-theme-picker :global(.gw-select-value) {
+    :global(:where(.gw-theme-picker .gw-select-value)) {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;
@@ -514,17 +536,17 @@ const modes = [
     }
 
     /* Each mode is 44px wide where there's room, and never under 24px */
-    .gw-theme-picker :global(gw-segmented) {
+    :global(:where(.gw-theme-picker gw-segmented)) {
       flex: 0 1 auto;
       min-inline-size: 0;
     }
 
-    .gw-theme-picker :global(gw-segmented::part(track)) {
+    :global(:where(.gw-theme-picker gw-segmented)::part(track)) {
       display: flex;
       min-inline-size: 0;
     }
 
-    .gw-theme-picker :global(gw-segmented::part(option)) {
+    :global(:where(.gw-theme-picker gw-segmented)::part(option)) {
       flex: 0 1 auto;
       justify-content: center;
       inline-size: 2.75rem;
@@ -533,8 +555,8 @@ const modes = [
     }
   }
 
-  @media (width < 40rem) and (forced-colors: active) {
-    .gw-theme-picker :global(.gw-select-trigger::before) {
+  @media (width <= 40rem) and (forced-colors: active) {
+    :global(:where(.gw-theme-picker .gw-select-trigger)::before) {
       background: ButtonText;
       forced-color-adjust: none;
     }
