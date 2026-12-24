@@ -20,7 +20,7 @@ Build the app's web interface into `docs/public/embeds/demo/`, which the site se
 
 - Build before Blume runs, in the docs' `dev` and `build` scripts, and add `public/embeds/` to `docs/.gitignore`. Add `public/embeds` to `exclude` in `docs/tsconfig.json` too, or the docs' type check reads the built app.
 - Add the app's source folder to the deploy workflow's `paths`, so a change to the app redeploys the docs.
-- Use `#` addresses, such as `#/settings`. A static site has no file for any other path.
+- Use `#` addresses, such as `#/settings`. A static site has no file for any other path. With [lit-effect's router](/systems/effect/lit#hash-addresses), set `hash`.
 - Put `<meta name="robots" content="noindex">` in the demo's HTML, so search shows the docs page instead.
 - Give the demo its own storage keys, such as `my-app-demo:`. It shares the site's storage.
 - Don't register a service worker.

@@ -13,20 +13,21 @@ const Page = Schema.NumberFromString.check(
   Schema.isGreaterThanOrEqualTo(1),
 );
 
-const router = makeRouter(
-  {
-    home: route("/", NoParams, NoSearch),
-    issue: route(
-      "/issues/:id",
-      Schema.Struct({ id: Schema.String }),
-      Schema.Struct({
-        q: Schema.optional(Schema.String),
-        page: Schema.optional(Page),
-      }),
-    ),
-  },
-  { basePath: "/app/" },
-);
+const routes = {
+  home: route("/", NoParams, NoSearch),
+  issue: route(
+    "/issues/:id",
+    Schema.Struct({ id: Schema.String }),
+    Schema.Struct({
+      q: Schema.optional(Schema.String),
+      page: Schema.optional(Page),
+    }),
+  ),
+};
+
+const router = makeRouter(routes, { basePath: "/app/" });
+
+const inHash = makeRouter(routes, { basePath: "/app/", hash: true });
 
 test("links and URLs round trip through the codecs", () => {
   const link = router.href("issue", {
@@ -57,5 +58,38 @@ test("an unknown path is notFound", () => {
   expect(router.parse(new URL("https://example.test/app/nope"))).toEqual({
     name: "notFound",
     path: "/nope",
+  });
+});
+
+test("with hash, links and URLs round trip through the #", () => {
+  const link = inHash.href("issue", {
+    params: { id: "a b" },
+    search: { q: "fan", page: 2 },
+    hash: "comments",
+  });
+
+  expect(link).toBe("#/issues/a%20b?q=fan&page=2#comments");
+
+  expect(
+    inHash.parse(new URL(link, "https://example.test/demo/?theme=base")),
+  ).toEqual({
+    name: "issue",
+    params: { id: "a b" },
+    search: { q: "fan", page: 2 },
+  });
+});
+
+test("with hash, an empty # is home", () => {
+  expect(inHash.parse(new URL("https://example.test/demo/#"))).toEqual({
+    name: "home",
+    params: {},
+    search: {},
+  });
+});
+
+test("with hash, a //name in the # isn't a host", () => {
+  expect(inHash.parse(new URL("https://example.test/demo/#//name"))).toEqual({
+    name: "notFound",
+    path: "//name",
   });
 });

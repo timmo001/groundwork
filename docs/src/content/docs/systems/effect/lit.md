@@ -10,6 +10,9 @@ search:
     - currentLocation
     - updateSearch
     - beforeLeave
+    - hash router
+    - hash addresses
+    - scrollToSection
     - "@storage"
     - getStorage
     - sessionStorage
@@ -63,6 +66,26 @@ The `currentLocation` atom follows in-app links without reloading. Back and Forw
 | A search parameter fails to decode | The router drops the invalid parameter and keeps the page. Make search keys optional. |
 | The path doesn't decode or falls outside `basePath`, such as `/apples` when the app lives at `/app` | The router returns `notFound`. |
 | A path parameter is `.` or `..` | The browser treats it as a path segment to resolve. Use a different representation so the value survives the round trip. |
+
+### `#` addresses [#hash-addresses]
+
+A static site has no file for `/settings`, so a refresh there fails. Set `hash` to keep the app's page after the `#`, such as for an [app demo](/workflow/app-demos). Leave it off when the server answers every path with the app.
+
+```ts
+const router = makeRouter(routes, { hash: true });
+
+router.href("issue", { params: { id: "42" }, search: { q: "fan" } });
+// "#/issues/42?q=fan"
+
+router.href("issue", { params: { id: "42" }, hash: "comments" });
+// "#/issues/42#comments"
+```
+
+The page's own path and query stay as they are, and `basePath` isn't used. Build links with `href`, and give `navigate` what it returns. A link to `#comments` goes to that section of the page showing. `redirect` can return a path such as `/settings`.
+
+`section()` returns the current section without its `#`, or `""`, with or without `hash`. Use it instead of `location.hash`, then pass the element to `scrollToSection`.
+
+A page with a `<base>` element isn't supported with `hash`.
 
 ### Unsaved changes
 

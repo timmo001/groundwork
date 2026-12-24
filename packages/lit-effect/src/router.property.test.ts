@@ -11,17 +11,18 @@ import { propTest } from "@anomaly/tear/pbt/bun";
 import { Schema } from "effect";
 import { NoParams, NoSearch, makeRouter, route } from "./router.ts";
 
-const router = makeRouter(
-  {
-    home: route("/", NoParams, NoSearch),
-    item: route(
-      "/:id",
-      Schema.Struct({ id: Schema.String }),
-      Schema.Struct({ q: Schema.optional(Schema.String) }),
-    ),
-  },
-  { basePath: "/app" },
-);
+const routes = {
+  home: route("/", NoParams, NoSearch),
+  item: route(
+    "/:id",
+    Schema.Struct({ id: Schema.String }),
+    Schema.Struct({ q: Schema.optional(Schema.String) }),
+  ),
+};
+
+const router = makeRouter(routes, { basePath: "/app" });
+
+const inHash = makeRouter(routes, { hash: true });
 
 const text = (minLength: number) =>
   gen.stringOf(gen.constantFrom("a", "%", "/", ".", "?", "#", " ", "+", "é"), {
@@ -31,17 +32,19 @@ const text = (minLength: number) =>
 
 propTest(
   "href parses back to the same params and search",
-  property(text(1), text(0), (id, q) => {
+  property(text(1), text(0), gen.constantFrom(false, true), (id, q, hash) => {
     // The browser resolves these as steps in the path, as the docs say
     assume(id !== "." && id !== "..");
 
-    const link = router.href("item", {
+    const used = hash ? inHash : router;
+
+    const link = used.href("item", {
       params: { id },
       search: q === "" ? {} : { q },
     });
 
     expect(
-      router.parse(new URL(link, "https://example.test")),
+      used.parse(new URL(link, "https://example.test")),
       "location",
     ).toEqual({
       name: "item",
