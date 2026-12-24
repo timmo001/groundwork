@@ -22,6 +22,8 @@ interface Case {
   readonly scrolls: boolean;
   /** Whether the table has a tab stop. */
   readonly stop: boolean;
+  /** Task checkboxes with no name. */
+  readonly unnamed: number;
   /** Space under the last block, inside `gw-markdown`. */
   readonly below: number;
 }
@@ -79,6 +81,9 @@ const page = browser<void, Act, Cases>({
               broken,
               scrolls: table ? table.scrollWidth > table.clientWidth : false,
               stop: table?.getAttribute("tabindex") === "0",
+              unnamed:
+                content?.querySelectorAll("input:not([aria-label])").length ??
+                0,
               below:
                 markdown.getBoundingClientRect().bottom -
                 (last?.getBoundingClientRect().bottom ?? 0),
@@ -127,6 +132,7 @@ export default test<Step, { asked: boolean }, { ui: typeof page }>({
       assert(found.broken === 0, "words-whole", seen);
       assert(Math.abs(found.below) < 0.5, "nothing-below", seen);
       assert(found.stop === found.scrolls, "tab-stop-while-scrolling", seen);
+      assert(found.unnamed === 0, "task-named", seen);
     }
 
     assert(
@@ -164,6 +170,7 @@ export async function mount(root: HTMLElement) {
     fits: "| A | B |\n| - | - |\n| 1 | 2 |",
     quote: "Before\n\n> A quote",
     loose: "- One\n\n- Two",
+    tasks: "- [ ] One\n\n- [x] Two",
   };
 
   for (const [id, content] of Object.entries(cases)) {

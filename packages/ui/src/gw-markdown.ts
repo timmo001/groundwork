@@ -86,9 +86,10 @@ const toBlocks = (markdown: string, detailsLabel: string) => {
     }
   }
 
-  // A task's checkbox is named by its task, so it's read as more than "checkbox"
+  // A task's checkbox is named by its task, so it's read as more than
+  // "checkbox". In a loose list it's inside the task's paragraph
   for (const box of template.content.querySelectorAll(
-    'li > input[type="checkbox"]',
+    'li > input[type="checkbox"], li > p:first-child > input[type="checkbox"]',
   )) {
     const task = box.parentElement?.textContent?.trim() ?? "";
 

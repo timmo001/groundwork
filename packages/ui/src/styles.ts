@@ -126,7 +126,13 @@ export const formattedText = (selector: string) => {
       margin-block-start: var(--gw-space-1);
     }
 
-    ${text} li:where(:has(> input[type="checkbox"])) {
+    ${text}
+    li:where(
+        :has(
+          > input[type="checkbox"],
+          > p:first-child > input[type="checkbox"]
+        )
+      ) {
       list-style: none;
     }
 
