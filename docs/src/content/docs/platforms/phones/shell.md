@@ -326,7 +326,9 @@ The shell draws under the status bar, cutout and navigation bar. Only the keyboa
 
 ### Full screen
 
-From shell 0.14.0, a video's full screen button and `requestFullscreen()` on any element fill the phone's screen, with the status and navigation bars hidden; a swipe from the edge shows them for a moment. Back closes the page's open [overlay](/components/overlays#clicks-outside) first, then leaves full screen, then steps through history. With `back` off, Back just leaves full screen. There's nothing to turn on. To do it another way, override `onShowCustomView` and `onHideCustomView` on `ShellChromeClient`.
+From shell 0.14.0, a video's full screen button and `requestFullscreen()` on any element fill the phone's screen, with the status and navigation bars hidden; a swipe from the edge shows them for a moment. Back closes the page's open [overlay](/components/overlays#clicks-outside) first, then leaves full screen, then steps through history. With `back` off, Back just leaves full screen. There's nothing to turn on. A page that cancels `gw-close-request` to step through its own history should leave it alone while `document.fullscreenElement` is set, or Back changes the page behind instead. To do it another way, override `onShowCustomView` and `onHideCustomView` on `ShellChromeClient`.
+
+A video with no `poster` is clear until it plays, without the gray play picture a WebView puts there. Give a bare `<video>` a dark `background` so its controls stand out.
 
 ### Splash screen
 

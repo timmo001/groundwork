@@ -169,7 +169,7 @@ const fullScreenCard = (context: DemoContext) => {
     heading: "Full screen",
     text: "Use the video's full screen button, or fill the screen with a panel. Back closes an open menu first, then leaves full screen.",
     uses: ["requestFullscreen()", "<video controls>", "gw-close-request"],
-    preview: [video, panel],
+    preview: [h("div", { class: "demo-preview" }, video), panel],
     actions: [
       {
         label: "Fill the screen",

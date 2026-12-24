@@ -139,6 +139,11 @@ gw-demo-android .demo-preview > :is(img, video) {
   border-radius: var(--gw-radius-md);
 }
 
+/* Clear until it plays, so its controls need something dark behind them */
+gw-demo-android .demo-preview > video {
+  background: black;
+}
+
 gw-demo-android .demo-preview gw-meter {
   justify-self: stretch;
 }
