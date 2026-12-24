@@ -1,6 +1,7 @@
 # build output
 dist/
-# the sample report, written by scripts/report.ts
+# the sample report and the framed demo, written by scripts/report.ts and
+# scripts/demo-embed.ts
 public/embeds/
 # generated types
 .astro/

@@ -298,6 +298,7 @@ export default defineConfig(
             items: [
               "/workflow/sync",
               "/workflow/deploying",
+              "/workflow/app-demos",
               {
                 label: "Conventions",
                 root: "/workflow/conventions",

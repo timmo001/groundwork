@@ -1,0 +1,85 @@
+---
+title: App demos
+description: Put an app's real interface, running on made-up data, on its own docs site.
+search:
+  keywords:
+    - live demo
+    - DemoFrame
+    - followHost
+    - gw-host-theme
+    - iframe
+---
+
+An app's docs site can show the app itself, built with made-up data, so people can try it without installing anything. The demo is a static page on the same site, framed by [`DemoFrame`](#frame-it) on a docs page.
+
+<DemoFrame src="/embeds/demo/" title="Groundwork demo app" storage-prefix="groundwork-demo:" />
+
+## Build the demo [#build-it]
+
+Build the app's web interface into `docs/public/embeds/demo/`, which the site serves at `/embeds/demo/`. Put the page about it at `/demo`. The two need different addresses, as Blume redirects `/demo/` to the page.
+
+- Build before Blume runs, in the docs' `dev` and `build` scripts, and add `public/embeds/` to `docs/.gitignore`.
+- Add the app's source folder to the deploy workflow's `paths`, so a change to the app redeploys the docs.
+- Use `#` addresses, such as `#/settings`. A static site has no file for any other path.
+- Put `<meta name="robots" content="noindex">` in the demo's HTML, so search shows the docs page instead.
+- Give the demo its own storage keys, such as `my-app-demo:`. It shares the site's storage.
+- Don't register a service worker.
+- Keep it read only: turn writes off, and say why where someone would press them.
+- Use made-up data only. No real names, hosts or addresses.
+
+Groundwork's example is [`docs/scripts/demo-embed.ts`](https://github.com/timmo001/groundwork/blob/main/docs/scripts/demo-embed.ts), which builds the [demo app](/templates/app) from [`docs/demos/embed/`](https://github.com/timmo001/groundwork/tree/main/docs/demos/embed).
+
+## Frame it [#frame-it]
+
+Give the page `mode: wide`, which drops the contents list and lets the app take its width. The default layout shows an app at about 700 pixels on a big screen.
+
+```mdx
+---
+title: Demo
+mode: wide
+---
+
+import DemoFrame from "@timmo001/docs-kit/blume/demo-frame.astro";
+
+<DemoFrame src="/embeds/demo/" title="Triage demo" storage-prefix="triage-demo:">
+  <span slot="note">Made-up data. Nothing you press is saved.</span>
+</DemoFrame>
+```
+
+**Open full screen** opens the demo on its own in a new tab, where you are in it, and works without JavaScript. **Reset** loads `src` again and removes the storage keys that start with the prefix. Agents reading the page's Markdown get a plain link.
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `src` | Required | The page to frame |
+| `title` | Required | Names the frame for screen readers |
+| `storagePrefix` or `storage-prefix` | None | The storage keys Reset removes |
+| `height` | `min(48rem, 80vh)` | The frame's height on wider screens |
+| `openLabel` | `Open full screen` | The link's text |
+| `resetLabel` | `Reset` | The button's text |
+| `followTheme` | `true` | Passes the docs' theme and mode to the frame |
+
+The `actions` slot adds more actions beside the two, and the `note` slot a line of text. `--gw-demo-frame-height`, `--gw-demo-frame-phone-height` and `--gw-demo-frame-radius` size and round the frame.
+
+## Follow the theme [#theme]
+
+In a Groundwork app, turn on `followHost` in the options `pageTheme` and `themeBootScript` share. Pass the boot script `themes` too, as it only takes a theme from that list.
+
+```ts
+import { themeChoices } from "@timmo001/groundwork-tokens/choices";
+
+export const themeOptions = {
+  key: "my-app-demo:theme",
+  defaultTheme: "base",
+  themes: themeChoices({ id: "base" }),
+  followHost: true,
+};
+```
+
+The demo then shows the docs' theme without saving it. A theme the app doesn't offer keeps the app's own and still takes the mode. A pick in the demo's own picker holds until the docs' theme changes.
+
+Any other app can read the same two forms:
+
+- **To start:** the frame's address has `gw-theme`, a theme id, and `gw-mode`, which is `light`, `dark` or `darker`. They come before the `#`. Auto arrives as what it resolves to.
+- **While open:** a change arrives as a message, without a reload: `{ type: "gw-host-theme", theme, mode }`. Take it only from `window.parent` at your own origin.
+
+Treat both as untrusted input, and use them only to choose from values you already have.

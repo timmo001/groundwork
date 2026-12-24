@@ -148,7 +148,23 @@ export default defineComponents({
 - `HeaderSearch` keeps Blume's search and adds a GitHub link after it when the
   config has a repository.
 
-Both use scoped CSS, so they don't rely on Tailwind scanning `node_modules`.
+`DemoFrame` shows an app's live demo, or any whole page, in a frame with Open
+full screen and Reset above it. It passes the docs' theme and mode to the
+frame. Import it on the page that uses it, or add it to `mdx` in
+`components.ts`. [App demos](https://groundwork.timmo.dev/workflow/app-demos)
+covers building the demo and lists its props, slots and CSS properties.
+
+```mdx
+import DemoFrame from "@timmo001/docs-kit/blume/demo-frame.astro";
+
+<DemoFrame
+  src="/embeds/demo/"
+  title="My app demo"
+  storage-prefix="my-app-demo:"
+/>
+```
+
+All use scoped CSS, so they don't rely on Tailwind scanning `node_modules`.
 
 ### Theme
 

@@ -1,0 +1,356 @@
+---
+/**
+ * `<DemoFrame>`: an app's live demo, or any whole page, in a frame on a docs
+ * page, with Open full screen and Reset above it. The frame follows the docs'
+ * theme and mode: they go to it as `gw-theme` and `gw-mode` query parameters,
+ * and as a `gw-host-theme` message to the site's own origin when they change.
+ * A Groundwork app takes both with `followHost`.
+ *
+ * The `actions` slot adds actions beside the two, and the `note` slot a line
+ * of text. Size it with `--gw-demo-frame-height` and
+ * `--gw-demo-frame-phone-height`, and round it with `--gw-demo-frame-radius`.
+ */
+interface Props {
+  /** The page to frame, such as `/embeds/demo/`. */
+  src: string;
+  /** Names the frame for screen readers. */
+  title: string;
+  /**
+   * The frame's height on wider screens. Defaults to `min(48rem, 80vh)`.
+   * Phones keep `--gw-demo-frame-phone-height`.
+   */
+  height?: string;
+  /** Defaults to `Open full screen`. */
+  openLabel?: string;
+  /** Defaults to `Reset`. */
+  resetLabel?: string;
+  /** Whether the docs' theme and mode are passed to the frame. On by default. */
+  followTheme?: boolean;
+  /**
+   * Reset removes the local and session storage keys starting with this,
+   * such as `my-app-demo:`. The site shares storage with the frame, so
+   * nothing is removed without it.
+   */
+  storagePrefix?: string;
+  /** The same as `storagePrefix`. */
+  "storage-prefix"?: string;
+}
+
+const {
+  src,
+  title,
+  height,
+  openLabel = "Open full screen",
+  resetLabel = "Reset",
+  followTheme = true,
+  storagePrefix = Astro.props["storage-prefix"] ?? "",
+} = Astro.props;
+---
+
+<div
+  class="gw-demo-frame not-prose"
+  data-gw-demo-frame
+  data-src={src}
+  data-storage-prefix={storagePrefix}
+  data-follow-theme={followTheme ? "" : undefined}
+  style={height && `--gw-demo-frame-default-height: ${height}`}
+>
+  <div class="gw-demo-frame-actions">
+    <a class="gw-demo-frame-open" href={src} target="_blank" rel="noopener">
+      {openLabel}
+    </a>
+    <button type="button" class="gw-demo-frame-reset">{resetLabel}</button>
+    <slot name="actions" />
+  </div>
+  {
+    Astro.slots.has("note") && (
+      <p class="gw-demo-frame-note">
+        <slot name="note" />
+      </p>
+    )
+  }
+  <div class="gw-demo-frame-window">
+    {/* The script sets its address, with the theme the page is showing */}
+    <iframe title={title} loading="lazy" data-gw-demo-frame-view></iframe>
+    <noscript><iframe src={src} title={title} loading="lazy"></iframe></noscript>
+  </div>
+</div>
+
+<script>
+  import {
+    hostModeParam,
+    hostModes,
+    hostThemeMessage,
+    hostThemeParam,
+    type HostThemeMessage,
+  } from "@timmo001/groundwork-tokens/choices";
+
+  import { docsTheme, onDocsTheme } from "./docs-theme.ts";
+
+  type Look = ReturnType<typeof docsTheme>;
+
+  // What each frame was last given, so only a change is sent
+  const given = new WeakMap<
+    HTMLIFrameElement,
+    { look: string; loaded: boolean }
+  >();
+
+  const demos = () =>
+    [...document.querySelectorAll("div[data-gw-demo-frame]")].filter(
+      (demo) => demo instanceof HTMLElement,
+    );
+
+  const viewOf = (demo: HTMLElement) => {
+    const view = demo.querySelector("iframe[data-gw-demo-frame-view]");
+
+    return view instanceof HTMLIFrameElement ? view : null;
+  };
+
+  /** The demo `selector` was pressed in, with what matched it. */
+  const pressed = (event: Event, selector: string) => {
+    if (!(event.target instanceof Element)) return null;
+
+    const control = event.target.closest(selector);
+    const demo = control?.closest("[data-gw-demo-frame]");
+
+    return control && demo instanceof HTMLElement ? { control, demo } : null;
+  };
+
+  const follows = (demo: HTMLElement) => demo.dataset.followTheme !== undefined;
+
+  const address = (url: string, look: Look) => {
+    const next = new URL(url, location.href);
+
+    if (look.theme !== undefined) {
+      next.searchParams.set(hostThemeParam, look.theme);
+    }
+
+    next.searchParams.set(hostModeParam, look.mode);
+
+    return next.href;
+  };
+
+  // A new element each time: it leaves nothing in the page's history, and
+  // the old app is gone before `between` runs
+  const mount = (demo: HTMLElement, between?: () => void) => {
+    const old = viewOf(demo);
+    const view = old?.cloneNode();
+    const parent = old?.parentElement;
+
+    if (!(view instanceof HTMLIFrameElement) || !parent) return;
+
+    old?.remove();
+    between?.();
+
+    const look = docsTheme();
+    const src = demo.dataset.src ?? "";
+
+    delete view.dataset.loaded;
+    view.src = follows(demo) ? address(src, look) : src;
+    given.set(view, { look: JSON.stringify(look), loaded: false });
+
+    view.addEventListener("load", () => {
+      const state = given.get(view);
+
+      if (state === undefined) return;
+
+      state.loaded = true;
+      view.dataset.loaded = "";
+    });
+
+    parent.prepend(view);
+  };
+
+  const follow = (demo: HTMLElement) => {
+    const view = viewOf(demo);
+    const state = view && given.get(view);
+
+    if (!view || !state || !follows(demo)) return;
+
+    const look = docsTheme();
+
+    if (state.look === JSON.stringify(look)) return;
+
+    // Nothing shows until it loads, so it starts again in the new theme
+    if (!state.loaded) {
+      mount(demo);
+
+      return;
+    }
+
+    state.look = JSON.stringify(look);
+    view.contentWindow?.postMessage(
+      { type: hostThemeMessage, ...look } satisfies HostThemeMessage,
+      location.origin,
+    );
+  };
+
+  /** Where the visitor is in the demo, when the frame can be read. */
+  const where = (view: HTMLIFrameElement, src: string) => {
+    try {
+      const href = view.contentWindow?.location.href;
+
+      return href === undefined || href === "about:blank" ? src : href;
+    } catch {
+      return src;
+    }
+  };
+
+  /** The theme the visitor sees: the demo's own pick, or else the page's. */
+  const seen = (view: HTMLIFrameElement): Look => {
+    const data = view.contentDocument?.documentElement.dataset;
+
+    if (data?.gwTheme === undefined) return docsTheme();
+
+    return {
+      theme: data.gwTheme,
+      mode:
+        hostModes.find((mode) => mode === data.gwMode) ??
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
+    };
+  };
+
+  // Storage is shared with the whole site, so only the demo's own keys go
+  const clear = (prefix: string) => {
+    if (prefix === "") return;
+
+    for (const name of ["localStorage", "sessionStorage"] as const) {
+      try {
+        const storage = window[name];
+
+        for (const key of Object.keys(storage)) {
+          if (key.startsWith(prefix)) storage.removeItem(key);
+        }
+      } catch {
+        // Blocked storage holds nothing to remove
+      }
+    }
+  };
+
+  // The link's address is set as it's pressed, however it's opened
+  const aim = (event: Event) => {
+    const hit = pressed(event, "a.gw-demo-frame-open");
+    const view = hit && viewOf(hit.demo);
+
+    if (!hit || !view || !(hit.control instanceof HTMLAnchorElement)) return;
+
+    const url = where(view, hit.demo.dataset.src ?? "");
+
+    hit.control.href = follows(hit.demo) ? address(url, seen(view)) : url;
+  };
+
+  for (const type of ["pointerdown", "click", "auxclick", "contextmenu"]) {
+    document.addEventListener(type, aim, true);
+  }
+
+  document.addEventListener("click", (event) => {
+    const demo = pressed(event, ".gw-demo-frame-reset")?.demo;
+
+    if (demo) mount(demo, () => clear(demo.dataset.storagePrefix ?? ""));
+  });
+
+  const setup = () => {
+    for (const demo of demos()) {
+      if (!viewOf(demo)?.hasAttribute("src")) mount(demo);
+    }
+  };
+
+  onDocsTheme(() => {
+    for (const demo of demos()) follow(demo);
+  });
+
+  setup();
+
+  document.addEventListener("astro:after-swap", setup);
+</script>
+
+<style>
+  .gw-demo-frame {
+    margin-block: 1.5rem;
+  }
+
+  .gw-demo-frame-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-end: 0.75rem;
+  }
+
+  .gw-demo-frame-open,
+  .gw-demo-frame-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--blume-border);
+    border-radius: var(--blume-radius);
+    background: transparent;
+    color: var(--blume-foreground);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .gw-demo-frame-open {
+    border-color: var(--blume-action);
+    background: var(--blume-action);
+    color: var(--blume-action-foreground);
+  }
+
+  .gw-demo-frame-open:focus-visible,
+  .gw-demo-frame-reset:focus-visible {
+    outline: 2px solid var(--blume-accent);
+    outline-offset: 2px;
+  }
+
+  .gw-demo-frame-note {
+    margin-block: 0 0.75rem;
+    font-size: 0.875rem;
+    color: var(--blume-muted-foreground);
+  }
+
+  /* The room is kept before the frame loads, so nothing jumps */
+  .gw-demo-frame-window {
+    overflow: hidden;
+    block-size: var(
+      --gw-demo-frame-height,
+      var(--gw-demo-frame-default-height, min(48rem, 80vh))
+    );
+    border: 1px solid var(--blume-border);
+    border-radius: var(--gw-demo-frame-radius, var(--blume-radius));
+  }
+
+  iframe {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+  }
+
+  /* An empty frame can paint white in a dark page, so it stays unseen until
+     its page is there */
+  [data-gw-demo-frame-view]:not([data-loaded]) {
+    opacity: 0;
+  }
+
+  /* A phone keeps enough of the page under the frame to scroll past it */
+  @media (max-width: 40rem) {
+    .gw-demo-frame-open {
+      flex: 1;
+    }
+
+    .gw-demo-frame-window {
+      block-size: var(--gw-demo-frame-phone-height, 70svh);
+    }
+  }
+
+  @media (scripting: none) {
+    .gw-demo-frame-reset,
+    [data-gw-demo-frame-view] {
+      display: none;
+    }
+  }
+</style>

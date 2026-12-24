@@ -1,0 +1,47 @@
+/* The framed demo's page: the theme's surface and type, with the app centered. */
+html {
+  background: var(--gw-color-surface-default);
+  color: var(--gw-color-text-primary);
+  font-family: var(--gw-font-sans);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--gw-space-4);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--gw-space-4);
+}
+
+[data-view][hidden] {
+  display: none;
+}
+
+nav {
+  display: flex;
+  gap: var(--gw-space-2);
+}
+
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--gw-target-min);
+  padding-inline: var(--gw-space-3);
+  border-radius: var(--gw-radius-panel);
+  color: var(--gw-color-text-link);
+}
+
+nav a[aria-current="page"] {
+  color: var(--gw-color-text-strong);
+  font-weight: 600;
+}
+
+nav a:focus-visible {
+  outline: var(--gw-focus-width) solid var(--gw-color-focus);
+  outline-offset: var(--gw-focus-offset);
+}

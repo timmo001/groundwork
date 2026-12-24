@@ -52,7 +52,10 @@ on `main`, follow the installed release.
    site's own theme first with no heading, then Groundwork's core themes,
    then the optional ones under their `family`. For a site in another language, pass
    `label`, `modeLabel`, `modeLabels`, `unavailableHint` and `githubLabel` to
-   `HeaderSearch`.
+   `HeaderSearch`. To show the app itself on the site, frame it with
+   `@timmo001/docs-kit/blume/demo-frame.astro` on a `mode: wide` page, built
+   and set up as
+   [App demos](https://groundwork.timmo.dev/workflow/app-demos) lays out.
 5. Generate brand images with `writeBrandImages` from a site script rather than
    a copied generator. Commit the PNGs it writes. Remind the user that GitHub's
    social preview needs a manual upload.

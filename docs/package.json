@@ -4,9 +4,9 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "dev": "bun scripts/report.ts && blume dev",
-    "start": "bun scripts/report.ts && blume dev",
-    "build": "bun scripts/report.ts && blume build --strict",
+    "dev": "bun run embeds && blume dev",
+    "start": "bun run embeds && blume dev",
+    "build": "bun run embeds && blume build --strict",
     "check": "blume check --strict",
     "lint": "oxlint .",
     "validate": "blume validate --strict",
@@ -17,7 +17,8 @@
     "brand": "bun scripts/brand-images.ts",
     "capture": "bun scripts/capture.ts",
     "report": "bun scripts/report.ts",
-    "build:test": "bun scripts/report.ts && blume build --strict --isolated",
+    "embeds": "bun scripts/report.ts && bun scripts/demo-embed.ts",
+    "build:test": "bun run embeds && blume build --strict --isolated",
     "test:visual": "bun run build:test && playwright test"
   },
   "dependencies": {

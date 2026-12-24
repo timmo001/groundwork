@@ -4,13 +4,13 @@
  *
  * @module
  */
+import DemoFrame from "@timmo001/docs-kit/blume/demo-frame.astro";
 import HomeBanner from "@timmo001/docs-kit/blume/home-banner.astro";
 import { defineComponents } from "blume";
 import AppTones from "./components/app-tones.astro";
 import Demo from "./components/demo.astro";
 import DemoApp from "./components/demo-app.astro";
 import ElementApi from "./components/element-api.astro";
-import Embed from "./components/embed.astro";
 import FontSpecimen from "./components/font-specimen.astro";
 import HeaderSearch from "./components/header-search.astro";
 import HomeSample from "./components/home-sample.astro";
@@ -36,8 +36,8 @@ export default defineComponents({
     AppTones,
     Demo,
     DemoApp,
+    DemoFrame,
     ElementApi,
-    Embed,
     FontSpecimen,
     HomeSample,
     LabelSet,

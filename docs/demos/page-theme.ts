@@ -4,19 +4,13 @@
  *
  * @module
  */
-const root = document.documentElement;
+import {
+  docsTheme,
+  onDocsTheme,
+} from "../../packages/docs-kit/src/blume/docs-theme.ts";
 
 const follow = () => {
-  const picker = document.querySelector("div[data-gw-theme-picker]");
-  const fallback = picker instanceof HTMLElement ? picker.dataset.defaultTheme : undefined;
-  const theme = root.dataset.gwDocsTheme ?? fallback ?? "base";
-
-  const mode =
-    root.dataset.theme !== "dark"
-      ? "light"
-      : root.hasAttribute("data-gw-darker")
-        ? "darker"
-        : "dark";
+  const { theme = "base", mode } = docsTheme();
 
   for (const element of document.querySelectorAll("[data-page-theme]")) {
     if (!(element instanceof HTMLElement)) continue;
@@ -26,11 +20,6 @@ const follow = () => {
   }
 };
 
-new MutationObserver(follow).observe(root, {
-  attributes: true,
-  attributeFilter: ["data-theme", "data-gw-darker", "data-gw-docs-theme"],
-});
+onDocsTheme(follow);
 
 follow();
-
-document.addEventListener("astro:after-swap", follow);

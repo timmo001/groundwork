@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- The framed demo's page, filled in by scripts/demo-embed.ts. -->
+<html lang="en-US" data-gw-theme="base">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Updates demo</title>
+    <!-- boot -->
+    <link rel="stylesheet" href="main.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <gw-app-bar>
+      <span slot="brand">Updates</span>
+      <gw-theme-picker slot="actions"></gw-theme-picker>
+    </gw-app-bar>
+    <main>
+      <nav aria-label="Demo">
+        <a href="#/">Updates</a>
+        <a href="#/about">About</a>
+      </nav>
+      <section data-view="updates">
+        <gw-demo-app></gw-demo-app>
+      </section>
+      <section data-view="about" hidden>
+        <gw-card heading="About this demo">
+          Everything here is made-up data held in the page, so nothing you press
+          changes a machine. Reload or Reset to start again.
+        </gw-card>
+      </section>
+    </main>
+  </body>
+</html>

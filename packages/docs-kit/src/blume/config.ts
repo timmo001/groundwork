@@ -115,6 +115,15 @@ export const docsConfig = ({
     skills: repositorySkills(github.dir ?? "docs"),
     webmcp: true,
     ...agents,
+    markdownComponents: {
+      // A framed demo means nothing as text, so it's a plain link to the page
+      DemoFrame: ({ props: { src, title } }) =>
+        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Blume hands a prop over as whatever value the page wrote
+        typeof src === "string" && typeof title === "string"
+          ? `[${title}](${src})`
+          : null,
+      ...agents?.markdownComponents,
+    },
   },
   deployment: cloudflare({
     site: `https://${site}`,
