@@ -436,6 +436,45 @@
     min-block-size: 9.625rem;
   }
 
+  gw-video:not(:defined) {
+    display: block;
+    box-sizing: content-box;
+    inline-size: calc(100% - 2 * var(--gw-border-width));
+    max-block-size: var(--gw-video-max-height, 24rem);
+    aspect-ratio: var(--gw-video-aspect, 16 / 9);
+    border: var(--gw-border-width) solid transparent;
+    padding-block-end: calc(var(--gw-border-width) + calc(2.5rem * var(--gw-control-scale, 1)) * var(--gw-video-tools-scale, 0.8) + max(2 * var(--gw-space-1), var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8)));
+  }
+
+  gw-video[width][height]:not(:defined) {
+    max-inline-size: attr(width px);
+    aspect-ratio: attr(width type(<number>)) / attr(height type(<number>));
+  }
+
+  gw-video[no-save]:not([name]):not(:has(> [slot="actions"])):not(:defined) {
+    padding-block-end: 0;
+  }
+
+  gw-video[size="xs"]:not(:defined) {
+    --gw-video-tools-scale: 0.6;
+  }
+
+  gw-video[size="small"]:not(:defined) {
+    --gw-video-tools-scale: 0.8;
+  }
+
+  gw-video[size="medium"]:not(:defined) {
+    --gw-video-tools-scale: 1;
+  }
+
+  gw-video[size="large"]:not(:defined) {
+    --gw-video-tools-scale: 1.2;
+  }
+
+  gw-video[size="xl"]:not(:defined) {
+    --gw-video-tools-scale: 1.4;
+  }
+
   gw-alert:not(:defined) {
     display: block;
     min-block-size: 2.5rem;

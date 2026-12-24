@@ -659,6 +659,33 @@ const preUpgrade = {
     "inline-size": "8.5rem",
     "min-block-size": "9.625rem",
   },
+  // The video's box, with its bar held by the padding. Without a size, or
+  // where CSS can't read one from the attributes, the box takes the default
+  // shape. The bar matches `.bar` in `gw-video`
+  "gw-video": {
+    display: "block",
+    "box-sizing": "content-box",
+    "inline-size": "calc(100% - 2 * var(--gw-border-width))",
+    "max-block-size": "var(--gw-video-max-height, 24rem)",
+    "aspect-ratio": "var(--gw-video-aspect, 16 / 9)",
+    border: "var(--gw-border-width) solid transparent",
+    "padding-block-end": `calc(var(--gw-border-width) + ${dense(2.5)} * var(--gw-video-tools-scale, 0.8) + max(2 * var(--gw-space-1), var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8)))`,
+  },
+  "gw-video[width][height]": {
+    "max-inline-size": "attr(width px)",
+    "aspect-ratio": "attr(width type(<number>)) / attr(height type(<number>))",
+  },
+  'gw-video[no-save]:not([name]):not(:has(> [slot="actions"]))': {
+    "padding-block-end": "0",
+  },
+  ...Object.fromEntries(
+    Object.entries({ xs: 0.6, small: 0.8, medium: 1, large: 1.2, xl: 1.4 }).map(
+      ([size, scale]) => [
+        `gw-video[size="${size}"]`,
+        { "--gw-video-tools-scale": `${scale}` },
+      ],
+    ),
+  ),
   "gw-alert": { display: "block", "min-block-size": "2.5rem" },
   "gw-spinner, gw-skeleton-icon": {
     display: "inline-flex",
