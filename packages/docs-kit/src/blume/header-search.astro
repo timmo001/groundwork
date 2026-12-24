@@ -47,7 +47,13 @@ const github = SOCIAL_ICONS.github;
       rel="noreferrer"
       target="_blank"
     >
-      <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+      <svg
+        aria-hidden="true"
+        fill="currentColor"
+        height="18"
+        viewBox={github.viewBox ?? "0 0 24 24"}
+        width="18"
+      >
         <path d={github.path} />
       </svg>
     </a>
