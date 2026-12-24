@@ -150,13 +150,12 @@ export default defineComponents({
 
 `DemoFrame` shows an app's live demo, or any whole page, in a frame with Open
 full screen and Reset above it. It passes the docs' theme and mode to the
-frame. Import it on the page that uses it, or add it to `mdx` in
-`components.ts`. [App demos](https://groundwork.timmo.dev/workflow/app-demos)
-covers building the demo and lists its props, slots and CSS properties.
+frame. Import it from `@timmo001/docs-kit/blume/demo-frame.astro` in
+`components.ts` and add it to `mdx` there, rather than importing it on a page.
+[App demos](https://groundwork.timmo.dev/workflow/app-demos) covers building
+the demo and lists its props, slots and CSS properties.
 
 ```mdx
-import DemoFrame from "@timmo001/docs-kit/blume/demo-frame.astro";
-
 <DemoFrame
   src="/embeds/demo/"
   title="My app demo"
