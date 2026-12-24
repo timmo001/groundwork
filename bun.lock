@@ -56,7 +56,7 @@
     },
     "packages/auth": {
       "name": "@timmo001/groundwork-auth",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
@@ -108,10 +108,10 @@
     },
     "packages/desktop": {
       "name": "@timmo001/groundwork-desktop",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.104.1",
-        "@timmo001/groundwork-ui": "0.104.1",
+        "@timmo001/groundwork-tokens": "0.105.0",
+        "@timmo001/groundwork-ui": "0.105.0",
       },
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
@@ -129,10 +129,10 @@
     },
     "packages/docs-kit": {
       "name": "@timmo001/docs-kit",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.104.1",
-        "@timmo001/groundwork-ui": "0.104.1",
+        "@timmo001/groundwork-tokens": "0.105.0",
+        "@timmo001/groundwork-ui": "0.105.0",
         "sharp": "0.35.6",
       },
       "devDependencies": {
@@ -169,10 +169,10 @@
     },
     "packages/mobile": {
       "name": "@timmo001/groundwork-mobile",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "dependencies": {
-        "@timmo001/groundwork-pwa": "0.104.1",
-        "@timmo001/groundwork-tokens": "0.104.1",
+        "@timmo001/groundwork-pwa": "0.105.0",
+        "@timmo001/groundwork-tokens": "0.105.0",
       },
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
@@ -190,13 +190,13 @@
     },
     "packages/pages": {
       "name": "@timmo001/groundwork-pages",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "bin": {
         "groundwork-pages": "src/cli.ts",
       },
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.104.1",
-        "@timmo001/groundwork-ui": "0.104.1",
+        "@timmo001/groundwork-tokens": "0.105.0",
+        "@timmo001/groundwork-ui": "0.105.0",
         "mermaid": "13.0.0",
         "playwright-core": "1.66.1",
       },
@@ -216,9 +216,9 @@
     },
     "packages/pwa": {
       "name": "@timmo001/groundwork-pwa",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "dependencies": {
-        "@timmo001/groundwork-tokens": "0.104.1",
+        "@timmo001/groundwork-tokens": "0.105.0",
         "sharp": "0.35.6",
       },
       "devDependencies": {
@@ -261,7 +261,7 @@
     },
     "packages/tokens": {
       "name": "@timmo001/groundwork-tokens",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "bin": {
         "groundwork-tokens": "./src/bin.ts",
       },
@@ -287,10 +287,10 @@
     },
     "packages/tui": {
       "name": "@timmo001/groundwork-tui",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "dependencies": {
         "@opentui/core": "0.9.7",
-        "@timmo001/groundwork-tokens": "0.104.1",
+        "@timmo001/groundwork-tokens": "0.105.0",
         "fuse.js": "7.5.0",
       },
       "devDependencies": {
@@ -311,7 +311,7 @@
     },
     "packages/ui": {
       "name": "@timmo001/groundwork-ui",
-      "version": "0.104.1",
+      "version": "0.105.0",
       "dependencies": {
         "@codemirror/lang-json": "6.0.2",
         "@codemirror/search": "6.7.3",
