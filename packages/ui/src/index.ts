@@ -199,4 +199,6 @@ export * from "./gw-theme-picker.js";
 
 export * from "./gw-toast.js";
 
+export * from "./gw-video.js";
+
 export * from "./gw-volume.js";

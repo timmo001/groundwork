@@ -1,0 +1,134 @@
+---
+title: Video
+search:
+  keywords:
+    - gw-video
+    - video player
+    - clip
+    - recording
+    - captions
+    - subtitles
+    - download
+description: A video in a frame that's fetched only when it's played, with Save and a new address when the old one expires.
+---
+
+<Demo id="video" layout="stack">
+  <gw-video src="/videos/sample-clip.mp4" poster="/videos/sample-clip-poster.jpg" name="Test pattern.mp4" width="640" height="360">
+    <track kind="captions" srclang="en" label="English" src="/videos/sample-clip.vtt" />
+  </gw-video>
+</Demo>
+
+A video with the browser's own controls, playing where it sits (`playsinline`). At the default `preload="none"` it shows a play button over its `poster` and fetches no video until that's pressed, so a long list of them costs nothing. Playing one pauses the others unless it has `allow-concurrent`, and it pauses when the page is hidden, unless it's in picture in picture.
+
+`width` and `height` reserve its exact box, so nothing moves as it loads. A small video isn't enlarged, and none grows past `--gw-video-max-height` (`24rem`). `<track>` children give it captions, subtitles and chapters.
+
+```html
+<gw-video
+  src="/videos/sample-clip.mp4"
+  poster="/videos/sample-clip-poster.jpg"
+  name="Test pattern.mp4"
+  width="640"
+  height="360"
+>
+  <track kind="captions" srclang="en" label="English" src="/videos/sample-clip.vtt">
+</gw-video>
+```
+
+## Without a poster
+
+With nothing to show first, the play button sits on a plain box. Without `width` and `height` the box is `--gw-video-aspect` (`16 / 9`) until the video's own size is known, so give them when you have them.
+
+<Demo id="video-plain" layout="stack">
+  <gw-video src="/videos/sample-clip.mp4" label="Test pattern"></gw-video>
+</Demo>
+
+```html
+<gw-video src="/videos/sample-clip.mp4" label="Test pattern"></gw-video>
+```
+
+## Addresses your app fetches
+
+Set `resolveSrc` when the app has to fetch an address, such as one signed for a signed-in person. It's asked when the video is first played (`reason: "load"`), when the address stops working (`"expired"`) and on Save (`"save"`). Nothing is requested from the `src` attribute then; it's passed to `resolveSrc`, so it can hold an id.
+
+```ts
+player.resolveSrc = async ({ src, reason, signal }) => {
+  const response = await fetch(`/api/videos/${src}?for=${reason}`, { signal });
+
+  if (!response.ok) return undefined;
+
+  const { url, download, poster, width, height } = await response.json();
+
+  return { src: url, download, poster, width, height };
+};
+```
+
+When an address expires, during play or on a seek, it asks for a new one and carries on from the same time, with the speed, volume, mute, captions and playing state it had, holding the last frame meanwhile. A pause or seek made while it waits wins. After two new addresses in a row fail, or on a corrupt file, it shows the failure, leaving full screen first if the video itself was full screen. Changing `src` goes back to the play button. The volume and mute stay, as they do on a plain `<video>`.
+
+It only asks when the browser reports an error, so a slow connection is waited for, however long it takes. WebKit on Linux, which desktop apps there use, can lose a connection or be turned down mid-play without reporting anything: the video plays what it has and waits, as a plain `<video>` does. Seeking past what's loaded makes it report, and a new address is asked for.
+
+This demo's button stands in for a server turning the address down. Play it, then press **Expire address**.
+
+<Demo id="video-renewed" layout="stack">
+  <gw-video data-sample="renewed" name="Signed clip.mp4" width="640" height="360">
+    <gw-button slot="actions" data-video-action="expire" variant="neutral" appearance="plain" size="small">Expire address</gw-button>
+  </gw-video>
+</Demo>
+
+## Save
+
+Save downloads the video without reading it into the page's memory. Cancel the `gw-save` event to save it your own way.
+
+Give a `download` address served with `Content-Disposition: attachment`. A browser saves a large file from that address as it arrives, under the name the header gives, where the same file played inline may only open in the browser's player, and a page can't name or force the download of an address on another origin. In our Android shell a file from the app's own origin saves with or without the header, but a file from another origin opens the browser to download it, so serve clips from the app's own origin.
+
+Save can't tell when an address it was given has expired. With `resolveSrc` it asks for a new one first.
+
+```ts
+return { src: playUrl, download: attachmentUrl };
+```
+
+## When it can't play
+
+A video that can't be loaded says so in its box, which keeps its size, with Try again. The bar with Save stays: a browser without the codec, H.265 in many, can't play a clip, and the file can still be saved.
+
+<Demo id="video-failed" layout="stack">
+  <gw-video src="/videos/no-such-clip.mp4" name="Missing clip.mp4" width="640" height="360"></gw-video>
+</Demo>
+
+```ts
+player.addEventListener("gw-error", ({ detail }) => {
+  // detail.code is the MediaError code, or undefined with no address
+});
+```
+
+## Your own actions
+
+The `actions` slot takes buttons before Save. `player.video` is the `<video>` inside, to read where it has got to.
+
+<Demo id="video-actions" layout="stack">
+  <gw-video src="/videos/sample-clip.mp4" poster="/videos/sample-clip-poster.jpg" name="Test pattern.mp4" width="640" height="360">
+    <gw-button slot="actions" data-video-action="restart" variant="neutral" appearance="plain" size="small">Start over</gw-button>
+  </gw-video>
+</Demo>
+
+```html
+<gw-video src="/videos/sample-clip.mp4" name="Test pattern.mp4">
+  <gw-button slot="actions" variant="neutral" appearance="plain" size="small">
+    Start over
+  </gw-button>
+</gw-video>
+```
+
+## Size and look
+
+`size` sets the Save button's size, from `xs` to `xl`, and `--gw-video-tools-scale` any size between. `--gw-video-radius`, `--gw-video-border`, `--gw-video-background` and `--gw-video-max-height` change the frame, and `::part(cover)` and `::part(play-icon)` the play button. `no-save` hides Save, and the browser's own download comes back in its controls where it has one. The `*-label` attributes are for an app in another language.
+
+```css
+gw-video {
+  --gw-video-max-height: 32rem;
+  --gw-video-radius: 0;
+}
+```
+
+## API
+
+<ElementApi tags={["gw-video"]} />

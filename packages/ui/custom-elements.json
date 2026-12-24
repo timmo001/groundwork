@@ -52480,6 +52480,1198 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-video.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A video in a quiet frame, with the browser's own controls. With `preload`\nat its default, `none`, it shows a play button over its `poster` and fetches\nno video until that's pressed. `width` and `height` reserve its exact box,\nso nothing moves as it loads; without them `--gw-video-aspect` holds until\nthe real size is known. A small one isn't enlarged.\n\nFor an address an app has to fetch, set `resolveSrc`: it's asked when the\nvideo is played (`load`), when the address it gave stops working\n(`expired`) and on Save (`save`). Then nothing is requested from `src`,\nwhich is only passed to it. A new address carries on from the same time,\nwith its speed, volume, mute, captions and playing state, over the last\nframe. Two new addresses in a row that fail, or a corrupt file, show the\nfailure with Try again, out of full screen if the video itself was in it. A\nslow connection is waited for. Linux WebKit can lose one mid-play and say\nnothing, so it waits until a seek finds out. The app owns any `blob:`\naddress it returns.\n\nSave downloads `download`, or else `src`, without reading it into memory.\nA browser can't play every codec, H.265 in many, and Save still works\nthen. Playing one pauses the others, and it pauses when the page is hidden\nunless it's in picture in picture. Once the play button or Try again hands\nthe focus to the video, Space plays and pauses, Left and Right move 5\nseconds and Up and Down change the volume.",
+          "name": "GwVideo",
+          "cssProperties": [
+            {
+              "description": "The tallest the video's box grows. Defaults to `24rem`.",
+              "name": "--gw-video-max-height"
+            },
+            {
+              "description": "The box's shape until the video's size is known. Defaults to `16 / 9`.",
+              "name": "--gw-video-aspect"
+            },
+            {
+              "description": "The frame's corners. Defaults to `--gw-radius-panel`.",
+              "name": "--gw-video-radius"
+            },
+            {
+              "description": "The frame's border color. Defaults to `--gw-color-border-quiet`.",
+              "name": "--gw-video-border"
+            },
+            {
+              "description": "Behind the video. Defaults to `--gw-color-surface-lower`.",
+              "name": "--gw-video-background"
+            },
+            {
+              "description": "Scales the Save button to any size, around 1 for medium. `size` sets it.",
+              "name": "--gw-video-tools-scale"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The frame around the video and the bar.",
+              "name": "frame"
+            },
+            {
+              "description": "The video's box.",
+              "name": "stage"
+            },
+            {
+              "description": "The `<video>`, and the frame held over it while its address is renewed.",
+              "name": "video"
+            },
+            {
+              "description": "The play button over the video before it's played.",
+              "name": "cover"
+            },
+            {
+              "description": "The icon on it.",
+              "name": "play-icon"
+            },
+            {
+              "description": "The spinner, a `gw-spinner`.",
+              "name": "spinner"
+            },
+            {
+              "description": "The failure, over the video's box.",
+              "name": "error"
+            },
+            {
+              "description": "Its text.",
+              "name": "error-message"
+            },
+            {
+              "description": "The Try again button, a `gw-button`.",
+              "name": "retry"
+            },
+            {
+              "description": "The bar under the video.",
+              "name": "bar"
+            },
+            {
+              "description": "The file's name in the bar.",
+              "name": "name"
+            },
+            {
+              "description": "The text beside Save when the address can't be had.",
+              "name": "save-failed"
+            },
+            {
+              "description": "The Save button, a `gw-button`.",
+              "name": "save"
+            }
+          ],
+          "slots": [
+            {
+              "description": "`<track>` elements for captions, subtitles and chapters.",
+              "name": ""
+            },
+            {
+              "description": "Buttons of the app's own, before Save.",
+              "name": "actions"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ src: {}, poster: {}, label: {}, name: {}, width: { type: \"number\" }, height: { type: \"number\" }, preload: { reflect: true }, loop: { type: \"boolean\" }, muted: { type: \"boolean\" }, noSave: { type: \"boolean\", attribute: \"no-save\", reflect: true }, allowConcurrent: { type: \"boolean\", attribute: \"allow-concurrent\" }, size: { reflect: true }, videoLabel: { attribute: \"video-label\" }, playLabel: { attribute: \"play-label\" }, saveLabel: { attribute: \"save-label\" }, saveFailedLabel: { attribute: \"save-failed-label\" }, retryLabel: { attribute: \"retry-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, resolveSrc: { attribute: false }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, controlSizes(\"video-tools\"), css` :host { display: block; max-inline-size: 100%; } .frame { display: flex; flex-direction: column; inline-size: min( 100%, var(--_gw-video-natural, 100vmax) + 2 * var(--gw-border-width), var(--gw-video-max-height, 24rem) * var(--_gw-video-ratio, (var(--gw-video-aspect, 16 / 9))) + 2 * var(--gw-border-width) ); overflow: hidden; border: var(--gw-border-width) solid var(--gw-video-border, var(--gw-color-border-quiet)); border-radius: var(--gw-video-radius, var(--gw-radius-panel)); } .stage { position: relative; aspect-ratio: var(--_gw-video-ratio, var(--gw-video-aspect, 16 / 9)); background: var(--gw-video-background, var(--gw-color-surface-lower)); } video, canvas, .cover, .wait { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; } video, canvas { object-fit: contain; } /* With no poster, Android draws a play icon of its own behind the cover */ video:not([poster]):has(~ .cover:not([hidden])) { opacity: 0; } canvas { pointer-events: none; } /* Inside, since the frame clips what reaches past its edge */ .stage :focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .cover { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--gw-color-text-primary); cursor: pointer; } .cover .icon { box-sizing: content-box; inline-size: 2rem; block-size: 2rem; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); } .cover:hover .icon { background: var(--gw-color-surface-lower); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); pointer-events: none; } .error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--gw-space-2); overflow: auto; padding: var(--gw-space-3) var(--gw-space-4); background: var(--gw-video-background, var(--gw-color-surface-lower)); text-align: center; } /* Kept in the tree while nothing's wrong, so filling it is announced */ .error:not([data-failed]) { inset: auto; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } .error p { margin: 0; } .bar { --_gw-video-tools-reach: calc( var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8) ); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: max(var(--gw-space-1), var(--_gw-video-tools-reach)); padding: max(var(--gw-space-1), var(--_gw-video-tools-reach) / 2) var(--gw-space-2); background: var(--gw-color-surface-default); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } /* The tools take a line of their own before the name gets shorter */ .name { flex: 1 1 8rem; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name:empty { flex-basis: 0; } .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: inherit; margin-inline-start: auto; } .save-failed:not(:empty) { color: var(--gw-color-text-secondary); } .bar gw-button { --gw-button-scale: var(--gw-video-tools-scale, 0.8); } :host([size=\"medium\"]) { --gw-video-tools-scale: 1; } .bar[hidden], .bar [hidden], canvas[hidden], .cover[hidden], .wait[hidden], gw-spinner[hidden] { display: none; } @media (forced-colors: active) { .cover { color: ButtonText; } .cover .icon { border-color: ButtonText; background: ButtonFace; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "src",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "poster",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "width",
+              "type": {
+                "text": "number | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "height",
+              "type": {
+                "text": "number | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "preload",
+              "type": {
+                "text": "\"none\" | \"metadata\" | \"auto\""
+              },
+              "default": "\"none\""
+            },
+            {
+              "kind": "field",
+              "name": "loop",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "muted",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "noSave",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "allowConcurrent",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"xs\" | \"small\" | \"medium\" | \"large\" | \"xl\""
+              },
+              "default": "\"small\""
+            },
+            {
+              "kind": "field",
+              "name": "videoLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Video\""
+            },
+            {
+              "kind": "field",
+              "name": "playLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Play video\""
+            },
+            {
+              "kind": "field",
+              "name": "saveLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Save\""
+            },
+            {
+              "kind": "field",
+              "name": "saveFailedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Couldn't save\""
+            },
+            {
+              "kind": "field",
+              "name": "retryLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Try again\""
+            },
+            {
+              "kind": "field",
+              "name": "loadingLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Loading\""
+            },
+            {
+              "kind": "field",
+              "name": "failedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"This video couldn't be loaded\""
+            },
+            {
+              "kind": "field",
+              "name": "resolveSrc",
+              "type": {
+                "text": "ResolveVideo | undefined"
+              },
+              "description": "Supplies and renews the address, instead of `src`.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "#video",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#held",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#cover",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#wait",
+              "privacy": "private",
+              "readonly": true,
+              "description": "Takes the presses meant for the cover while the first address is fetched."
+            },
+            {
+              "kind": "field",
+              "name": "#spinner",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#message",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#retry",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#error",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#stage",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#fileName",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#saveFailed",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#actions",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#saveButton",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#bar",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#tracks",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#clip",
+              "privacy": "private",
+              "default": "new Clip()"
+            },
+            {
+              "kind": "field",
+              "name": "#request",
+              "privacy": "private",
+              "type": {
+                "text": "AbortController | undefined"
+              },
+              "description": "A call to `resolveSrc` for an address to play, while it waits."
+            },
+            {
+              "kind": "field",
+              "name": "#saving",
+              "privacy": "private",
+              "type": {
+                "text": "AbortController | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#failed",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#spinnerTimer",
+              "privacy": "private",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#holdTimer",
+              "privacy": "private",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "video",
+              "description": "The `<video>` inside, to read what it's doing.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "connectedMoveCallback",
+              "description": "Moved with `moveBefore`, so nothing stops."
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot | HTMLElement"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#showBar",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#resolvable",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#effectivePreload",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#showPoster",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#applySize",
+              "privacy": "private",
+              "description": "The box: the given size, else the video's own once it's known."
+            },
+            {
+              "kind": "method",
+              "name": "#reset",
+              "privacy": "private",
+              "description": "Back to the start, for a new source."
+            },
+            {
+              "kind": "method",
+              "name": "#abort",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#prepare",
+              "privacy": "private",
+              "description": "Fetches ahead of being played, when `preload` asks for that."
+            },
+            {
+              "kind": "method",
+              "name": "#start",
+              "privacy": "private",
+              "description": "The first press: what it does has to happen before anything waits."
+            },
+            {
+              "kind": "method",
+              "name": "#showControls",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#focusVideo",
+              "privacy": "private",
+              "description": "Moves the focus the play button or Try again had on to the video."
+            },
+            {
+              "kind": "method",
+              "name": "#onKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ],
+              "description": "Space and the arrows on a video that was focused for the person, which\nWebKit's controls ignore there, and Chromium's for the arrows."
+            },
+            {
+              "kind": "method",
+              "name": "#play",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#open",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reason",
+                  "type": {
+                    "text": "\"load\" | \"expired\""
+                  }
+                }
+              ],
+              "description": "Gets an address and puts it in the video, at once when there's no asking."
+            },
+            {
+              "kind": "method",
+              "name": "#ask",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Promise<ResolvedVideo | undefined>"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "reason",
+                  "type": {
+                    "text": "VideoResolveReason"
+                  }
+                },
+                {
+                  "name": "signal",
+                  "type": {
+                    "text": "AbortSignal"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#attach",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "source",
+                  "type": {
+                    "text": "ResolvedVideo"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#track",
+              "privacy": "private",
+              "readonly": true,
+              "description": "Keeps where it has got to, while what it says can be believed."
+            },
+            {
+              "kind": "method",
+              "name": "#onError",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#onVolume",
+              "privacy": "private",
+              "description": "WebKit unmutes by itself as it starts playing a new address, so only that\nmoment is held muted. Any other unmute is the person's and wins."
+            },
+            {
+              "kind": "method",
+              "name": "#renew",
+              "privacy": "private",
+              "description": "Asks for a new address, keeping what to put back over the last frame."
+            },
+            {
+              "kind": "method",
+              "name": "#hold",
+              "privacy": "private",
+              "description": "Draws the last frame over the video, so a new address doesn't blank it."
+            },
+            {
+              "kind": "method",
+              "name": "#release",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#settle",
+              "privacy": "private",
+              "readonly": true,
+              "description": "A new address has a picture to show again."
+            },
+            {
+              "kind": "method",
+              "name": "#restoreModes",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#waiting",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "waiting",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#fail",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "code",
+                  "type": {
+                    "text": "number | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#leaveFullScreen",
+              "privacy": "private",
+              "description": "The failure and the cover show beside the video, so full screen on the\nvideo itself would hide them. A panel around the player, full screen, still\nshows them."
+            },
+            {
+              "kind": "method",
+              "name": "#clearFailure",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#tryAgain",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#stop",
+              "privacy": "private",
+              "description": "Stops it, and whatever it was about to start."
+            },
+            {
+              "kind": "method",
+              "name": "#pauseOthers",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onVisibility",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#leave",
+              "privacy": "private",
+              "description": "Removed for good: stop, and drop what was still on its way."
+            },
+            {
+              "kind": "method",
+              "name": "#save",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#mirrorTracks",
+              "privacy": "private",
+              "description": "A `<video>` reads only its own children, so the tracks are copied in."
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "gw-error",
+              "type": {
+                "text": "CustomEvent<{ code: number | undefined }>"
+              },
+              "description": "When it shows the failure, with the `MediaError` code, or `undefined` when the address couldn't be had."
+            },
+            {
+              "name": "gw-save",
+              "type": {
+                "text": "CustomEvent<{ name: string }>"
+              },
+              "description": "When Save is pressed, with the file's name. Cancel it to save in the app instead."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The video's address. With `resolveSrc` set it's only passed to that.",
+              "name": "src"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A picture to show before it plays.",
+              "name": "poster"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The video's accessible name. Defaults to `name`, then `video-label`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The file's name, shown under the video and used by Save.",
+              "name": "name"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The video's width in pixels, which with `height` reserves its box.",
+              "name": "width"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The video's height in pixels.",
+              "name": "height"
+            },
+            {
+              "type": {
+                "text": "\"none\"|\"metadata\"|\"auto\""
+              },
+              "description": "How much to fetch before it's played. Counts as `none` with data saver or reduced data on. Defaults to `none`.",
+              "name": "preload"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Starts again when it ends.",
+              "name": "loop"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Starts without sound.",
+              "name": "muted"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides Save, and leaves the browser's own download.",
+              "name": "no-save"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Playing it leaves other videos playing.",
+              "name": "allow-concurrent"
+            },
+            {
+              "type": {
+                "text": "\"xs\"|\"small\"|\"medium\"|\"large\"|\"xl\""
+              },
+              "description": "The Save button's size, as `gw-button`'s. Defaults to `small`.",
+              "name": "size"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The accessible name with no `label` or `name`, for an app in another language. Defaults to `Video`.",
+              "name": "video-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The play button's name, followed by `label` or `name`. Defaults to `Play video`.",
+              "name": "play-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The Save button's text. Defaults to `Save`.",
+              "name": "save-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What it says beside Save when the address can't be had. Defaults to `Couldn't save`.",
+              "name": "save-failed-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that tries a failed video again. Defaults to `Try again`.",
+              "name": "retry-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the spinner announces. Defaults to `Loading`.",
+              "name": "loading-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What it says when the video won't load. Defaults to `This video couldn't be loaded`.",
+              "name": "failed-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-video",
+          "customElement": true,
+          "summary": "A video that's fetched when it's played, with Save."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwVideo",
+          "declaration": {
+            "name": "GwVideo",
+            "module": "src/gw-video.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-volume.ts",
       "declarations": [
         {
@@ -54416,6 +55608,14 @@
           "declaration": {
             "name": "*",
             "module": "src/gw-toast.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-video.js"
           }
         },
         {
@@ -59313,6 +60513,62 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/video.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "videoDownloadName",
+          "parameters": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "src",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "The file name to save a video under: its name, or the last part of its\naddress, with the extension its address or `data:` type gives when it has\nnone of its own."
+        },
+        {
+          "kind": "function",
+          "name": "renewsAddress",
+          "parameters": [
+            {
+              "name": "{\n  code,\n  tries,\n  resolvable,\n}",
+              "type": {
+                "text": "{\n  /** The `MediaError`'s code. */\n  readonly code: number | undefined;\n  /** New addresses asked for in a row already. */\n  readonly tries: number;\n  /** Whether the app gave a way to ask. */\n  readonly resolvable: boolean;\n}"
+              }
+            }
+          ],
+          "description": "Whether a video that failed is worth asking for a new address: an app can\ngive one, the file isn't corrupt, and the last two new ones didn't both\nfail. An expired address reads as a network or unsupported source error."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "videoDownloadName",
+          "declaration": {
+            "name": "videoDownloadName",
+            "module": "src/video.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "renewsAddress",
+          "declaration": {
+            "name": "renewsAddress",
+            "module": "src/video.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/define/all.ts",
       "declarations": [],
       "exports": []
@@ -59710,6 +60966,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-toast.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-video.ts",
       "declarations": [],
       "exports": []
     },

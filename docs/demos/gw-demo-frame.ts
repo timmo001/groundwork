@@ -32,6 +32,7 @@ import { fillSamplePairings } from "./pairing-samples.ts";
 import { fillSampleSteps } from "./step-samples.ts";
 import { fillSampleSuggestions } from "./suggestions-samples.ts";
 import { fillSampleTables } from "./table-samples.ts";
+import { fillSampleVideos } from "./video-samples.ts";
 
 const tones = ["neutral", "accent", "info", "success", "warning", "danger", "important"] as const;
 
@@ -367,6 +368,7 @@ export class GwDemoFrame extends GwElement {
     fillSampleInputs(this);
     void fillSampleSuggestions(this);
     fillSampleImages(this);
+    fillSampleVideos(this);
     fillSampleSteps(this);
 
     this.#select.options = tokens.themes.map((theme) => ({

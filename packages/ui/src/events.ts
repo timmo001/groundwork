@@ -151,6 +151,10 @@ export interface GwEventMap {
     theme: CustomEvent<{ id: string }>;
     import: CustomEvent<{ text: string, name: string }>;
   };
+  "gw-video": {
+    "gw-error": CustomEvent<{ code: number | undefined }>;
+    "gw-save": CustomEvent<{ name: string }>;
+  };
   "gw-volume": {
     mute: CustomEvent<{ muted: boolean }>;
     input: Event;

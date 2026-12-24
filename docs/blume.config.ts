@@ -190,6 +190,7 @@ export default defineConfig(
                   "/components/table",
                   "/components/list",
                   "/components/code",
+                  "/components/video",
                   "/components/diagram",
                   "/components/pairing",
                   "/components/status",
