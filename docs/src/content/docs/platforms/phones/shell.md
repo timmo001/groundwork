@@ -51,7 +51,8 @@ Check `mobile.shell` before calling a shell-only method. Both versions send `gw-
 | `requestNotifications` | Asks to post notifications, from shell 0.12.0 | Asks for the browser's notification permission |
 | `subscribePush` | UnifiedPush | Web Push |
 | `openExternal` | Browser or app that handles the link | New tab |
-| Shares | Android share sheet | [Share target](/platforms/phones/pwa#shares) |
+| Shares | Android share sheet, with files from shell 0.13.0 | [Share target](/platforms/phones/pwa#shares) |
+| `releaseShare` | Forgets [shared files](#shared-files) | Does nothing |
 | Dynamic color | `onAndroidTheme` | None |
 | `localNetwork` | Asks for `ACCESS_LOCAL_NETWORK` when Android requires it | Returns `granted`; the browser decides |
 | `discoverServices` | mDNS through `NsdManager` or the system picker | Rejects |
@@ -338,7 +339,52 @@ The shell has these for [home screen widgets](/platforms/phones/widgets) and oth
 
 ### Receive a share
 
-Give the activity an `ACTION_SEND` intent filter for `text/plain`. The `share` message and `gw-share` event carry a link as `url`, other text as `text`, the subject as `title` and the [sharing shortcut](#shortcuts) ID as `shortcutId` when present.
+Give the activity an intent filter for `ACTION_SEND`. For text and links alone, `text/plain` is enough. To take files too, use `*/*` and add `ACTION_SEND_MULTIPLE`, from shell 0.13.0:
+
+```xml
+<intent-filter>
+  <action android:name="android.intent.action.SEND" />
+  <action android:name="android.intent.action.SEND_MULTIPLE" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <data android:mimeType="*/*" />
+</intent-filter>
+```
+
+To take files through a [sharing shortcut](#shortcuts) too, give its `share-target` the same `*/*`.
+
+The `share` message and `gw-share` event carry a link as `url`, other text as `text`, the subject as `title`, the sharing shortcut ID as `shortcutId` and any files as `files`. Each is left out when the share doesn't have it.
+
+### Read shared files [#shared-files]
+
+Each `SharedFile` in `files` has an `id`, a `name`, a MIME `type`, a `url` and, when the sending app says, a `size` in bytes. The name comes from that app, so set it as text, never as HTML.
+
+The shell reads nothing until the page asks. Read a file with a plain `fetch`, then release it:
+
+```ts
+onShare: async ({ files = [] }) => {
+  for (const file of files) {
+    // Leave a large file unread
+    if (file.size !== undefined && file.size > limit) continue;
+
+    const response = await fetch(file.url);
+
+    if (response.ok) await upload(file.name, await response.blob());
+  }
+
+  await mobile.releaseShare(files.map((file) => file.id));
+},
+```
+
+An address works until `releaseShare`, for 30 minutes at most, while the app's activity lives. The shell keeps the newest 128 files. A released or expired address answers `404`, and a file the sending app no longer lets the shell read, such as a deleted one, answers `410`.
+
+Only [allowed origins](#options) can read a file:
+
+- A bundled page asks its own origin, so WebView sends no `Origin` header and the shell goes by the `Referer`. A page that sends no referrer, such as with `Referrer-Policy: no-referrer`, gets `403`.
+- A service worker must leave this address alone. One that answers it with `respondWith(fetch(event.request))` skips the shell, and the request fails. The [PWA worker](/platforms/phones/pwa) only answers its own origin's requests, so it's safe unless one of your routes matches the address.
+- A page with a `Content-Security-Policy` that has `connect-src` needs `https://appassets.androidplatform.net` in it, and `img-src` needs it too if the page shows the address in an `<img>`.
+- Every answer carries `Content-Security-Policy: sandbox; default-src 'none'`, so a shared HTML or SVG file opened as a page can't run as your app.
+
+The shell only takes `content://` files from other apps. It drops `file://` addresses, other schemes and the app's own providers.
 
 ### Quick Settings tiles
 

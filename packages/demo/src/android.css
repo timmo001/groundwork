@@ -168,6 +168,21 @@ gw-demo-android .demo-links a {
   color: var(--gw-color-link);
 }
 
+gw-demo-android .demo-shared {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-2);
+}
+
+gw-demo-android .demo-shared:not(:empty) {
+  margin-block-start: var(--gw-space-3);
+}
+
+gw-demo-android .demo-shared img {
+  max-width: 100%;
+  max-height: 10rem;
+}
+
 gw-demo-android .demo-swatches {
   display: flex;
   gap: var(--gw-space-2);

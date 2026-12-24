@@ -27,14 +27,31 @@ export const Notice = Schema.Struct({
 export interface Notice extends Schema.Schema.Type<typeof Notice> {}
 
 /**
+ * A file another app shared with the shell. Read it with `fetch(url)`: the
+ * shell serves it to allowed origins until `releaseShare`, for 30 minutes at
+ * most. `size` is absent when the app that shared it didn't say.
+ */
+export const SharedFile = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  type: Schema.String,
+  size: Schema.optionalKey(Schema.Number),
+  url: Schema.String,
+});
+
+export interface SharedFile extends Schema.Schema.Type<typeof SharedFile> {}
+
+/**
  * A share from another app, the same shape the PWA's share target gives,
- * plus the id of the sharing shortcut it was sent to, in the shell.
+ * plus the id of the sharing shortcut it was sent to and any files, in the
+ * shell.
  */
 export const ShellShare = Schema.Struct({
   title: Schema.optionalKey(Schema.String),
   text: Schema.optionalKey(Schema.String),
   url: Schema.optionalKey(Schema.String),
   shortcutId: Schema.optionalKey(Schema.String),
+  files: Schema.optionalKey(Schema.Array(SharedFile)),
 });
 
 export interface ShellShare extends Schema.Schema.Type<typeof ShellShare> {}
@@ -190,6 +207,8 @@ export const mobileRequests = {
    * dark. `connectMobile` sends it; there's nothing for an app to call.
    */
   widgetTheme: Schema.Boolean,
+  /** Forgets shared files, so their addresses answer no more. */
+  releaseShare: Schema.Boolean,
   /** Registers for UnifiedPush and posts the endpoint through the push contract. */
   subscribePush: ShellPushState,
   unsubscribePush: Schema.Boolean,

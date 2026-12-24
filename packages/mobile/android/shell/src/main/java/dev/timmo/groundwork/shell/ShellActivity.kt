@@ -72,6 +72,7 @@ open class ShellActivity : ComponentActivity() {
   val downloads by lazy { Downloads(this) }
 
   private lateinit var assetLoader: WebViewAssetLoader
+  private val sharedFiles by lazy { SharedFiles(this) }
   private var lastTheme: String? = null
   private var pendingFiles: ValueCallback<Array<Uri>>? = null
   private var pendingCapture: Uri? = null
@@ -189,7 +190,10 @@ open class ShellActivity : ComponentActivity() {
   /** Reads `mobile.config`; override to build one in code. */
   protected open fun loadConfig(): ShellConfig = ShellConfig.load(this)
 
-  /** Every origin the bridge answers: the app's own and `config.origins`. */
+  /**
+   * Every origin the bridge answers: the app's own and `config.origins`. Also
+   * asked off the main thread, for a shared file's address.
+   */
   protected open fun allowedOrigins(): Set<String> = setOf(appOrigin) + config.origins
 
   /** Registers the app's own handlers, or replaces the shell's, by name. */
@@ -223,6 +227,12 @@ open class ShellActivity : ComponentActivity() {
   private fun registerShellHandlers() {
     bridge.handle("info") { _, reply ->
       reply.ok(JSONObject().put("dev", dev).put("version", VERSION))
+    }
+    bridge.handle("releaseShare") { request, reply ->
+      request.paramsObject.optJSONArray("ids")?.let { ids ->
+        sharedFiles.release((0 until ids.length()).map(ids::getString))
+      }
+      reply.ok(true)
     }
     bridge.handle("openExternal") { request, reply ->
       reply.ok(openExternal(Uri.parse(request.paramsObject.getString("url"))))
@@ -468,21 +478,36 @@ open class ShellActivity : ComponentActivity() {
   }
 
   /**
-   * A share from another app (`ACTION_SEND` with text or a link), as the
-   * view's `ShellShare`, with the id of the sharing shortcut it was sent to.
-   * Null when the intent isn't one or `shares` is off.
+   * A share from another app (text, a link or files), as the view's
+   * `ShellShare`, with the id of the sharing shortcut it was sent to. Null
+   * when the intent isn't one, holds nothing to take or `shares` is off.
    */
   protected open fun shareOf(intent: Intent?): JSONObject? {
-    if (!config.shares || intent?.action != Intent.ACTION_SEND) return null
+    val multiple = intent?.action == Intent.ACTION_SEND_MULTIPLE
 
-    val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
+    if (!config.shares || intent == null || (!multiple && intent.action != Intent.ACTION_SEND)) return null
+
+    // Several files at once come with a list of texts, not one
+    val text =
+      intent.getStringExtra(Intent.EXTRA_TEXT)
+        ?: intent.getCharSequenceArrayListExtra(Intent.EXTRA_TEXT)
+          ?.takeIf { multiple }
+          ?.joinToString("\n")
+          ?.ifBlank { null }
+    val files = sharedFiles.register(sharedFiles.urisOf(intent), intent.type)
+
+    if (text == null && files.length() == 0) return null
+
     val title = intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE)
     val share = JSONObject()
 
     title?.let { share.put("title", it) }
     intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID)?.let { share.put("shortcutId", it) }
 
-    if (URLUtil.isNetworkUrl(text.trim())) share.put("url", text.trim()) else share.put("text", text)
+    if (text != null) {
+      if (URLUtil.isNetworkUrl(text.trim())) share.put("url", text.trim()) else share.put("text", text)
+    }
+    if (files.length() > 0) share.put("files", files)
 
     return share
   }
@@ -546,6 +571,7 @@ open class ShellActivity : ComponentActivity() {
   }
 
   override fun onDestroy() {
+    sharedFiles.clear()
     webView.destroy()
     super.onDestroy()
   }
@@ -636,7 +662,7 @@ open class ShellActivity : ComponentActivity() {
   /** Serves the bundled build, keeps allowed pages in the app and opens the rest outside. */
   protected open inner class ShellWebViewClient : WebViewClientCompat() {
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-      assetLoader.shouldInterceptRequest(request.url)
+      sharedFiles.intercept(request, allowedOrigins()) ?: assetLoader.shouldInterceptRequest(request.url)
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
       val uri = request.url
@@ -812,7 +838,7 @@ open class ShellActivity : ComponentActivity() {
     const val APP_ORIGIN = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}"
 
     /** The shell's version, reported to the view by `info`. */
-    const val VERSION = "0.12.0"
+    const val VERSION = "0.13.0"
 
     /** Android 17's local network permission, by name so older SDKs compile. */
     const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

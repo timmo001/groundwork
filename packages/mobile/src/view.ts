@@ -131,6 +131,11 @@ export interface Mobile {
    * press, as browsers need.
    */
   readonly requestNotifications: () => Promise<NotificationAccess>;
+  /**
+   * Forgets shared files by their `id`, once read. Does nothing outside the
+   * shell, or in one older than shared files.
+   */
+  readonly releaseShare: (ids: readonly string[]) => Promise<void>;
   /** Subscribes to a service's pushes: UnifiedPush in the shell, Web Push outside. */
   readonly subscribePush: (
     options: MobilePushOptions,
@@ -461,6 +466,7 @@ const connectFloor = (
     },
     cameraAvailable: browserCameraAvailable,
     speechAvailable: async () => false,
+    releaseShare: async () => {},
     recognizeSpeech: async () => {
       throw new Error("Speech input needs the Android shell");
     },
@@ -505,7 +511,12 @@ export const connectMobile = async (
 
   // A shell older than the request can't do what it asks about
   const available = async (
-    name: "cameraAvailable" | "speechAvailable" | "systemBars" | "widgetTheme",
+    name:
+      | "cameraAvailable"
+      | "releaseShare"
+      | "speechAvailable"
+      | "systemBars"
+      | "widgetTheme",
     params?: Schema.Json,
   ) => {
     try {
@@ -650,6 +661,9 @@ export const connectMobile = async (
     },
     cameraAvailable: () => available("cameraAvailable"),
     speechAvailable: () => available("speechAvailable"),
+    releaseShare: async (ids) => {
+      if (ids.length > 0) await available("releaseShare", { ids: [...ids] });
+    },
     recognizeSpeech: async ({ prompt, language } = {}) => {
       const params: SpeechParams = {};
 

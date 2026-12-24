@@ -6,6 +6,7 @@
  * @module
  */
 import { DeepLink, ShellShare } from "@timmo001/groundwork-mobile/bridge";
+import type { SharedFile } from "@timmo001/groundwork-mobile/bridge";
 import { h } from "@timmo001/groundwork-ui";
 import { Option, Schema } from "effect";
 
@@ -124,24 +125,55 @@ window.addEventListener("gw-deep-link", (event) => {
     arrivedAt(event.detail.url);
 });
 
+// The files of the last share, until the card has shown them: their addresses
+// only last as long as the app does
+let shared: readonly SharedFile[] | undefined;
+
+const units = ["B", "kB", "MB", "GB"];
+
+const fileLine = ({ name, size }: SharedFile) => {
+  if (size === undefined) return name;
+
+  const power = Math.min(
+    Math.floor(Math.log10(Math.max(size, 1)) / 3),
+    units.length - 1,
+  );
+
+  const amount = (size / 1000 ** power).toFixed(power === 0 ? 0 : 1);
+
+  return `${name} (${amount} ${units[power]})`;
+};
+
 window.addEventListener("gw-share", (event) => {
   if (!(event instanceof CustomEvent) || !isShare(event.detail)) return;
 
-  const { title, text, url, shortcutId } = event.detail;
+  const { title, text, url, shortcutId, files = [] } = event.detail;
+
+  shared = files;
 
   arrived(
     shortcutId === "inbox"
       ? "A share to Demo inbox in the share sheet"
       : "A share from another app",
-    [title, text, url].filter((part) => part !== undefined).join("\n"),
+    [title, text, url, ...files.map(fileLine)]
+      .filter((part) => part !== undefined)
+      .join("\n"),
   );
 });
 
 const arrivalCard = (context: DemoContext) => {
+  const previews = h("div", { class: "demo-shared" });
+
   const card = demoCard(context, {
     heading: "What opened the app",
-    text: "Its icon, a shortcut, the tile, a link, or text or a link shared from another app. The last one shows here.",
-    uses: ["onDeepLink", "onShare", "gw-deep-link", "gw-share"],
+    text: "Its icon, a shortcut, the tile, a link, or text, a link or files shared from another app. The last one shows here.",
+    uses: [
+      "onDeepLink",
+      "onShare",
+      "gw-deep-link",
+      "gw-share",
+      "mobile.releaseShare",
+    ],
     actions: [
       {
         label: "Follow a link to this page",
@@ -150,7 +182,25 @@ const arrivalCard = (context: DemoContext) => {
           context.mobile.openExternal("groundwork-demo://links?from=page"),
       },
     ],
+    preview: [previews],
   });
+
+  // Draws the shared pictures, then lets the shell forget every shared file
+  const showShared = async () => {
+    if (shared === undefined) return;
+
+    const files = shared;
+
+    shared = undefined;
+
+    const pictures = files
+      .filter((file) => file.type.startsWith("image/"))
+      .map((file) => h("img", { src: file.url, alt: file.name }));
+
+    previews.replaceChildren(...pictures);
+    await Promise.allSettled(pictures.map((picture) => picture.decode()));
+    await context.mobile.releaseShare(files.map((file) => file.id));
+  };
 
   const render = () => {
     const last = lastArrival();
@@ -161,6 +211,7 @@ const arrivalCard = (context: DemoContext) => {
       "received",
       `${last.how}, at ${clock(last.at)}. ${last.detail}`.trim(),
     );
+    void showShared();
   };
 
   arrivalRuns.push(render);
