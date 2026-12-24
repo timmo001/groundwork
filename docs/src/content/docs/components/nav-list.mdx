@@ -9,6 +9,7 @@ search:
     - collapsible groups
     - counts
     - current page
+    - separator
 description: Links and buttons in groups that fold open, with icons, chips and counts.
 ---
 
@@ -63,6 +64,24 @@ Rows with an `href` are real links, so they can open in a new tab, crawlers can 
 Links and buttons both fire `pick` with the item's `value` (its `href`, or else its `label`, if you left `value` out) and `href` in `detail`. Calling `preventDefault()` on `pick` stops the link.
 
 Folding or opening a row fires `toggle` with `value` and `open`. With `storage-key` the list keeps which rows someone folded or opened in this browser through the shared store. That choice wins over how `open` and `current` would start the row. Give each row a distinct `value` that stays the same when its label changes.
+
+## A line between rows
+
+`separator` on an item draws a [divider](/components/sections-dividers-and-frames#divider) above it, to set some rows apart, such as the ones pinned to the top, while the list stays one: the arrow keys, Home and End cross the line, and there's still one `<nav>`. It works on top-level rows and headings, and on the rows straight under a heading. Nested rows ignore it, so tree lines are never cut. The first item in its list draws no line, so an app can always set it on the first row under its pins, even with none pinned.
+
+<Demo id="nav-list-separator" layout="stack">
+  <gw-nav-list label="Agents and repositories" style="max-width: 16rem" items='[{"label":"Coordinator","value":"coordinator"},{"label":"Inbox","value":"inbox","count":2},{"label":"groundwork","value":"groundwork","separator":true},{"label":"upkeep","value":"upkeep"},{"label":"dotfiles","value":"dotfiles"}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list label="Agents and repositories" style="max-width: 16rem" items='[
+  {"label":"Coordinator","value":"coordinator"},
+  {"label":"Inbox","value":"inbox","count":2},
+  {"label":"groundwork","value":"groundwork","separator":true},
+  {"label":"upkeep","value":"upkeep"},
+  {"label":"dotfiles","value":"dotfiles"}
+]'></gw-nav-list>
+```
 
 ## Tags and toned counts
 
@@ -183,6 +202,7 @@ Choosing an item fires `menu-select` with the row's `value`, as `pick` has it, a
 | Part | What it is |
 | --- | --- |
 | `nav`, `list`, `heading` | The `<nav>`, each list and each heading over a group |
+| `separator` | The line above an item with `separator`, a `gw-divider`; its `margin-block` sets the space around it and `--gw-divider-color` its color |
 | `row`, `current`, `toggle`, `link` | Each row, the current row, the chevron button and the link or button beside it |
 | `status`, `icon`, `body`, `text`, `tag`, `label`, `detail`, `meta`, `chip`, `count` | The pieces of a row's link or button; `text` holds a tag and its label, and `body` the label and detail, with the chip, meta and count in a list with `wrap` |
 | `more`, `more-icon` | The ⋮ button on a row with a `menu`, and its dots |
@@ -193,7 +213,7 @@ Choosing an item fires `menu-select` with the row's `value`, as `pick` has it, a
 
 ## Accessibility and other languages
 
-`label` names the `<nav>` (`Navigation`). Up and Down, Home and End move between the rows that show, from a row's ⋮ too. Right opens a row with children and Left folds it, the other way around on a right-to-left page. The chevron button takes the item's label and says whether the row is open through `aria-expanded`.
+`label` names the `<nav>` (`Navigation`). Up and Down, Home and End move between the rows that show, from a row's ⋮ too. Right opens a row with children and Left folds it, the other way around on a right-to-left page. The chevron button takes the item's label and says whether the row is open through `aria-expanded`. The line above an item with `separator` is a `separator` that takes no focus.
 
 A row's `status` label is read after its own label, and its dot is hidden from assistive technology, so a state is never conveyed by color alone. A row with `menu` says `Shift+F10 ContextMenu` through `aria-keyshortcuts`, and its ⋮ is named `More actions: ` and the row's label; `menu-label` changes the words for an app in another language.
 

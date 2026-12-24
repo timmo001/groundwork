@@ -5,6 +5,7 @@
  */
 import "./gw-chip.js";
 import "./gw-context-menu.js";
+import "./gw-divider.js";
 import "./gw-dot.js";
 import { GwNavList } from "../gw-nav-list.js";
 

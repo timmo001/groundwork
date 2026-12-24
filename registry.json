@@ -352,6 +352,13 @@
       "needs": ["ui-base", "ui-overflow", "ui-scrim", "gw-button"]
     },
     {
+      "name": "gw-divider",
+      "kind": "element",
+      "description": "A line between groups of controls or content",
+      "files": ["packages/ui/src/gw-divider.ts"],
+      "needs": ["ui-base"]
+    },
+    {
       "name": "gw-dot",
       "kind": "element",
       "description": "A small status dot",
@@ -426,7 +433,7 @@
       "kind": "element",
       "description": "Links down the side of a page in groups under headings, each with an icon, a count, a status dot, a detail line and a menu of actions, folding open to their children, with the current page marked",
       "files": ["packages/ui/src/gw-nav-list.ts", "packages/ui/src/tree-lines.ts"],
-      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-dot"]
+      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-divider", "gw-dot"]
     },
     {
       "name": "gw-page-header",

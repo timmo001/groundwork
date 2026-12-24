@@ -9,6 +9,7 @@
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
 import type {} from "./gw-context-menu.js";
+import type {} from "./gw-divider.js";
 import type {} from "./gw-dot.js";
 import { listIndex } from "./keys.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
@@ -63,6 +64,12 @@ export interface NavItem {
   readonly children?: readonly NavItem[];
   /** Starts it open. One holding the current item starts open anyway. */
   readonly open?: boolean;
+  /**
+   * Draws a line above the item. It works on top-level rows and headings, and
+   * on the rows straight under a heading; nested rows ignore it, so tree lines
+   * are never cut. The first item in its list draws none.
+   */
+  readonly separator?: boolean;
   /**
    * Actions for the row, which open in a `gw-context-menu` on a right-click, a
    * long press, the ContextMenu key or Shift+F10, and from a ⋮ button on the
@@ -142,6 +149,12 @@ const treeSlot = (kind: TreeSlotKind) => {
  * way. A row with `detail` or `wrap` can grow taller than
  * `--gw-nav-list-row-height`, which is then its least height.
  *
+ * An item with `separator` has a `gw-divider` above it, such as to set rows
+ * pinned to the top apart from the rest of one list, which the keys still move
+ * through as one. It works on top-level rows and headings, and on the rows
+ * straight under a heading; nested rows ignore it, so tree lines are never
+ * cut. The first item in its list draws none.
+ *
  * With `wrap`, a label wraps to two lines before it's cut with an ellipsis,
  * and the chip and count move under it when there isn't room beside it. A
  * clamped label can't be told from a whole one reliably as the list resizes,
@@ -181,6 +194,7 @@ const treeSlot = (kind: TreeSlotKind) => {
  * @csspart nav - The `<nav>` around the list.
  * @csspart list - Each list, the top one and each row's children.
  * @csspart heading - A heading over a group.
+ * @csspart separator - The line above an item with `separator`, a `gw-divider`.
  * @csspart row - Each row, holding its chevron and link.
  * @csspart current - The current row, with `row`.
  * @csspart toggle - A row's chevron button that folds its children.
@@ -264,6 +278,15 @@ export class GwNavList extends GwElement {
       }
 
       li:first-child > .heading {
+        margin-block-start: 0;
+      }
+
+      /* With the list's 2px gap above it, the same space on each side */
+      gw-divider {
+        margin-block: calc(var(--gw-space-1) - 2px) var(--gw-space-1);
+      }
+
+      gw-divider + .heading {
         margin-block-start: 0;
       }
 
@@ -1015,13 +1038,22 @@ export class GwNavList extends GwElement {
       ...items.map((item, index) => {
         const childId = `${id}-${index}`;
 
+        const separator =
+          item.separator === true && depth === 0 && index > 0
+            ? h("gw-divider", { part: "separator" })
+            : null;
+
         if (item.heading !== true) {
           // Only rows count as siblings, not headings
           const end = !items
             .slice(index + 1)
             .some((next) => next.heading !== true);
 
-          return this.#row(item, depth, indented, childId, guides, end);
+          const li = this.#row(item, depth, indented, childId, guides, end);
+
+          if (separator) li.prepend(separator);
+
+          return li;
         }
 
         const headingId = `${childId}-heading`;
@@ -1039,6 +1071,7 @@ export class GwNavList extends GwElement {
         return h(
           "li",
           {},
+          separator,
           h(
             "p",
             { class: "heading", part: "heading", id: headingId },

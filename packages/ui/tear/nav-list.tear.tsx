@@ -59,6 +59,7 @@ export const items: NavItem[] = [
   {
     label: "Tools",
     value: "tools",
+    separator: true,
     children: [{ label: "Alchemy", value: "alchemy" }],
   },
 ];
