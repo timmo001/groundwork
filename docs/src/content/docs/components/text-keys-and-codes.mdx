@@ -23,7 +23,7 @@ Render a summary as markdown, give someone a value to copy or scan, or list the 
   <gw-markdown content={"Healed **3 consumers** of `@timmo001/oxlint-rules` after the release.\n\n- Bumped the pin in each\n- Re-ran their checks\n\nSee [the run](https://github.com/timmo001/groundwork) for the details."}></gw-markdown>
 </Demo>
 
-Written text, such as a description, a reason or an agent's summary, rendered from markdown with GitHub's extensions: tables, task lists, strikethrough and bare links. It's parsed with [micromark](https://github.com/micromark/micromark), which shows HTML in the text as text and drops links with unsafe protocols, so text from anyone is safe to show. Links open in another tab, except for links to an anchor starting with `#`.
+Written text, such as a description, a reason or an agent's summary, rendered from markdown with GitHub's extensions: tables, task lists, strikethrough and bare links. It's parsed with [micromark](https://github.com/micromark/micromark), which drops links with unsafe protocols and shows HTML in the text as text, apart from [folds](#boxes-and-folds), so text from anyone is safe to show. Links open in another tab, except for links to an anchor starting with `#`.
 
 ```ts
 markdown.content = [
@@ -64,6 +64,45 @@ markdown.content = [
   "```",
 ].join("\n");
 ```
+
+### Boxes and folds
+
+A colored box is for something done or a problem, and a fold is for detail that stays closed until it's pressed:
+
+<Demo id="markdown-boxes" layout="stack">
+  <gw-markdown content={":::success[Shipped]\nThe release is out on every channel.\n:::\n\n:::warning Check the key\nThe old signing key stops working on Friday.\n:::\n\n<details>\n<summary>What ran</summary>\n\n| Check | Time |\n| --- | ---: |\n| Build | 12 s |\n| Tests | 8 s |\n\n```sh\nmise run release\n```\n\n</details>"}></gw-markdown>
+</Demo>
+
+````md
+:::success[Shipped]
+The release is out on every channel.
+:::
+
+:::warning Check the key
+The old signing key stops working on Friday.
+:::
+
+<details>
+<summary>What ran</summary>
+
+| Check | Time |
+| --- | ---: |
+| Build | 12 s |
+| Tests | 8 s |
+
+```sh
+mise run release
+```
+
+</details>
+````
+
+- A box is `:::success`, `:::warning`, `:::danger` or `:::info`, with an optional title after a space or in brackets (`:::warning[Check the key]`), closed by `:::`. It's a `gw-alert` with `static`, so a screen reader reads it as a note in the text rather than announcing it.
+- A fold is `<details>` or `<details open>`, then a `<summary>`, closed by `</details>`, each on its own line. It's a `gw-expansion`; one without a summary says `Details` (`details-label`). Any other attribute leaves it as text.
+- Both take markdown and go inside each other, lists and quotes, five deep. Titles and summaries are plain text, and all other HTML still shows as text.
+- When `content` changes, a fold with the same summary stays as it is, open or shut.
+
+`renderMarkdownHtml` from `@timmo001/groundwork-ui` gives the same HTML, for an app that draws markdown itself. Define `gw-alert` and `gw-expansion` for it, and `formattedText` spaces them.
 
 ### Pictures
 
@@ -294,6 +333,7 @@ By default a QR code stays black on white with a quiet zone of four modules in e
 
 | Element | Attribute | What it sets |
 | --- | --- | --- |
+| Markdown | `details-label` | The heading of a `<details>` with no summary (`Details`) |
 | Markdown | `open-image-label` | A picture's button name when it has no alternative text (`Open image`) |
 | Markdown | `image-failed-label` | What a picture that can't be had says (`This image couldn't be loaded`) |
 | Copy | `label` | The value's accessible name, such as `Pairing code` |

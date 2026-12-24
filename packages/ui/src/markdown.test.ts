@@ -18,7 +18,8 @@ const plain = (markdown: string) =>
 const flat = (markdown: string) =>
   renderMarkdownHtml(markdown).replaceAll(/\r?\n/g, "");
 
-const info = (body: string) => `<gw-alert tone="info">${body}</gw-alert>`;
+const info = (body: string) =>
+  `<gw-alert static tone="info">${body}</gw-alert>`;
 
 const fold = (heading: string, body: string) =>
   `<gw-expansion heading="${heading}">${body}</gw-expansion>`;
@@ -33,13 +34,25 @@ describe("boxes", () => {
       "warning",
       ' heading="Back up &amp; &lt;go&gt;"',
     ],
+    [
+      "a heading after a space",
+      ":::warning  Back up &amp; &#x3c;go&gt; \nDone\n:::",
+      "warning",
+      ' heading="Back up &amp; &lt;go&gt;"',
+    ],
+    [
+      "brackets after a space, kept",
+      ":::info [a] {b}\nDone\n:::",
+      "info",
+      ' heading="[a] {b}"',
+    ],
     ["an empty heading", ":::info[]\nDone\n:::", "info", ""],
     ["more colons and an indent", "  ::::info \nDone\n:::::", "info", ""],
     ["CRLF", ":::info\r\nDone\r\n:::\r\n", "info", ""],
     ["no close", ":::info\nDone", "info", ""],
   ])("%s", (_name, markdown, tone, heading) => {
     expect(flat(markdown)).toBe(
-      `<gw-alert tone="${tone}"${heading}><p>Done</p></gw-alert>`,
+      `<gw-alert static tone="${tone}"${heading}><p>Done</p></gw-alert>`,
     );
   });
 
@@ -204,7 +217,8 @@ test.each([
   "::: info\nA\n:::",
   ":::Info\nA\n:::",
   ":::information\nA\n:::",
-  ":::info trailing\nA\n:::",
+  ":::info[a] trailing\nA\n:::",
+  ":::info{a} trailing\nA\n:::",
   ":::info{.a}\nA\n:::",
   ":::info[open\nA\n:::",
   "    :::info\n    A\n    :::",
@@ -216,6 +230,7 @@ test.each([
   "<details> A </details>",
   "<details\nopen>\nA\n</details>",
   "A\n\n</details>\n\nB",
+  '![<gw-alert tone="danger">x</gw-alert>](https://x.com/p.png)',
 ])("leaves a text without boxes or folds as it was: %j", (markdown) => {
   expect(renderMarkdownHtml(markdown)).toBe(plain(markdown));
 });
@@ -243,9 +258,14 @@ test.each([
   "<details>\n<summary>No close\n\nBody\n</details>",
   ":::danger\n<svg onload=alert(1)>\n:::",
   '<details>\n\n<iframe src="https://evil.example"></iframe>\n</details>',
+  ":::warning <script>alert(1)</script>\nBody\n:::",
+  ':::warning " onmouseover="alert(1)\nBody\n:::',
+  ':::info\n![<b>x</b>](/p.png "<b>y</b>")\n:::',
+  ':::info\n[<b>x</b>](/a "<b>y</b>")\n:::',
+  '![a](/p.png "\\"><gw-alert>")',
 ])("writes only its own tags: %j", (markdown) => {
   const rest = renderMarkdownHtml(markdown).replaceAll(
-    /<\/?(?:p|a|gw-alert|gw-expansion)(?: (?:tone|heading|href)="[^"<>]*"| open)*>/g,
+    /<\/?(?:p|a|img|gw-alert|gw-expansion)(?: (?:tone|heading|href|src|alt|title)="[^"<>]*"| open| static| \/)*>/g,
     "",
   );
 

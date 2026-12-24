@@ -50,7 +50,9 @@ declare module "micromark-util-types" {
 const maxDepth = 5;
 
 // Each is matched against a whole line, without its indent or line ending
-const boxOpen = /^(:{3,})(success|warning|danger|info)(?:\[([^\]]*)\])?[ \t]*$/;
+const boxOpen =
+  /^(:{3,})(success|warning|danger|info)(?:\[([^\]]*)\][ \t]*|[ \t]+(.*))?$/s;
+
 const boxClose = /^(:{3,})[ \t]*$/;
 
 const foldOpen =
@@ -414,13 +416,13 @@ const blocksHtml = (detailsLabel: string): HtmlExtension => {
     },
     exit: {
       gwBoxOpen(token) {
-        const [, , tone, source = ""] =
+        const [, , tone, bracketed, spaced] =
           boxOpen.exec(this.sliceSerialize(token)) ?? [];
 
-        const heading = plainText(source);
+        const heading = plainText(bracketed ?? spaced ?? "");
 
         this.tag(
-          `<gw-alert tone="${tone}"${heading ? ` heading="${this.encode(heading)}"` : ""}>`,
+          `<gw-alert static tone="${tone}"${heading ? ` heading="${this.encode(heading)}"` : ""}>`,
         );
         this.setData("slurpOneLineEnding", true);
       },
@@ -465,7 +467,8 @@ export interface RenderMarkdownOptions {
  * result is safe to put in a page even when the text is anyone's.
  *
  * A box is `:::success`, `:::warning`, `:::danger` or `:::info`, with an
- * optional `[heading]`, closed by `:::`; it draws as `gw-alert`. A fold is
+ * optional heading, after a space or as `[heading]`, closed by `:::`; it
+ * draws as a `static` `gw-alert`. A fold is
  * `<details>` or `<details open>` with a `<summary>`, closed by `</details>`,
  * each on its own line; it draws as `gw-expansion`. The app defines the two
  * elements, such as with `define/gw-alert.js` and `define/gw-expansion.js`.

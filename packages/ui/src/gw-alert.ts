@@ -26,7 +26,9 @@ const toneIcons: Readonly<Record<Tone, string>> = {
 
 /**
  * A message in the flow of the page. `urgent` announces it at once, for
- * errors that need attention; otherwise it's announced politely.
+ * errors that need attention; otherwise it's announced politely. One that's
+ * part of the page's own text, such as a box in an article, takes `static`:
+ * it's a note, and isn't announced.
  *
  * A long message can be capped: set `--gw-alert-max-block-size`, such as
  * `12rem`, and the message scrolls inside the alert while its heading, icon
@@ -40,6 +42,7 @@ const toneIcons: Readonly<Record<Tone, string>> = {
  * @attr {"neutral"|"accent"|"info"|"success"|"warning"|"danger"|"important"} tone - The color and default icon. Defaults to `info`.
  * @attr {string} heading - A heading above the message.
  * @attr {boolean} urgent - Announces it at once.
+ * @attr {boolean} static - Makes it a note that isn't announced. `urgent` still announces.
  *
  * @slot - The message.
  * @slot icon - An icon in place of the tone's.
@@ -61,6 +64,7 @@ export class GwAlert extends GwElement {
     tone: { reflect: true },
     heading: {},
     urgent: { type: "boolean" },
+    static: { type: "boolean" },
   } as const;
 
   static override styles = [
@@ -135,6 +139,7 @@ export class GwAlert extends GwElement {
   declare tone: Tone;
   declare heading: string;
   declare urgent: boolean;
+  declare static: boolean;
 
   readonly #alert = h("div", { class: "alert", part: "alert" });
 
@@ -178,6 +183,7 @@ export class GwAlert extends GwElement {
     this.tone = "info";
     this.heading = "";
     this.urgent = false;
+    this.static = false;
   }
 
   override connectedCallback() {
@@ -203,7 +209,10 @@ export class GwAlert extends GwElement {
   }
 
   protected override update() {
-    this.#alert.setAttribute("role", this.urgent ? "alert" : "status");
+    this.#alert.setAttribute(
+      "role",
+      this.urgent ? "alert" : this.static ? "note" : "status",
+    );
     setIconPath(this.#icon, toneIcons[this.tone] ?? information);
     this.#heading.textContent = this.heading;
     this.#heading.hidden = !this.heading;

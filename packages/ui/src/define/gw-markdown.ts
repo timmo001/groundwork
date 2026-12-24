@@ -3,6 +3,8 @@
  *
  * @module
  */
+import "./gw-alert.js";
+import "./gw-expansion.js";
 import "./gw-skeleton.js";
 import { GwMarkdown } from "../gw-markdown.js";
 

@@ -193,7 +193,7 @@ Chips and badges also follow the theme's density through `--gw-control-scale`, a
 
 - **A dot on its own needs a `label`**, such as "Online"; beside text that says the same, leave it out. In forced colors, which drop its fill, it draws in the text color, so its tone's meaning has to be in its `label` or the text beside it.
 - **A chip's or badge's tone is never the only sign.** Say the state in its text, as Online or Failed do.
-- **An alert is announced** politely as a status, or at once with `urgent` for an error that needs attention now.
+- **An alert is announced** politely as a status, or at once with `urgent` for an error that needs attention now. One that's part of a page's own text, such as a box in an article, takes `static`: it's a note and isn't announced (`<gw-alert static tone="info">`).
 - **Loading** chips and badges show skeletons that wait `--gw-motion-delay` before they fade in, so a quick load never flashes one; mark the region they're in `aria-busy`.
 
 ## API reference

@@ -50,7 +50,8 @@ export const targetArea = (selector: string) => css`
 /**
  * Formatted text inside whatever `selector` matches, such as rendered
  * markdown: line height and wrapping, the space between blocks, headings,
- * lists, code, quotes and tables. `gw-markdown` draws its text with it. The
+ * lists, code, quotes, tables, boxes (`gw-alert`) and folds (`gw-expansion`).
+ * `gw-markdown` draws its text with it. The
  * font and color come from what's around it. No rule weighs more than one
  * class, so a class of yours overrides any of them. In an element's `css`
  * sheets, which share its layer, put `formattedText` before your own: the
@@ -73,7 +74,9 @@ export const formattedText = (selector: string) => {
     ${text} ol,
     ${text} pre,
     ${text} blockquote,
-    ${text} table {
+    ${text} table,
+    ${text} gw-alert,
+    ${text} gw-expansion {
       margin-block: 0 var(--gw-space-3);
     }
 
@@ -201,14 +204,20 @@ export const formattedText = (selector: string) => {
       max-width: 100%;
     }
 
-    ${text} > :first-child {
+    /* A box balances its lines, which would reach code and table cells */
+    ${text} gw-alert :where(pre, table) {
+      text-wrap-style: auto;
+    }
+
+    ${text} > :first-child,
+    ${text} :where(gw-alert, gw-expansion) > :first-child {
       margin-block-start: 0;
     }
 
     /* Nothing below the last line: a margin at the end of the last block,
        such as a quote's last paragraph, would fall out below it */
     ${text} > :last-child,
-    ${text} :where(blockquote) > :last-child,
+    ${text} :where(blockquote, gw-alert, gw-expansion) > :last-child,
     ${text} :where(li:last-child) > :last-child {
       margin-block-end: 0;
     }

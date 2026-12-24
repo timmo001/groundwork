@@ -1,18 +1,19 @@
 /**
  * `gw-markdown`: written text, such as a description or an agent's summary,
  * rendered from markdown with GitHub's extensions, safely and in the
- * theme's type. Parsed with micromark, which escapes HTML and drops unsafe
- * links by default. A picture's address is only asked for once it's drawn,
- * so an app can give another in its place.
+ * theme's type, with colored boxes and folds. Parsed by `markdown.ts`, which
+ * shows HTML as text and drops unsafe links. A picture's address is only
+ * asked for once it's drawn, so an app can give another in its place.
  * Docs: https://groundwork.timmo.dev/components/text-keys-and-codes#markdown
  *
  * @module
  */
-import { micromark } from "micromark";
-import { gfm, gfmHtml } from "micromark-extension-gfm";
 import { GwElement, css, h, setAttribute } from "./element.js";
+import type {} from "./gw-alert.js";
+import type {} from "./gw-expansion.js";
 import type { GwImage } from "./gw-image-viewer.js";
 import type {} from "./gw-skeleton.js";
+import { renderMarkdownHtml } from "./markdown.js";
 import { base, formattedText } from "./styles.js";
 
 /** What an app's `resolveImage` answers with, in place of a picture's address. */
@@ -72,13 +73,10 @@ const picturesIn = (node: ParentNode) =>
 const keyOf = ({ dataset }: HTMLElement) =>
   JSON.stringify([dataset.src, dataset.alt, dataset.title]);
 
-const toBlocks = (markdown: string) => {
+const toBlocks = (markdown: string, detailsLabel: string) => {
   const template = h("template");
 
-  template.innerHTML = micromark(markdown, {
-    extensions: [gfm()],
-    htmlExtensions: [gfmHtml()],
-  });
+  template.innerHTML = renderMarkdownHtml(markdown, { detailsLabel });
 
   // Links leave for another tab, without handing it this page
   for (const link of template.content.querySelectorAll("a[href]")) {
@@ -109,7 +107,7 @@ const toBlocks = (markdown: string) => {
   // Text isn't an element, so without one the block before it reads as the
   // item's last, and loses the space under it
   for (const block of template.content.querySelectorAll(
-    "li > :is(pre, ul, ol, blockquote, table, hr, h1, h2, h3, h4, h5, h6)",
+    "li > :is(pre, ul, ol, blockquote, table, hr, h1, h2, h3, h4, h5, h6, gw-alert, gw-expansion)",
   )) {
     const text = block.nextSibling;
 
@@ -180,7 +178,28 @@ const bare = (element: Element) => {
   return copy;
 };
 
-/** Whether `old` can become `next` without taking a picture off the page. */
+const isFold = (node: Node): node is Element =>
+  node instanceof Element && node.localName === "gw-expansion";
+
+/** The heading of every fold that is, or is inside, one of `nodes`. */
+const headingsOf = (nodes: Iterable<Node>) =>
+  [...nodes].flatMap((node) =>
+    node instanceof Element
+      ? [
+          ...(isFold(node) ? [node] : []),
+          ...node.querySelectorAll("gw-expansion"),
+        ].map((fold) => fold.getAttribute("heading"))
+      : [],
+  );
+
+const holdsFold = (node: Node) =>
+  isFold(node) ||
+  (node instanceof Element && node.querySelector("gw-expansion") !== null);
+
+/**
+ * Whether `old` can become `next` without taking a picture off the page or
+ * shutting a fold.
+ */
 const canBecome = (old: Node, next: Node) => {
   if (old.nodeType !== next.nodeType) return false;
 
@@ -190,11 +209,23 @@ const canBecome = (old: Node, next: Node) => {
     return isPicture(old) && isPicture(next) && keyOf(old) === keyOf(next);
   }
 
+  // A fold is the same one by its heading, whether it's open or shut
+  if (isFold(old) || isFold(next)) {
+    return (
+      old.localName === next.localName &&
+      old.getAttribute("heading") === next.getAttribute("heading")
+    );
+  }
+
+  if (!bare(old).isEqualNode(bare(next))) return false;
+
+  // What holds a fold stays for its sake, whatever its pictures do
+  if (holdsFold(old)) return true;
+
   const keys = picturesIn(next).map(keyOf);
 
-  return (
-    bare(old).isEqualNode(bare(next)) &&
-    picturesIn(old).every((picture, index) => keyOf(picture) === keys[index])
+  return picturesIn(old).every(
+    (picture, index) => keyOf(picture) === keys[index],
   );
 };
 
@@ -203,13 +234,30 @@ const patch = (parent: Node, nodes: readonly Node[]) => {
   let at = parent.firstChild;
 
   for (const node of nodes) {
+    // A fold is looked for further on too, so a block that's gone from above
+    // it doesn't shut it
+    if (holdsFold(node)) {
+      let kept = at;
+
+      while (kept && !(holdsFold(kept) && canBecome(kept, node))) {
+        kept = kept.nextSibling;
+      }
+
+      while (kept && at && at !== kept) {
+        const next: ChildNode | null = at.nextSibling;
+
+        at.remove();
+        at = next;
+      }
+    }
+
     if (!at || !canBecome(at, node)) {
       parent.insertBefore(node, at);
 
       continue;
     }
 
-    // A matched picture stays as it is
+    // A matched picture stays as it is, and a matched fold stays open or shut
     if (node instanceof Element) {
       // The one style the text sets, which grows with a list's numbers
       if (node instanceof HTMLOListElement && at instanceof HTMLOListElement) {
@@ -255,6 +303,14 @@ const failedPicture = (alt: string, label: string) =>
  * with unsafe protocols are dropped, so text from anyone is safe to show.
  * Links open in another tab.
  *
+ * A colored box is `:::success`, `:::warning`, `:::danger` or `:::info`,
+ * with an optional title (`:::warning Check the key` or
+ * `:::warning[Check the key]`), closed by `:::`. It draws as a `gw-alert`
+ * that's a note, so it isn't announced. A fold is `<details>` or
+ * `<details open>` with a `<summary>`, closed by `</details>`, each on its
+ * own line, and draws as a `gw-expansion`. Both take markdown, and nest. It's
+ * the only HTML that isn't shown as text.
+ *
  * Short text renders at once. Long text is parsed when the page is idle,
  * behind skeleton lines, and added a few blocks a frame, so it never holds
  * up a click or a scroll. Headings are sized for text inside a page, not as
@@ -267,8 +323,10 @@ const failedPicture = (alt: string, label: string) =>
  * text or taller than `--gw-markdown-image-max-height`. With `images-open`
  * each is a button that fires `gw-image-open`, for the app to show in a
  * `gw-image-viewer`. A picture among words or in a link stays in its line.
- * One that can't be had shows its alternative text and says so. When
- * `content` changes, a picture that's still there stays as it is.
+ * One that can't be had shows its alternative text and says so.
+ *
+ * When `content` changes, a picture that's still there stays as it is, and so
+ * does a fold with the same summary, open or shut.
  *
  * Set `resolveImage` to fetch pictures the app's own way, such as with a
  * sign-in. Nothing is then asked of an address in the text: only what it
@@ -284,6 +342,7 @@ const failedPicture = (alt: string, label: string) =>
  * @summary Written text rendered from markdown, safely.
  *
  * @attr {string} content - The markdown.
+ * @attr {string} details-label - The heading of a `<details>` with no `<summary>`. Defaults to `Details`.
  * @attr {boolean} images-open - Makes each picture on its own line a button that fires `gw-image-open`.
  * @attr {string} open-image-label - The name of a picture's button when it has no alternative text. Defaults to `Open image`.
  * @attr {string} image-failed-label - What a picture that can't be had says. Defaults to `This image couldn't be loaded`.
@@ -302,6 +361,7 @@ const failedPicture = (alt: string, label: string) =>
 export class GwMarkdown extends GwElement {
   static override properties = {
     content: {},
+    detailsLabel: { attribute: "details-label" },
     imagesOpen: { attribute: "images-open", type: "boolean" },
     openImageLabel: { attribute: "open-image-label" },
     imageFailedLabel: { attribute: "image-failed-label" },
@@ -434,6 +494,7 @@ export class GwMarkdown extends GwElement {
   ];
 
   declare content: string;
+  declare detailsLabel: string;
   declare imagesOpen: boolean;
   declare openImageLabel: string;
   declare imageFailedLabel: string;
@@ -451,6 +512,9 @@ export class GwMarkdown extends GwElement {
 
   /** Counts renders, so a long one stops once newer text arrives. */
   #generation = 0;
+
+  /** The text on the page. */
+  #drawn = "";
 
   /** Calls to `resolveImage`, by the address in the text. */
   readonly #asks = new Map<string, Ask>();
@@ -482,6 +546,7 @@ export class GwMarkdown extends GwElement {
   constructor() {
     super();
     this.content = "";
+    this.detailsLabel = "Details";
     this.imagesOpen = false;
     this.openImageLabel = "Open image";
     this.imageFailedLabel = "This image couldn't be loaded";
@@ -697,10 +762,10 @@ export class GwMarkdown extends GwElement {
     // Lets go of the blocks about to leave; what stays is watched again below
     this.#fit.disconnect();
 
-    if (before.length === 0) {
-      this.#content.replaceChildren(...blocks);
-    } else {
+    if (this.#content.querySelector(".picture, gw-expansion")) {
       patch(this.#content, blocks);
+    } else {
+      this.#content.replaceChildren(...blocks);
     }
 
     this.#fill(before.filter((shell) => !this.#content.contains(shell)));
@@ -745,23 +810,29 @@ export class GwMarkdown extends GwElement {
   };
 
   #renderLater(markdown: string, generation: number) {
-    // Lines above pictures already showing would push them down
-    if (!this.#content.querySelector(".picture")) {
-      this.#placeholder.hidden = false;
-    }
+    // Lines above text that's already drawn would push it down
+    this.#placeholder.hidden = this.#content.hasChildNodes();
 
     whenIdle(() => {
       if (generation !== this.#generation) return;
 
-      const blocks = toBlocks(markdown);
+      const blocks = toBlocks(markdown, this.detailsLabel);
       const sources = sourcesOf(blocks);
+      const headings = new Set(headingsOf(blocks));
+      const grew = this.#drawn !== "" && markdown.startsWith(this.#drawn);
 
       this.#placeholder.hidden = true;
+      this.#drawn = markdown;
 
-      // Text that keeps a picture changes in place, all at once
+      // Text that grew, or keeps a picture or a fold, changes in place, all at
+      // once
       if (
+        grew ||
         picturesIn(this.#content).some((shell) =>
           sources.has(shell.dataset.src ?? ""),
+        ) ||
+        headingsOf(this.#content.childNodes).some((heading) =>
+          headings.has(heading),
         )
       ) {
         this.#show(blocks);
@@ -851,14 +922,15 @@ export class GwMarkdown extends GwElement {
       this.#pictures = new WeakMap();
     }
 
-    if (changed.has("content")) {
+    if (changed.has("content") || changed.has("detailsLabel")) {
       this.#generation += 1;
 
       const markdown = this.content;
 
       if (markdown.length <= renderNow) {
         this.#placeholder.hidden = true;
-        this.#show(toBlocks(markdown));
+        this.#drawn = markdown;
+        this.#show(toBlocks(markdown, this.detailsLabel));
       } else {
         this.#renderLater(markdown, this.#generation);
       }

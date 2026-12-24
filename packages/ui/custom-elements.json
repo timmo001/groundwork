@@ -2680,7 +2680,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A message in the flow of the page. `urgent` announces it at once, for\nerrors that need attention; otherwise it's announced politely.\n\nA long message can be capped: set `--gw-alert-max-block-size`, such as\n`12rem`, and the message scrolls inside the alert while its heading, icon\nand actions stay in view. Only a message that overflows gets a tab stop, so\nthe keys can scroll it; one that fits has none. Unset, the alert is as tall\nas its message.",
+          "description": "A message in the flow of the page. `urgent` announces it at once, for\nerrors that need attention; otherwise it's announced politely. One that's\npart of the page's own text, such as a box in an article, takes `static`:\nit's a note, and isn't announced.\n\nA long message can be capped: set `--gw-alert-max-block-size`, such as\n`12rem`, and the message scrolls inside the alert while its heading, icon\nand actions stay in view. Only a message that overflows gets a tab stop, so\nthe keys can scroll it; one that fits has none. Unset, the alert is as tall\nas its message.",
           "name": "GwAlert",
           "cssProperties": [
             {
@@ -2744,7 +2744,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ tone: { reflect: true }, heading: {}, urgent: { type: \"boolean\" }, }",
+              "default": "{ tone: { reflect: true }, heading: {}, urgent: { type: \"boolean\" }, static: { type: \"boolean\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -2782,6 +2782,14 @@
             {
               "kind": "field",
               "name": "urgent",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "static",
               "type": {
                 "text": "boolean"
               },
@@ -3175,6 +3183,13 @@
               },
               "description": "Announces it at once.",
               "name": "urgent"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Makes it a note that isn't announced. `urgent` still announces.",
+              "name": "static"
             }
           ],
           "superclass": {
@@ -28197,7 +28212,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks and wide tables scroll sideways in\ntheir own frame, and take a tab stop while they scroll, so the keys can\nreach what's hidden.\n\nA picture with a paragraph to itself, or several that share one with\nnothing else, shows on its own line at its own size, never wider than the\ntext or taller than `--gw-markdown-image-max-height`. With `images-open`\neach is a button that fires `gw-image-open`, for the app to show in a\n`gw-image-viewer`. A picture among words or in a link stays in its line.\nOne that can't be had shows its alternative text and says so. When\n`content` changes, a picture that's still there stays as it is.\n\nSet `resolveImage` to fetch pictures the app's own way, such as with a\nsign-in. Nothing is then asked of an address in the text: only what it\nreturns is loaded. Its signal aborts once the answer isn't wanted: the text\nno longer has the picture, `resolveImage` is replaced, or the element\nleaves the page before it answered. The app owns any `blob:` address it\nreturns. Set it before `content`, or in the same task.\n\nThe element's own box changes as pictures come in, so a `ResizeObserver` on\nit sees every change of height.",
+          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nA colored box is `:::success`, `:::warning`, `:::danger` or `:::info`,\nwith an optional title (`:::warning Check the key` or\n`:::warning[Check the key]`), closed by `:::`. It draws as a `gw-alert`\nthat's a note, so it isn't announced. A fold is `<details>` or\n`<details open>` with a `<summary>`, closed by `</details>`, each on its\nown line, and draws as a `gw-expansion`. Both take markdown, and nest. It's\nthe only HTML that isn't shown as text.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks and wide tables scroll sideways in\ntheir own frame, and take a tab stop while they scroll, so the keys can\nreach what's hidden.\n\nA picture with a paragraph to itself, or several that share one with\nnothing else, shows on its own line at its own size, never wider than the\ntext or taller than `--gw-markdown-image-max-height`. With `images-open`\neach is a button that fires `gw-image-open`, for the app to show in a\n`gw-image-viewer`. A picture among words or in a link stays in its line.\nOne that can't be had shows its alternative text and says so.\n\nWhen `content` changes, a picture that's still there stays as it is, and so\ndoes a fold with the same summary, open or shut.\n\nSet `resolveImage` to fetch pictures the app's own way, such as with a\nsign-in. Nothing is then asked of an address in the text: only what it\nreturns is loaded. Its signal aborts once the answer isn't wanted: the text\nno longer has the picture, `resolveImage` is replaced, or the element\nleaves the page before it answered. The app owns any `blob:` address it\nreturns. Set it before `content`, or in the same task.\n\nThe element's own box changes as pictures come in, so a `ResizeObserver` on\nit sees every change of height.",
           "name": "GwMarkdown",
           "cssProperties": [
             {
@@ -28239,7 +28254,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ content: {}, imagesOpen: { attribute: \"images-open\", type: \"boolean\" }, openImageLabel: { attribute: \"open-image-label\" }, imageFailedLabel: { attribute: \"image-failed-label\" }, resolveImage: { attribute: false }, }",
+              "default": "{ content: {}, detailsLabel: { attribute: \"details-label\" }, imagesOpen: { attribute: \"images-open\", type: \"boolean\" }, openImageLabel: { attribute: \"open-image-label\" }, imageFailedLabel: { attribute: \"image-failed-label\" }, resolveImage: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28265,6 +28280,14 @@
                 "text": "string"
               },
               "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "detailsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Details\""
             },
             {
               "kind": "field",
@@ -28320,6 +28343,16 @@
               },
               "default": "0",
               "description": "Counts renders, so a long one stops once newer text arrives."
+            },
+            {
+              "kind": "field",
+              "name": "#drawn",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "The text on the page."
             },
             {
               "kind": "field",
@@ -28861,6 +28894,13 @@
               },
               "description": "The markdown.",
               "name": "content"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The heading of a `<details>` with no `<summary>`. Defaults to `Details`.",
+              "name": "details-label"
             },
             {
               "type": {
@@ -56571,7 +56611,7 @@
               }
             }
           ],
-          "description": "Markdown as HTML, with GitHub's extensions, boxes and folds. HTML in the\ntext shows as text, and links with unsafe protocols are dropped, so the\nresult is safe to put in a page even when the text is anyone's.\n\nA box is `:::success`, `:::warning`, `:::danger` or `:::info`, with an\noptional `[heading]`, closed by `:::`; it draws as `gw-alert`. A fold is\n`<details>` or `<details open>` with a `<summary>`, closed by `</details>`,\neach on its own line; it draws as `gw-expansion`. The app defines the two\nelements, such as with `define/gw-alert.js` and `define/gw-expansion.js`."
+          "description": "Markdown as HTML, with GitHub's extensions, boxes and folds. HTML in the\ntext shows as text, and links with unsafe protocols are dropped, so the\nresult is safe to put in a page even when the text is anyone's.\n\nA box is `:::success`, `:::warning`, `:::danger` or `:::info`, with an\noptional heading, after a space or as `[heading]`, closed by `:::`; it\ndraws as a `static` `gw-alert`. A fold is\n`<details>` or `<details open>` with a `<summary>`, closed by `</details>`,\neach on its own line; it draws as `gw-expansion`. The app defines the two\nelements, such as with `define/gw-alert.js` and `define/gw-expansion.js`."
         }
       ],
       "exports": [
@@ -58949,7 +58989,7 @@
               }
             }
           ],
-          "description": "Formatted text inside whatever `selector` matches, such as rendered\nmarkdown: line height and wrapping, the space between blocks, headings,\nlists, code, quotes and tables. `gw-markdown` draws its text with it. The\nfont and color come from what's around it. No rule weighs more than one\nclass, so a class of yours overrides any of them. In an element's `css`\nsheets, which share its layer, put `formattedText` before your own: the\nrules for the first and last child weigh a class too. A numbered list makes\nroom for as many digits as it has items; for one that starts higher, set\n`--gw-list-digits` on its `ol` to the digits of its last number."
+          "description": "Formatted text inside whatever `selector` matches, such as rendered\nmarkdown: line height and wrapping, the space between blocks, headings,\nlists, code, quotes, tables, boxes (`gw-alert`) and folds (`gw-expansion`).\n`gw-markdown` draws its text with it. The\nfont and color come from what's around it. No rule weighs more than one\nclass, so a class of yours overrides any of them. In an element's `css`\nsheets, which share its layer, put `formattedText` before your own: the\nrules for the first and last child weigh a class too. A numbered list makes\nroom for as many digits as it has items; for one that starts higher, set\n`--gw-list-digits` on its `ol` to the digits of its last number."
         },
         {
           "kind": "variable",
