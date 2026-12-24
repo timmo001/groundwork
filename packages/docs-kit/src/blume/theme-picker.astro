@@ -410,4 +410,133 @@ const modes = [
       display: none;
     }
   }
+
+  /* Narrower still, the row has no room for a theme's name, so the select is a
+     palette icon, and the spacing and then the modes tighten to fit */
+  @media (width < 40rem) {
+    :global([data-blume-header]:has(.gw-theme-picker)) {
+      --gw-docs-header-control: min(2.25rem, 10vw);
+
+      gap: min(0.5rem, 1.5vw);
+      padding-inline: min(1rem, 4vw);
+    }
+
+    /* The menu button keeps its room, and the site's title only has what the
+       controls leave */
+    :global([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle])) {
+      flex: 1000 1 0;
+      min-inline-size: var(--gw-docs-header-control);
+      container: gw-docs-header-title / inline-size;
+    }
+
+    :global([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a) {
+      overflow: hidden;
+    }
+
+    /* Too little left for a name leaves the logo, and too little for that
+       leaves the link to screen readers and the keyboard */
+    @container gw-docs-header-title (width < 8rem) {
+      :global([data-blume-header]:has(.gw-theme-picker) a > img ~ span) {
+        display: none;
+      }
+    }
+
+    @container gw-docs-header-title (width < 4.5rem) {
+      :global([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]) > a:not(:focus-visible)) {
+        clip-path: inset(50%);
+      }
+    }
+
+    :global([data-blume-header] > :has(> .gw-theme-picker)) {
+      flex-shrink: 1;
+      min-inline-size: 0;
+    }
+
+    :global([data-blume-header]:has(.gw-theme-picker) :is([data-blume-nav-toggle], [data-blume-search-open])) {
+      inline-size: var(--gw-docs-header-control);
+      block-size: var(--gw-docs-header-control);
+    }
+
+    .gw-theme-picker {
+      flex-shrink: 1;
+      gap: 0.25rem;
+      min-inline-size: 0;
+      margin-inline: 0;
+    }
+
+    .gw-theme-picker:has(:not(:defined)) {
+      inline-size: calc(11rem + 14px);
+      min-inline-size: 0;
+    }
+
+    .gw-theme-picker:has(gw-select):has(:not(:defined)) {
+      inline-size: calc(var(--gw-docs-header-control) + 0.25rem + 11rem + 14px);
+    }
+
+    .gw-theme-picker :global(gw-select) {
+      flex-shrink: 0;
+    }
+
+    .gw-theme-picker :global(.gw-select-trigger) {
+      justify-content: center;
+      inline-size: var(--gw-docs-header-control);
+      padding-inline: 0;
+      gap: 0;
+    }
+
+    /* Its hit area stays off the controls on either side */
+    .gw-theme-picker :global(.gw-select-trigger::after) {
+      inset-inline: 0;
+    }
+
+    /* MDI's palette */
+    .gw-theme-picker :global(.gw-select-trigger::before) {
+      flex: none;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      background: currentColor;
+      content: "";
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+
+    /* The theme's name and the chevron stay for screen readers only */
+    .gw-theme-picker :global(.gw-select-trigger > .icon) {
+      display: none;
+    }
+
+    .gw-theme-picker :global(.gw-select-value) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    /* Each mode is 44px wide where there's room, and never under 24px */
+    .gw-theme-picker :global(gw-segmented) {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+    }
+
+    .gw-theme-picker :global(gw-segmented::part(track)) {
+      display: flex;
+      min-inline-size: 0;
+    }
+
+    .gw-theme-picker :global(gw-segmented::part(option)) {
+      flex: 0 1 auto;
+      justify-content: center;
+      inline-size: 2.75rem;
+      min-inline-size: 24px;
+      padding-inline: 0;
+    }
+  }
+
+  @media (width < 40rem) and (forced-colors: active) {
+    .gw-theme-picker :global(.gw-select-trigger::before) {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+  }
 </style>
