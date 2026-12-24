@@ -404,6 +404,7 @@ const failedPicture = (alt: string, label: string) =>
  * @cssprop --gw-markdown-scrollbar-thumb - Its scrollbar thumbs' fill. Defaults to `--gw-scrollbar-inner-thumb`.
  * @cssprop --gw-markdown-scrollbar-thumb-hovered - A thumb's fill under the pointer. Defaults to `--gw-scrollbar-inner-thumb-hovered`.
  * @cssprop --gw-markdown-scrollbar-track - Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.
+ * @cssprop --gw-target-min - The least width and height of a picture's button, with `images-open`. The theme sets it, larger on a touch screen; `0px` turns it off.
  */
 export class GwMarkdown extends GwElement {
   static override properties = {
@@ -506,10 +507,12 @@ export class GwMarkdown extends GwElement {
         height: 6rem;
       }
 
+      /* Big enough to press before its picture loads, or around a tiny one */
       .open {
         display: block;
-        min-width: 0;
+        min-width: var(--gw-target-min, 0px);
         max-width: 100%;
+        min-height: var(--gw-target-min, 0px);
         padding: 0;
         font: inherit;
         color: inherit;
