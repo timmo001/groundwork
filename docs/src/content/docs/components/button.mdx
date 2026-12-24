@@ -391,7 +391,7 @@ Enter or Space presses a button, and Enter follows a link. A `title` on the elem
 | `labels` | `show` (default), `hide` for the icon only, or `auto` to hide the text on narrow screens |
 | `labels-below` | The viewport width, as a CSS length, below which `auto` hides the text (`40rem`) |
 | `label` | An accessible name, when the text doesn't say enough |
-| `disabled` | Disables it |
+| `disabled` | Disables it. To keep it focusable so it can say why, set `aria-disabled="true"` and a `title` instead: it still fires `click`, so don't act on it, and a `submit` button still submits its form |
 | `loading` | Shows a spinning ring in the icon's place and ignores clicks |
 | `pending` | Pulses while it waits and still takes presses |
 | `toggle` | Makes it a toggle button, announced as pressed or not |

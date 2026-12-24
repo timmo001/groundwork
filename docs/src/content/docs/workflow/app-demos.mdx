@@ -24,7 +24,7 @@ Build the app's web interface into `docs/public/embeds/demo/`, which the site se
 - Put `<meta name="robots" content="noindex">` in the demo's HTML, so search shows the docs page instead.
 - Give the demo its own storage keys, such as `my-app-demo:`, as it shares the site's storage. Store only preferences such as the theme, never the data.
 - Don't register a service worker.
-- Nothing in it may change anything real, and every visit starts from the same data. A control can change the made-up data in the page's memory. Turn off the ones that can't, and say why where someone would press them.
+- Nothing in it may change anything real, and every visit starts from the same data. A control can change the made-up data in the page's memory. Turn off the ones that can't, and say why where someone would press them. To turn a `gw-button` off with a reason, set `aria-disabled="true"` with the reason in `title`, and show the reason in a [toast](/components/toast) when it's pressed, since a phone never shows a title. It still fires `click`, so its handler should only show the reason.
 - Use made-up data only. No real names, hosts or addresses.
 
 Groundwork's example is [`docs/scripts/demo-embed.ts`](https://github.com/timmo001/groundwork/blob/main/docs/scripts/demo-embed.ts), which builds the [demo app](/templates/app) from [`docs/demos/embed/`](https://github.com/timmo001/groundwork/tree/main/docs/demos/embed).
@@ -67,7 +67,7 @@ mode: wide
 | `resetLabel` | `Reset` | The button's text |
 | `followTheme` | `true` | Passes the docs' theme and mode to the frame |
 
-The `actions` slot adds more actions beside the two, and the `note` slot a line of text. `--gw-demo-frame-height`, `--gw-demo-frame-phone-height` and `--gw-demo-frame-radius` size and round the frame.
+The `actions` slot adds more actions beside the two, and the `note` slot a line of text. `--gw-demo-frame-height`, `--gw-demo-frame-phone-height` and `--gw-demo-frame-radius` size and round the frame. If the app shows its own banner, keep the note short, as the two tend to say the same thing twice.
 
 ## Follow the theme [#theme]
 

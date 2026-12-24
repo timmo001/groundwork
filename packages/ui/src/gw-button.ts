@@ -749,6 +749,7 @@ export class GwButton extends GwElement {
       attributes: true,
       attributeFilter: [
         "aria-current",
+        "aria-disabled",
         "aria-haspopup",
         "aria-keyshortcuts",
         "title",
@@ -883,12 +884,17 @@ export class GwButton extends GwElement {
       );
     }
 
+    // The app's own `aria-disabled` leaves it focusable and clickable, so it
+    // can say why. `disabled` wins over it
+    const off = this.getAttribute("aria-disabled");
+
     if (control instanceof HTMLAnchorElement) {
       setAttribute(control, "href", this.disabled ? null : this.href);
-      setAttribute(control, "aria-disabled", this.disabled ? "true" : null);
+      setAttribute(control, "aria-disabled", this.disabled ? "true" : off);
     } else if (control instanceof HTMLButtonElement) {
       control.type = this.type;
       control.disabled = this.disabled;
+      setAttribute(control, "aria-disabled", this.disabled ? null : off);
       setAttribute(
         control,
         "aria-pressed",
