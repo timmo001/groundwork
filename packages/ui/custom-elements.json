@@ -54139,6 +54139,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/markdown.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-menu-button.js"
           }
         },
@@ -56502,6 +56510,77 @@
           "declaration": {
             "name": "GwGrid",
             "module": "src/layout.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/markdown.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "line",
+          "return": {
+            "type": {
+              "text": "Tokenizer"
+            }
+          },
+          "parameters": [
+            {
+              "name": "type",
+              "type": {
+                "text": "\"gwBoxOpen\" | \"gwFoldOpen\" | \"gwFoldSummary\" | \"gwClose\""
+              }
+            },
+            {
+              "name": "marker",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "accepts",
+              "type": {
+                "text": "(text: string) => boolean"
+              }
+            }
+          ],
+          "description": "Takes a whole line as `type` if `accepts` it, leaving its ending"
+        },
+        {
+          "kind": "function",
+          "name": "renderMarkdownHtml",
+          "return": {
+            "type": {
+              "text": "string"
+            }
+          },
+          "parameters": [
+            {
+              "name": "markdown",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "{ detailsLabel = \"Details\" }",
+              "default": "{}",
+              "type": {
+                "text": "RenderMarkdownOptions"
+              }
+            }
+          ],
+          "description": "Markdown as HTML, with GitHub's extensions, boxes and folds. HTML in the\ntext shows as text, and links with unsafe protocols are dropped, so the\nresult is safe to put in a page even when the text is anyone's.\n\nA box is `:::success`, `:::warning`, `:::danger` or `:::info`, with an\noptional `[heading]`, closed by `:::`; it draws as `gw-alert`. A fold is\n`<details>` or `<details open>` with a `<summary>`, closed by `</details>`,\neach on its own line; it draws as `gw-expansion`. The app defines the two\nelements, such as with `define/gw-alert.js` and `define/gw-expansion.js`."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "renderMarkdownHtml",
+          "declaration": {
+            "name": "renderMarkdownHtml",
+            "module": "src/markdown.ts"
           }
         }
       ]
