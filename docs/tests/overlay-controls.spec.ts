@@ -52,6 +52,9 @@ test("A tap on a tile toggles the panel while it stays, and marks the pointerup"
 test("A finger held on the bar outlasts hideAfter", async ({ page, context }) => {
   await fullScreen(page);
   await tapTile(page);
+  await expect(page.locator(bar)).not.toHaveAttribute("data-hidden");
+  // Measured once it has slid up
+  await page.waitForTimeout(500);
 
   const at = await page.locator(bar).boundingBox();
   const cdp = await context.newCDPSession(page);
