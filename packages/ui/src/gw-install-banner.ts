@@ -13,6 +13,9 @@ import { base } from "./styles.js";
 // MDI's download
 const installIcon = "M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z";
 
+// Keys whose turn down storage wouldn't keep, until the page goes
+const unkept = new Set<string>();
+
 /** The answer to an install offer, as `@timmo001/groundwork-pwa`'s `install()` gives it. */
 export type InstallOutcome = "accepted" | "dismissed" | "unavailable";
 
@@ -144,7 +147,13 @@ export class GwInstallBanner extends GwElement {
 
   /** Whether it's been turned down here before. */
   get dismissed() {
-    return localStorage.getItem(this.storageKey) !== null;
+    if (unkept.has(this.storageKey)) return true;
+
+    try {
+      return localStorage.getItem(this.storageKey) !== null;
+    } catch {
+      return false;
+    }
   }
 
   /** Shows the browser's install prompt, which only a tap or click may do. */
@@ -165,9 +174,18 @@ export class GwInstallBanner extends GwElement {
     return outcome;
   }
 
-  /** Turns it down, and keeps it down under `storage-key`. */
+  /**
+   * Turns it down, and keeps it down under `storage-key`, or while the page is
+   * open where storage won't take it.
+   */
   dismiss() {
-    localStorage.setItem(this.storageKey, new Date().toISOString());
+    try {
+      localStorage.setItem(this.storageKey, new Date().toISOString());
+      unkept.delete(this.storageKey);
+    } catch {
+      unkept.add(this.storageKey);
+    }
+
     this.dispatchEvent(new Event("dismiss", { bubbles: true, composed: true }));
     this.requestUpdate("pwa");
   }

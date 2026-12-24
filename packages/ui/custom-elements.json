@@ -26571,7 +26571,7 @@
             {
               "kind": "method",
               "name": "dismiss",
-              "description": "Turns it down, and keeps it down under `storage-key`."
+              "description": "Turns it down, and keeps it down under `storage-key`, or while the page is\nopen where storage won't take it."
             },
             {
               "kind": "method",
