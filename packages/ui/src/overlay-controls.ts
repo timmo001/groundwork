@@ -9,6 +9,7 @@
 import { sidewaysQuery } from "./adaptive.js";
 import { css, h } from "./element.js";
 import { adoptStyles } from "./fields.js";
+import { deepActive, tabbables } from "./focus-trap.js";
 import { reducedMotion } from "./motion.js";
 import { pressedBelow } from "./pressed.js";
 import { dragCloses, onSwipe } from "./swipe.js";
@@ -334,6 +335,12 @@ const anyWithin = (root: Element | ShadowRoot, selector: string): boolean =>
 const overlayOpen = (root: Element) =>
   anyWithin(root, ".gw-scrim:popover-open");
 
+/** Whether `node` is `root` or inside it, through shadow roots. */
+const holds = (root: Node, node: Node | null): boolean =>
+  node !== null &&
+  (node === root ||
+    holds(root, node instanceof ShadowRoot ? node.host : node.parentNode));
+
 /**
  * On a phone on its side (`sidewaysQuery`), in full screen, or at every size
  * with `always`, puts `bar`
@@ -375,7 +382,11 @@ const overlayOpen = (root: Element) =>
  * With a menu, popover or dialog open from the panel, a tap only closes
  * that. `along` goes over the picture under the bar, the two moving as one
  * panel. The handle stays for a screen reader or a switch, unseen until it's
- * focused. A mouse does what it does without `touch`.
+ * focused. While they're hidden the bar and `along` are `inert`, so the handle
+ * is all the keyboard or a screen reader finds, and pressing it moves the
+ * focus into the panel. With focus that shows (`:focus-visible`) in the panel,
+ * or something open from it, `hideAfter` doesn't hide it. A mouse does what it
+ * does without `touch`.
  */
 export const overlayControls = (
   bar: HTMLElement,
@@ -486,8 +497,14 @@ export const overlayControls = (
     return part === undefined ? [bar] : [bar, part];
   };
 
-  const panelHeight = () =>
-    panel().reduce((height, part) => height + part.offsetHeight, 0);
+  /** The focused element, if it's in the panel. */
+  const focused = () => {
+    const active = deepActive();
+
+    return active !== null && panel().some((part) => holds(part, active))
+      ? active
+      : null;
+  };
 
   /** Whether a menu, popover or dialog is open from the panel. */
   const opened = () => panel().some((part) => anyWithin(part, openSurfaces));
@@ -497,27 +514,16 @@ export const overlayControls = (
     panel().some(overlayOpen) ||
     stays();
 
+  /** The panel's height, as last measured. */
+  let whole = 0;
+
   /**
    * Gives the stage the panel's visible height, less what a finger has pulled
-   * down, so text over the picture can sit just above it.
+   * down, so text over the picture can sit just above it. It reads no layout.
    */
-  const measure = () => {
+  const write = () => {
     const showing =
       bar.hasAttribute("data-over") && !bar.hasAttribute("data-hidden");
-
-    const whole = panelHeight();
-    const part = under();
-
-    if (part !== undefined) {
-      bar.style.setProperty(
-        "--gw-overlay-along-height",
-        `${part.offsetHeight}px`,
-      );
-
-      for (const each of [bar, part]) {
-        each.style.setProperty("--gw-overlay-panel-height", `${whole}px`);
-      }
-    }
 
     const height = showing
       ? Math.max(whole - (drag?.following ? drag.distance : 0), 0)
@@ -526,7 +532,38 @@ export const overlayControls = (
     stage.style.setProperty("--gw-overlay-controls-height", `${height}px`);
   };
 
+  /** Reads the panel's height, which lays the page out, so only as it changes. */
+  const measure = () => {
+    const part = under();
+    const below = part?.offsetHeight ?? 0;
+
+    whole = bar.offsetHeight + below;
+
+    if (part !== undefined) {
+      bar.style.setProperty("--gw-overlay-along-height", `${below}px`);
+
+      for (const each of [bar, part]) {
+        each.style.setProperty("--gw-overlay-panel-height", `${whole}px`);
+      }
+    }
+
+    write();
+  };
+
   const resized = new ResizeObserver(measure);
+
+  /** The parts made `inert` here, not one the app had made so already. */
+  const inerted = new Set<HTMLElement>();
+
+  /** Takes a part out of the keyboard's and a screen reader's reach, or gives it back. */
+  const reach = (part: HTMLElement, reachable: boolean) => {
+    if (reachable) {
+      if (inerted.delete(part)) part.removeAttribute("inert");
+    } else if (!part.hasAttribute("inert")) {
+      inerted.add(part);
+      part.toggleAttribute("inert", true);
+    }
+  };
 
   const show = (hidden: boolean) => {
     if (!hidden && folds) {
@@ -534,18 +571,28 @@ export const overlayControls = (
       bar.removeAttribute("expanded");
     }
 
-    // How far down hidden is, before anything moves there
-    measure();
+    const part = under();
+    // Asked before `inert` takes the focus away
+    const leaving = hidden && phone !== undefined && focused() !== null;
 
-    for (const part of panel()) {
-      part.toggleAttribute("data-hidden", hidden);
+    // It may have moved to another root since it came on
+    if (!hidden && part !== undefined) adoptStyles(part, overlayStyles);
 
-      if (!hidden) part.style.removeProperty("translate");
+    for (const each of panel()) {
+      each.toggleAttribute("data-hidden", hidden);
+
+      if (!hidden) each.style.removeProperty("translate");
+
+      if (phone !== undefined) reach(each, !hidden);
     }
 
     stage.toggleAttribute("data-controls-hidden", hidden);
     handle.hidden = !hidden;
-    measure();
+
+    // The handle is all that's left, so the focus goes there, not to the page
+    if (leaving) handle.focus({ preventScroll: true });
+
+    write();
   };
 
   const sleep = () => {
@@ -553,7 +600,12 @@ export const overlayControls = (
 
     if (!isOver()) return;
 
-    if (keeps() || held.size > 0) {
+    // Hiding would take away what the keyboard is on, or what's open
+    const used =
+      phone !== undefined &&
+      (opened() || focused()?.matches(":focus-visible") === true);
+
+    if (keeps() || used || held.size > 0) {
       timer = setTimeout(sleep, hideAfter);
 
       return;
@@ -769,6 +821,20 @@ export const overlayControls = (
     }
   };
 
+  const key = (event: KeyboardEvent) => {
+    // Enter or Space on the handle presses it: showing them first would take
+    // it, and the focus, before its click
+    if (
+      phone !== undefined &&
+      (event.key === "Enter" || event.key === " ") &&
+      event.composedPath().includes(handle)
+    ) {
+      return;
+    }
+
+    wake();
+  };
+
   /** Changes how the panel shows with nothing sliding or fading. */
   const atOnce = (change: () => void) => {
     const parts = [bar, handle, ...(along === undefined ? [] : [along])];
@@ -787,6 +853,11 @@ export const overlayControls = (
       phone = new AbortController();
       press = undefined;
       handle.toggleAttribute("data-unseen", true);
+      // Before the app's own key handlers, which may focus into the panel
+      document.addEventListener("keydown", key, {
+        capture: true,
+        signal: phone.signal,
+      });
 
       if (along !== undefined) {
         adoptStyles(along, overlayStyles);
@@ -809,6 +880,9 @@ export const overlayControls = (
         resized.observe(along, { box: "border-box" });
       }
 
+      // Hidden goes down by this much
+      measure();
+
       if (touch?.startsHidden !== false && !opened()) {
         clearTimeout(timer);
         timer = undefined;
@@ -826,6 +900,8 @@ export const overlayControls = (
       drag = undefined;
       handle.removeAttribute("data-unseen");
       bar.removeAttribute("data-dragging");
+
+      for (const part of inerted) reach(part, true);
 
       if (along !== undefined) {
         resized.unobserve(along);
@@ -863,18 +939,32 @@ export const overlayControls = (
 
     if (isBar) bar.toggleAttribute("expandable", over);
 
+    // Still on, such as when the phone turns in full screen, it's left as it is
     if (!applies) {
       if (phone === undefined) wake();
       else goOff();
     } else if (phone === undefined) {
       comeOn();
-    } else {
-      // Still on, such as when the phone turns in full screen: left as it is
-      measure();
     }
+
+    // Over the picture or off it changes what there is to measure
+    measure();
   };
 
-  handle.addEventListener("click", wake, { signal });
+  handle.addEventListener(
+    "click",
+    () => {
+      wake();
+
+      // The handle goes as they show, so the focus moves to the first control
+      if (phone !== undefined) {
+        panel()
+          .flatMap((part) => tabbables(part))[0]
+          ?.focus({ preventScroll: true });
+      }
+    },
+    { signal },
+  );
 
   const capture = { capture: true, signal };
 
@@ -1023,10 +1113,7 @@ export const overlayControls = (
         clearTimeout(timer);
       }
 
-      drag.distance = Math.min(
-        Math.max(event.clientY - drag.y0, 0),
-        panelHeight(),
-      );
+      drag.distance = Math.min(Math.max(event.clientY - drag.y0, 0), whole);
       drag.moves = [
         ...drag.moves.filter((move) => event.timeStamp - move.at < 100),
         { at: event.timeStamp, y: event.clientY },
@@ -1036,7 +1123,7 @@ export const overlayControls = (
         part.style.translate = `0 ${drag.distance}px`;
       }
 
-      measure();
+      write();
     },
     { signal },
   );
@@ -1056,7 +1143,7 @@ export const overlayControls = (
 
       const { distance } = drag;
 
-      letGo(dragCloses({ distance, velocity, size: panelHeight() }));
+      letGo(dragCloses({ distance, velocity, size: whole }));
     },
     { signal },
   );
@@ -1072,7 +1159,7 @@ export const overlayControls = (
   // Using the bar keeps it up
   bar.addEventListener("pointerdown", hold, { capture: true, signal });
 
-  document.addEventListener("keydown", wake, { signal });
+  document.addEventListener("keydown", key, { signal });
   sideways.addEventListener("change", place, { signal });
 
   if (touch !== undefined) {
@@ -1133,7 +1220,7 @@ export const overlayControls = (
   adoptStyles(stage, overlayStyles);
   bar.toggleAttribute("data-overlay-controls", true);
   stage.append(handle);
-  resized.observe(bar);
+  resized.observe(bar, { box: "border-box" });
   place();
 
   return () => {

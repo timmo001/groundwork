@@ -2,8 +2,8 @@
  * `overlayControls` with its `touch` option, on the live player on the
  * Controls over a picture page, a phone with touch emulation in full screen: a
  * tap on a tile toggles the bar and the timeline while `stays` holds and marks
- * its `pointerup`, a finger held on the bar outlasts `hideAfter`, and leaving
- * full screen leaves nothing behind.
+ * its `pointerup`, a finger held on the bar outlasts `hideAfter`, hidden only
+ * the handle can be focused, and leaving full screen leaves nothing behind.
  *
  * Touch lives here rather than in a tear browser suite, since tear's
  * deterministic frames never dispatch touch input.
@@ -68,6 +68,32 @@ test("A finger held on the bar outlasts hideAfter", async ({ page, context }) =>
   await expect(page.locator(bar)).not.toHaveAttribute("data-hidden");
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(page.locator(bar)).toHaveAttribute("data-hidden", "", { timeout: 6000 });
+});
+
+test("Hidden by the timer, only the handle can be focused", async ({ page }) => {
+  await fullScreen(page);
+  await tapTile(page);
+  await expect(page.locator(bar)).not.toHaveAttribute("data-hidden");
+  await expect(page.locator(bar)).toHaveAttribute("data-hidden", "", { timeout: 6000 });
+
+  const play = page.locator(`${player} .play`);
+  const time = page.locator(`${along} input`);
+  const handle = page.locator(`${player} .gw-overlay-handle`);
+
+  for (const control of [play, time]) {
+    await control.focus();
+    await expect(control).not.toBeFocused();
+  }
+
+  await handle.focus();
+  await expect(handle).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(bar)).not.toHaveAttribute("data-hidden");
+
+  for (const control of [play, time]) {
+    await control.focus();
+    await expect(control).toBeFocused();
+  }
 });
 
 test("Going off leaves nothing behind", async ({ page }) => {

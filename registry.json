@@ -218,7 +218,8 @@
         "packages/ui/src/picture-zoom.ts",
         "packages/ui/src/swipe.ts",
         "packages/ui/src/overlay-controls.ts",
-        "packages/ui/src/pressed.ts"
+        "packages/ui/src/pressed.ts",
+        "packages/ui/src/focus-trap.ts"
       ],
       "needs": ["ui-base", "gw-button"]
     },
