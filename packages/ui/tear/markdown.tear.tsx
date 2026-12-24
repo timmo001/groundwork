@@ -25,7 +25,7 @@ interface Case {
 
 type Cases = Record<string, Case>;
 
-const page = browser<void, Act, string>({
+const page = browser<void, Act, Cases>({
   viewport: { width: 700, height: 900 },
   act: (tab, { width }) =>
     tab.evaluate((width) => {
@@ -61,6 +61,7 @@ const page = browser<void, Act, string>({
                 cell.childNodes[0] ?? cell,
                 word.index + word[0].length,
               );
+
               if (range.getClientRects().length > 1) broken += 1;
             }
           }

@@ -54,9 +54,9 @@ const toBlocks = (markdown: string) => {
   }
 
   // CSS counts a numbered list's items, but can't read where it starts
-  for (const list of template.content.querySelectorAll<HTMLOListElement>(
-    "ol[start]",
-  )) {
+  for (const list of template.content.querySelectorAll("ol")) {
+    if (list.start === 1) continue;
+
     const last = list.start + list.children.length - 1;
 
     list.style.setProperty("--gw-list-digits", `${`${last}`.length}`);
