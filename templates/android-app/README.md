@@ -9,17 +9,17 @@ cd android && gradle :app:installDebug # build the app and install it on a phone
 
 ## The demo
 
-| Page                    | What to try                                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| Notifications           | Buttons and replies, Live Updates, expiring and taking back, push                               |
-| Camera, voice and files | Photos and video, the live camera and microphone, QR codes, speech, picking and saving          |
-| Links and sharing       | What opened the app, links out, shortcuts, the quick settings tile                              |
-| Widgets                 | Adding the two widgets, what each shows and its setup, every state, the app's theme             |
-| Look and feel           | The phone's colors, system bars, Back with a sheet, dialog and menu, the icon and splash screen |
-| Network                 | Local network access, finding devices, pairing, a page from a server                            |
-| Sample app              | `gw-demo-app`                                                                                   |
-| Permissions             | Each permission, asking for it and Android's settings                                           |
-| This phone              | Versions, the app's own requests, its build settings, the docs                                  |
+| Page                    | What to try                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Notifications           | Buttons and replies, Live Updates, expiring and taking back, push                                            |
+| Camera, voice and files | Photos and video, the live camera and microphone, QR codes, speech, picking and saving                       |
+| Links and sharing       | What opened the app, links out, shortcuts, the quick settings tile                                           |
+| Widgets                 | Adding the two widgets, what each shows and its setup, every state, the app's theme                          |
+| Look and feel           | The phone's colors, system bars, full screen, Back with a sheet, dialog and menu, the icon and splash screen |
+| Network                 | Local network access, finding devices, pairing, a page from a server                                         |
+| Sample app              | `gw-demo-app`                                                                                                |
+| Permissions             | Each permission, asking for it and Android's settings                                                        |
+| This phone              | Versions, the app's own requests, its build settings, the docs                                               |
 
 The pages are `gw-demo-android` from `@timmo001/groundwork-demo/android`. Everything works on the phone alone except a few cards that need a server:
 

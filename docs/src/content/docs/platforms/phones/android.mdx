@@ -92,6 +92,10 @@ The template's `battery` request reads the charge from Android. Its `ongoing` re
 
 The shell draws edge to edge. Add `viewport-fit=cover` to the viewport meta tag so [`gw-app-bar`](/components/app-bar) extends its surface under the status bar. Pad the sides and bottom with `env(safe-area-inset-*)` as in the template's `index.css`.
 
+## Full screen
+
+A video's full screen button and `requestFullscreen()` work in the app, with the system bars hidden until you swipe from an edge. Back closes the page's open overlay first, then leaves [full screen](/platforms/phones/shell#full-screen).
+
 ## Releases
 
 The Android workflow attaches a signed APK to each published GitHub release and updates an F-Droid repository in an R2 bucket on its own domain. F-Droid clients and Obtainium can pick up the release without a Play listing. Missing signing secrets skip publication. Missing R2 secrets skip only F-Droid.

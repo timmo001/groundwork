@@ -143,6 +143,22 @@ gw-demo-android .demo-preview gw-meter {
   justify-self: stretch;
 }
 
+gw-demo-android .demo-full-screen:not(:fullscreen) {
+  display: none;
+}
+
+gw-demo-android .demo-full-screen:fullscreen {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--gw-space-3);
+  box-sizing: border-box;
+  padding: max(env(safe-area-inset-top), var(--gw-space-5)) var(--gw-space-5);
+  overflow: auto;
+  color: var(--gw-color-text-strong);
+  background: var(--gw-color-surface-default);
+}
+
 gw-demo-android .demo-uses {
   display: block;
   margin-top: var(--gw-space-3);

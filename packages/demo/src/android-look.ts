@@ -1,13 +1,18 @@
 /**
- * The Android demo's Look and feel page: the phone's colors, its bars, Back
- * and the keyboard, turning it, and the icon and splash screen.
+ * The Android demo's Look and feel page: the phone's colors, its bars, full
+ * screen, Back and the keyboard, turning it, and the icon and splash screen.
  *
  * @module
  */
+// An ambient declaration can't be imported, and the template's build, which
+// only includes its own files, needs it too
+// oxlint-disable-next-line typescript/triple-slash-reference
+/// <reference path="./webm.d.ts" />
 import { AndroidThemeMessage } from "@timmo001/groundwork-mobile/bridge";
 import { h, on } from "@timmo001/groundwork-ui";
 
 import { clock, demoCard, type DemoContext } from "./android-card.ts";
+import clip from "./android-clip.webm";
 
 /**
  * Presses something in the app bar's theme picker, so the app that keeps the
@@ -126,6 +131,70 @@ const barsCard = (context: DemoContext) => {
       { label: "Follow the phone", press: () => set("auto") },
     ],
   });
+
+  return card.element;
+};
+
+const fullScreenCard = (context: DemoContext) => {
+  const video = h("video", {
+    src: clip,
+    controls: "",
+    loop: "",
+    playsinline: "",
+    "aria-label": "A test pattern with a running counter",
+  });
+
+  const menu = h("gw-menu-button", {
+    label: "Open a menu",
+    appearance: "outlined",
+  });
+
+  menu.items = ["One", "Two", "Three"].map((label) => ({
+    value: label,
+    label,
+  }));
+
+  const leave = h("gw-button", {}, "Leave full screen");
+
+  const panel = h(
+    "div",
+    { class: "demo-full-screen" },
+    h("p", {}, "Any element can fill the screen."),
+    h("gw-input", { label: "Type something" }),
+    menu,
+    leave,
+  );
+
+  const card = demoCard(context, {
+    heading: "Full screen",
+    text: "Use the video's full screen button, or fill the screen with a panel. Back closes an open menu first, then leaves full screen.",
+    uses: ["requestFullscreen()", "<video controls>", "gw-close-request"],
+    preview: [video, panel],
+    actions: [
+      {
+        label: "Fill the screen",
+        press: async () => {
+          try {
+            await panel.requestFullscreen();
+          } catch {
+            card.show("unavailable", "This page can't fill the screen.");
+          }
+        },
+      },
+    ],
+  });
+
+  leave.addEventListener("click", () => void document.exitFullscreen());
+
+  for (const element of [video, panel])
+    element.addEventListener("fullscreenchange", () =>
+      card.show(
+        "done",
+        document.fullscreenElement ? "Full screen." : "Left full screen.",
+      ),
+    );
+
+  context.onLeave(() => video.pause());
 
   return card.element;
 };
@@ -279,6 +348,7 @@ const iconCard = (context: DemoContext) => {
 export const lookCards = (context: DemoContext) => [
   colorsCard(context),
   barsCard(context),
+  fullScreenCard(context),
   backCard(context),
   sizeCard(context),
   iconCard(context),

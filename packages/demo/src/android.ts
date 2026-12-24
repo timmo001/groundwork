@@ -222,6 +222,9 @@ export class GwDemoAndroid extends GwElement {
     window.addEventListener("gw-close-request", (event) => {
       if (asking || event.defaultPrevented || this.#depth() === 0) return;
 
+      // Full screen ends before a step back, and the shell ends it
+      if (document.fullscreenElement !== null) return;
+
       event.preventDefault();
       event.stopImmediatePropagation();
       asking = true;
@@ -345,8 +348,14 @@ export class GwDemoAndroid extends GwElement {
     for (const list of this.#side.querySelectorAll("gw-nav-list"))
       list.current = page === undefined ? "" : `/${page.path}`;
 
-    this.#content.replaceChildren(built?.element ?? this.#home);
-    window.scrollTo(0, this.#scroll.get(path) ?? 0);
+    const element = built?.element ?? this.#home;
+
+    // Left alone when only the layout changed: moving it would end full screen
+    // and lose the scroll position
+    if (this.#content.firstChild !== element) {
+      this.#content.replaceChildren(element);
+      window.scrollTo(0, this.#scroll.get(path) ?? 0);
+    }
 
     if (changed) for (const run of built?.show ?? []) run();
   }

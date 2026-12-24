@@ -52,6 +52,7 @@ Check `mobile.shell` before calling a shell-only method. Both versions send `gw-
 | `subscribePush` | UnifiedPush | Web Push |
 | `openExternal` | Browser or app that handles the link | New tab |
 | Shares | Android share sheet, with files from shell 0.13.0 | [Share target](/platforms/phones/pwa#shares) |
+| Full screen | A video or any element fills the screen, from shell 0.14.0. [Back](/platforms/phones/shell#full-screen) leaves it. | The browser's own full screen |
 | `releaseShare` | Forgets [shared files](/platforms/phones/shell#shared-files) | Does nothing |
 | Dynamic color | `onAndroidTheme` | None |
 | `localNetwork` | Asks for `ACCESS_LOCAL_NETWORK` when Android requires it | Returns `granted`; the browser decides |
@@ -322,6 +323,10 @@ The WebView passes the theme's `isLightTheme` to the page as `prefers-color-sche
 The status and navigation bar icons follow the page rather than the phone. `connectMobile` reads `color-scheme` on `<html>`, which each Groundwork theme sets for the mode in use, and sends `systemBars` with `light` or `dark` on connecting and whenever a theme or mode switch changes it. A `color-scheme` that allows both follows the system. The shell then gives the bars dark icons over a light page and light ones over a dark page. Override `setSystemBars` to style the bars another way, or turn `systemBars` off to leave them following the phone.
 
 The shell draws under the status bar, cutout and navigation bar. Only the keyboard resizes the page. Set `viewport-fit=cover` in the viewport meta tag so the WebView fills in `env(safe-area-inset-*)`. Extend [`gw-app-bar`](/components/app-bar) under the status bar and pad the sides and bottom with the remaining [safe area insets](/platforms/phones/android#safe-areas), as in the template's `index.css`.
+
+### Full screen
+
+From shell 0.14.0, a video's full screen button and `requestFullscreen()` on any element fill the phone's screen, with the status and navigation bars hidden; a swipe from the edge shows them for a moment. Back closes the page's open [overlay](/components/overlays#clicks-outside) first, then leaves full screen, then steps through history. With `back` off, Back just leaves full screen. There's nothing to turn on. To do it another way, override `onShowCustomView` and `onHideCustomView` on `ShellChromeClient`.
 
 ### Splash screen
 
