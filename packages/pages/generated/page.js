@@ -314,8 +314,12 @@ ${String.raw({raw:e},...t)}
     ${t} td {
       padding: var(--gw-space-1) var(--gw-space-2);
       overflow-wrap: normal;
-      text-align: start;
       border: var(--gw-border-width) solid var(--gw-color-border-quiet);
+    }
+
+    /* Markdown sets a column's side with align, which any rule would beat */
+    ${t} :is(th, td):where(:not([align])) {
+      text-align: start;
     }
 
     ${t} th {
