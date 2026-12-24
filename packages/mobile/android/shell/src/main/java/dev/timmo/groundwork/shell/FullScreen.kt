@@ -87,6 +87,7 @@ internal class FullScreen(
     page.visibility = View.VISIBLE
     page.requestFocus()
     restore()
+    restore = {}
     bars.show(WindowInsetsCompat.Type.systemBars())
     bars.systemBarsBehavior = barsBehavior
   }

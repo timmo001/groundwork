@@ -14,6 +14,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -744,6 +745,12 @@ open class ShellActivity : ComponentActivity() {
     override fun onShowCustomView(view: View, callback: CustomViewCallback) = fullScreen.show(view, callback)
 
     override fun onHideCustomView() = fullScreen.hide()
+
+    private val noPoster by lazy { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+
+    // The WebView's own is a gray play picture, stretched over a video with no
+    // poster or no frame to show
+    override fun getDefaultVideoPoster(): Bitmap? = noPoster
 
     override fun onPermissionRequest(request: PermissionRequest) {
       val wanted = request.resources.mapNotNull(::permissionFor)
