@@ -20,6 +20,16 @@
       "action": "external_directory",
       "resource": "/dev/*",
       "effect": "allow"
+    },
+    {
+      "action": "systemd.write *",
+      "resource": "systemd_unit_stop agent-command-*.scope",
+      "effect": "allow"
+    },
+    {
+      "action": "systemd.write *",
+      "resource": "systemd_unit_stop run-p*.scope",
+      "effect": "allow"
     }
   ]
 }
