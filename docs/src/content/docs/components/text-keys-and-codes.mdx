@@ -65,6 +65,61 @@ markdown.content = [
 ].join("\n");
 ```
 
+### Pictures
+
+A picture with a paragraph to itself shows on its own line, rounded, with a quiet border, at its own size and never wider than the text or taller than `--gw-markdown-image-max-height` (`24rem`). Several in one paragraph, with nothing else between them, sit in a row that wraps. A picture among words or in a link, such as a badge, stays in its line. One that can't be had shows its alternative text and says `This image couldn't be loaded` (`image-failed-label`).
+
+With `images-open`, each picture on its own line is a button, named by its alternative text (`open-image-label` when it has none), and pressing it fires `gw-image-open` with every one of them and the pressed one's place. Hand both to a [`gw-image-viewer`](/components/image-viewer) to open it full size, with zoom and Download. It's off by default, since a button that does nothing is worse than a picture.
+
+<Demo id="markdown-pictures" layout="stack">
+  <gw-markdown images-open content={"The install prompt, and the icon it adds:\n\n![The install prompt](/screenshots/phones/install-base-dark.png) ![The app's icon](/apple-touch-icon.png)\n\n![A terminal menu](/screenshots/terminal/menu-base-dark.png)\n\nAnd one that can't be had:\n\n![A chart of the week](/no-such-picture.png)"}></gw-markdown>
+  <gw-image-viewer></gw-image-viewer>
+</Demo>
+
+```html
+<gw-markdown images-open></gw-markdown>
+<gw-image-viewer></gw-image-viewer>
+```
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const markdown = document.querySelector("gw-markdown");
+const viewer = document.querySelector("gw-image-viewer");
+
+if (markdown && viewer) {
+  on(markdown, "gw-image-open", ({ detail }) =>
+    viewer.show(detail.images, detail.index),
+  );
+  markdown.content = "![A terminal menu](/menu.png)\n\n![A chart](/gone.png)";
+}
+```
+
+### Pictures the app fetches
+
+An app whose pictures need a sign-in sets `resolveImage`, which gets each picture's address as the text has it (`http:`, `https:` or relative; other schemes are dropped before it) and answers with the address to load. Nothing is then asked of the address in the text, for any picture, including those among words and in links.
+
+```ts
+markdown.resolveImage = async (src, signal) => {
+  const response = await fetch(new URL(src, "https://api.example.com"), {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+
+  if (!response.ok) return undefined;
+
+  return { src: URL.createObjectURL(await response.blob()) };
+};
+```
+
+- Set it before `content`, or in the same task, or the text's own addresses are asked first. Keep the one function: setting a new one asks for every picture again.
+- Answer with `original` when the viewer should open and save a larger file than the one shown, and with `width` and `height` when you know them, which keeps the picture's room before it loads. Until then a quiet placeholder holds its place.
+- `undefined`, a rejection or a picture that fails to load shows the alternative text and `image-failed-label`.
+- The signal aborts once the answer isn't wanted: the text no longer has the picture, `resolveImage` is replaced, or the element leaves the page before it answered. An element put back asks again for what it hadn't got.
+- The app owns any `blob:` address it returns, and revokes it when it's done with it. `gw-markdown` never does.
+
+When `content` changes and a picture is still there, it stays as it is, with no second request. Pictures load lazily, so give their sizes where a jump in height matters. There's no resize event: the element's own box changes, so a `ResizeObserver` on it sees every change of height, such as to keep a chat scrolled to its end.
+
 ## Copy
 
 <Demo id="copy" layout="stack">
@@ -214,7 +269,7 @@ if (help && popover) help.addEventListener("click", () => popover.show(help));
 
 ## Styling
 
-- **Markdown:** `content` is the rendered text. Code blocks and wide tables take the `--gw-markdown-scrollbar-*` properties in [Scrollbars](/components/styling#scrollbars).
+- **Markdown:** `content` is the rendered text. `--gw-markdown-image-max-height` is the tallest a picture on its own line shows. Code blocks and wide tables take the `--gw-markdown-scrollbar-*` properties in [Scrollbars](/components/styling#scrollbars).
 - **Copy:** style it through the `value`, `group` and `copy` parts, with `--gw-copy-font-family` and `--gw-copy-font-size` for the value and `--gw-copy-scale` for the button. `--gw-copy-group-spacing` is added to the space between groups (`-0.4ch`, for a gap narrower than a character; `0` is a full space).
 - **QR code:** the SVG is the `code` part. `--gw-qr-size` sets its width and height (`12rem`). `--gw-qr-dark` and `--gw-qr-light` change its colors, such as for a brand. Keep the dark modules much darker than the light, since a scanner may not read the reverse.
 - **Key list:** like the fields, it's light DOM. Its styles are adopted into the document or shadow root it sits in, in the components layer, so a page's own CSS wins.
@@ -239,6 +294,8 @@ By default a QR code stays black on white with a quiet zone of four modules in e
 
 | Element | Attribute | What it sets |
 | --- | --- | --- |
+| Markdown | `open-image-label` | A picture's button name when it has no alternative text (`Open image`) |
+| Markdown | `image-failed-label` | What a picture that can't be had says (`This image couldn't be loaded`) |
 | Copy | `label` | The value's accessible name, such as `Pairing code` |
 | Copy | `copy-label`, `copied-label`, `copy-failed-label` | The button's words (`Copy`, `Copied`, `Couldn't copy`) |
 | QR code | `label` | The image's accessible name (`QR code`) |

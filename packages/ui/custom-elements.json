@@ -28197,9 +28197,13 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks and wide tables scroll sideways in\ntheir own frame, and take a tab stop while they scroll, so the keys can\nreach what's hidden.",
+          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks and wide tables scroll sideways in\ntheir own frame, and take a tab stop while they scroll, so the keys can\nreach what's hidden.\n\nA picture with a paragraph to itself, or several that share one with\nnothing else, shows on its own line at its own size, never wider than the\ntext or taller than `--gw-markdown-image-max-height`. With `images-open`\neach is a button that fires `gw-image-open`, for the app to show in a\n`gw-image-viewer`. A picture among words or in a link stays in its line.\nOne that can't be had shows its alternative text and says so. When\n`content` changes, a picture that's still there stays as it is.\n\nSet `resolveImage` to fetch pictures the app's own way, such as with a\nsign-in. Nothing is then asked of an address in the text: only what it\nreturns is loaded. Its signal aborts once the answer isn't wanted: the text\nno longer has the picture, `resolveImage` is replaced, or the element\nleaves the page before it answered. The app owns any `blob:` address it\nreturns. Set it before `content`, or in the same task.\n\nThe element's own box changes as pictures come in, so a `ResizeObserver` on\nit sees every change of height.",
           "name": "GwMarkdown",
           "cssProperties": [
+            {
+              "description": "The tallest a picture on its own line shows, as a length. Defaults to `24rem`.",
+              "name": "--gw-markdown-image-max-height"
+            },
             {
               "description": "Its scrollbars' thickness, on code blocks and wide tables. Defaults to `--gw-scrollbar-inner-size`, `0.25rem`.",
               "name": "--gw-markdown-scrollbar-size"
@@ -28235,7 +28239,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ content: {}, }",
+              "default": "{ content: {}, imagesOpen: { attribute: \"images-open\", type: \"boolean\" }, openImageLabel: { attribute: \"open-image-label\" }, imageFailedLabel: { attribute: \"image-failed-label\" }, resolveImage: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28248,7 +28252,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; } /* The host's, so a page's own on gw-markdown still reaches the text */ .content { line-height: inherit; overflow-wrap: inherit; } `, formattedText(\".content\"), ]",
+              "default": "[ base, css` :host { display: block; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; } /* The host's, so a page's own on gw-markdown still reaches the text */ .content { line-height: inherit; overflow-wrap: inherit; } .picture { display: contents; } .picture img { height: auto; } .pictures { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: flex-start; } .pictures > br { display: none; } /* A list's marker sits by the top of its pictures, not under them */ li > .pictures::before { content: \"\\\\200b\"; align-self: baseline; margin-inline-end: calc(-1 * var(--gw-space-2)); } /* Sized inside the border, so a small one isn't shrunk by it */ .pictures img, .pictures .waiting { box-sizing: content-box; display: block; min-width: 0; max-width: calc(100% - 2 * var(--gw-border-width)); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: var(--gw-radius-panel); } .pictures img { max-height: calc( var(--gw-markdown-image-max-height, 24rem) - 2 * var(--gw-border-width) ); } /* A known size keeps its room before the picture loads */ .pictures img[style] { width: min( var(--gw-picture-width) * 1px, ( var(--gw-markdown-image-max-height, 24rem) - 2 * var(--gw-border-width) ) * var(--gw-picture-width) / var(--gw-picture-height) ); aspect-ratio: auto var(--gw-picture-width) / var(--gw-picture-height); } .waiting { display: inline-block; vertical-align: middle; color: transparent; background: var(--gw-color-fill-neutral-resting); border-radius: var(--gw-radius-xs); } .waiting:not([width]) { width: 3em; height: 1em; } .pictures .waiting:not([width]) { width: 12rem; height: 6rem; } .open { display: block; min-width: 0; max-width: 100%; padding: 0; font: inherit; color: inherit; cursor: zoom-in; background: none; border: 0; border-radius: var(--gw-radius-panel); } .failed { display: inline-block; max-width: 100%; padding-inline: var(--gw-space-2); color: var(--gw-color-text-secondary); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: var(--gw-radius-control); } .pictures .failed { padding: var(--gw-space-2) var(--gw-space-3); border-radius: var(--gw-radius-panel); } .failed > :first-child:not(:only-child)::after { content: \" ·\" / \"\"; } `, formattedText(\".content\"), ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28261,6 +28265,39 @@
                 "text": "string"
               },
               "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "imagesOpen",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "openImageLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Open image\""
+            },
+            {
+              "kind": "field",
+              "name": "imageFailedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"This image couldn't be loaded\""
+            },
+            {
+              "kind": "field",
+              "name": "resolveImage",
+              "type": {
+                "text": "ResolveImage | undefined"
+              },
+              "description": "Gives the address to load for each picture's address in the text, such as\na `blob:` one the app fetched with a sign-in, or `undefined` when it can't\nbe had. It gets `http:`, `https:` and relative addresses.",
+              "default": "undefined"
             },
             {
               "kind": "field",
@@ -28286,10 +28323,142 @@
             },
             {
               "kind": "field",
+              "name": "#asks",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, Ask>()",
+              "description": "Calls to `resolveImage`, by the address in the text."
+            },
+            {
+              "kind": "field",
+              "name": "#pictures",
+              "privacy": "private",
+              "default": "new WeakMap<HTMLElement, Picture>()"
+            },
+            {
+              "kind": "field",
+              "name": "#left",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether it has left the page since it last drew."
+            },
+            {
+              "kind": "field",
               "name": "#fit",
               "privacy": "private",
               "readonly": true,
               "default": "new ResizeObserver((entries) => { const focused = this.shadowRoot?.activeElement; // Every read before any write, so layout is worked out once const stops = entries.map(({ target }) => ({ target, stop: target === focused || target.scrollWidth > target.clientWidth || target.scrollHeight > target.clientHeight, })); for (const { target, stop } of stops) { setAttribute(target, \"tabindex\", stop ? 0 : null); } })"
+            },
+            {
+              "kind": "method",
+              "name": "#drop",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "kept",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Aborts and drops every call whose address isn't in `kept`."
+            },
+            {
+              "kind": "method",
+              "name": "#ask",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "src",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "What `resolveImage` has said of `src`, asking it the first time."
+            },
+            {
+              "kind": "method",
+              "name": "#newImage",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "shell",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "picture",
+                  "type": {
+                    "text": "Picture"
+                  }
+                },
+                {
+                  "name": "image",
+                  "type": {
+                    "text": "ResolvedImage"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#draw",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "shell",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ],
+              "description": "Fills a picture's stand-in with what there is to show of it."
+            },
+            {
+              "kind": "method",
+              "name": "#drawAll",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "src",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#fill",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "lost",
+                  "type": {
+                    "text": "HTMLElement[]"
+                  }
+                }
+              ],
+              "description": "Draws the new stand-ins, from the pictures the text lost where it can."
+            },
+            {
+              "kind": "method",
+              "name": "#show",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "blocks",
+                  "type": {
+                    "text": "readonly ChildNode[]"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -28335,6 +28504,19 @@
                   "name": "generation",
                   "type": {
                     "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#open",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pressed",
+                  "type": {
+                    "text": "HTMLElement"
                   }
                 }
               ]
@@ -28663,6 +28845,15 @@
               }
             }
           ],
+          "events": [
+            {
+              "name": "gw-image-open",
+              "type": {
+                "text": "CustomEvent<{ images: readonly GwImage[], index: number }>"
+              },
+              "description": "When a picture is pressed, with `images-open`. `images` is every picture on its own line that has an address, in order, and `index` the pressed one's place in it, ready for `gw-image-viewer`'s `show()`."
+            }
+          ],
           "attributes": [
             {
               "type": {
@@ -28670,6 +28861,27 @@
               },
               "description": "The markdown.",
               "name": "content"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Makes each picture on its own line a button that fires `gw-image-open`.",
+              "name": "images-open"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of a picture's button when it has no alternative text. Defaults to `Open image`.",
+              "name": "open-image-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What a picture that can't be had says. Defaults to `This image couldn't be loaded`.",
+              "name": "image-failed-label"
             }
           ],
           "superclass": {

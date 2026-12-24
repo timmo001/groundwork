@@ -43,9 +43,20 @@ export const sampleImages = (): readonly GwImage[] => [
   },
 ];
 
-/** Gives each sample viewer in `frame` its pictures. */
+/**
+ * Gives each sample viewer in `frame` its pictures, and opens the Markdown
+ * demo's viewer on the picture pressed there.
+ */
 export const fillSampleImages = (frame: HTMLElement) => {
   for (const viewer of frame.querySelectorAll("gw-image-viewer")) {
     if (viewer.dataset.sample === "pictures") viewer.images = sampleImages();
   }
+
+  frame.addEventListener("gw-image-open", (event) => {
+    if (!(event instanceof CustomEvent)) return;
+
+    frame
+      .querySelector("gw-image-viewer")
+      ?.show(event.detail.images, event.detail.index);
+  });
 };

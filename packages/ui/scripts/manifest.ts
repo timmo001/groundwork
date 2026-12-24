@@ -56,7 +56,10 @@ const entries = manifest.modules
 
 // The analyzer keeps only a type's name, so the package's own types that an
 // event's detail names are imported into the map from here
-const detailTypes = [{ name: "OptionItem", from: "./gw-option-list.js" }];
+const detailTypes = [
+  { name: "GwImage", from: "./gw-image-viewer.js" },
+  { name: "OptionItem", from: "./gw-option-list.js" },
+];
 
 const imports = detailTypes.flatMap(({ name, from }) =>
   entries.some(({ events }) =>
