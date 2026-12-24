@@ -52,7 +52,7 @@ Check `mobile.shell` before calling a shell-only method. Both versions send `gw-
 | `subscribePush` | UnifiedPush | Web Push |
 | `openExternal` | Browser or app that handles the link | New tab |
 | Shares | Android share sheet, with files from shell 0.13.0 | [Share target](/platforms/phones/pwa#shares) |
-| `releaseShare` | Forgets [shared files](#shared-files) | Does nothing |
+| `releaseShare` | Forgets [shared files](/platforms/phones/shell#shared-files) | Does nothing |
 | Dynamic color | `onAndroidTheme` | None |
 | `localNetwork` | Asks for `ACCESS_LOCAL_NETWORK` when Android requires it | Returns `granted`; the browser decides |
 | `discoverServices` | mDNS through `NsdManager` or the system picker | Rejects |
@@ -379,7 +379,7 @@ onShare: async ({ files = [] }) => {
 
 An address works until `releaseShare`, for 30 minutes at most, while the app's activity lives. The shell keeps the newest 128 files. A released or expired address answers `404`, and a file the sending app no longer lets the shell read, such as a deleted one, answers `410`.
 
-Only [allowed origins](#options) can read a file:
+Only [allowed origins](/platforms/phones/shell#options) can read a file:
 
 - A bundled page asks its own origin, so WebView sends no `Origin` header and the shell goes by the `Referer`. A page that sends no referrer, such as with `Referrer-Policy: no-referrer`, gets `403`.
 - A service worker must leave this address alone. One that answers it with `respondWith(fetch(event.request))` skips the shell, and the request fails. The [PWA worker](/platforms/phones/pwa) only answers its own origin's requests, so it's safe unless one of your routes matches the address.
