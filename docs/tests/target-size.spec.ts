@@ -20,7 +20,7 @@ for (const route of routes) {
     await page.waitForLoadState("load");
     await page.evaluate(() => document.fonts.ready);
 
-    const misses = await page.evaluate((minimum) => {
+    const misses = await page.evaluate(async (minimum) => {
       const controls = [
         "a[href]",
         "button",
@@ -100,6 +100,25 @@ for (const route of routes) {
       };
 
       const misses: { demo: string; target: string; size: string }[] = [];
+
+      // A lazy picture far down the page hasn't loaded, so a button around it
+      // has no size yet
+      await Promise.all(
+        [...document.querySelectorAll("gw-demo-frame.demo")].flatMap((demo) =>
+          [...walk(demo)].flatMap((element) => {
+            if (!(element instanceof HTMLImageElement)) return [];
+
+            element.loading = "eager";
+
+            return [element.decode().catch(() => undefined)];
+          }),
+        ),
+      );
+
+      // A picture that failed says so in its `error` event, just after
+      await new Promise((resolve) => {
+        setTimeout(resolve);
+      });
 
       for (const demo of document.querySelectorAll("gw-demo-frame.demo")) {
         const targets = [...walk(demo)].flatMap((element) => {
