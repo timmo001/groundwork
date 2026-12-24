@@ -7031,10 +7031,12 @@ ${String.raw({raw:e},...t)}
         height: 6rem;
       }
 
+      /* Big enough to press before its picture loads, or around a tiny one */
       .open {
         display: block;
-        min-width: 0;
+        min-width: var(--gw-target-min, 0px);
         max-width: 100%;
+        min-height: var(--gw-target-min, 0px);
         padding: 0;
         font: inherit;
         color: inherit;
