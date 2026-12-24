@@ -3,20 +3,22 @@
  * `resolveImage`: whatever changes and whenever an answer comes, only an
  * answer the app is still asked for is loaded, never the text's own address,
  * and a press sends the pressed picture. A mistake here would show the wrong,
- * or a private, picture. An open fold, and the picture in it, stay as they are
- * while the text around them changes. `mise run test:browser` runs it.
+ * or a private, picture. A picture in a shut fold isn't asked for until it
+ * opens, and an open fold, and the picture in it, stay as they are while the
+ * text around them changes, past another fold with the same summary.
+ * `mise run test:browser` runs it.
  *
  * @module
  */
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
-/** Sets a text, answers a waiting call, presses a picture or opens the fold. */
+/** Sets a text, answers a waiting call, presses a picture or opens a fold. */
 interface Act {
   readonly text?: number;
   readonly answer?: number;
   readonly press?: number;
-  readonly unfold?: boolean;
+  readonly unfold?: number;
 }
 
 interface Picture {
@@ -35,6 +37,10 @@ interface Seen {
   readonly sent: Picture | null;
   /** An open fold that the next text also had, but shut or redrew. */
   readonly lost: boolean;
+  /** Whether an address was asked for while only shut folds had its picture. */
+  readonly early: boolean;
+  /** Pictures outside every shut fold with nothing drawn. */
+  readonly blank: number;
 }
 
 /** What the page keeps between actions. */
@@ -44,6 +50,7 @@ interface Kept {
   pressed: Picture | null;
   sent: Picture | null;
   lost: boolean;
+  early: boolean;
 }
 
 declare global {
@@ -64,26 +71,43 @@ const page = browser<void, Act, Seen>({
 
       const buttons = root.querySelectorAll("button");
 
+      const log = (body: string) =>
+        `<details>\n<summary>Log</summary>\n\n${body}\n\n</details>`;
+
+      const sameSummary = `${log("First")}\n\n${log("Second ![a](/text/a.png)")}`;
+
       const texts = [
         "![a](/text/a.png) ![b](/text/b.png)",
         "![b](/text/b.png)\n\n![c](/text/c.png)",
         "A ![a](/text/a.png) among words\n\n![c](/text/c.png) ![a](/text/a.png)",
         "No pictures",
-        "<details>\n<summary>Log</summary>\n\n![a](/text/a.png)\n\n</details>",
-        "Intro\n\n![b](/text/b.png)\n\n<details>\n<summary>Log</summary>\n\n![a](/text/a.png)\n\nMore\n\n</details>",
+        log("![a](/text/a.png)"),
+        `Intro\n\n![b](/text/b.png)\n\n${log("![a](/text/a.png)\n\nMore")}`,
+        sameSummary,
+        `${log("New")}\n\n${sameSummary}`,
       ];
 
-      // The fold, its picture and whether it's open, before anything changes
-      const fold = root.querySelector("gw-expansion");
-      const inside = fold?.querySelector("img");
-      const open = fold?.shadowRoot?.querySelector("details")?.open;
+      const folds = () => [...root.querySelectorAll("gw-expansion")];
+
+      const isOpen = (fold: Element) =>
+        fold.shadowRoot?.querySelector("details")?.open === true;
+
+      // Each fold, its picture and whether it's open, before anything changes
+      const before = folds().map((fold) => ({
+        fold,
+        words: fold.textContent,
+        inside: fold.querySelector("img"),
+        open: isOpen(fold),
+      }));
 
       kept.pressed = null;
       kept.sent = null;
       kept.lost = false;
 
-      if (act.unfold && !open) {
-        fold?.shadowRoot?.querySelector("summary")?.click();
+      const unfold = before[(act.unfold ?? 0) % (before.length || 1)];
+
+      if (act.unfold !== undefined && unfold && !unfold.open) {
+        unfold.fold.shadowRoot?.querySelector("summary")?.click();
       }
 
       if (act.text !== undefined) {
@@ -107,14 +131,23 @@ const page = browser<void, Act, Seen>({
       await markdown.updateComplete;
       await new Promise<void>((done) => queueMicrotask(done));
 
-      // The texts from the fifth on have the fold
-      if (open && (act.text ?? 0) >= 4) {
-        const now = root.querySelector("gw-expansion");
+      if (act.text !== undefined) {
+        const now = folds();
 
-        kept.lost =
-          now !== fold ||
-          !now?.shadowRoot?.querySelector("details")?.open ||
-          (inside ? now.querySelector("img") !== inside : false);
+        // A fold is the same by its words, or when it's the only one
+        kept.lost = before.some(({ fold, words, inside, open }) => {
+          const same =
+            now.find((other) => other.textContent === words) ??
+            (before.length === 1 && now.length === 1 ? now[0] : undefined);
+
+          return (
+            open &&
+            same !== undefined &&
+            (same !== fold ||
+              !isOpen(same) ||
+              (inside !== null && same.querySelector("img") !== inside))
+          );
+        });
       }
     }, act),
   observe: (tab) =>
@@ -134,6 +167,12 @@ const page = browser<void, Act, Seen>({
         pressed: window.pictures.pressed,
         sent: window.pictures.sent,
         lost: window.pictures.lost,
+        early: window.pictures.early,
+        blank: [...(root?.querySelectorAll(".picture") ?? [])].filter(
+          (picture) =>
+            !picture.closest("gw-expansion:not([open])") &&
+            !picture.hasChildNodes(),
+        ).length,
       };
     }),
 });
@@ -149,8 +188,8 @@ export default test<Step, { asked: boolean }, { ui: typeof page }>({
   hosts: { ui: page },
   state: () => ({ asked: false }),
   choices: (): Choice<Step>[] => [
-    ...[0, 1, 2, 3, 4, 5].map((text) => choice<Step>({ ui: { text } })),
-    choice<Step>({ ui: { unfold: true } }),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((text) => choice<Step>({ ui: { text } })),
+    ...[0, 1, 2].map((unfold) => choice<Step>({ ui: { unfold } })),
     ...[0, 1, 2, 3].map((answer) => choice<Step>({ ui: { answer } })),
     ...[0, 1, 2].map((press) => choice<Step>({ ui: { press } })),
   ],
@@ -170,6 +209,8 @@ export default test<Step, { asked: boolean }, { ui: typeof page }>({
 
     assert(seen.asked.length === 0, "only-the-answer-loads", all);
     assert(!seen.lost, "an-open-fold-stays", all);
+    assert(!seen.early, "shut-folds-wait", all);
+    assert(seen.blank === 0, "drawn-once-shown", all);
 
     for (const { name, from } of seen.pictures) {
       assert(from === seen.latest[name], "late-answers-dropped", all);
@@ -197,6 +238,7 @@ export async function mount(root: HTMLElement) {
     pressed: null,
     sent: null,
     lost: false,
+    early: false,
   };
 
   const markdown = document.createElement("gw-markdown");
@@ -208,6 +250,14 @@ export async function mount(root: HTMLElement) {
       const name = src.slice("/text/".length, -".png".length);
       const call = `${name}-${kept.calls.length}`;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>`;
+
+      const shells = [
+        ...(markdown.shadowRoot?.querySelectorAll(`[data-src="${src}"]`) ?? []),
+      ];
+
+      kept.early ||= shells.every((shell) =>
+        shell.closest("gw-expansion:not([open])"),
+      );
 
       signal.addEventListener("abort", () => delete kept.latest[name]);
       kept.latest[name] = call;

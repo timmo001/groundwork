@@ -162,23 +162,7 @@ const toBlocks = (markdown: string, detailsLabel: string) => {
   return [...template.content.childNodes];
 };
 
-/**
- * An element without its children, or what it's given on the page: the tab
- * stop it has while it scrolls, and the style its scrollbars draw its edges
- * with.
- */
-const bare = (element: Element) => {
-  const copy = element.cloneNode(false);
-
-  if (copy instanceof Element) {
-    copy.removeAttribute("tabindex");
-    copy.removeAttribute("style");
-  }
-
-  return copy;
-};
-
-const isFold = (node: Node): node is Element =>
+const isFold = (node: Node) =>
   node instanceof Element && node.localName === "gw-expansion";
 
 /** The heading of every fold that is, or is inside, one of `nodes`. */
@@ -197,6 +181,35 @@ const holdsFold = (node: Node) =>
   (node instanceof Element && node.querySelector("gw-expansion") !== null);
 
 /**
+ * What an element is, apart from what's in it: a fold by its heading, as it's
+ * the same one open or shut, and any other by its tag and attributes, but for
+ * the tab stop and style it's given on the page.
+ */
+const nameOf = (element: Element) => {
+  if (isFold(element))
+    return `${element.localName} ${element.getAttribute("heading")}`;
+
+  let attributes = "";
+
+  for (const { name, value } of element.attributes) {
+    if (name !== "tabindex" && name !== "style") {
+      attributes += JSON.stringify([name, value]);
+    }
+  }
+
+  return element.localName + attributes;
+};
+
+/** What a node reads as, whatever its pictures have drawn. */
+const readsAs = (node: Node): string => {
+  if (!(node instanceof Element)) return node.textContent ?? "";
+
+  if (isPicture(node)) return keyOf(node);
+
+  return `<${nameOf(node)}${Array.from(node.childNodes, readsAs).join("")}>`;
+};
+
+/**
  * Whether `old` can become `next` without taking a picture off the page or
  * shutting a fold.
  */
@@ -209,17 +222,9 @@ const canBecome = (old: Node, next: Node) => {
     return isPicture(old) && isPicture(next) && keyOf(old) === keyOf(next);
   }
 
-  // A fold is the same one by its heading, whether it's open or shut
-  if (isFold(old) || isFold(next)) {
-    return (
-      old.localName === next.localName &&
-      old.getAttribute("heading") === next.getAttribute("heading")
-    );
-  }
+  if (nameOf(old) !== nameOf(next)) return false;
 
-  if (!bare(old).isEqualNode(bare(next))) return false;
-
-  // What holds a fold stays for its sake, whatever its pictures do
+  // What is or holds a fold stays for its sake, whatever its pictures do
   if (holdsFold(old)) return true;
 
   const keys = picturesIn(next).map(keyOf);
@@ -229,29 +234,70 @@ const canBecome = (old: Node, next: Node) => {
   );
 };
 
+/**
+ * Pairs each of `nodes` that is or holds a fold with its old self among `old`:
+ * first one that reads the same, wherever it has moved to, then for those left,
+ * such as a fold whose text is growing, the next of the same name, in order.
+ */
+const pairUp = (old: Iterable<Node>, nodes: readonly Node[]) => {
+  const withFolds = (all: Iterable<Node>) =>
+    [...all].filter(
+      (node): node is Element => node instanceof Element && holdsFold(node),
+    );
+
+  const before = withFolds(old);
+  const after = withFolds(nodes);
+  const pairs = new Map<Node, Node>();
+  const claimed = new Set<Node>();
+
+  for (const by of [readsAs, nameOf]) {
+    const left = new Map<string, Element[]>();
+
+    for (const element of before) {
+      if (claimed.has(element)) continue;
+
+      const key = by(element);
+      const alike = left.get(key);
+
+      if (alike) alike.push(element);
+      else left.set(key, [element]);
+    }
+
+    for (const element of after) {
+      if (pairs.has(element)) continue;
+
+      const match = left.get(by(element))?.shift();
+
+      if (!match) continue;
+
+      pairs.set(element, match);
+      claimed.add(match);
+    }
+  }
+
+  return { pairs, claimed };
+};
+
 /** Makes `parent`'s children read as `nodes`, leaving what's the same alone. */
 const patch = (parent: Node, nodes: readonly Node[]) => {
+  // All paired before any changes, so no block is taken for another
+  const { pairs, claimed } = pairUp(parent.childNodes, nodes);
   let at = parent.firstChild;
 
   for (const node of nodes) {
-    // A fold is looked for further on too, so a block that's gone from above
-    // it doesn't shut it
-    if (holdsFold(node)) {
-      let kept = at;
+    const pair = pairs.get(node);
+    // No block moves past another, so one already gone by can't be kept
+    const kept = pair?.parentNode === parent ? pair : undefined;
 
-      while (kept && !(holdsFold(kept) && canBecome(kept, node))) {
-        kept = kept.nextSibling;
-      }
+    while (kept && at && at !== kept) {
+      const next: ChildNode | null = at.nextSibling;
 
-      while (kept && at && at !== kept) {
-        const next: ChildNode | null = at.nextSibling;
-
-        at.remove();
-        at = next;
-      }
+      at.remove();
+      at = next;
     }
 
-    if (!at || !canBecome(at, node)) {
+    // Another's old self is left for it
+    if (!at || (at !== kept && claimed.has(at)) || !canBecome(at, node)) {
       parent.insertBefore(node, at);
 
       continue;
@@ -312,18 +358,19 @@ const failedPicture = (alt: string, label: string) =>
  * the only HTML that isn't shown as text.
  *
  * Short text renders at once. Long text is parsed when the page is idle,
- * behind skeleton lines, and added a few blocks a frame, so it never holds
- * up a click or a scroll. Headings are sized for text inside a page, not as
- * the page's own headings. Code blocks and wide tables scroll sideways in
- * their own frame, and take a tab stop while they scroll, so the keys can
- * reach what's hidden.
+ * behind skeleton lines, and added a few blocks a frame, so clicks and scrolls
+ * get in between. Text that grew, or keeps a picture or a fold, changes all at
+ * once. Headings are sized for text inside a page, not as the page's own
+ * headings. Code blocks and wide tables scroll sideways in their own frame,
+ * and take a tab stop while they scroll, so the keys can reach what's hidden.
  *
  * A picture with a paragraph to itself, or several that share one with
  * nothing else, shows on its own line at its own size, never wider than the
  * text or taller than `--gw-markdown-image-max-height`. With `images-open`
  * each is a button that fires `gw-image-open`, for the app to show in a
  * `gw-image-viewer`. A picture among words or in a link stays in its line.
- * One that can't be had shows its alternative text and says so.
+ * One that can't be had shows its alternative text and says so. A picture in a
+ * shut fold isn't asked for or fetched until the fold is opened.
  *
  * When `content` changes, a picture that's still there stays as it is, and so
  * does a fold with the same summary, open or shut.
@@ -347,7 +394,7 @@ const failedPicture = (alt: string, label: string) =>
  * @attr {string} open-image-label - The name of a picture's button when it has no alternative text. Defaults to `Open image`.
  * @attr {string} image-failed-label - What a picture that can't be had says. Defaults to `This image couldn't be loaded`.
  *
- * @fires {CustomEvent<{ images: readonly GwImage[], index: number }>} gw-image-open - When a picture is pressed, with `images-open`. `images` is every picture on its own line that has an address, in order, and `index` the pressed one's place in it, ready for `gw-image-viewer`'s `show()`.
+ * @fires {CustomEvent<{ images: readonly GwImage[], index: number }>} gw-image-open - When a picture is pressed, with `images-open`. `images` is every picture on its own line that has an address, in order, leaving out one in a shut fold that was never shown, and `index` the pressed one's place in it, ready for `gw-image-viewer`'s `show()`.
  *
  * @csspart content - The rendered text.
  *
@@ -671,7 +718,16 @@ export class GwMarkdown extends GwElement {
   #draw(shell: HTMLElement) {
     const { src = "", alt = "" } = shell.dataset;
     const alone = shell.hasAttribute("data-alone");
-    const picture = this.#pictures.get(shell) ?? {};
+    const drawn = this.#pictures.get(shell);
+
+    // In a shut fold nobody sees it, so it isn't asked for or fetched yet
+    if (!drawn && shell.closest("gw-expansion:not([open])")) {
+      shell.replaceChildren();
+
+      return;
+    }
+
+    const picture = drawn ?? {};
 
     this.#pictures.set(shell, picture);
 
@@ -818,7 +874,7 @@ export class GwMarkdown extends GwElement {
 
       const blocks = toBlocks(markdown, this.detailsLabel);
       const sources = sourcesOf(blocks);
-      const headings = new Set(headingsOf(blocks));
+      let headings: Set<string | null> | undefined;
       const grew = this.#drawn !== "" && markdown.startsWith(this.#drawn);
 
       this.#placeholder.hidden = true;
@@ -832,7 +888,7 @@ export class GwMarkdown extends GwElement {
           sources.has(shell.dataset.src ?? ""),
         ) ||
         headingsOf(this.#content.childNodes).some((heading) =>
-          headings.has(heading),
+          (headings ??= new Set(headingsOf(blocks))).has(heading),
         )
       ) {
         this.#show(blocks);
@@ -901,6 +957,17 @@ export class GwMarkdown extends GwElement {
     for (const type of ["load", "error", "focusout"]) {
       this.#content.addEventListener(type, this.#recheck, true);
     }
+
+    // A fold says it has opened this way, however it was opened
+    this.#content.addEventListener("toggle", ({ target }) => {
+      if (!(target instanceof Element)) return;
+
+      for (const shell of picturesIn(target)) {
+        if (!this.#pictures.has(shell)) this.#draw(shell);
+      }
+
+      this.#watch([target]);
+    });
 
     this.#content.addEventListener("click", ({ target }) => {
       if (!(target instanceof Element)) return;

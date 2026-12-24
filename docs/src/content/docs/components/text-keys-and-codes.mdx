@@ -36,7 +36,7 @@ markdown.content = [
 ].join("\n");
 ```
 
-Short text renders at once. Long text is parsed when the page is idle, behind skeleton lines, then added a few blocks a frame, so it never holds up a click or a scroll. Short plain values, such as a name or a version, stay plain text.
+Short text renders at once. Long text is parsed when the page is idle, behind skeleton lines, then added a few blocks a frame, so clicks and scrolls get in between; text that grew, or keeps a picture or a fold, changes all at once. Short plain values, such as a name or a version, stay plain text.
 
 To give text your app renders itself the same layout, adopt `formattedText(".reply")` from `@timmo001/groundwork-ui` in its shadow root: it styles what's inside `.reply` as `gw-markdown` does, in the font and color around it, and one class of yours overrides any of it. In an element's `css` sheets, put it before your own.
 
@@ -101,6 +101,7 @@ mise run release
 - A fold is `<details>` or `<details open>`, then a `<summary>`, closed by `</details>`, each on its own line. It's a `gw-expansion`; one without a summary says `Details` (`details-label`). Any other attribute leaves it as text.
 - Both take markdown and go inside each other, lists and quotes, five deep. Titles and summaries are plain text, and all other HTML still shows as text.
 - When `content` changes, a fold with the same summary stays as it is, open or shut.
+- A picture in a shut fold waits: it isn't asked for or fetched until the fold is opened, and `gw-image-open` leaves it out until then.
 
 `renderMarkdownHtml` from `@timmo001/groundwork-ui` gives the same HTML, for an app that draws markdown itself. Define `gw-alert` and `gw-expansion` for it, and `formattedText` spaces them.
 
