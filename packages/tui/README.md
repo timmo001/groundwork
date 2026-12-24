@@ -4,7 +4,7 @@ Groundwork's terminal components: [OpenTUI](https://opentui.com) renderables
 and formatters on the terminal tokens, so every Groundwork TUI has the same
 look and keys.
 
-`effect` and `@effect/platform-node` are peer dependencies, which bun, npm and pnpm install by themselves.
+`effect` and `@effect/platform-node` are peer dependencies, which bun, npm and pnpm install by themselves. With npm, an app that stays on an older `effect` also needs `@effect/platform-node` pinned to that version.
 
 ```ts
 import { AppHeader, formatHelpBar, loadTheme } from "@timmo001/groundwork-tui";

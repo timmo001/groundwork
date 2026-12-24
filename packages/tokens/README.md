@@ -10,7 +10,7 @@ theme as CSS and JSON.
 bun add -E @timmo001/groundwork-tokens
 ```
 
-`effect` and `@effect/platform-node` are peer dependencies, which bun, npm and pnpm install by themselves.
+`effect` and `@effect/platform-node` are peer dependencies, which bun, npm and pnpm install by themselves. With npm, an app that stays on an older `effect` also needs `@effect/platform-node` pinned to that version.
 
 ## Use
 
