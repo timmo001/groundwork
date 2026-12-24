@@ -1,8 +1,9 @@
 /**
  * A tear model test for `gw-markdown`'s layout in Chromium, at a phone's
  * width and narrower: a numbered list's marker stays in its room, a wide
- * table scrolls rather than breaking words, and nothing is left below text
- * that ends in a quote or a loose list. `mise run test:browser` runs it.
+ * table scrolls rather than breaking words, with a tab stop only while it
+ * does, and nothing is left below text that ends in a quote or a loose list.
+ * `mise run test:browser` runs it.
  *
  * @module
  */
@@ -19,6 +20,8 @@ interface Case {
   readonly marker: number;
   readonly broken: number;
   readonly scrolls: boolean;
+  /** Whether the table has a tab stop. */
+  readonly stop: boolean;
   /** Space under the last block, inside `gw-markdown`. */
   readonly below: number;
 }
@@ -75,6 +78,7 @@ const page = browser<void, Act, Cases>({
               marker,
               broken,
               scrolls: table ? table.scrollWidth > table.clientWidth : false,
+              stop: table?.getAttribute("tabindex") === "0",
               below:
                 markdown.getBoundingClientRect().bottom -
                 (last?.getBoundingClientRect().bottom ?? 0),
@@ -122,6 +126,7 @@ export default test<Step, { asked: boolean }, { ui: typeof page }>({
       assert(found.marker - found.room <= spare, "marker-fits", seen);
       assert(found.broken === 0, "words-whole", seen);
       assert(Math.abs(found.below) < 0.5, "nothing-below", seen);
+      assert(found.stop === found.scrolls, "tab-stop-while-scrolling", seen);
     }
 
     assert(
@@ -156,6 +161,7 @@ export async function mount(root: HTMLElement) {
     twelve: items(1, 12),
     starts: items(98, 5),
     table: [row("Column words"), row("---"), row("Column words")].join("\n"),
+    fits: "| A | B |\n| - | - |\n| 1 | 2 |",
     quote: "Before\n\n> A quote",
     loose: "- One\n\n- Two",
   };

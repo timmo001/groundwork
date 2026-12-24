@@ -51,9 +51,11 @@ export const targetArea = (selector: string) => css`
  * Formatted text inside whatever `selector` matches, such as rendered
  * markdown: line height and wrapping, the space between blocks, headings,
  * lists, code, quotes and tables. `gw-markdown` draws its text with it. The
- * font and color come from what's around it. A rule weighs no more than the
- * elements it names, so one class overrides it. A numbered list makes room
- * for as many digits as it has items; for one that starts higher, set
+ * font and color come from what's around it. No rule weighs more than one
+ * class, so a class of yours overrides any of them. In an element's `css`
+ * sheets, which share its layer, put `formattedText` before your own: the
+ * rules for the first and last child weigh a class too. A numbered list makes
+ * room for as many digits as it has items; for one that starts higher, set
  * `--gw-list-digits` on its `ol` to the digits of its last number.
  */
 export const formattedText = (selector: string) => {
@@ -202,11 +204,8 @@ export const formattedText = (selector: string) => {
     /* Nothing below the last line: a margin at the end of the last block,
        such as a quote's last paragraph, would fall out below it */
     ${text} > :last-child,
-    ${text}
-      > :where(:last-child)
-      :where(p, ul, ol, pre, blockquote, table, hr, h1, h2, h3, h4, h5, h6):where(
-        :not(${text} > :last-child :not(:last-child) *)
-      ):last-child {
+    ${text} :where(blockquote) > :last-child,
+    ${text} :where(li:last-child) > :last-child {
       margin-block-end: 0;
     }
   `;

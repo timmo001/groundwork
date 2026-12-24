@@ -9,7 +9,7 @@
  */
 import { micromark } from "micromark";
 import { gfm, gfmHtml } from "micromark-extension-gfm";
-import { GwElement, css, h } from "./element.js";
+import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-skeleton.js";
 import { base, formattedText } from "./styles.js";
 
@@ -62,6 +62,23 @@ const toBlocks = (markdown: string) => {
     list.style.setProperty("--gw-list-digits", `${`${last}`.length}`);
   }
 
+  // Text isn't an element, so without one the block before it reads as the
+  // item's last, and loses the space under it
+  for (const block of template.content.querySelectorAll(
+    "li > :is(pre, ul, ol, blockquote, table, hr, h1, h2, h3, h4, h5, h6)",
+  )) {
+    const text = block.nextSibling;
+
+    if (text?.nodeType !== Node.TEXT_NODE || !text.textContent?.trim()) {
+      continue;
+    }
+
+    const span = h("span");
+
+    text.replaceWith(span);
+    span.append(text);
+  }
+
   return [...template.content.childNodes];
 };
 
@@ -76,7 +93,8 @@ const toBlocks = (markdown: string) => {
  * behind skeleton lines, and added a few blocks a frame, so it never holds
  * up a click or a scroll. Headings are sized for text inside a page, not as
  * the page's own headings. Code blocks and wide tables scroll sideways in
- * their own frame.
+ * their own frame, and take a tab stop while they scroll, so the keys can
+ * reach what's hidden.
  *
  * @element gw-markdown
  * @summary Written text rendered from markdown, safely.
@@ -124,9 +142,78 @@ export class GwMarkdown extends GwElement {
   /** Counts renders, so a long one stops once newer text arrives. */
   #generation = 0;
 
+  // A table or code block gets a tab stop only while it scrolls, and keeps it
+  // while it has focus
+  readonly #fit = new ResizeObserver((entries) => {
+    const focused = this.shadowRoot?.activeElement;
+
+    // Every read before any write, so layout is worked out once
+    const stops = entries.map(({ target }) => ({
+      target,
+      stop:
+        target === focused ||
+        target.scrollWidth > target.clientWidth ||
+        target.scrollHeight > target.clientHeight,
+    }));
+
+    for (const { target, stop } of stops) {
+      setAttribute(target, "tabindex", stop ? 0 : null);
+    }
+  });
+
   constructor() {
     super();
     this.content = "";
+  }
+
+  /**
+   * Watches the tables and code blocks in `nodes`, and checks again any it
+   * already watches.
+   */
+  #watch(nodes: Iterable<Node> = this.#content.childNodes) {
+    if (!this.isConnected) return;
+
+    for (const node of nodes) {
+      if (!(node instanceof Element)) continue;
+
+      const scrollers = node.matches("pre, table")
+        ? [node]
+        : node.querySelectorAll("pre, table");
+
+      for (const scroller of scrollers) {
+        this.#fit.unobserve(scroller);
+        this.#fit.observe(scroller);
+      }
+    }
+  }
+
+  /** For what changes whether one scrolls but may not change its size. */
+  readonly #recheck = ({ target }: Event) => {
+    const scroller =
+      target instanceof Element ? target.closest("pre, table") : null;
+
+    if (scroller) this.#watch([scroller]);
+  };
+
+  /**
+   * A font that arrives late widens text, not the box around it. WebKit
+   * reports when one starts loading, not when it's done.
+   */
+  readonly #afterFonts = () => {
+    void document.fonts?.ready.then(() => this.#watch());
+  };
+
+  override connectedCallback() {
+    super.connectedCallback();
+    document.fonts?.addEventListener("loading", this.#afterFonts);
+    this.#watch();
+    this.#afterFonts();
+  }
+
+  override disconnectedCallback() {
+    document.fonts?.removeEventListener("loading", this.#afterFonts);
+    this.#fit.disconnect();
+    super.disconnectedCallback();
   }
 
   #renderLater(markdown: string, generation: number) {
@@ -140,10 +227,15 @@ export class GwMarkdown extends GwElement {
       this.#content.replaceChildren();
       this.#placeholder.hidden = true;
 
+      this.#fit.disconnect();
+
       const next = () => {
         if (generation !== this.#generation) return;
 
-        this.#content.append(...blocks.splice(0, blocksPerFrame));
+        const added = blocks.splice(0, blocksPerFrame);
+
+        this.#content.append(...added);
+        this.#watch(added);
 
         if (blocks.length > 0) requestAnimationFrame(next);
       };
@@ -153,6 +245,11 @@ export class GwMarkdown extends GwElement {
   }
 
   protected override create(root: ShadowRoot) {
+    // Neither of these bubbles but `focusout`, so all are heard on the way down
+    for (const type of ["load", "error", "focusout"]) {
+      this.#content.addEventListener(type, this.#recheck, true);
+    }
+
     root.append(this.#placeholder, this.#content);
   }
 
@@ -165,7 +262,9 @@ export class GwMarkdown extends GwElement {
 
     if (markdown.length <= renderNow) {
       this.#placeholder.hidden = true;
+      this.#fit.disconnect();
       this.#content.replaceChildren(...toBlocks(markdown));
+      this.#watch();
 
       return;
     }

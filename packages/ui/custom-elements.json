@@ -28197,7 +28197,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks and wide tables scroll sideways in\ntheir own frame.",
+          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks and wide tables scroll sideways in\ntheir own frame, and take a tab stop while they scroll, so the keys can\nreach what's hidden.",
           "name": "GwMarkdown",
           "cssProperties": [
             {
@@ -28283,6 +28283,42 @@
               },
               "default": "0",
               "description": "Counts renders, so a long one stops once newer text arrives."
+            },
+            {
+              "kind": "field",
+              "name": "#fit",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver((entries) => { const focused = this.shadowRoot?.activeElement; // Every read before any write, so layout is worked out once const stops = entries.map(({ target }) => ({ target, stop: target === focused || target.scrollWidth > target.clientWidth || target.scrollHeight > target.clientHeight, })); for (const { target, stop } of stops) { setAttribute(target, \"tabindex\", stop ? 0 : null); } })"
+            },
+            {
+              "kind": "method",
+              "name": "#watch",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "nodes",
+                  "default": "this.#content.childNodes",
+                  "type": {
+                    "text": "Iterable<Node>"
+                  }
+                }
+              ],
+              "description": "Watches the tables and code blocks in `nodes`, and checks again any it\nalready watches."
+            },
+            {
+              "kind": "field",
+              "name": "#recheck",
+              "privacy": "private",
+              "readonly": true,
+              "description": "For what changes whether one scrolls but may not change its size."
+            },
+            {
+              "kind": "field",
+              "name": "#afterFonts",
+              "privacy": "private",
+              "readonly": true,
+              "description": "A font that arrives late widens text, not the box around it. WebKit\nreports when one starts loading, not when it's done."
             },
             {
               "kind": "method",
@@ -58622,7 +58658,7 @@
               }
             }
           ],
-          "description": "Formatted text inside whatever `selector` matches, such as rendered\nmarkdown: line height and wrapping, the space between blocks, headings,\nlists, code, quotes and tables. `gw-markdown` draws its text with it. The\nfont and color come from what's around it. A rule weighs no more than the\nelements it names, so one class overrides it. A numbered list makes room\nfor as many digits as it has items; for one that starts higher, set\n`--gw-list-digits` on its `ol` to the digits of its last number."
+          "description": "Formatted text inside whatever `selector` matches, such as rendered\nmarkdown: line height and wrapping, the space between blocks, headings,\nlists, code, quotes and tables. `gw-markdown` draws its text with it. The\nfont and color come from what's around it. No rule weighs more than one\nclass, so a class of yours overrides any of them. In an element's `css`\nsheets, which share its layer, put `formattedText` before your own: the\nrules for the first and last child weigh a class too. A numbered list makes\nroom for as many digits as it has items; for one that starts higher, set\n`--gw-list-digits` on its `ol` to the digits of its last number."
         },
         {
           "kind": "variable",
