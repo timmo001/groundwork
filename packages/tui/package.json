@@ -1,6 +1,6 @@
 {
   "name": "@timmo001/groundwork-tui",
-  "version": "0.108.0",
+  "version": "0.109.0",
   "description": "Groundwork's terminal components: OpenTUI renderables on the terminal tokens",
   "license": "Apache-2.0",
   "type": "module",
@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "@opentui/core": "0.9.7",
-    "@timmo001/groundwork-tokens": "0.108.0",
+    "@timmo001/groundwork-tokens": "0.109.0",
     "fuse.js": "7.5.0"
   },
   "peerDependencies": {
