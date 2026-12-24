@@ -93,3 +93,52 @@ test("with hash, a //name in the # isn't a host", () => {
     path: "//name",
   });
 });
+
+test("only the latest move's answer counts", async () => {
+  const address = { href: "https://example.test/app/" };
+
+  const moveTo = (_state: null, _title: string, url: string) => {
+    address.href = url;
+  };
+
+  // The browser, as far as a move reaches
+  Object.assign(globalThis, {
+    location: address,
+    history: { pushState: moveTo, replaceState: moveTo },
+    window: { scrollTo: () => undefined, dispatchEvent: () => true },
+  });
+
+  const answers: ((leave: boolean) => void)[] = [];
+  const asked: Promise<boolean>[] = [];
+
+  const { navigate } = makeRouter(routes, {
+    basePath: "/app/",
+    beforeLeave: () => {
+      const answer = new Promise<boolean>((done) => answers.push(done));
+
+      asked.push(answer);
+
+      return answer;
+    },
+  });
+
+  const answer = async (index: number, leave: boolean) => {
+    answers[index]?.(leave);
+    await asked[index];
+    await Bun.sleep(0);
+  };
+
+  navigate("/app/issues/1");
+  navigate("/app/issues/2");
+  await answer(1, true);
+  await answer(0, true);
+
+  expect(address.href).toBe("https://example.test/app/issues/2");
+
+  navigate("/app/issues/3");
+  navigate("/app/issues/4");
+  await answer(3, false);
+  await answer(2, true);
+
+  expect(address.href).toBe("https://example.test/app/issues/2");
+});

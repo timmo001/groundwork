@@ -382,9 +382,22 @@ export const makeRouter = <const R extends AnyRoutes>(
   /** The address of the page showing, which a held back or forward returns to; set once the location is first read. */
   let shown = "";
 
+  /** Counts the moves to another page, as only the latest may go ahead. */
+  let moves = 0;
+
+  /** Asks `beforeLeave`. A yes that comes after a newer move is a no. */
+  const ask = (): boolean | Promise<boolean> => {
+    const move = ++moves;
+    const allowed = options.beforeLeave?.() ?? true;
+
+    if (allowed === true || allowed === false) return allowed;
+
+    return allowed.then((leave) => leave && move === moves);
+  };
+
   /** Runs `go` once `beforeLeave` agrees, at once when nothing asks. */
   const leaving = (go: () => void) => {
-    const allowed = options.beforeLeave?.() ?? true;
+    const allowed = ask();
 
     if (allowed === true) go();
     else if (allowed !== false) {
@@ -528,7 +541,7 @@ export const makeRouter = <const R extends AnyRoutes>(
       const left =
         shown !== "" && toApp(new URL(shown)).pathname !== showing().pathname;
 
-      const allowed = left ? (options.beforeLeave?.() ?? true) : true;
+      const allowed = left ? ask() : true;
 
       if (allowed === true) {
         arrive();
