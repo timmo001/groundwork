@@ -354,6 +354,8 @@ To take files through a [sharing shortcut](#shortcuts) too, give its `share-targ
 
 The `share` message and `gw-share` event carry a link as `url`, other text as `text`, the subject as `title`, the sharing shortcut ID as `shortcutId` and any files as `files`. Each is left out when the share doesn't have it.
 
+A share of text alone arrives at once. One with files arrives when the sending app has said their names, sizes and types, or after 5 seconds: a file it hasn't described by then is named after its address, has no `size` and takes its type from the share or the name. Shares arrive in the order they came. Reopening the app from Recents doesn't send its old share again.
+
 ### Read shared files [#shared-files]
 
 Each `SharedFile` in `files` has an `id`, a `name`, a MIME `type`, a `url` and, when the sending app says, a `size` in bytes. The name comes from that app, so set it as text, never as HTML.

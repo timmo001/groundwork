@@ -5,6 +5,7 @@
  */
 package dev.timmo.groundwork.shell
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -22,6 +23,8 @@ import org.json.JSONObject
 
 class SharedFiles(private val context: Context) {
   private val store = SharedStore(SystemClock::elapsedRealtime)
+  // Not the activity's, which a provider that never answers would then hold
+  private val resolver = context.applicationContext.contentResolver
 
   /** The files the intent shares, in order, less any the page mustn't read. */
   fun urisOf(intent: Intent): List<Uri> {
@@ -45,35 +48,24 @@ class SharedFiles(private val context: Context) {
     return uris.distinct().filter(::accepts).take(SharedStore.CAPACITY)
   }
 
-  /** Keeps each file and describes it as the view's `SharedFile`, reading none of it. */
-  fun register(uris: List<Uri>, intentType: String?): JSONArray {
-    val resolver = context.contentResolver
+  /** The files before their providers are asked about them. */
+  internal fun pending(uris: List<Uri>, intentType: String?) = PendingFiles(resolver, uris, intentType)
+
+  /**
+   * Keeps each file and describes it as the view's `SharedFile`, with what's
+   * known of it, asking its provider nothing.
+   */
+  internal fun register(pending: PendingFiles): JSONArray {
     val extensions = MimeTypeMap.getSingleton()
     val files = JSONArray()
 
-    for (uri in uris) {
-      var displayName: String? = null
-      var size: Long? = null
-
-      runCatching {
-        val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-
-        resolver.query(uri, columns, null, null, null)?.use { cursor ->
-          if (!cursor.moveToFirst()) return@use
-
-          val name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-          val bytes = cursor.getColumnIndex(OpenableColumns.SIZE)
-
-          if (name >= 0) displayName = cursor.getString(name)
-          if (bytes >= 0 && !cursor.isNull(bytes)) size = cursor.getLong(bytes).takeIf { it >= 0 }
-        }
-      }
-
-      val given = displayName?.takeUnless { it.isBlank() } ?: uri.lastPathSegment?.takeUnless { it.isBlank() }
+    for (file in pending.files) {
+      val uri = file.uri
+      val given = file.name?.takeUnless { it.isBlank() } ?: uri.lastPathSegment?.takeUnless { it.isBlank() }
       val type =
         SharedRules.typeOf(
-          runCatching { resolver.getType(uri) }.getOrNull(),
-          intentType,
+          file.type,
+          pending.intentType,
           given?.substringAfterLast('.', "")?.lowercase()?.let(extensions::getMimeTypeFromExtension),
         )
       val name = given ?: listOfNotNull("shared-file", extensions.getExtensionFromMimeType(type)).joinToString(".")
@@ -85,7 +77,7 @@ class SharedFiles(private val context: Context) {
           .put("name", name)
           .put("type", type)
           .put("url", "${ShellActivity.APP_ORIGIN}$PATH_PREFIX$id")
-          .apply { size?.let { put("size", it) } },
+          .apply { file.size?.let { put("size", it) } },
       )
     }
 
@@ -124,6 +116,37 @@ class SharedFiles(private val context: Context) {
 
   companion object {
     const val PATH_PREFIX = "/__groundwork_share/"
+  }
+}
+
+/** One share's files and what their providers have said of them so far. */
+internal class PendingFiles(private val resolver: ContentResolver, uris: List<Uri>, val intentType: String?) {
+  class File(val uri: Uri) {
+    @Volatile var name: String? = null
+    @Volatile var size: Long? = null
+    @Volatile var type: String? = null
+  }
+
+  val files = uris.map(::File)
+
+  /** Asks for each file's name, size and type. Blocks, so call it off the main thread. */
+  fun ask() {
+    val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+
+    for (file in files) {
+      runCatching {
+        resolver.query(file.uri, columns, null, null, null)?.use { cursor ->
+          if (!cursor.moveToFirst()) return@use
+
+          val name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+          val bytes = cursor.getColumnIndex(OpenableColumns.SIZE)
+
+          if (name >= 0) file.name = cursor.getString(name)
+          if (bytes >= 0 && !cursor.isNull(bytes)) file.size = cursor.getLong(bytes).takeIf { it >= 0 }
+        }
+      }
+      file.type = runCatching { resolver.getType(file.uri) }.getOrNull()
+    }
   }
 }
 

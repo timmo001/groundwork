@@ -581,6 +581,7 @@
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/PushActionReceiver.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ScanActivity.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ServiceDiscovery.kt",
+        "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShareQueue.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/SharedFiles.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShellActivity.kt",
         "packages/mobile/android/shell/src/main/java/dev/timmo/groundwork/shell/ShellConfig.kt",

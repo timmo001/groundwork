@@ -17,6 +17,8 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -73,6 +75,11 @@ open class ShellActivity : ComponentActivity() {
 
   private lateinit var assetLoader: WebViewAssetLoader
   private val sharedFiles by lazy { SharedFiles(this) }
+  private val shareQueue by lazy {
+    val main = Handler(Looper.getMainLooper())
+
+    ShareQueue({ delay, run -> main.postDelayed(run, delay) })
+  }
   private var lastTheme: String? = null
   private var pendingFiles: ValueCallback<Array<Uri>>? = null
   private var pendingCapture: Uri? = null
@@ -183,7 +190,7 @@ open class ShellActivity : ComponentActivity() {
 
     if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
       webView.loadUrl(deepLinkUrl(intent) ?: startUrl)
-      shareOf(intent)?.let { bridge.send("share", it) }
+      shareOf(intent)?.let { sendShare(intent, it) }
     }
   }
 
@@ -479,13 +486,19 @@ open class ShellActivity : ComponentActivity() {
 
   /**
    * A share from another app (text, a link or files), as the view's
-   * `ShellShare`, with the id of the sharing shortcut it was sent to. Null
-   * when the intent isn't one, holds nothing to take or `shares` is off.
+   * `ShellShare` less its `files`, with the id of the sharing shortcut it was
+   * sent to. Null when the intent isn't one, holds nothing to take, is an old
+   * one Android hands back from Recents or `shares` is off.
+   *
+   * It runs on the main thread, so ask no other app anything here. The shell
+   * adds the intent's files to what this returns and sends it, so an override
+   * that sends the share itself and returns null gets no `files`.
    */
   protected open fun shareOf(intent: Intent?): JSONObject? {
     val multiple = intent?.action == Intent.ACTION_SEND_MULTIPLE
 
     if (!config.shares || intent == null || (!multiple && intent.action != Intent.ACTION_SEND)) return null
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
 
     // Several files at once come with a list of texts, not one
     val text =
@@ -494,9 +507,8 @@ open class ShellActivity : ComponentActivity() {
           ?.takeIf { multiple }
           ?.joinToString("\n")
           ?.ifBlank { null }
-    val files = sharedFiles.register(sharedFiles.urisOf(intent), intent.type)
 
-    if (text == null && files.length() == 0) return null
+    if (text == null && sharedFiles.urisOf(intent).isEmpty()) return null
 
     val title = intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TITLE)
     val share = JSONObject()
@@ -507,9 +519,19 @@ open class ShellActivity : ComponentActivity() {
     if (text != null) {
       if (URLUtil.isNetworkUrl(text.trim())) share.put("url", text.trim()) else share.put("text", text)
     }
-    if (files.length() > 0) share.put("files", files)
 
     return share
+  }
+
+  /** Adds the intent's files to the share and sends it after those that came before. */
+  private fun sendShare(intent: Intent, share: JSONObject) {
+    val pending = sharedFiles.pending(sharedFiles.urisOf(intent), intent.type)
+    val hasFiles = pending.files.isNotEmpty()
+
+    shareQueue.add(if (hasFiles) pending::ask else null) {
+      if (hasFiles) share.put("files", sharedFiles.register(pending))
+      bridge.send("share", share)
+    }
   }
 
   private fun currentTheme(): JSONObject =
@@ -554,7 +576,7 @@ open class ShellActivity : ComponentActivity() {
     setIntent(intent)
 
     shareOf(intent)?.let {
-      bridge.send("share", it)
+      sendShare(intent, it)
       return
     }
 
@@ -571,6 +593,7 @@ open class ShellActivity : ComponentActivity() {
   }
 
   override fun onDestroy() {
+    shareQueue.close()
     sharedFiles.clear()
     webView.destroy()
     super.onDestroy()
