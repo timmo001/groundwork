@@ -38,6 +38,8 @@ markdown.content = [
 
 Short text renders at once. Long text is parsed when the page is idle, behind skeleton lines, then added a few blocks a frame, so it never holds up a click or a scroll. Short plain values, such as a name or a version, stay plain text.
 
+To give text your app renders itself the same layout, adopt `formattedText(".reply")` from `@timmo001/groundwork-ui` in its shadow root: it styles what's inside `.reply` as `gw-markdown` does, in the font and color around it, and one class overrides any of it.
+
 ### Tables, task lists and code
 
 Headings are sized for text inside a page, and code blocks scroll in their own frame. A task list shows which steps are done. The checkboxes are for reading.

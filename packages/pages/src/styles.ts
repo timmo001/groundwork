@@ -211,6 +211,26 @@ code {
   padding-inline-start: var(--gw-space-5);
 }
 
+/* A number hangs in this room, so it grows a digit's width at a time */
+ol.gw-report-list {
+  --gw-list-digits: 1;
+  padding-inline-start: calc(
+    var(--gw-space-5) + (var(--gw-list-digits) - 1) * 1ch
+  );
+}
+
+ol.gw-report-list:where(:has(> li:nth-child(10))) {
+  --gw-list-digits: 2;
+}
+
+ol.gw-report-list:where(:has(> li:nth-child(100))) {
+  --gw-list-digits: 3;
+}
+
+ol.gw-report-list:where(:has(> li:nth-child(1000))) {
+  --gw-list-digits: 4;
+}
+
 .gw-report-list li + li {
   margin-top: var(--gw-space-2);
 }

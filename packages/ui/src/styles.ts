@@ -47,6 +47,171 @@ export const targetArea = (selector: string) => css`
   }
 `;
 
+/**
+ * Formatted text inside whatever `selector` matches, such as rendered
+ * markdown: line height and wrapping, the space between blocks, headings,
+ * lists, code, quotes and tables. `gw-markdown` draws its text with it. The
+ * font and color come from what's around it. A rule weighs no more than the
+ * elements it names, so one class overrides it. A numbered list makes room
+ * for as many digits as it has items; for one that starts higher, set
+ * `--gw-list-digits` on its `ol` to the digits of its last number.
+ */
+export const formattedText = (selector: string) => {
+  const text = `:where(${selector})`;
+
+  return css`
+    ${text} {
+      min-width: 0;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    ${text} p,
+    ${text} ul,
+    ${text} ol,
+    ${text} pre,
+    ${text} blockquote,
+    ${text} table {
+      margin-block: 0 var(--gw-space-3);
+    }
+
+    ${text} h1,
+    ${text} h2,
+    ${text} h3,
+    ${text} h4,
+    ${text} h5,
+    ${text} h6 {
+      margin-block: var(--gw-space-4) var(--gw-space-2);
+      font-size: var(--gw-font-size-m);
+      font-weight: var(--gw-font-weight-strong);
+      line-height: 1.3;
+      color: var(--gw-color-text-strong);
+    }
+
+    ${text} h1 {
+      font-size: var(--gw-font-size-l);
+    }
+
+    ${text} ul,
+    ${text} ol {
+      padding-inline-start: var(--gw-space-5);
+    }
+
+    /* A marker hangs in this room, so it grows a digit's width at a time */
+    ${text} ol {
+      --gw-list-digits: 1;
+      padding-inline-start: calc(
+        var(--gw-space-5) + (var(--gw-list-digits) - 1) * 1ch
+      );
+    }
+
+    ${text} ol:where(:has(> li:nth-child(10))) {
+      --gw-list-digits: 2;
+    }
+
+    ${text} ol:where(:has(> li:nth-child(100))) {
+      --gw-list-digits: 3;
+    }
+
+    ${text} ol:where(:has(> li:nth-child(1000))) {
+      --gw-list-digits: 4;
+    }
+
+    ${text} li + li {
+      margin-block-start: var(--gw-space-1);
+    }
+
+    ${text} li:where(:has(> input[type="checkbox"])) {
+      list-style: none;
+    }
+
+    ${text} a {
+      color: var(--gw-color-link);
+    }
+
+    ${text} code {
+      padding: 0.1em 0.3em;
+      font-family: var(--gw-font-mono);
+      font-size: 0.9em;
+      background: var(--gw-color-fill-neutral-resting);
+      border-radius: var(--gw-radius-xs);
+    }
+
+    ${text} pre {
+      box-sizing: border-box;
+      max-height: var(--gw-markdown-code-max-height, 24rem);
+      padding: var(--gw-space-3);
+      overflow: auto;
+      overscroll-behavior-x: contain;
+      background: var(
+        --gw-color-surface-lower,
+        var(--gw-color-surface-default)
+      );
+      border: var(--gw-border-width) solid var(--gw-color-border-quiet);
+      border-radius: var(--gw-radius-control);
+    }
+
+    ${text} pre code {
+      padding: 0;
+      background: none;
+      overflow-wrap: normal;
+    }
+
+    ${text} blockquote {
+      padding-inline-start: var(--gw-space-3);
+      margin-inline: 0;
+      color: var(--gw-color-text-secondary);
+      border-inline-start: 0.25rem solid var(--gw-color-border-normal);
+    }
+
+    ${text} table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      border-collapse: collapse;
+    }
+
+    /* A column is never narrower than its longest word: the table scrolls */
+    ${text} th,
+    ${text} td {
+      padding: var(--gw-space-1) var(--gw-space-2);
+      overflow-wrap: normal;
+      text-align: start;
+      border: var(--gw-border-width) solid var(--gw-color-border-quiet);
+    }
+
+    ${text} th {
+      font-weight: var(--gw-font-weight-strong);
+    }
+
+    ${text} hr {
+      margin-block: var(--gw-space-4);
+      border: 0;
+      border-block-start: var(--gw-border-width) solid
+        var(--gw-color-border-quiet);
+    }
+
+    ${text} img {
+      max-width: 100%;
+    }
+
+    ${text} > :first-child {
+      margin-block-start: 0;
+    }
+
+    /* Nothing below the last line: a margin at the end of the last block,
+       such as a quote's last paragraph, would fall out below it */
+    ${text} > :last-child,
+    ${text}
+      > :where(:last-child)
+      :where(p, ul, ol, pre, blockquote, table, hr, h1, h2, h3, h4, h5, h6):where(
+        :not(${text} > :last-child :not(:last-child) *)
+      ):last-child {
+      margin-block-end: 0;
+    }
+  `;
+};
+
 /** A `gw-option-list` row's inset from the list's edges, in pixels. */
 export const listPadding = 6;
 

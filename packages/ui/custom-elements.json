@@ -28197,7 +28197,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks scroll sideways in their own frame.",
+          "description": "Written text, such as a description, a reason or an agent's summary,\nrendered from markdown with GitHub's extensions: tables, task lists,\nstrikethrough and bare links. HTML in the text shows as text, and links\nwith unsafe protocols are dropped, so text from anyone is safe to show.\nLinks open in another tab.\n\nShort text renders at once. Long text is parsed when the page is idle,\nbehind skeleton lines, and added a few blocks a frame, so it never holds\nup a click or a scroll. Headings are sized for text inside a page, not as\nthe page's own headings. Code blocks and wide tables scroll sideways in\ntheir own frame.",
           "name": "GwMarkdown",
           "cssProperties": [
             {
@@ -28248,7 +28248,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; } .content > :first-child { margin-block-start: 0; } .content > :last-child { margin-block-end: 0; } p, ul, ol, pre, blockquote, table { margin-block: 0 var(--gw-space-3); } h1, h2, h3, h4, h5, h6 { margin-block: var(--gw-space-4) var(--gw-space-2); font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); line-height: 1.3; color: var(--gw-color-text-strong); } h1 { font-size: var(--gw-font-size-l); } ul, ol { padding-inline-start: var(--gw-space-5); } li + li { margin-block-start: var(--gw-space-1); } li:has(> input[type=\"checkbox\"]) { list-style: none; } a { color: var(--gw-color-link); } code { padding: 0.1em 0.3em; font-family: var(--gw-font-mono); font-size: 0.9em; background: var(--gw-color-fill-neutral-resting); border-radius: var(--gw-radius-xs); } pre { max-height: var(--gw-markdown-code-max-height, 24rem); padding: var(--gw-space-3); overflow: auto; overscroll-behavior-x: contain; background: var( --gw-color-surface-lower, var(--gw-color-surface-default) ); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: var(--gw-radius-control); } pre code { padding: 0; background: none; overflow-wrap: normal; } blockquote { padding-inline-start: var(--gw-space-3); margin-inline: 0; color: var(--gw-color-text-secondary); border-inline-start: 0.25rem solid var(--gw-color-border-normal); } table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; } th, td { padding: var(--gw-space-1) var(--gw-space-2); text-align: start; border: var(--gw-border-width) solid var(--gw-color-border-quiet); } th { font-weight: var(--gw-font-weight-strong); } hr { margin-block: var(--gw-space-4); border: 0; border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } img { max-width: 100%; } `, ]",
+              "default": "[ base, css` :host { display: block; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; } /* The host's, so a page's own on gw-markdown still reaches the text */ .content { line-height: inherit; overflow-wrap: inherit; } `, formattedText(\".content\"), ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -58612,6 +58612,19 @@
           "description": "A hit area of at least `--gw-target-min` around each control `selector`\nmatches, reaching past its edges where it's smaller, so a finger finds it\nwithout the control looking any bigger. The control needs a position, and\nits `::after` is taken. Set `--gw-target-min: 0px` on an element to leave\nits controls at their own size."
         },
         {
+          "kind": "function",
+          "name": "formattedText",
+          "parameters": [
+            {
+              "name": "selector",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "Formatted text inside whatever `selector` matches, such as rendered\nmarkdown: line height and wrapping, the space between blocks, headings,\nlists, code, quotes and tables. `gw-markdown` draws its text with it. The\nfont and color come from what's around it. A rule weighs no more than the\nelements it names, so one class overrides it. A numbered list makes room\nfor as many digits as it has items; for one that starts higher, set\n`--gw-list-digits` on its `ol` to the digits of its last number."
+        },
+        {
           "kind": "variable",
           "name": "listPadding",
           "type": {
@@ -58708,6 +58721,14 @@
           "name": "targetArea",
           "declaration": {
             "name": "targetArea",
+            "module": "src/styles.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "formattedText",
+          "declaration": {
+            "name": "formattedText",
             "module": "src/styles.ts"
           }
         },
