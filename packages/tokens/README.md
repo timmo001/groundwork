@@ -10,6 +10,8 @@ theme as CSS and JSON.
 bun add -E @timmo001/groundwork-tokens
 ```
 
+`effect` and `@effect/platform-node` are peer dependencies, which bun, npm and pnpm install by themselves.
+
 ## Use
 
 The CSS sets every `--gw-*` custom property for each theme and mode, chosen by

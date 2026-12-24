@@ -25,6 +25,9 @@ A package new to npm needs its first publish set up before the release that
 adds it, with the `npm-jsr-first-publish` skill: the release's npm job can't
 create a package.
 
+An `effect` update needs `mise run gen`, since pages' `generated/page.js`
+bundles it.
+
 The repository's `AGENTS.md` Rollout section authorises the release and its
 push whenever `packages/docs-kit` changed. Otherwise
 release only when asked.

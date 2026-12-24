@@ -7,6 +7,8 @@ keys, the right-click menu, a tray icon, one instance and the system's dark
 mode and scale. An app that keeps working with its window closed, such as one
 that runs a server, can run in the tray and start at login.
 
+`effect` is a peer dependency, which bun, npm and pnpm install by themselves.
+
 ```ts
 // src/bun/index.ts
 import Electrobun, { BrowserView } from "electrobun/main";

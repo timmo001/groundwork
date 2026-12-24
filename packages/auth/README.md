@@ -4,6 +4,8 @@ Groundwork's client keys: every client of a service, such as Home Assistant,
 a phone, a CLI or a script, has a key of its own, so removing one stops only
 that client.
 
+`effect` is a peer dependency, which bun, npm and pnpm install by themselves.
+
 ```ts
 import { findByKey, readBearer } from "@timmo001/groundwork-auth";
 import { generateClientKey } from "@timmo001/groundwork-auth/client";

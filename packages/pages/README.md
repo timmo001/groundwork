@@ -5,6 +5,8 @@ summaries, each one self-contained HTML file with the standard header, every
 Groundwork theme and the desktop's own. Open it from disk, mail it or attach
 it to an Inbox message; it needs no server.
 
+`effect` is a peer dependency, which bun, npm and pnpm install by themselves.
+
 ## The command
 
 ```sh

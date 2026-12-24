@@ -37,7 +37,7 @@
     "@timmo001/groundwork-tokens": "workspace:*",
     "@timmo001/groundwork-ui": "workspace:*",
     "blume": "2.3.1",
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "lit": "3.3.3",
     "mermaid": "13.0.0",
     "sharp": "0.35.6"
@@ -45,7 +45,7 @@
   "devDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@alchemy.run/github": "2.0.0-beta.88",
-    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-bun": "4.2.2",
     "@emnapi/runtime": "1.11.3",
     "@oxlint/plugins": "1.96.0",
     "@playwright/test": "1.66.1",

@@ -5,6 +5,8 @@ and icons from the Groundwork theme, the page's install, share and offline
 pieces, a service worker, and the push and pairing contracts every service
 uses to reach phones.
 
+`effect` is a peer dependency, which bun, npm and pnpm install by themselves.
+
 ```ts
 import { definePwaConfig } from "@timmo001/groundwork-pwa";
 

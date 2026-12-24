@@ -14,7 +14,8 @@ its default, never one locked for every app. Follow
 - It's public. Nothing personal goes in: no home paths, machine or host names,
   private repo details or private config.
 - Use mise-pinned tools and Bun. Keep `bun.lock` in sync with the workspace's
-  `package.json` files, and pin dependencies to exact versions.
+  `package.json` files, and pin dependencies to exact versions. Published
+  packages' `peerDependencies` take caret ranges.
 - Use `mise run format` and `mise run check` for validation.
 - Run only the tests a change touches, with `mise run test:unit`, `test:tear`,
   `test:browser` or `test:docs` and the names to run after it. Test files

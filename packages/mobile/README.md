@@ -5,6 +5,8 @@ system WebView. It works out whether the page runs in the shell, talks to the
 shell over a typed bridge when it does, and falls back to
 `@timmo001/groundwork-pwa` when it doesn't, so one app runs in both.
 
+`effect` is a peer dependency, which bun, npm and pnpm install by themselves.
+
 ```ts
 import { connectMobile } from "@timmo001/groundwork-mobile/view";
 
