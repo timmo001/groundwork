@@ -45,6 +45,7 @@ Call the function returned by `overlayControls(bar, options?)` to stop listening
 | `ignore` | A selector for what a drag already moves, where a swipe never starts |
 | `handleLabel` | The handle's name (`Show the controls`) |
 | `always` | Keeps the controls over the picture at every size, for a picture with nothing around it, such as a dashboard card's (`false`) |
+| `touch` | Works [as a phone's video player](#as-a-phones-video-player) for a finger. Off when left out |
 
 The helper checks `sidewaysQuery` and detects full screen even inside shadow roots, such as a player in a dashboard card. Keep any overlays the player opens inside the element that goes full screen.
 
@@ -61,9 +62,63 @@ After 3 seconds of inactivity the bar slides off the bottom edge and a handle ri
 
 Only controls inside the stage count when checking a tap. The stage and its ancestors can still take focus, for example with `tabindex="0"` for [single-key shortcuts](/design/interfaces/keys).
 
+A finger or a pen held on the bar keeps it up for as long as it's down, wherever it moves, and `hideAfter` starts again when it lifts.
+
+## As a phone's video player
+
+With `touch`, a finger shows and hides the controls as on a phone's video player: a tap opens them and another closes them, playing or paused. A mouse and the keyboard work as they do without it.
+
+<Demo id="overlay-player" layout="stack">
+  <OverlayPlayer />
+</Demo>
+
+Press Full screen on a touch screen, then tap a tile. A tap shows or hides the bar and the timeline, and a double tap shows that camera alone.
+
+```ts
+overlayControls(controls, {
+  stage,
+  fullscreen: player,
+  stays: () => video.paused,
+  pressable: ".tile",
+  touch: { along: timeline },
+});
+
+tile.addEventListener("pointerup", (event) => {
+  // The controls took this tap
+  if (event.defaultPrevented) return;
+
+  pick(tile);
+});
+```
+
+| `touch` option | What it does |
+| --- | --- |
+| `when` | When it applies, while the controls are over the picture. Asked again as full screen, the pointer or the phone's side changes. Defaults to full screen with a coarse main pointer |
+| `along` | One more element that goes over the picture under the bar, such as a timeline. It may sit outside the stage |
+| `startsHidden` | Whether only the picture shows at first (`true`) |
+
+While it applies:
+
+| Input | Result |
+| --- | --- |
+| Tap with a finger or a pen, on the picture, a `pressable` or an empty part of the bar | Show or hide the controls, even while `stays` holds or the bar's other rows are open. Hiding folds those rows. |
+| Two quick taps | Put back what was there, open rows included. `dblclick` still reaches what's under the finger. |
+| Tap a control, such as a button on a tile | It takes its own tap. The nearest of a control and a `pressable` on the way up decides. |
+| Tap or drag on `along` | Its own drags and presses, and the controls stay. |
+| Tap with a menu, popover or dialog open from the bar or `along` | Closes only that. |
+| Move 10px, hold for half a second or use a second finger | No tap. |
+
+To use it, an app:
+
+- Checks `event.defaultPrevented` on `pointerup` before acting on a press. `pointerdown`, `pointermove` and `pointerup` all still reach what's under the finger, so drags and pointer captures end as usual. A `click` listener needs no change, as a taken tap's click is stopped.
+- Gives the element that holds `along`, such as what goes full screen, a size and `position: relative` if it has none. `along` isn't moved: it's placed at the bottom of its containing block, so that must be the size of the picture.
+- Leaves `along`'s own `position`, `inset`, `padding` and `background` to the controls while it's over them, as an app's styles win. Scope them to `:not([data-over])`.
+
+`along` and the bar are one panel: they show, hide and follow a pull down together, and `--gw-overlay-controls-height` counts both. The handle stays for a screen reader or a switch, named by `handleLabel`, and shows once it has the focus. When `when` says no, everything goes back.
+
 ## Style the overlay
 
-The stage gets `data-overlay` and the bar gets `data-over` while the controls sit over the picture. The hidden bar also gets `data-hidden`.
+The stage gets `data-overlay` and the bar gets `data-over` while the controls sit over the picture. The hidden bar also gets `data-hidden`. `along` gets `data-over` and `data-hidden` the same way, with `data-overlay-along`.
 
 | Property | What it sets |
 | --- | --- |

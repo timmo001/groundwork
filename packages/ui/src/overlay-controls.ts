@@ -1,7 +1,7 @@
 /**
  * `overlayControls`, which puts a player's controls over its picture on a
  * phone on its side or in full screen, sliding them away while they're left
- * alone, as a video player's do.
+ * alone, as a video player's do, and with `touch` toggling them at a tap.
  * Docs: https://groundwork.timmo.dev/design/interfaces/controls-over-a-picture
  *
  * @module
@@ -41,6 +41,12 @@ export const overlayPressables = [
   "gw-popover",
   "gw-sheet",
 ].join(", ");
+
+/** With the `touch` option, a tap on a bar also leaves these to do their own thing. */
+const tapControls = `${overlayPressables}, label, summary`;
+
+/** A tap inside one of these is its own, and one outside only closes it. */
+const openSurfaces = ":popover-open, dialog[open]";
 
 /** The bar over the picture, its slide and the handle, in the components layer so an app's own styles win. */
 const overlayStyles = css`
@@ -84,6 +90,17 @@ const overlayStyles = css`
     transition:
       translate var(--gw-motion-fast) var(--gw-motion-easing-exit),
       opacity var(--gw-motion-fast) linear;
+  }
+
+  /* With an element under it, the two are one panel: that one on the edge,
+     the bar on top of it, both going the whole way down */
+  [data-overlay-panel][data-over]:not([data-overlay-along]) {
+    inset-block-end: var(--gw-overlay-along-height, 0px);
+    padding-block-end: 0;
+  }
+
+  [data-overlay-panel][data-over][data-hidden] {
+    translate: 0 var(--gw-overlay-panel-height, 100%);
   }
 
   /* What opens from it while it's hidden, such as a popover from a key or a
@@ -174,6 +191,12 @@ const overlayStyles = css`
     min-block-size: 2.75rem;
   }
 
+  /* With the touch option a tap brings them back, so the handle is only for a
+     screen reader or a switch, unseen until it has the focus */
+  .gw-overlay-handle[data-unseen]:not(:focus-visible) {
+    clip-path: inset(50%);
+  }
+
   /* Under reduced motion nothing slides: the bar fades in place, as it goes
      by itself rather than at a press */
   @media (prefers-reduced-motion: reduce) {
@@ -213,6 +236,13 @@ const overlayStyles = css`
       backdrop-filter: none;
     }
   }
+
+  /* The touch option coming on or going off changes them with nothing
+     sliding or fading, under reduced motion too, so this is last */
+  [data-overlay-controls][data-over][data-at-once],
+  .gw-overlay-handle[data-at-once] {
+    transition: none;
+  }
 `;
 
 /** How `overlayControls` behaves. */
@@ -245,6 +275,27 @@ export interface OverlayControlsOptions {
    * such as a dashboard card's. Defaults to `false`.
    */
   readonly always?: boolean;
+  /** Works as a phone's video player does, for a finger. Off when left out. */
+  readonly touch?: OverlayTouchOptions;
+}
+
+/** How `overlayControls` works as a phone's video player does. */
+export interface OverlayTouchOptions {
+  /**
+   * When it applies, while the controls are over the picture. Asked again as
+   * full screen, the pointer or the phone's side changes. Defaults to full
+   * screen with a coarse main pointer.
+   */
+  readonly when?: () => boolean;
+  /**
+   * One more element that goes over the picture under the bar, such as a
+   * timeline. It may sit outside the stage, and isn't moved: it's placed at
+   * the bottom of its own containing block, which must be the size of the
+   * picture, such as what goes full screen.
+   */
+  readonly along?: HTMLElement;
+  /** Whether only the picture shows at first. Defaults to `true`. */
+  readonly startsHidden?: boolean;
 }
 
 /**
@@ -269,15 +320,19 @@ const inFullscreen = (node: Node) => {
   return false;
 };
 
-/** Whether an overlay's scrim is open anywhere in `root`, through shadow roots. */
-const overlayOpen = (root: Element | ShadowRoot): boolean =>
-  root.querySelector(".gw-scrim:popover-open") !== null ||
+/** Whether anything in `root` matches `selector`, through shadow roots. */
+const anyWithin = (root: Element | ShadowRoot, selector: string): boolean =>
+  root.querySelector(selector) !== null ||
   [...root.querySelectorAll("*")].some(
-    (each) => each.shadowRoot !== null && overlayOpen(each.shadowRoot),
+    (each) => each.shadowRoot !== null && anyWithin(each.shadowRoot, selector),
   ) ||
   (root instanceof Element &&
     root.shadowRoot !== null &&
-    overlayOpen(root.shadowRoot));
+    anyWithin(root.shadowRoot, selector));
+
+/** Whether an overlay's scrim is open anywhere in `root`. */
+const overlayOpen = (root: Element) =>
+  anyWithin(root, ".gw-scrim:popover-open");
 
 /**
  * On a phone on its side (`sidewaysQuery`), in full screen, or at every size
@@ -307,6 +362,20 @@ const overlayOpen = (root: Element | ShadowRoot): boolean =>
  * A `gw-control-bar` gets `expandable` while it's over the picture, so it
  * shows its first row until its tab opens the rest. It uses `gw-button` for
  * the handle. Returns a function that stops it and puts the bar back.
+ *
+ * A finger or a pen held on the bar keeps it up.
+ *
+ * With `touch`, while its `when` says yes, it works as a phone's video
+ * player does. Only the picture shows at first, and a tap anywhere shows or
+ * hides the controls, whatever keeps them: it folds a control bar's other
+ * rows, and a second quick tap puts back what was there. A `pressable` such
+ * as a tile counts as picture, and a control on it still takes its own tap.
+ * The app can tell a tap was taken, as its `pointerup` has
+ * `defaultPrevented` set; its click is stopped and `dblclick` goes through.
+ * With a menu, popover or dialog open from the panel, a tap only closes
+ * that. `along` goes over the picture under the bar, the two moving as one
+ * panel. The handle stays for a screen reader or a switch, unseen until it's
+ * focused. A mouse does what it does without `touch`.
  */
 export const overlayControls = (
   bar: HTMLElement,
@@ -319,6 +388,7 @@ export const overlayControls = (
     ignore,
     handleLabel = "Show the controls",
     always = false,
+    touch,
   }: OverlayControlsOptions = {},
 ): (() => void) => {
   if (stage === undefined) return () => {};
@@ -345,11 +415,46 @@ export const overlayControls = (
 
   handle.textContent = handleLabel;
 
+  const along = touch?.along;
+
+  const when = touch?.when ?? (() => touchScreen.matches && inFullscreen(bar));
+
   let timer: ReturnType<typeof setTimeout> | undefined;
-  /** Where a press on nothing to press began, which a tap there toggles the bar from. */
-  let press: { readonly x: number; readonly y: number } | undefined;
+
+  /** Set while the `touch` option applies; aborting it stops listening to `along`. */
+  let phone: AbortController | undefined;
+
+  /**
+   * Where a press on nothing to press began, which a tap there toggles the
+   * bar from. `finger` is set for one the `touch` option takes.
+   */
+  let press:
+    | {
+        readonly id: number;
+        readonly x: number;
+        readonly y: number;
+        readonly finger?: { readonly at: number; readonly overlay: boolean };
+      }
+    | undefined;
+
   /** Whether the press under way toggled the bar, so its click does nothing else. */
   let toggled = false;
+
+  /** Until when a click is a tap the `touch` option took, and does nothing. */
+  let takenUntil = Number.NEGATIVE_INFINITY;
+
+  /** When the last tap toggled them, for a second quick one. */
+  let tapped = Number.NEGATIVE_INFINITY;
+
+  /** Whether a tap or swipe hid them with the other rows open, to fold as they come back. */
+  let folds = false;
+
+  /** The fingers and pens down anywhere, as two make no tap. */
+  const fingers = new Set<number>();
+
+  /** Those down on the panel, which keep it up. */
+  const held = new Set<number>();
+
   /** Whether turning the phone on its side put it in full screen. */
   let turned = false;
 
@@ -372,19 +477,50 @@ export const overlayControls = (
 
   const isBar = bar.localName === "gw-control-bar";
 
+  /** `along`, while it's part of the panel. */
+  const under = () => (phone === undefined ? undefined : along);
+
+  const panel = () => {
+    const part = under();
+
+    return part === undefined ? [bar] : [bar, part];
+  };
+
+  const panelHeight = () =>
+    panel().reduce((height, part) => height + part.offsetHeight, 0);
+
+  /** Whether a menu, popover or dialog is open from the panel. */
+  const opened = () => panel().some((part) => anyWithin(part, openSurfaces));
+
   const keeps = () =>
-    (isBar && bar.hasAttribute("expanded")) || overlayOpen(bar) || stays();
+    (isBar && bar.hasAttribute("expanded")) ||
+    panel().some(overlayOpen) ||
+    stays();
 
   /**
-   * Gives the stage the bar's visible height, less what a finger has pulled
+   * Gives the stage the panel's visible height, less what a finger has pulled
    * down, so text over the picture can sit just above it.
    */
   const measure = () => {
     const showing =
       bar.hasAttribute("data-over") && !bar.hasAttribute("data-hidden");
 
+    const whole = panelHeight();
+    const part = under();
+
+    if (part !== undefined) {
+      bar.style.setProperty(
+        "--gw-overlay-along-height",
+        `${part.offsetHeight}px`,
+      );
+
+      for (const each of [bar, part]) {
+        each.style.setProperty("--gw-overlay-panel-height", `${whole}px`);
+      }
+    }
+
     const height = showing
-      ? Math.max(bar.offsetHeight - (drag?.following ? drag.distance : 0), 0)
+      ? Math.max(whole - (drag?.following ? drag.distance : 0), 0)
       : 0;
 
     stage.style.setProperty("--gw-overlay-controls-height", `${height}px`);
@@ -393,12 +529,22 @@ export const overlayControls = (
   const resized = new ResizeObserver(measure);
 
   const show = (hidden: boolean) => {
-    bar.toggleAttribute("data-hidden", hidden);
+    if (!hidden && folds) {
+      folds = false;
+      bar.removeAttribute("expanded");
+    }
+
+    // How far down hidden is, before anything moves there
+    measure();
+
+    for (const part of panel()) {
+      part.toggleAttribute("data-hidden", hidden);
+
+      if (!hidden) part.style.removeProperty("translate");
+    }
+
     stage.toggleAttribute("data-controls-hidden", hidden);
     handle.hidden = !hidden;
-
-    if (!hidden) bar.style.removeProperty("translate");
-
     measure();
   };
 
@@ -407,7 +553,7 @@ export const overlayControls = (
 
     if (!isOver()) return;
 
-    if (keeps()) {
+    if (keeps() || held.size > 0) {
       timer = setTimeout(sleep, hideAfter);
 
       return;
@@ -416,10 +562,15 @@ export const overlayControls = (
     show(true);
   };
 
-  const wake = () => {
-    show(false);
+  /** Starts `hideAfter` again. */
+  const rest = () => {
     clearTimeout(timer);
     timer = isOver() ? setTimeout(sleep, hideAfter) : undefined;
+  };
+
+  const wake = () => {
+    show(false);
+    rest();
   };
 
   /** Hides it at once, unless something keeps it. */
@@ -430,87 +581,340 @@ export const overlayControls = (
     if (isOver() && !keeps()) show(true);
   };
 
+  /**
+   * Hides it for a tap or a swipe, which with the `touch` option wins over
+   * everything but an open overlay.
+   */
+  const dismiss = () => {
+    if (phone === undefined) {
+      hide();
+
+      return;
+    }
+
+    if (opened()) return;
+
+    clearTimeout(timer);
+    timer = undefined;
+    folds ||= isBar && bar.hasAttribute("expanded");
+    show(true);
+  };
+
+  // A press on nothing to press can toggle the bar, if it's a tap
+  const down = (event: PointerEvent) => {
+    toggled = false;
+    takenUntil = Number.NEGATIVE_INFINITY;
+
+    const path = event.composedPath();
+    const at = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    const part = under();
+
+    if (phone !== undefined && event.pointerType !== "mouse") {
+      // Up to the stage: it may be focusable itself
+      const below = path
+        .slice(0, path.indexOf(stage))
+        .filter((target) => target instanceof Element);
+
+      // The nearest decides: a pressable tile is picture, even one with a
+      // tabindex, and a control on it still takes its own tap
+      const nearest = below.find((target) =>
+        target.matches(
+          pressable === undefined
+            ? tapControls
+            : `${tapControls}, ${pressable}`,
+        ),
+      );
+
+      const own =
+        nearest !== undefined &&
+        (pressable === undefined || !nearest.matches(pressable));
+
+      press =
+        fingers.size > 1 ||
+        own ||
+        (part !== undefined && path.includes(part)) ||
+        below.some((target) => target.matches(openSurfaces))
+          ? undefined
+          : { ...at, finger: { at: event.timeStamp, overlay: opened() } };
+
+      return;
+    }
+
+    // Only what's on the picture counts: the stage may be focusable itself,
+    // such as with tabindex="0" for shortcutKey's within
+    const pressed =
+      path.includes(bar) ||
+      (part !== undefined && path.includes(part)) ||
+      pressedBelow(
+        path,
+        stage,
+        (target) => target instanceof Element && target.matches(presses),
+      );
+
+    press = !isOver() || pressed ? undefined : at;
+  };
+
+  const move = (event: PointerEvent) => {
+    if (
+      press?.finger !== undefined &&
+      press.id === event.pointerId &&
+      Math.hypot(event.clientX - press.x, event.clientY - press.y) >= 10
+    ) {
+      press = undefined;
+    }
+  };
+
+  // A mouse moving brings it back; a finger's only moves once it's down
+  const stir = (event: PointerEvent) => {
+    if (event.pointerType === "mouse") wake();
+  };
+
+  const up = (event: PointerEvent) => {
+    const pressed = press;
+
+    if (
+      pressed === undefined ||
+      (pressed.finger !== undefined && pressed.id !== event.pointerId)
+    ) {
+      return;
+    }
+
+    press = undefined;
+
+    if (
+      Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >= 10
+    ) {
+      return;
+    }
+
+    const hidden = bar.hasAttribute("data-hidden");
+
+    if (pressed.finger === undefined) {
+      toggled = true;
+
+      if (hidden) wake();
+      else hide();
+
+      return;
+    }
+
+    // Held longer, it's a long press or a hold rather than a tap
+    if (event.timeStamp - pressed.finger.at > 500) return;
+
+    // The app can tell the tap was taken, and its click does nothing
+    event.preventDefault();
+    takenUntil = event.timeStamp + 400;
+
+    // The open overlay closes itself, and the panel stays as it is
+    if (pressed.finger.overlay) {
+      if (!hidden) rest();
+
+      return;
+    }
+
+    const quick = event.timeStamp - tapped < 500;
+
+    tapped = quick ? Number.NEGATIVE_INFINITY : event.timeStamp;
+
+    if (!hidden) {
+      dismiss();
+
+      return;
+    }
+
+    // A second quick tap brings back the rows the first one put away
+    if (quick) folds = false;
+
+    wake();
+  };
+
+  // One the browser takes over, such as to scroll, toggles nothing
+  const cancel = () => {
+    press = undefined;
+  };
+
+  // A press that toggled the bar does nothing else
+  const click = (event: Event) => {
+    if (event.type === "click" && event.timeStamp <= takenUntil) {
+      takenUntil = Number.NEGATIVE_INFINITY;
+      event.preventDefault();
+      event.stopPropagation();
+
+      return;
+    }
+
+    if (!toggled) return;
+
+    event.stopPropagation();
+
+    if (event.type === "click") toggled = false;
+  };
+
+  // Using the panel keeps it up, and so does a finger held on it
+  const hold = (event: PointerEvent) => {
+    wake();
+
+    if (event.pointerType !== "mouse") held.add(event.pointerId);
+  };
+
+  const release = (event: PointerEvent) => {
+    fingers.delete(event.pointerId);
+
+    if (
+      held.delete(event.pointerId) &&
+      held.size === 0 &&
+      !bar.hasAttribute("data-hidden")
+    ) {
+      rest();
+    }
+  };
+
+  /** Changes how the panel shows with nothing sliding or fading. */
+  const atOnce = (change: () => void) => {
+    const parts = [bar, handle, ...(along === undefined ? [] : [along])];
+
+    for (const part of parts) part.toggleAttribute("data-at-once", true);
+
+    change();
+    // The new styles land while nothing eases them
+    bar.getBoundingClientRect();
+
+    for (const part of parts) part.removeAttribute("data-at-once");
+  };
+
+  const comeOn = () =>
+    atOnce(() => {
+      phone = new AbortController();
+      press = undefined;
+      handle.toggleAttribute("data-unseen", true);
+
+      if (along !== undefined) {
+        adoptStyles(along, overlayStyles);
+
+        for (const name of [
+          "data-overlay-controls",
+          "data-over",
+          "data-overlay-along",
+          "data-overlay-panel",
+        ]) {
+          along.toggleAttribute(name, true);
+        }
+
+        bar.toggleAttribute("data-overlay-panel", true);
+        along.addEventListener("pointerdown", hold, {
+          capture: true,
+          signal: phone.signal,
+        });
+        along.addEventListener("pointermove", stir, { signal: phone.signal });
+        resized.observe(along, { box: "border-box" });
+      }
+
+      if (touch?.startsHidden !== false && !opened()) {
+        clearTimeout(timer);
+        timer = undefined;
+        show(true);
+      } else {
+        wake();
+      }
+    });
+
+  const goOff = () =>
+    atOnce(() => {
+      phone?.abort();
+      phone = undefined;
+      press = undefined;
+      drag = undefined;
+      handle.removeAttribute("data-unseen");
+      bar.removeAttribute("data-dragging");
+
+      if (along !== undefined) {
+        resized.unobserve(along);
+        bar.removeAttribute("data-overlay-panel");
+        bar.style.removeProperty("--gw-overlay-along-height");
+        bar.style.removeProperty("--gw-overlay-panel-height");
+
+        for (const name of [
+          "data-overlay-controls",
+          "data-over",
+          "data-overlay-along",
+          "data-overlay-panel",
+          "data-hidden",
+          "data-dragging",
+        ]) {
+          along.removeAttribute(name);
+        }
+
+        along.style.removeProperty("--gw-overlay-panel-height");
+        along.style.removeProperty("translate");
+
+        if (along.getAttribute("style") === "") along.removeAttribute("style");
+      }
+
+      wake();
+    });
+
   /** Over the picture or under it, as the window and full screen have it. */
   const place = () => {
     const over = isOver();
+    const applies = over && touch !== undefined && when();
 
     stage.toggleAttribute("data-overlay", over);
     bar.toggleAttribute("data-over", over);
 
     if (isBar) bar.toggleAttribute("expandable", over);
 
-    wake();
+    if (!applies) {
+      if (phone === undefined) wake();
+      else goOff();
+    } else if (phone === undefined) {
+      comeOn();
+    } else {
+      // Still on, such as when the phone turns in full screen: left as it is
+      measure();
+    }
   };
 
   handle.addEventListener("click", wake, { signal });
 
-  // A press on nothing to press can toggle the bar, if it's a tap
-  stage.addEventListener(
+  const capture = { capture: true, signal };
+
+  stage.addEventListener("pointerdown", down, capture);
+  stage.addEventListener("pointermove", move, capture);
+  stage.addEventListener("pointermove", stir, { signal });
+  stage.addEventListener("pointerup", up, capture);
+  stage.addEventListener("pointercancel", cancel, capture);
+  stage.addEventListener("click", click, capture);
+  stage.addEventListener("dblclick", click, capture);
+
+  document.addEventListener(
     "pointerdown",
     (event) => {
-      toggled = false;
+      if (event.pointerType === "mouse") return;
 
-      const path = event.composedPath();
+      // The first finger of a touch, so any still counted lost their lift
+      if (event.isPrimary) {
+        fingers.clear();
+        held.clear();
+      }
 
-      // Only what's on the picture counts: the stage may be focusable itself,
-      // such as with tabindex="0" for shortcutKey's within
-      const pressed =
-        path.includes(bar) ||
-        pressedBelow(
-          path,
-          stage,
-          (target) => target instanceof Element && target.matches(presses),
-        );
+      fingers.add(event.pointerId);
 
-      press =
-        !isOver() || pressed
-          ? undefined
-          : { x: event.clientX, y: event.clientY };
+      // A second finger, wherever it lands, makes it no tap
+      if (fingers.size > 1 && press?.finger !== undefined) press = undefined;
     },
-    { capture: true, signal },
+    capture,
   );
+  document.addEventListener("pointerup", release, capture);
+  document.addEventListener("pointercancel", release, capture);
 
-  stage.addEventListener(
-    "pointerup",
-    (event) => {
-      if (press === undefined) return;
-
-      const tap =
-        Math.hypot(event.clientX - press.x, event.clientY - press.y) < 10;
-
-      press = undefined;
-
-      if (!tap) return;
-
-      toggled = true;
-
-      if (bar.hasAttribute("data-hidden")) wake();
-      else hide();
-    },
-    { capture: true, signal },
-  );
-
-  // One the browser takes over, such as to scroll, toggles nothing
-  stage.addEventListener(
-    "pointercancel",
-    () => {
-      press = undefined;
-    },
-    { signal },
-  );
-
-  // A press that toggled the bar does nothing else
-  for (const type of ["click", "dblclick"]) {
+  // A long press that opens a menu of its own isn't a tap
+  if (touch !== undefined) {
     stage.addEventListener(
-      type,
-      (event) => {
-        if (!toggled) return;
-
-        event.stopPropagation();
-
-        if (type === "click") toggled = false;
+      "contextmenu",
+      () => {
+        if (press?.finger !== undefined) press = undefined;
       },
-      { capture: true, signal },
+      capture,
     );
   }
 
@@ -521,9 +925,15 @@ export const overlayControls = (
 
       if (swipe.direction === "up") wake();
       // A drag down has already settled the bar where it let go
-      else if (swipe.direction === "down" && drag === undefined) hide();
+      else if (swipe.direction === "down" && drag === undefined) dismiss();
     },
-    ignore === undefined ? {} : { ignore },
+    // `along` has drags of its own
+    {
+      ignore:
+        ignore === undefined
+          ? "[data-overlay-along]"
+          : `${ignore}, [data-overlay-along]`,
+    },
   );
 
   /** Lets the bar go: on down off the edge, or back up, as `dragCloses` has it. */
@@ -534,15 +944,15 @@ export const overlayControls = (
 
     if (!following) return;
 
-    bar.removeAttribute("data-dragging");
+    for (const part of panel()) part.removeAttribute("data-dragging");
 
-    if (closes) hide();
+    if (closes) dismiss();
     else wake();
 
     // Under reduced motion it fades out where the finger left it, rather than
     // jump back up first
     if (!bar.hasAttribute("data-hidden") || !reducedMotion()) {
-      bar.style.removeProperty("translate");
+      for (const part of panel()) part.style.removeProperty("translate");
     }
   };
 
@@ -561,11 +971,15 @@ export const overlayControls = (
       }
 
       const path = event.composedPath();
+      const part = under();
 
+      // With the `touch` option, a pull hides them over what keeps them, as a
+      // tap does, and `along` has drags of its own
       if (
         !isOver() ||
         bar.hasAttribute("data-hidden") ||
-        keeps() ||
+        (phone === undefined ? keeps() : opened()) ||
+        (part !== undefined && path.includes(part)) ||
         (ignore !== undefined &&
           path.some(
             (target) => target instanceof Element && target.matches(ignore),
@@ -601,19 +1015,27 @@ export const overlayControls = (
 
         drag.following = true;
         drag.y0 = event.clientY;
-        bar.toggleAttribute("data-dragging", true);
+
+        for (const part of panel()) {
+          part.toggleAttribute("data-dragging", true);
+        }
+
         clearTimeout(timer);
       }
 
       drag.distance = Math.min(
         Math.max(event.clientY - drag.y0, 0),
-        bar.offsetHeight,
+        panelHeight(),
       );
       drag.moves = [
         ...drag.moves.filter((move) => event.timeStamp - move.at < 100),
         { at: event.timeStamp, y: event.clientY },
       ];
-      bar.style.translate = `0 ${drag.distance}px`;
+
+      for (const part of panel()) {
+        part.style.translate = `0 ${drag.distance}px`;
+      }
+
       measure();
     },
     { signal },
@@ -634,7 +1056,7 @@ export const overlayControls = (
 
       const { distance } = drag;
 
-      letGo(dragCloses({ distance, velocity, size: bar.offsetHeight }));
+      letGo(dragCloses({ distance, velocity, size: panelHeight() }));
     },
     { signal },
   );
@@ -648,19 +1070,23 @@ export const overlayControls = (
   );
 
   // Using the bar keeps it up
-  bar.addEventListener("pointerdown", wake, { signal });
-
-  // A mouse moving brings it back; a finger's only moves once it's down
-  stage.addEventListener(
-    "pointermove",
-    (event) => {
-      if (event.pointerType === "mouse") wake();
-    },
-    { signal },
-  );
+  bar.addEventListener("pointerdown", hold, { capture: true, signal });
 
   document.addEventListener("keydown", wake, { signal });
   sideways.addEventListener("change", place, { signal });
+
+  if (touch !== undefined) {
+    // `when` may turn on the pointer or the phone's side, which leave the
+    // rest as it is
+    const turn = () => {
+      if ((isOver() && when()) !== (phone !== undefined)) place();
+    };
+
+    touchScreen.addEventListener("change", turn, { signal });
+    matchMedia("(orientation: portrait)").addEventListener("change", turn, {
+      signal,
+    });
+  }
 
   document.addEventListener(
     "fullscreenchange",
@@ -711,6 +1137,8 @@ export const overlayControls = (
   place();
 
   return () => {
+    if (phone !== undefined) goOff();
+
     controller.abort();
     stopSwipes();
     resized.disconnect();

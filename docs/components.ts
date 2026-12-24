@@ -16,6 +16,7 @@ import HeaderSearch from "./components/header-search.astro";
 import HomeSample from "./components/home-sample.astro";
 import LabelSet from "./components/label-set.astro";
 import MovedSections from "./components/moved-sections.astro";
+import OverlayPlayer from "./components/overlay-player.astro";
 import OwnLook from "./components/own-look.astro";
 import PageCards from "./components/page-cards.astro";
 import RepoKinds from "./components/repo-kinds.astro";
@@ -41,6 +42,7 @@ export default defineComponents({
     HomeSample,
     LabelSet,
     MovedSections,
+    OverlayPlayer,
     OwnLook,
     PageCards,
     RepoKinds,

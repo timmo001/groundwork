@@ -29,7 +29,7 @@ Use Groundwork's elements and helpers wherever one does the job, as each already
 
 Go through it for each screen, at a desktop width, a phone upright and a phone on its side, with a mouse and with touch.
 
-1. **Nothing gets in the way.** What the person watches or reads has the most room. Controls sit beside or under it, except over a picture on a phone on its side or in full screen (`overlayControls()`). Overlays leave live content in view, with `live` on a popover or sheet over it.
+1. **Nothing gets in the way.** What the person watches or reads has the most room. Controls sit beside or under it, except over a picture on a phone on its side or in full screen (`overlayControls()`, with `touch` where a tap should show and hide them as a phone's video player does). Overlays leave live content in view, with `live` on a popover or sheet over it.
 2. **Grouped by what they act on.** Each group sits together, with a separator (`gw-divider`) or a bigger gap between groups, and controls for different things only share a row when there's no better place.
 3. **Fewest rows.** A bar tightens in the page's order (labels, More, shrinking, two rows, the phone layout) and never wraps unevenly. `gw-control-bar` does it for a bar in start, middle and end groups, with `data-overflow` on what folds into More. `gw-app-bar` folds its `data-overflow` actions one at a time, into More or the app's own menu (`overflowMenu`).
 4. **Touch targets.** Every control reaches `--gw-target-min` without growing its look, and no two hit areas overlap. Where controls sit too close for that, they or their gap grow on a touch screen only: `gw-row`'s gap does by itself, and an app's own tight toolbar takes `max(gap, --gw-target-min less the controls' height)`, not a hand-tuned number.

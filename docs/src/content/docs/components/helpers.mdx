@@ -158,7 +158,7 @@ Each guide has a full example:
 
 | Guide | Helper |
 | --- | --- |
-| [Controls over a picture](/design/interfaces/controls-over-a-picture) | `overlayControls(bar, { stage, fullscreen, hideAfter, stays, pressable, ignore })` puts the bar over the picture in full screen or on a phone on its side. The bar slides out of view when idle. Call the returned function to put it back |
+| [Controls over a picture](/design/interfaces/controls-over-a-picture) | `overlayControls(bar, { stage, fullscreen, hideAfter, stays, pressable, ignore, touch })` puts the bar over the picture in full screen or on a phone on its side. The bar slides out of view when idle, and with `touch` a finger's tap shows or hides it, as on a phone's video player. Call the returned function to put it back |
 | [Touch](/design/interfaces/touch) | `onSwipe(element, listener, { ignore, distance, pinch })` reports `{ fingers, direction }`, skips pinches and touches that start on `ignore`, and suppresses the click after a swipe. Listeners on an element share one recognizer. Call the returned function to stop listening |
 | [Zooming a picture](/design/interfaces/zooming-a-picture) | `zoomPicture(surface, { parts, size, onChange, stepsAside })` supports Ctrl plus the wheel, pinch and zoom buttons. Zoom around the pointer in 25% steps up to 800%, then drag a picture larger than the surface to pan. The individual helpers, from `picturePlace` to `pictureTransform`, are also available |
 | [Steering](/design/interfaces/steering) | `steerDrag(surface, { onSteer, onStop, onLine, active })` steers a camera by drag or held arrow keys. Drag farther to go faster, release to stop. `steerDirection(pan, tilt)` picks one direction for devices that turn one way at a time |

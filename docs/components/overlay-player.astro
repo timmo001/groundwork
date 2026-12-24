@@ -1,0 +1,182 @@
+---
+/**
+ * `<OverlayPlayer>`: the live player on the Controls over a picture page, a
+ * stand-in picture of pressable tiles with its controls and a timeline, which
+ * in full screen on a touch screen works as a phone's video player.
+ */
+---
+
+<docs-overlay-player>
+  <div class="player">
+    <div class="stage">
+      <div class="tiles">
+        <button type="button" class="tile" aria-pressed="true">North</button>
+        <button type="button" class="tile" aria-pressed="false">East</button>
+        <button type="button" class="tile" aria-pressed="false">South</button>
+        <button type="button" class="tile" aria-pressed="false">West</button>
+      </div>
+      <gw-control-bar label="Demo player">
+        <gw-button class="play" variant="neutral" appearance="plain">Pause</gw-button>
+        <gw-button slot="end" class="full" variant="neutral" appearance="plain">Full screen</gw-button>
+      </gw-control-bar>
+    </div>
+    <div class="timeline">
+      <gw-range label="Time" value="40"></gw-range>
+    </div>
+  </div>
+</docs-overlay-player>
+
+<script>
+  import { overlayControls } from "@timmo001/groundwork-ui";
+  import "../demos/index.ts";
+
+  class DocsOverlayPlayer extends HTMLElement {
+    #stop: (() => void) | undefined;
+    #controller: AbortController | undefined;
+
+    connectedCallback() {
+      const found = (selector: string) => {
+        const element = this.querySelector(selector);
+
+        return element instanceof HTMLElement ? element : null;
+      };
+
+      const player = found(".player");
+      const bar = found("gw-control-bar");
+      const along = found(".timeline");
+      const play = found(".play");
+
+      if (player === null || bar === null || along === null || play === null) {
+        return;
+      }
+
+      this.#controller = new AbortController();
+      const { signal } = this.#controller;
+
+      const tiles = [...this.querySelectorAll("button")].filter((button) =>
+        button.classList.contains("tile"),
+      );
+
+      let paused = false;
+
+      // A tap the controls take never becomes a click, so only a mouse or a
+      // key picks a tile here
+      for (const tile of tiles) {
+        tile.addEventListener(
+          "click",
+          () => {
+            for (const each of tiles) {
+              each.setAttribute("aria-pressed", String(each === tile));
+            }
+          },
+          { signal },
+        );
+        // A double click or tap shows the tile alone, and back
+        tile.addEventListener(
+          "dblclick",
+          () => {
+            const alone = !tile.hasAttribute("data-alone");
+
+            for (const each of tiles) {
+              each.toggleAttribute("data-alone", alone && each === tile);
+              each.hidden = alone && each !== tile;
+            }
+          },
+          { signal },
+        );
+      }
+
+      play.addEventListener(
+        "click",
+        () => {
+          paused = !paused;
+          play.textContent = paused ? "Play" : "Pause";
+        },
+        { signal },
+      );
+
+      this.querySelector(".full")?.addEventListener(
+        "click",
+        () => {
+          if (document.fullscreenElement === null) {
+            void player.requestFullscreen?.();
+          } else {
+            void document.exitFullscreen();
+          }
+        },
+        { signal },
+      );
+
+      this.#stop = overlayControls(bar, {
+        stays: () => paused,
+        pressable: ".tile",
+        touch: { along },
+      });
+    }
+
+    disconnectedCallback() {
+      this.#controller?.abort();
+      this.#stop?.();
+    }
+  }
+
+  if (customElements.get("docs-overlay-player") === undefined) {
+    customElements.define("docs-overlay-player", DocsOverlayPlayer);
+  }
+</script>
+
+<style>
+  docs-overlay-player {
+    display: block;
+  }
+
+  /* The player goes full screen, so it's the size of the picture and holds
+     the timeline's place */
+  .player {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--gw-color-surface-default);
+  }
+
+  .stage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .tiles {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    grid-auto-rows: minmax(6rem, 1fr);
+    gap: var(--gw-space-1);
+    min-block-size: 0;
+  }
+
+  .tile {
+    border: 0;
+    border-radius: 0;
+    background: var(--gw-color-surface-low);
+    color: var(--gw-color-text-primary);
+    font: inherit;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .tile[aria-pressed="true"] {
+    background: var(--gw-color-surface-lower);
+    box-shadow: inset 0 0 0 2px var(--gw-color-focus);
+  }
+
+  .tile[hidden] {
+    display: none;
+  }
+
+  /* No padding or position here: over the picture the controls set both */
+  .timeline gw-range {
+    display: block;
+    margin: var(--gw-space-3) var(--gw-space-4);
+  }
+</style>
