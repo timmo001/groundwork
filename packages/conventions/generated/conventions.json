@@ -773,18 +773,6 @@
       "labels": 29
     },
     {
-      "repo": "timmo001/herdr-mascot",
-      "kind": "personal",
-      "discussions": false,
-      "sets": [
-        "type",
-        "status",
-        "resolution"
-      ],
-      "areas": [],
-      "labels": 28
-    },
-    {
       "repo": "timmo001/home-assistant-apps",
       "kind": "personal",
       "discussions": false,
