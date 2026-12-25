@@ -100,6 +100,8 @@ internal class WidgetList(
     val offset = linear.findViewByPosition(first)?.let { it.top - paddingTop } ?: 0
 
     move(from, to)
+    // Worded now, as another move can change the list before it's said
+    val said = context.getString(R.string.gw_widget_setup_moved, name, to + 1, rows.size)
     // The list would otherwise follow a moved row that was at its top
     linear.scrollToPositionWithOffset(first, offset)
     post {
@@ -109,11 +111,12 @@ internal class WidgetList(
           view.requestFocus()
           if (focused) view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
         }
+        // Said after the focus is back, or the focused view's name cuts it off.
+        // Deprecated, but the only way to say this without adding to the screen
+        @Suppress("DEPRECATION")
+        announceForAccessibility(said)
       }
     }
-    // Deprecated, but the only way to say this without adding to the screen
-    @Suppress("DEPRECATION")
-    announceForAccessibility(context.getString(R.string.gw_widget_setup_moved, name, to + 1, rows.size))
   }
 
   private fun menu(row: Row) {
@@ -190,7 +193,12 @@ internal class WidgetList(
         MotionEvent.ACTION_MOVE ->
           if (!dragging && (abs(event.rawX - x) > slop || abs(event.rawY - y) > slop)) {
             dragging = true
-            view.isPressed = false
+            // Ends the button's press, as the list's cancel stops here once this returns true
+            MotionEvent.obtain(event).apply {
+              action = MotionEvent.ACTION_CANCEL
+              view.onTouchEvent(this)
+              recycle()
+            }
             view.parent.requestDisallowInterceptTouchEvent(false)
             touch.startDrag(row)
           }
