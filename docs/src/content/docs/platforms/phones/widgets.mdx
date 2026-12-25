@@ -527,7 +527,7 @@ The states are listed at the top of [`Samples.kt`](https://github.com/timmo001/g
 
 The setup screen opens when a widget is added. It's native, so it opens at once and never lands on a sign-in page. With `reconfigurable`, it opens again from the widget's menu. Cancelling while adding adds no widget.
 
-<img src="/screenshots/phones/widgets-setup.png" alt="The setup screen with nothing ticked, so Save is disabled" width="540" height="1163" style={{ maxWidth: "16rem", height: "auto", marginInline: "auto" }} />
+<img src="/screenshots/phones/widgets-setup.png" alt="The setup screen with nothing ticked, so Save is disabled, and a drag handle on each row" width="540" height="1163" style={{ maxWidth: "16rem", height: "auto", marginInline: "auto" }} />
 
 With `many = false`, one item is picked. With `many = true`, everything starts ticked, and:
 
@@ -536,9 +536,18 @@ With `many = false`, one item is picked. With `many = true`, everything starts t
 
 A picked list only changes when the user changes it. An item `items()` leaves out for a while stays picked. Saving with the same items ticked as before keeps the choice as it was, even when they're all that's listed. **Clear all** also clears picks that aren't listed. When the one picked item isn't listed, nothing shows as picked.
 
-With nothing listed ticked, it can't be saved. In `load`, `choice.from(items) { it.id }` gives the chosen items in their own order. Return `WidgetLoad.Gone` when none of them are left.
+With nothing listed ticked, it can't be saved. In `load`, `choice.from(items) { it.id }` gives the chosen items in the user's order. Return `WidgetLoad.Gone` when none of them are left.
 
-`items()` runs in the background and returns `WidgetItems.Found` with a `WidgetItem(id, name, detail)` for each, `WidgetItems.SignedOut` or `WidgetItems.Failed`. The screen shows loading, a failure with a retry, signed out with a button to open the app, or nothing to choose. Changing the choice drops the old content and loads again.
+With `many = true` and two or more items, each row has a drag handle, and the widget follows the order they set.
+
+- Drag a handle to move its row. Pressing the box or its name still ticks.
+- A press on a handle that doesn't drag, or Enter or Space on it, opens a menu: **Move up**, **Move down**, **Move to top** and **Move to bottom**. Arrow Up and Down, Home and End on a focused handle move the row.
+- TalkBack names each handle, such as "Move Garden", offers the same moves as actions on the row's tick box, and says where the item went, such as "Garden, 1 of 4".
+- Unticked items move too, and keep their place when ticked. **Select all** and **Clear all** leave the order alone.
+
+The order is in `choice.order`: every id, ticked or not, and empty until the user moves one, so the app's own order shows. Items it doesn't name, such as ones added later, come last. An item `items()` leaves out for a while keeps its place. An app that filters for itself calls `choice.arrange(items) { it.id }`.
+
+`items()` runs in the background and returns `WidgetItems.Found` with a `WidgetItem(id, name, detail)` for each, `WidgetItems.SignedOut` or `WidgetItems.Failed`. The screen shows loading, a failure with a retry, signed out with a button to open the app, or nothing to choose. Changing the items chosen drops the old content and loads again. A new order alone keeps it on screen until the load is in.
 
 A widget with no `android:configure` has no setup screen and shows all.
 
@@ -592,7 +601,7 @@ Check each widget for:
 - **Name:** the receiver's `android:label` says what it shows.
 - **Description:** `android:description` says it in one line.
 - **Preview:** a still `previewLayout`, and sample content from `preview()`. Neither shows anyone's own data.
-- **TalkBack:** every picture, button and state is read out. Name anything you draw yourself.
+- **TalkBack:** every picture, button and state is read out, and the setup screen's items can be reordered. Name anything you draw yourself.
 - **200% text:** nothing needed is cut off.
 - **Right to left:** the layout mirrors.
 - **A tap:** opens the right page with the app closed, open and in the background.

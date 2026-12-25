@@ -5,6 +5,7 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,7 +23,7 @@ class WidgetStoreTest {
     val all = opened.choice(items, null)!!
     val picked = opened.tick("b", false, items, null).choice(items, null)!!
 
-    assertEquals(WidgetChoice.All, all)
+    assertEquals(WidgetChoice.All(), all)
     assertEquals(WidgetChoice.Picked(listOf("a", "c")), picked)
     assertEquals(listOf("a", "b", "c", "d"), all.from(items + "d") { it })
     assertEquals(listOf("a", "c"), picked.from(items + "d") { it })
@@ -48,14 +49,14 @@ class WidgetStoreTest {
     val opened = WidgetTicks.of(before, many = true).list(listed)
     val everything = WidgetTicks.of(WidgetChoice.Picked(listOf("a", "b")), many = true)
 
-    assertEquals(WidgetChoice.All, everything.toggle(listed).toggle(listed).choice(listed, before))
-    assertEquals(WidgetChoice.All, opened.tick("b", true, listed, before).choice(listed, before))
+    assertEquals(WidgetChoice.All(), everything.toggle(listed).toggle(listed).choice(listed, before))
+    assertEquals(WidgetChoice.All(), opened.tick("b", true, listed, before).choice(listed, before))
     assertNull(opened.tick("a", false, listed, before).choice(listed, before))
   }
 
   @Test
   fun aRemovedWidgetLeavesNothing() {
-    store.choose(1, WidgetChoice.All)
+    store.choose(1, WidgetChoice.All())
     store.ask(1)
     store.finish(1, store.ticket(1)!!, WidgetLoad.Ready("content"), 10)
     store.write(1, "picture", byteArrayOf(1))
@@ -92,6 +93,64 @@ class WidgetStoreTest {
     assertEquals(WidgetState(null, WidgetStatus.Offline, "content", 10, false), store.state(1))
   }
 
+  @Test
+  fun aStoredChoiceWithNoOrderKeepsTheAppsOrder() {
+    // As written before there was an order, its ids in another one
+    context.getSharedPreferences("groundwork.widgets", Context.MODE_PRIVATE)
+      .edit()
+      .putString("1.choice", """["c","a"]""")
+      .apply()
+
+    assertEquals(listOf("a", "c"), store.choice(1)!!.from(listOf("a", "b", "c")) { it })
+  }
+
+  @Test
+  fun aLaterItemJoinsEverythingLastAndNotAPickedList() {
+    val later = listOf("a", "b", "c", "d")
+
+    assertEquals(listOf("c", "a", "b", "d"), WidgetChoice.All(listOf("c", "a", "b")).from(later) { it })
+    assertEquals(listOf("c", "a"), WidgetChoice.Picked(listOf("a", "c"), listOf("c", "a", "b")).from(later) { it })
+  }
+
+  @Test
+  fun anAwayItemKeepsItsPlaceThroughAReorderAndASave() {
+    val before = WidgetChoice.All(listOf("a", "b", "c", "d"))
+    val listed = listOf("a", "c", "d")
+    val order = WidgetOrder().move("d", 1, listed, before)
+    val ticks = WidgetTicks.of(before, many = true).list(listed)
+
+    store.choose(1, ticks.choice(listed, before, order.stored(listed, before))!!)
+
+    assertEquals(listOf("a", "b", "d", "c"), store.choice(1)!!.from(before.order.sorted()) { it })
+  }
+
+  @Test
+  fun onlyANewOrderKeepsTheContent() {
+    val ids = listOf("a", "b")
+
+    store.choose(1, WidgetChoice.Picked(ids))
+    store.ask(1)
+    store.finish(1, store.ticket(1)!!, WidgetLoad.Ready("content"), 10)
+    store.write(1, "picture", byteArrayOf(1))
+
+    store.choose(1, WidgetChoice.Picked(ids, listOf("b", "a")))
+
+    assertEquals("content", store.state(1).content)
+    assertTrue(store.directory(1).resolve("picture").exists())
+
+    store.choose(2, WidgetChoice.All())
+    store.restore(intArrayOf(1, 2), intArrayOf(2, 3))
+
+    assertEquals(WidgetChoice.Picked(ids, listOf("b", "a")), store.choice(2))
+    assertEquals(WidgetChoice.All(), store.choice(3))
+
+    store.ask(2)
+    store.finish(2, store.ticket(2)!!, WidgetLoad.Ready("content"), 20)
+    store.choose(2, WidgetChoice.Picked(listOf("a"), listOf("b", "a")))
+
+    assertNull(store.state(2).content)
+  }
+
   /** Asking, choosing, removing and finishing in any order ends on the latest, with no spinner. */
   @Test
   fun crossedLoadsEndOnTheLatestChoice() {
@@ -109,7 +168,7 @@ class WidgetStoreTest {
         ticket = if (store.finish(id, started, result, 1) == WidgetFinish.Again) store.ticket(id) else null
       }
 
-      store.choose(id, WidgetChoice.All)
+      store.choose(id, WidgetChoice.All())
 
       repeat(12) {
         when (random.nextInt(5)) {

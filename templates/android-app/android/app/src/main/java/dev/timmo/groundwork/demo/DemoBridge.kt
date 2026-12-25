@@ -295,7 +295,7 @@ class DemoBridge(
           JSONObject()
             .put("id", id)
             .put("many", many)
-            .put("all", choice == WidgetChoice.All)
+            .put("all", choice is WidgetChoice.All)
             .put("picked", (choice as? WidgetChoice.Picked)?.let { JSONArray(it.ids) } ?: JSONObject.NULL)
         )
       }

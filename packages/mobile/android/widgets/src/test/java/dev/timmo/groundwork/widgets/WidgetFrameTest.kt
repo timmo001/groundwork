@@ -25,7 +25,7 @@ class WidgetFrameTest {
     loading: Boolean = false,
     needsSetup: Boolean = false,
   ) = WidgetRender(
-    context, 1, SizeF(300f, 300f), WidgetChoice.All, status, content, if (content == null) 0 else 1, loading,
+    context, 1, SizeF(300f, 300f), WidgetChoice.All(), status, content, if (content == null) 0 else 1, loading,
     WidgetPalette.of(context), WidgetPictures(1_000_000), needsSetup, null,
   )
 
