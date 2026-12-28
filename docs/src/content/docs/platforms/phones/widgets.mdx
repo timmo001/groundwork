@@ -28,9 +28,9 @@ The `android-widgets` module adds home screen widgets to the [Android shell](/pl
 - Pictures with their names, and grids that fill any size.
 - [Every state](#every-state), with the last content kept when a refresh fails.
 - A native screen that asks what to show, with [one item or all](#setup).
-- Loading in the background, on a refresh tap or when the app asks.
+- Loading in the background, on a refresh tap, when the app asks or [on a timer](#on-a-timer) the app turns on.
 
-A widget is made of Android's `RemoteViews`, so it needs no extra libraries. It doesn't refresh on a timer.
+A widget is made of Android's `RemoteViews`, so it needs no extra libraries. It doesn't refresh on a timer unless the app asks for one.
 
 Here are the demo's two widgets on an emulator with the phone's own light colors, then the larger one with a dark theme picked in the app:
 
@@ -97,6 +97,7 @@ import dev.timmo.groundwork.widgets.WidgetRender
 import dev.timmo.groundwork.widgets.WidgetSetup
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.time.Duration.Companion.minutes
 
 class SampleWidget : ShellWidgetProvider() {
   override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad = Samples.load(context, choice)
@@ -116,6 +117,9 @@ class SampleWidget : ShellWidgetProvider() {
 }
 
 class SamplesWidget : ShellWidgetProvider() {
+  // Only this one, so both can be tried
+  override val refreshEvery = 15.minutes
+
   override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad = Samples.load(context, choice)
 
   override fun preview(context: Context) = "porch,garden,roof,lake"
@@ -418,7 +422,7 @@ override fun load(context: Context, id: Int, choice: WidgetChoice): WidgetLoad =
   }
 ```
 
-A widget loads when it's added, when its choice changes, after a phone is restored and when its refresh button is tapped. Two quick taps load once. To load every one of a widget from the app, such as after a push, a sign-in or a change made in the page, call `refresh`:
+A widget loads when it's added, when its choice changes, after a phone is restored, when its refresh button is tapped and [on a timer](#on-a-timer) where the app turns it on. Two quick taps load once. To load every one of a widget from the app, such as after a push, a sign-in or a change made in the page, call `refresh`:
 
 ```kotlin
 override fun onBridgeReady(bridge: Bridge) {
@@ -430,6 +434,22 @@ override fun onBridgeReady(bridge: Bridge) {
 ```
 
 Call it after a sign-in in particular: a one-item widget has no refresh button while it shows signed out, empty or gone.
+
+#### On a timer
+
+A widget class can also load by itself. It's off unless the app sets `refreshEvery`:
+
+```kotlin
+class SamplesWidget : ShellWidgetProvider() {
+  override val refreshEvery = 15.minutes
+}
+```
+
+Each placed widget then loads about that often. 15 minutes is the shortest, and Android may run it later, such as while the phone is idle. There's nothing to declare in the manifest, and it covers widgets already placed when the app updates and comes back after a restart. A widget that isn't set up doesn't load.
+
+A timed load is quiet: no spinner, and the widget is drawn with what it found when it ends. It ends like a tap's, so an offline one keeps the last content and says offline, and a signed-out or gone widget comes back by itself once it can. Where Android doesn't run it, such as with no network, with Data Saver on or with the app's background use restricted, the widget keeps its content and time and isn't marked offline. A tap and a timed load never run `load` for the same widget at once: a tap during a timed load shows its spinner and loads once that one ends.
+
+`load` runs with nobody looking, so keep it light on a server. Give its requests time limits of their own, so it returns within its 30 seconds: one that runs on past them can overlap with the next.
 
 ## The parts
 
@@ -606,6 +626,7 @@ Check each widget for:
 - **Right to left:** the layout mirrors.
 - **A tap:** opens the right page with the app closed, open and in the background.
 - **A refresh:** loads again without opening the app, keeps what's shown meanwhile and ends its spinner.
+- **A timer:** where it's on, a timed load changes the widget with no spinner, and it's still on after a restart and an app update.
 - **States:** every one has been seen on a phone or emulator.
 - **Colors:** a theme picked in the app, light and dark, and before the first open.
 - **Lock screen:** the widget isn't offered there.

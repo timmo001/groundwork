@@ -18,6 +18,7 @@ import dev.timmo.groundwork.widgets.WidgetRender
 import dev.timmo.groundwork.widgets.WidgetSetup
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.time.Duration.Companion.minutes
 
 /** Told, on the main thread, once Android has deleted a widget, a moment after it left the home screen. */
 object SampleRemovals {
@@ -47,6 +48,9 @@ class SampleWidget : ShellWidgetProvider() {
 }
 
 class SamplesWidget : ShellWidgetProvider() {
+  // Only this one, so both can be tried
+  override val refreshEvery = 15.minutes
+
   override fun onDeleted(context: Context, ids: IntArray) {
     super.onDeleted(context, ids)
     SampleRemovals.listener?.invoke()

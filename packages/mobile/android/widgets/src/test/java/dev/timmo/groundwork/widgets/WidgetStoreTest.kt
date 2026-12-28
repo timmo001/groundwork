@@ -94,6 +94,57 @@ class WidgetStoreTest {
   }
 
   @Test
+  fun aTimedLoadLeavesATapsWaiting() {
+    store.ask(1)
+    store.finish(1, store.ticket(1)!!, WidgetLoad.Ready("first"), 10)
+
+    val ticket = store.timedTicket(1)
+
+    store.ask(1)
+
+    assertEquals(WidgetFinish.Done, store.finishTimed(1, ticket, WidgetLoad.Ready("timed"), 20))
+    assertEquals(WidgetState(null, WidgetStatus.Ready, "timed", 20, true), store.state(1))
+  }
+
+  @Test
+  fun aTimedLoadForAnEarlierChoiceIsDropped() {
+    store.choose(1, WidgetChoice.All())
+    store.ask(1)
+    store.stop(1)
+
+    val ticket = store.timedTicket(1)
+
+    store.choose(1, WidgetChoice.Picked(listOf("a")))
+
+    assertEquals(WidgetFinish.Dropped, store.finishTimed(1, ticket, WidgetLoad.Ready("all of them"), 20))
+    assertNull(store.state(1).content)
+    assertEquals(0, store.state(1).loadedAt)
+  }
+
+  @Test
+  fun aTimedLoadForARemovedWidgetLeavesNothing() {
+    store.ask(1)
+
+    val ticket = store.timedTicket(1)
+
+    store.remove(intArrayOf(1))
+    store.write(1, "picture", byteArrayOf(1))
+
+    assertEquals(WidgetFinish.Dropped, store.finishTimed(1, ticket, WidgetLoad.Ready("content"), 20))
+    assertNull(store.state(1).content)
+    assertFalse(store.directory(1).exists())
+  }
+
+  @Test
+  fun aTimedLoadThatFailsKeepsTheLastContent() {
+    store.ask(1)
+    store.finish(1, store.ticket(1)!!, WidgetLoad.Ready("content"), 10)
+    store.finishTimed(1, store.timedTicket(1), WidgetLoad.Offline, 20)
+
+    assertEquals(WidgetState(null, WidgetStatus.Offline, "content", 10, false), store.state(1))
+  }
+
+  @Test
   fun aStoredChoiceWithNoOrderKeepsTheAppsOrder() {
     // As written before there was an order, its ids in another one
     context.getSharedPreferences("groundwork.widgets", Context.MODE_PRIVATE)
