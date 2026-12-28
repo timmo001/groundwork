@@ -43,7 +43,7 @@
   "devDependencies": {
     "@codemirror/language": "6.13.1",
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.44.3",
+    "@codemirror/view": "6.44.5",
     "@custom-elements-manifest/analyzer": "0.11.0",
     "@lezer/highlight": "1.2.5",
     "@oxlint/plugins": "1.96.0",
