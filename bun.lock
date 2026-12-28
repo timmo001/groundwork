@@ -44,7 +44,7 @@
         "@oxlint/plugins": "1.96.0",
         "@playwright/test": "1.66.1",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "alchemy": "2.0.0-beta.88",
         "astro": "7.5.3",
         "axe-core": "4.14.1",
@@ -60,7 +60,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "effect": "4.2.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -81,7 +81,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -99,7 +99,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -116,7 +116,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "effect": "4.2.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -138,7 +138,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "blume": "2.3.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -160,7 +160,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -177,7 +177,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "effect": "4.2.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -203,7 +203,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "effect": "4.2.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -224,7 +224,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "effect": "4.2.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -252,7 +252,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -273,7 +273,7 @@
         "@effect/platform-node": "4.2.2",
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "effect": "4.2.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -297,7 +297,7 @@
         "@effect/platform-node": "4.2.2",
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "effect": "4.2.2",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -334,7 +334,7 @@
         "@lezer/highlight": "1.2.5",
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "mermaid": "13.0.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -369,7 +369,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/web-push": "3.6.4",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -390,7 +390,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -410,7 +410,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "electrobun": "2.0.6",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -432,7 +432,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "@types/web-push": "3.6.4",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -450,7 +450,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -472,7 +472,7 @@
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
-        "@types/bun": "1.4.5",
+        "@types/bun": "1.5.0",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -1326,7 +1326,7 @@
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
 
-    "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
+    "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
     "@types/culori": ["@types/culori@4.0.1", "", {}, "sha512-43M51r/22CjhbOXyGT361GZ9vncSVQ39u62x5eJdBQFviI8zWp2X5jzqg7k4M6PVgDQAClpy2bUe2dtwEgEDVQ=="],
 
@@ -1552,7 +1552,7 @@
 
     "bun-ffi-structs": ["bun-ffi-structs@0.3.1", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-3gM7PpVWLyrwxWjcilSiGuhWanhZivvo6l0u573NziPH6f/gwk6McbaYgn7oJWov6pKGRTDbrg94W5DcJsKTtQ=="],
 
-    "bun-types": ["bun-types@1.4.5", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg=="],
+    "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
     "bytes": ["bytes@3.1.2", "", {}, "sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg=="],
 

@@ -39,7 +39,7 @@ const plan = (items: Record<string, string>) =>
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer), Effect.runPromise);
 
 test("asks an app to map a needed item that keeps its own layout", async () => {
-  expect(plan({ widgets: "android/widgets" })).rejects.toThrow(
+  await expect(plan({ widgets: "android/widgets" })).rejects.toThrow(
     "shell: needed by widgets",
   );
   expect((await plan({ widgets: "widgets", shell: "shell" })).copies).toEqual(

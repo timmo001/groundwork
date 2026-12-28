@@ -48,7 +48,7 @@
     "@lezer/highlight": "1.2.5",
     "@oxlint/plugins": "1.96.0",
     "@timmo001/oxlint-rules": "0.7.1",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "mermaid": "13.0.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.1.2000",
