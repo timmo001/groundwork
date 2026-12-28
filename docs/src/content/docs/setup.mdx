@@ -146,7 +146,7 @@ Commit only rules that apply to everyone working on the repository. Keep persona
 ## 4. CI
 
 - Use [timmo001/workflows](https://github.com/timmo001/workflows) for checks, tests, builds, a smoke test for each binary and the shared lints.
-- Have Renovate automatically merge updates once the checks pass.
+- Extend [timmo001/renovate-config](https://github.com/timmo001/renovate-config) in `renovate.json`, with `"enabled": false` so Renovate itself opens no pull requests. [Upkeep](https://upkeep.timmo.dev/automations) follows that policy and pushes updates once `mise run check` passes. Add the repository in its settings, under **Repositories Upkeep follows**.
 - Once CI has run, require its checks in a Development ruleset.
 - Define everything that runs on Cloudflare in an [Alchemy](https://alchemy.run) stack. Use the shared workflows to [deploy it](/workflow/deploying).
 
