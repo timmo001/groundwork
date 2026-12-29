@@ -113,6 +113,8 @@ Something that only arrives or leaves, rather than moving, slides in from its ed
 
 Leave the timing to these classes rather than setting one duration on every group with `::view-transition-group(*)`: that would also time slides, page swaps and the root's crossfade the same, against the rule that the further something goes, the longer it takes.
 
+Every old view is also hidden once it's gone, so it can't flash back for a frame as the transition ends. An animation of your own on `::view-transition-old()` replaces that too, so if yours takes the old view away, list `gw-gone` after it to hide it at the end: `animation-name: shrink, gw-gone`.
+
 ### Pages and tabs
 
 Keep the [app bar](/components/app-bar) and other shared elements still. The old content fades out over the first 35% of the transition, then the new content fades in over the rest.

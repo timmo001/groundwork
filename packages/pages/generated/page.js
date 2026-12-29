@@ -2704,8 +2704,10 @@ ${String.raw({raw:e},...t)}
       }
 
       ::view-transition-old(*.gw-from-${i}):only-child {
-        animation: var(--gw-motion-normal, 250ms)
-          var(--gw-motion-easing-exit, ease-in) both gw-from-${i} reverse;
+        animation:
+          var(--gw-motion-normal, 250ms) var(--gw-motion-easing-exit, ease-in)
+            both gw-from-${i} reverse,
+          var(--gw-motion-normal, 250ms) both gw-gone;
       }
 
       @keyframes gw-from-${i} {
@@ -2714,9 +2716,12 @@ ${String.raw({raw:e},...t)}
         }
       }
 
-      :root:dir(rtl)::view-transition-new(*.gw-from-${i}):only-child,
-      :root:dir(rtl)::view-transition-old(*.gw-from-${i}):only-child {
+      :root:dir(rtl)::view-transition-new(*.gw-from-${i}):only-child {
         animation-name: gw-from-${i}-rtl;
+      }
+
+      :root:dir(rtl)::view-transition-old(*.gw-from-${i}):only-child {
+        animation-name: gw-from-${i}-rtl, gw-gone;
       }
 
       @keyframes gw-from-${i}-rtl {
@@ -2725,12 +2730,35 @@ ${String.raw({raw:e},...t)}
         }
       }`),r="var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease)",o=[["gw-forward","gw-to-start","gw-from-end-near"],["gw-back","gw-to-end","gw-from-start-near"]].map(([i,s,a])=>`
       :root:active-view-transition-type(${i})::view-transition-old(*.gw-page) {
-        animation: var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both gw-fade-out-through, var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both ${s};
+        animation:
+          var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both gw-fade-out-through,
+          var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both ${s},
+          var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both gw-gone-through;
       }
 
       :root:active-view-transition-type(${i})::view-transition-new(*.gw-page) {
         animation: var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both gw-fade-in-through, var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both ${a};
       }`);return e.replaceSync(`@layer ${Dc} {
+    /* Chromium runs an old view's fade off the main thread and drops it when
+       it ends, so a page too busy to take the transition down can draw the old
+       view at full strength for a frame or two. visibility never runs there,
+       so every old view is also hidden once it's gone. The -ua- names are the
+       browser's own fade and blend, which naming an animation replaces. In a
+       layer of its own, so :only-child never outranks the classes below */
+    @layer gw-old-view {
+      ::view-transition-old(*) {
+        animation-name:
+          -ua-view-transition-fade-out,
+          -ua-mix-blend-mode-plus-lighter,
+          gw-gone-faded;
+      }
+
+      /* With no new view to blend with, the browser only fades it */
+      ::view-transition-old(*):only-child {
+        animation-name: -ua-view-transition-fade-out, gw-gone-faded;
+      }
+    }
+
     @media (prefers-reduced-motion: no-preference) {
       ::view-transition-group(*.gw-travel) {
         animation-duration: var(--gw-motion-slow, 350ms);
@@ -2740,7 +2768,9 @@ ${String.raw({raw:e},...t)}
 `)}
 
       ::view-transition-old(*.gw-page) {
-        animation: var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both gw-fade-out-through;
+        animation:
+          var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both gw-fade-out-through,
+          var(--gw-motion-slow, 350ms) var(--gw-motion-easing, ease) both gw-gone-through;
       }
 
       ::view-transition-new(*.gw-page) {
@@ -2756,7 +2786,9 @@ ${String.raw({raw:e},...t)}
       }
 
       ::view-transition-old(*) {
-        animation: var(--gw-motion-fade, 150ms) linear both gw-fade-out;
+        animation:
+          var(--gw-motion-fade, 150ms) linear both gw-fade-out,
+          var(--gw-motion-fade, 150ms) both gw-gone;
       }
 
       ::view-transition-new(*) {
@@ -2799,6 +2831,31 @@ ${String.raw({raw:e},...t)}
       0%,
       35% {
         opacity: 0;
+      }
+    }
+
+    /* At the end, for a slide that's in sight until then and a linear fade
+       that would show the cut any sooner */
+    @keyframes gw-gone {
+      to {
+        visibility: hidden;
+      }
+    }
+
+    /* Just before the end of the browser's eased fade, with under 1% left: a
+       busy page may not get another frame in at the very end */
+    @keyframes gw-gone-faded {
+      90%,
+      100% {
+        visibility: hidden;
+      }
+    }
+
+    /* With a page's fade through, over at 35% */
+    @keyframes gw-gone-through {
+      35%,
+      100% {
+        visibility: hidden;
       }
     }
 

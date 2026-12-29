@@ -271,6 +271,9 @@ export const animateLayout = async (
  *
  * Under reduced motion nothing moves or resizes: every old and new view
  * crossfades on `--gw-motion-fade` instead.
+ *
+ * Every old view is also hidden once it's gone. An app that names its own
+ * animation on one replaces that too, so it lists `gw-gone` after its own.
  */
 export const viewTransitionStyles = (() => {
   const sheet = new CSSStyleSheet();
@@ -290,8 +293,10 @@ export const viewTransitionStyles = (() => {
       }
 
       ::view-transition-old(*.gw-from-${edge}):only-child {
-        animation: var(--gw-motion-normal, 250ms)
-          var(--gw-motion-easing-exit, ease-in) both gw-from-${edge} reverse;
+        animation:
+          var(--gw-motion-normal, 250ms) var(--gw-motion-easing-exit, ease-in)
+            both gw-from-${edge} reverse,
+          var(--gw-motion-normal, 250ms) both gw-gone;
       }
 
       @keyframes gw-from-${edge} {
@@ -300,9 +305,12 @@ export const viewTransitionStyles = (() => {
         }
       }
 
-      :root:dir(rtl)::view-transition-new(*.gw-from-${edge}):only-child,
-      :root:dir(rtl)::view-transition-old(*.gw-from-${edge}):only-child {
+      :root:dir(rtl)::view-transition-new(*.gw-from-${edge}):only-child {
         animation-name: gw-from-${edge}-rtl;
+      }
+
+      :root:dir(rtl)::view-transition-old(*.gw-from-${edge}):only-child {
+        animation-name: gw-from-${edge}-rtl, gw-gone;
       }
 
       @keyframes gw-from-${edge}-rtl {
@@ -323,7 +331,10 @@ export const viewTransitionStyles = (() => {
   ].map(
     ([type, leave, arrive]) => `
       :root:active-view-transition-type(${type})::view-transition-old(*.gw-page) {
-        animation: ${page} both gw-fade-out-through, ${page} both ${leave};
+        animation:
+          ${page} both gw-fade-out-through,
+          ${page} both ${leave},
+          ${page} both gw-gone-through;
       }
 
       :root:active-view-transition-type(${type})::view-transition-new(*.gw-page) {
@@ -332,6 +343,26 @@ export const viewTransitionStyles = (() => {
   );
 
   sheet.replaceSync(`@layer ${componentsLayer} {
+    /* Chromium runs an old view's fade off the main thread and drops it when
+       it ends, so a page too busy to take the transition down can draw the old
+       view at full strength for a frame or two. visibility never runs there,
+       so every old view is also hidden once it's gone. The -ua- names are the
+       browser's own fade and blend, which naming an animation replaces. In a
+       layer of its own, so :only-child never outranks the classes below */
+    @layer gw-old-view {
+      ::view-transition-old(*) {
+        animation-name:
+          -ua-view-transition-fade-out,
+          -ua-mix-blend-mode-plus-lighter,
+          gw-gone-faded;
+      }
+
+      /* With no new view to blend with, the browser only fades it */
+      ::view-transition-old(*):only-child {
+        animation-name: -ua-view-transition-fade-out, gw-gone-faded;
+      }
+    }
+
     @media (prefers-reduced-motion: no-preference) {
       ::view-transition-group(*.gw-travel) {
         animation-duration: var(--gw-motion-slow, 350ms);
@@ -340,7 +371,9 @@ export const viewTransitionStyles = (() => {
       ${slides.join("\n")}
 
       ::view-transition-old(*.gw-page) {
-        animation: ${page} both gw-fade-out-through;
+        animation:
+          ${page} both gw-fade-out-through,
+          ${page} both gw-gone-through;
       }
 
       ::view-transition-new(*.gw-page) {
@@ -355,7 +388,9 @@ export const viewTransitionStyles = (() => {
       }
 
       ::view-transition-old(*) {
-        animation: var(--gw-motion-fade, 150ms) linear both gw-fade-out;
+        animation:
+          var(--gw-motion-fade, 150ms) linear both gw-fade-out,
+          var(--gw-motion-fade, 150ms) both gw-gone;
       }
 
       ::view-transition-new(*) {
@@ -398,6 +433,31 @@ export const viewTransitionStyles = (() => {
       0%,
       35% {
         opacity: 0;
+      }
+    }
+
+    /* At the end, for a slide that's in sight until then and a linear fade
+       that would show the cut any sooner */
+    @keyframes gw-gone {
+      to {
+        visibility: hidden;
+      }
+    }
+
+    /* Just before the end of the browser's eased fade, with under 1% left: a
+       busy page may not get another frame in at the very end */
+    @keyframes gw-gone-faded {
+      90%,
+      100% {
+        visibility: hidden;
+      }
+    }
+
+    /* With a page's fade through, over at 35% */
+    @keyframes gw-gone-through {
+      35%,
+      100% {
+        visibility: hidden;
       }
     }
 
