@@ -240,7 +240,7 @@ Name the subject in every message. A card read alone can't rely on "this", "the 
 
 ## Sign-off
 
-A [change that has landed](/workflow/presenting/messages#a-change-that-landed) needs none. For the rest, use the Inbox's own reviews. Open a browser review only if the reader asks or the Inbox can't show it.
+For what waits on the reader's yes, use the Inbox's own reviews. A change that's already in is [shown as a walkthrough](/workflow/presenting/messages#a-change-that-landed). Open a browser review only if the reader asks or the Inbox can't show it.
 
 | What needs sign-off | How |
 | --- | --- |

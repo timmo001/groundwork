@@ -128,7 +128,7 @@ The guide itself:
 - Line `notes` where a hunk's reason isn't obvious, with where the reason came from.
 - A `diagram` on a chapter that's a flow of three or more steps.
 - `overview.text` lists the checks run and anything left unchecked.
-- No patch attached: the guide holds the diff.
+- No patch file in `attachments`: the guide already shows the diff.
 
 ## A change, for review
 

@@ -45,11 +45,11 @@ A proposal points at what it means: it links to the detail, marks the pick where
 
 ## Showing a change
 
-The reader's own instructions say whether a change waits for their verdict. One that does gets a guided review (Sign-off). Without any instructions, a change that has landed is shown as a walkthrough: a guide with its real diff and no verdict.
+The reader's own instructions say whether a change waits for their verdict. One that does gets a guided review (Sign-off). Without any instructions, a change that has landed is shown as a walkthrough: a guide with its real diff and no verdict (`submit_guide` without `review`; "A change that landed" in `references/messages.md`).
 
 ## Sign-off
 
-A change that has landed needs none.
+For what waits on the reader's yes.
 
 | What needs sign-off | How |
 | --- | --- |
