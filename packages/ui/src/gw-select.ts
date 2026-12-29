@@ -16,6 +16,13 @@ import type {} from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
 import { findOption, flattenOptions } from "./option-tree.js";
 import { Scrim } from "./scrim.js";
+import {
+  closeHeld,
+  SheetDrag,
+  type SheetResize,
+  sheetDefaults,
+  sheetProperties,
+} from "./sheet-drag.js";
 import { createIcon, setIconPath } from "./styles.js";
 
 /** @deprecated Use `OptionItem`, which also takes an icon, description and group. */
@@ -70,6 +77,16 @@ const chevronIcon =
  * @attr {"auto"|"always"|"never"} focus-search - Whether opening the list focuses its search field. `auto` does unless the device likely has no keyboard, such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the list is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the list is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
+ * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
+ * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
+ * @attr {boolean} no-outside-close - A press outside does nothing, under the field too.
+ * @attr {boolean} no-back-close - Escape and Back don't close it, under the field too.
+ * @attr {boolean} no-handle - Hides the bottom sheet's bar.
+ * @attr {boolean} no-handle-tap - A press on the bar does nothing.
+ * @attr {"anywhere"|"handle"} drag-from - Where a finger drags the bottom sheet from: `anywhere`, or the bar only. Defaults to `anywhere`.
+ * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
+ * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
+ * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
  * @attr {boolean} disabled - Disables the field.
  * @attr {boolean} open - Whether the list shows.
  * @attr {OptionItem[]} options - The options, as JSON.
@@ -83,12 +100,19 @@ const chevronIcon =
  *
  * @cssprop --gw-field-scale - Scales the field, around 1 for medium.
  * @cssprop --gw-control-scale - Scales its height with the theme's density. The theme sets it.
- * @cssprop --gw-select-sheet-height - The tallest the list grows as a bottom sheet. Defaults to `60vh`.
+ * @cssprop --gw-select-sheet-height - The tallest the list grows as a bottom sheet. Defaults to `none`: it fills the sheet.
  * @cssprop --gw-select-gap - The space between the trigger and the list, kept from the window's edges too. Defaults to `6px`.
  * @cssprop --gw-select-position-area - Where the list opens beside the trigger, as a `position-area`, flipping when there's no room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-select-backdrop - The backdrop behind the sheet. Defaults to `rgb(0 0 0 / 40%)`.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.
- * @cssprop --gw-adaptive-sheet-height - The tallest the whole sheet grows, the list scrolling within it. Defaults to `85dvh`.
+ * @cssprop --gw-adaptive-sheet-height - The largest the whole sheet grows, the list scrolling within it. Defaults to `90dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height a longer list opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-min-height - A bottom sheet's smallest size; `0` for none. Defaults to `25dvh`.
+ * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
+ * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
+ * @cssprop --gw-adaptive-sheet-handle-height - The bar's height. Defaults to `4px`.
+ * @cssprop --gw-adaptive-sheet-handle-color - The bar's color. Defaults to `--gw-color-border-loud`.
+ * @cssprop --gw-sheet-body-height - Set by an open bottom sheet on the select: the height its list has to fill. Read it, don't set it.
  * @cssprop --gw-select-clear-height - The height of the Clear and Done buttons with `multiple`. Defaults to `2.5rem`.
  * @cssprop --gw-field-info-size - The (i) button by the label that opens `info`, with its icon two thirds of it. Defaults to `1.5rem`.
  * @cssprop --gw-target-min - The least hit area of the trigger and the (i) button, reaching past their edges where they're smaller. The theme sets it, larger on a touch screen; `0px` turns it off.
@@ -127,6 +151,7 @@ export class GwSelect extends LightElement {
     menuLabel: { attribute: "menu-label" },
     clearLabel: { attribute: "clear-label" },
     doneLabel: { attribute: "done-label" },
+    ...sheetProperties,
   } as const;
 
   declare label: string;
@@ -164,6 +189,26 @@ export class GwSelect extends LightElement {
   declare menuLabel: string;
   declare clearLabel: string;
   declare doneLabel: string;
+  /** How a bottom sheet sizes. */
+  declare resize: SheetResize;
+  /** A swipe springs back rather than closing it. */
+  declare noSwipeClose: boolean;
+  /** A press outside does nothing. */
+  declare noOutsideClose: boolean;
+  /** Escape and Back don't close it. */
+  declare noBackClose: boolean;
+  /** Hides the bottom sheet's bar. */
+  declare noHandle: boolean;
+  /** A press on the bar does nothing. */
+  declare noHandleTap: boolean;
+  /** Where a finger drags the bottom sheet from. */
+  declare dragFrom: "anywhere" | "handle";
+  /** The bar's name, for an app in another language. */
+  declare handleLabel: string;
+  /** How fast, in pixels a second, a release counts as a quick swipe. */
+  declare swipeSpeed: number;
+  /** How far below its smallest size a slow drag closes it, in pixels. */
+  declare closeDistance: number;
 
   readonly #id = fieldId();
 
@@ -234,10 +279,39 @@ export class GwSelect extends LightElement {
     this.#actions,
   );
 
-  readonly #scrim = new Scrim(() => {
+  readonly #scrim = new Scrim((way) => {
+    if (!closeHeld(this, way)) this.#dismiss();
+  });
+
+  // Made as it first opens as a sheet, once the list has what scrolls
+  #sheet: SheetDrag | undefined;
+
+  // A person closing it, so the focus goes back to the field
+  #dismiss() {
     this.close();
     this.#trigger.focus();
-  });
+  }
+
+  // Swipeable and sizable while it's a sheet
+  #size() {
+    if (this.#popup.dataset.placement !== "sheet") {
+      this.#sheet?.detach();
+
+      return;
+    }
+
+    this.#sheet ??= new SheetDrag(
+      this,
+      {
+        surface: this.#popup,
+        body: this.#list.scroller,
+        footer: this.#actions,
+      },
+      this,
+      () => this.#dismiss(),
+    );
+    this.#sheet.attach();
+  }
 
   constructor() {
     super();
@@ -268,6 +342,7 @@ export class GwSelect extends LightElement {
     this.menuLabel = "More actions";
     this.clearLabel = "Clear";
     this.doneLabel = "Done";
+    Object.assign(this, sheetDefaults());
   }
 
   /** Opens the list, such as from a keyboard shortcut. */
@@ -278,6 +353,7 @@ export class GwSelect extends LightElement {
     this.#scrim.show();
     this.#popup.showPopover({ source: this.#trigger });
     this.open = true;
+    this.#size();
   }
 
   #asSheet() {
@@ -292,7 +368,10 @@ export class GwSelect extends LightElement {
     // `open` still being set as the app asking for the list again
     this.open = false;
 
-    if (this.#popup.matches(":popover-open")) this.#popup.hidePopover();
+    if (!this.#popup.matches(":popover-open")) return;
+
+    this.#sheet?.stop();
+    this.#popup.hidePopover();
   }
 
   #readChildren() {
@@ -345,6 +424,8 @@ export class GwSelect extends LightElement {
   // it as the page scrolls
   readonly #position = () => {
     this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
+
+    if (this.#popup.matches(":popover-open")) this.#size();
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
@@ -362,6 +443,7 @@ export class GwSelect extends LightElement {
     }
 
     this.#scrim.hide();
+    this.#sheet?.stop();
     this.#stopListening();
   };
 
@@ -373,6 +455,7 @@ export class GwSelect extends LightElement {
     this.#stopListening();
     // Removed while open, it closes with no `toggle`
     this.#scrim.hide();
+    this.#sheet?.stop();
     super.disconnectedCallback();
   }
 
@@ -400,11 +483,10 @@ export class GwSelect extends LightElement {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        this.close();
-        this.#trigger.focus();
+
+        if (!this.noBackClose) this.#dismiss();
       } else if (event.key === "Tab") {
-        this.close();
-        this.#trigger.focus();
+        this.#dismiss();
       }
     });
     this.#list.addEventListener("pick", (event) => {
@@ -489,6 +571,9 @@ export class GwSelect extends LightElement {
       if (this.open && !this.#popup.matches(":popover-open")) {
         this.open = false;
       }
+    } else if (this.open) {
+      // Also fits a sheet to options changed while it's open
+      this.#size();
     }
 
     const options = Array.isArray(this.options) ? this.options : [];

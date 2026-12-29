@@ -97,6 +97,18 @@ export const sheetQuery = ({
     .join(", ") || "not all";
 
 /**
+ * Calls `change` whenever a popup under `rule` starts or stops being a sheet,
+ * such as one that's open as a phone turns. Returns a function that stops it.
+ */
+export const watchSheetRule = (rule: SheetRule, change: () => void) => {
+  const query = window.matchMedia(sheetQuery(rule));
+
+  query.addEventListener("change", change);
+
+  return () => query.removeEventListener("change", change);
+};
+
+/**
  * The declarations that make a fixed popup, such as one in the top layer, a
  * bottom sheet: along the bottom edge and clear of the safe area at its
  * sides, centered no wider than `--gw-adaptive-sheet-width` (`40rem`), and

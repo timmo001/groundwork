@@ -797,6 +797,11 @@ export class GwOptionList extends GwElement {
 
   readonly #none = h("div", { class: "none", part: "none", hidden: true });
 
+  /** What scrolls, for a sheet around the list to hand a finger's drag to. */
+  get scroller(): HTMLElement {
+    return this.#listbox;
+  }
+
   // Around the list, so a row's right-click, long press and ⋮ open the
   // option's menu; only rows with one are targets
   readonly #contextMenu = h(

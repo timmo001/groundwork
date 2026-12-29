@@ -13,6 +13,11 @@ import { Below } from "./below.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { isMenuKey } from "./keys.js";
 import { LongPress, Menu, menuStyles, type MenuItem } from "./menu.js";
+import {
+  type SheetResize,
+  sheetDefaults,
+  sheetProperties,
+} from "./sheet-drag.js";
 import { mirroredAttributes, overflowItem, workControl } from "./overflow.js";
 import {
   base,
@@ -70,6 +75,16 @@ export type { MenuItem } from "./menu.js";
  * @attr {number} long-press - How long a press on a touch screen waits before it opens the menu, in milliseconds; `0` turns it off. Defaults to `500`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the menu is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the menu is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
+ * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
+ * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
+ * @attr {boolean} no-outside-close - A press outside does nothing, beside its button too.
+ * @attr {boolean} no-back-close - Escape and Back don't close it, beside its button too.
+ * @attr {boolean} no-handle - Hides the bottom sheet's bar; the heading still drags.
+ * @attr {boolean} no-handle-tap - A press on the bar does nothing.
+ * @attr {"anywhere"|"handle"} drag-from - Where a finger drags the bottom sheet from: `anywhere`, or the bar and heading only. Defaults to `anywhere`.
+ * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
+ * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
+ * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
  *
  * @csspart trigger - The button that opens the menu.
  * @csspart trigger-icon - The trigger's icon.
@@ -81,6 +96,7 @@ export type { MenuItem } from "./menu.js";
  * @csspart scrim - The clear layer over the page that takes a click outside.
  * @csspart items - The scrolling list of items.
  * @csspart actions - The actions pinned under the items.
+ * @csspart handle - A bottom sheet's bar, for touch and the mouse.
  * @csspart empty - What the menu says with no items.
  * @csspart item - Each item and action.
  * @csspart item-icon - An item's icon.
@@ -98,7 +114,14 @@ export type { MenuItem } from "./menu.js";
  * @cssprop --gw-menu-button-menu-height - The tallest the menu grows before its items scroll. Defaults to `24rem`.
  * @cssprop --gw-menu-button-backdrop - The backdrop behind the menu as a bottom sheet. Defaults to `rgb(0 0 0 / 40%)`.
  * @cssprop --gw-adaptive-sheet-width - The widest the menu grows as a bottom sheet, centered. Defaults to `40rem`.
- * @cssprop --gw-adaptive-sheet-height - The tallest the menu grows as a bottom sheet, its items scrolling past that. Defaults to `85dvh`.
+ * @cssprop --gw-adaptive-sheet-height - The largest the menu grows as a bottom sheet, its items scrolling past that. Defaults to `90dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height a longer menu opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-min-height - A bottom sheet's smallest size; `0` for none. Defaults to `25dvh`.
+ * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
+ * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
+ * @cssprop --gw-adaptive-sheet-handle-height - The bar's height. Defaults to `4px`.
+ * @cssprop --gw-adaptive-sheet-handle-color - The bar's color. Defaults to `--gw-color-border-loud`.
+ * @cssprop --gw-sheet-body-height - Set by an open bottom sheet on the element: the height its items have to fill. Read it, don't set it.
  * @cssprop --gw-menu-button-item-height - Each item's least height. Defaults to `2.5rem`.
  * @cssprop --gw-menu-button-scrollbar-size - Its scrollbars' thickness. Defaults to `--gw-scrollbar-inner-size`, `0.25rem`.
  * @cssprop --gw-menu-button-scrollbar-radius - Its scrollbar thumbs' corners. Defaults to `--gw-scrollbar-inner-radius`, the thickness, fully round.
@@ -128,6 +151,7 @@ export class GwMenuButton extends GwElement {
     longPress: { type: "number", attribute: "long-press" },
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
+    ...sheetProperties,
   } as const;
 
   static override styles = [
@@ -422,6 +446,26 @@ export class GwMenuButton extends GwElement {
   declare sheetBelow: number;
   /** The viewport height in pixels below which the menu is a bottom sheet. */
   declare sheetBelowHeight: number;
+  /** How a bottom sheet sizes. */
+  declare resize: SheetResize;
+  /** A swipe springs back rather than closing it. */
+  declare noSwipeClose: boolean;
+  /** A press outside does nothing. */
+  declare noOutsideClose: boolean;
+  /** Escape and Back don't close it. */
+  declare noBackClose: boolean;
+  /** Hides the bottom sheet's bar. */
+  declare noHandle: boolean;
+  /** A press on the bar does nothing. */
+  declare noHandleTap: boolean;
+  /** Where a finger drags the bottom sheet from. */
+  declare dragFrom: "anywhere" | "handle";
+  /** The bar's name, for an app in another language. */
+  declare handleLabel: string;
+  /** How fast, in pixels a second, a release counts as a quick swipe. */
+  declare swipeSpeed: number;
+  /** How far below its smallest size a slow drag closes it, in pixels. */
+  declare closeDistance: number;
 
   readonly #trigger = h("button", {
     class: "trigger",
@@ -452,6 +496,8 @@ export class GwMenuButton extends GwElement {
   #keyedAt = Number.NEGATIVE_INFINITY;
 
   readonly #menu = new Menu({
+    options: this,
+    host: this,
     sheet: () => ({
       below: this.sheetBelow,
       belowHeight: this.sheetBelowHeight,
@@ -536,6 +582,7 @@ export class GwMenuButton extends GwElement {
     this.longPress = 500;
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
+    Object.assign(this, sheetDefaults());
   }
 
   readonly #narrow = new Below(() => this.requestUpdate("labels"));

@@ -19,6 +19,12 @@ import type {} from "./gw-button.js";
 import { type StepDirection, slideStep } from "./motion.js";
 import { besideLayout, besidePositionTry } from "./placement.js";
 import { Scrim } from "./scrim.js";
+import {
+  SheetDrag,
+  type SheetResize,
+  sheetDefaults,
+  sheetProperties,
+} from "./sheet-drag.js";
 import { base, flushOptionList } from "./styles.js";
 import { standIn } from "./overflow.js";
 
@@ -53,6 +59,12 @@ const backIcon =
  * and set `back`, which shows a Back button that fires `back`. Escape and a
  * click outside still close it all, while Android's back gesture steps back.
  *
+ * As a bottom sheet it opens at its content's height, or half the screen when
+ * that's longer, and a finger drags it from anywhere between its smallest,
+ * opening and largest sizes, or swipes it closed, asking first as the close
+ * button does once there are changes. A bar at its top drags it with a mouse
+ * too, and steps through the sizes on a press or the arrow keys.
+ *
  * @element gw-popover
  * @summary A small surface anchored to the button that opened it.
  *
@@ -68,6 +80,16 @@ const backIcon =
  * @attr {string} discard-question - The question asked before closing with edits, for an app in another language. Defaults to `Discard your changes?`.
  * @attr {string} keep-label - The button that goes back to editing. Defaults to `Keep editing`.
  * @attr {string} discard-label - The button that throws the edits away. Defaults to `Discard`.
+ * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
+ * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
+ * @attr {boolean} no-outside-close - A press outside does nothing, beside its button too.
+ * @attr {boolean} no-back-close - Escape and Back don't close it, beside its button too. Back still steps back where there's `back`.
+ * @attr {boolean} no-handle - Hides the bottom sheet's bar; the heading still drags.
+ * @attr {boolean} no-handle-tap - A press on the bar does nothing.
+ * @attr {"anywhere"|"handle"} drag-from - Where a finger drags the bottom sheet from: `anywhere`, or the bar and heading only. Defaults to `anywhere`.
+ * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
+ * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
+ * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
  *
  * @slot - The content.
  * @slot actions - Buttons; one with a `value` closes it with that value.
@@ -82,6 +104,7 @@ const backIcon =
  * straight in it lines up with the heading by itself; one inside your own
  * element keeps the padding around it.
  * @csspart footer - The actions row, kept below the content and left out while no action shows.
+ * @csspart handle - A bottom sheet's bar.
  * @csspart discard - The view asking whether to discard edits, in place of the content.
  * @csspart discard-question - Its question.
  * @csspart discard-actions - The row with Keep editing and Discard.
@@ -100,7 +123,14 @@ const backIcon =
  * @cssprop --gw-popover-shadow - The shadow. Defaults to `--gw-shadow-l`.
  * @cssprop --gw-popover-backdrop - The backdrop behind a centered popover or sheet. Defaults to `rgb(0 0 0 / 40%)`, or `15%` with `live`.
  * @cssprop --gw-adaptive-sheet-width - The widest it grows as a bottom sheet, centered. Defaults to `40rem`.
- * @cssprop --gw-adaptive-sheet-height - The tallest it grows as a bottom sheet, its content scrolling past that. Defaults to `85dvh`.
+ * @cssprop --gw-adaptive-sheet-height - Its largest height as a bottom sheet, its content scrolling past that. Defaults to `90dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height longer content opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-min-height - Its smallest size, never cutting the header, footer and a row; `0` for none. Defaults to `25dvh`.
+ * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
+ * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
+ * @cssprop --gw-adaptive-sheet-handle-height - The bar's height. Defaults to `4px`.
+ * @cssprop --gw-adaptive-sheet-handle-color - The bar's color. Defaults to `--gw-color-border-loud`.
+ * @cssprop --gw-sheet-body-height - Set by an open bottom sheet on itself: the height its content has to fill. Read it, don't set it.
  * @cssprop --gw-popover-scrollbar-size - Its scrollbars' thickness. Defaults to `--gw-scrollbar-inner-size`, `0.25rem`.
  * @cssprop --gw-popover-scrollbar-radius - Its scrollbar thumbs' corners. Defaults to `--gw-scrollbar-inner-radius`, the thickness, fully round.
  * @cssprop --gw-popover-scrollbar-thumb - Its scrollbar thumbs' fill. Defaults to `--gw-scrollbar-inner-thumb`.
@@ -124,6 +154,7 @@ export class GwPopover extends GwElement {
     discardQuestion: { attribute: "discard-question" },
     keepLabel: { attribute: "keep-label" },
     discardLabel: { attribute: "discard-label" },
+    ...sheetProperties,
   } as const;
 
   static override styles = [
@@ -223,6 +254,11 @@ export class GwPopover extends GwElement {
 
       [data-placement="sheet"]:popover-open {
         translate: 0 0;
+      }
+
+      /* It sizes the sheet, so the content gives up all of its room */
+      [data-sheet-drag] .body {
+        min-height: 0;
       }
 
       @starting-style {
@@ -354,6 +390,26 @@ export class GwPopover extends GwElement {
   declare discardQuestion: string;
   declare keepLabel: string;
   declare discardLabel: string;
+  /** How a bottom sheet sizes. */
+  declare resize: SheetResize;
+  /** A swipe springs back rather than closing it. */
+  declare noSwipeClose: boolean;
+  /** A press outside does nothing. */
+  declare noOutsideClose: boolean;
+  /** Escape and Back don't close it. */
+  declare noBackClose: boolean;
+  /** Hides the bottom sheet's bar. */
+  declare noHandle: boolean;
+  /** A press on the bar does nothing. */
+  declare noHandleTap: boolean;
+  /** Where a finger drags the bottom sheet from. */
+  declare dragFrom: "anywhere" | "handle";
+  /** The bar's name, for an app in another language. */
+  declare handleLabel: string;
+  /** How fast, in pixels a second, a release counts as a quick swipe. */
+  declare swipeSpeed: number;
+  /** How far below its smallest size a slow drag closes it, in pixels. */
+  declare closeDistance: number;
 
   /** The value of the action that closed it, or "" for Esc or a click outside. */
   returnValue = "";
@@ -401,6 +457,13 @@ export class GwPopover extends GwElement {
     this.#actionsSlot,
   );
 
+  readonly #header = h(
+    "header",
+    { part: "header" },
+    this.#backButton,
+    this.#heading,
+  );
+
   readonly #popover = h(
     "div",
     {
@@ -410,15 +473,21 @@ export class GwPopover extends GwElement {
       "data-placement": "center",
       part: "surface",
     },
-    h(
-      "header",
-      { part: "header" },
-      this.#backButton,
-      this.#heading,
-      this.#closeButton,
-    ),
+    this.#header,
     this.#body,
     this.#footer,
+  );
+
+  readonly #sheet: SheetDrag = new SheetDrag(
+    this,
+    {
+      surface: this.#popover,
+      body: this.#body,
+      header: this.#header,
+      footer: this.#footer,
+    },
+    this,
+    () => this.#dismissal.request(),
   );
 
   readonly #dismissal = new Dismissal(
@@ -431,10 +500,12 @@ export class GwPopover extends GwElement {
   // A click outside closes it at once, unless there are changes: then it
   // does nothing. So does the back gesture, unless there's a step to go back
   readonly #scrim = new Scrim(
-    () => this.#dismissOutside(),
+    () => {
+      if (!this.noOutsideClose) this.#dismissOutside();
+    },
     () => {
       if (this.back && !this.#dismissal.asking) this.#goBack();
-      else this.#dismissOutside();
+      else if (!this.noBackClose) this.#dismissOutside();
     },
   );
 
@@ -454,6 +525,7 @@ export class GwPopover extends GwElement {
 
   constructor() {
     super();
+    Object.assign(this, sheetDefaults());
     this.heading = "";
     this.confirm = false;
     this.fit = false;
@@ -494,6 +566,11 @@ export class GwPopover extends GwElement {
     this.#popover.dataset.placement = this.#placementFor(at);
     this.#scrim.show();
     this.#popover.showPopover(at instanceof HTMLElement ? { source: at } : {});
+
+    // Sized before it's painted, so it slides up to the size it rests at
+    if (this.#popover.dataset.placement === "sheet") this.#sheet.attach();
+    else this.#sheet.detach();
+
     this.#standInGone.disconnect();
 
     if (at !== undefined && at !== anchor) this.#standInGone.observe(at);
@@ -502,7 +579,10 @@ export class GwPopover extends GwElement {
   close(value = "") {
     this.returnValue = value;
 
-    if (this.#popover.matches(":popover-open")) this.#popover.hidePopover();
+    if (!this.#popover.matches(":popover-open")) return;
+
+    this.#sheet.stop();
+    this.#popover.hidePopover();
   }
 
   /**
@@ -574,7 +654,9 @@ export class GwPopover extends GwElement {
 
     event.preventDefault();
     event.stopPropagation();
-    this.#dismissal.request();
+
+    // While it asks, Esc still goes back to editing
+    if (this.#dismissal.asking || !this.noBackClose) this.#dismissal.request();
   };
 
   #placementFor(anchor: Element | undefined) {
@@ -601,6 +683,11 @@ export class GwPopover extends GwElement {
     this.#popover.dataset.placement = this.#placementFor(
       at !== this.#anchor && at?.checkVisibility() === false ? undefined : at,
     );
+
+    // A sheet swipes and sizes, and neither of the others has a bar
+    if (this.#popover.dataset.placement !== "sheet") this.#sheet.detach();
+    else if (this.open) this.#sheet.attach();
+
     this.#reachBody();
   };
 
@@ -637,6 +724,7 @@ export class GwPopover extends GwElement {
     window.removeEventListener("resize", this.#position);
     this.#standInGone.disconnect();
     this.#scrim.hide();
+    this.#sheet.stop();
 
     const back = this.#anchor && standIn(this.#anchor);
 
@@ -657,6 +745,7 @@ export class GwPopover extends GwElement {
     window.removeEventListener("resize", this.#position);
     // Removed while open, it closes with no `toggle`
     this.#scrim.hide();
+    this.#sheet.stop();
     super.disconnectedCallback();
   }
 
@@ -666,6 +755,7 @@ export class GwPopover extends GwElement {
     this.#closeButton.addEventListener("click", () => {
       this.#dismissal.request();
     });
+    this.#header.append(this.#closeButton);
     this.#backButton.addEventListener("click", () => this.#goBack());
     this.#footer.addEventListener("click", this.#onAction);
     hideEmptyFooter(this, this.#footer, this.#actionsSlot);
@@ -695,6 +785,9 @@ export class GwPopover extends GwElement {
       this.keepLabel,
       this.discardLabel,
     );
+
+    // Also fits a sheet to options changed while it's open
+    if (this.open) this.#position();
   }
 }
 

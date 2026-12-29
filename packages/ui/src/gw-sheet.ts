@@ -19,7 +19,13 @@ import type {} from "./gw-button.js";
 import { type StepDirection, slideStep } from "./motion.js";
 import { returnTo } from "./overflow.js";
 import { type CloseWay, Scrim } from "./scrim.js";
-import { SheetDrag, type SheetResize } from "./sheet-drag.js";
+import {
+  closeHeld,
+  SheetDrag,
+  type SheetResize,
+  sheetDefaults,
+  sheetProperties,
+} from "./sheet-drag.js";
 import { base, flushOptionList } from "./styles.js";
 
 // MDI's chevrons, pointing the way the sheet leaves when it closes
@@ -144,16 +150,7 @@ export class GwSheet extends GwElement {
     back: { type: "boolean", reflect: true },
     backLabel: { attribute: "back-label" },
     live: { type: "boolean", reflect: true },
-    resize: {},
-    noSwipeClose: { type: "boolean", attribute: "no-swipe-close" },
-    noOutsideClose: { type: "boolean", attribute: "no-outside-close" },
-    noBackClose: { type: "boolean", attribute: "no-back-close" },
-    noHandle: { type: "boolean", attribute: "no-handle" },
-    noHandleTap: { type: "boolean", attribute: "no-handle-tap" },
-    dragFrom: { attribute: "drag-from" },
-    handleLabel: { attribute: "handle-label" },
-    swipeSpeed: { type: "number", attribute: "swipe-speed" },
-    closeDistance: { type: "number", attribute: "close-distance" },
+    ...sheetProperties,
     askBeforeClose: { type: "boolean", attribute: "ask-before-close" },
     discardQuestion: { attribute: "discard-question" },
     keepLabel: { attribute: "keep-label" },
@@ -501,16 +498,7 @@ export class GwSheet extends GwElement {
     this.back = false;
     this.backLabel = "Back";
     this.live = false;
-    this.resize = "snap";
-    this.noSwipeClose = false;
-    this.noOutsideClose = false;
-    this.noBackClose = false;
-    this.noHandle = false;
-    this.noHandleTap = false;
-    this.dragFrom = "anywhere";
-    this.handleLabel = "Size";
-    this.swipeSpeed = 500;
-    this.closeDistance = 56;
+    Object.assign(this, sheetDefaults());
     this.askBeforeClose = false;
     this.discardQuestion = "Discard your changes?";
     this.keepLabel = "Keep editing";
@@ -562,10 +550,8 @@ export class GwSheet extends GwElement {
   #dismiss(way: CloseWay) {
     const { asking } = this.#dismissal;
 
-    if (way === "outside" && this.noOutsideClose) return;
-
     // While it asks, Back still goes back to editing
-    if (way === "back" && this.noBackClose && !asking) return;
+    if (closeHeld(this, way) && !(way === "back" && asking)) return;
 
     if (this.askBeforeClose || asking) this.#dismissal.request();
     else this.close();

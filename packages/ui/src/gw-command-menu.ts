@@ -9,6 +9,7 @@ import {
   defaultSheetBelowHeight,
   opensAsSheet,
   sheetLayout,
+  watchSheetRule,
 } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
@@ -17,6 +18,12 @@ import type {} from "./layout.js";
 import type { OptionItem } from "./gw-option-list.js";
 import { frecency, readPickHistory, recordPick } from "./rank.js";
 import { dismissOnPress, watchCloseRequests } from "./scrim.js";
+import {
+  SheetDrag,
+  type SheetResize,
+  sheetDefaults,
+  sheetProperties,
+} from "./sheet-drag.js";
 import { getStorage } from "./storage.js";
 import { base } from "./styles.js";
 
@@ -96,6 +103,16 @@ export const groupChips = (
  * @attr {string} close-key - The name of the key that closes. Defaults to `Esc`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which it's a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which it's a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
+ * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `none`: a search list cut short under a keyboard is no use.
+ * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
+ * @attr {boolean} no-outside-close - A press outside does nothing, at any size.
+ * @attr {boolean} no-back-close - Escape and Back don't close it, at any size.
+ * @attr {boolean} no-handle - Hides the bottom sheet's bar.
+ * @attr {boolean} no-handle-tap - A press on the bar does nothing.
+ * @attr {"anywhere"|"handle"} drag-from - Where a finger drags the bottom sheet from: `anywhere`, or the bar only. Defaults to `anywhere`.
+ * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
+ * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
+ * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
  * @attr {boolean} open - Whether it shows.
  * @attr {"ranked"|"contains"} match - How the search matches: `ranked` orders by how well each command matches, `contains` keeps the list's order. Defaults to `ranked`.
  * @attr {"auto"|"always"|"never"} focus-search - Whether opening it focuses the search field. `auto` does unless the device likely has no keyboard, such as a phone. Defaults to `auto`.
@@ -115,6 +132,7 @@ export const groupChips = (
  * @csspart chips-row - The scrolling `gw-row` the chips sit in, with its scroll buttons.
  * @csspart chip - Each chip, a toggle `gw-button`.
  * @csspart footer - The row of key hints.
+ * @csspart handle - A bottom sheet's bar.
  * @csspart hint - Each key hint.
  * @csspart key - Each key in a hint.
  *
@@ -124,7 +142,11 @@ export const groupChips = (
  * @cssprop --gw-command-menu-list-height - The tallest the list grows. Defaults to `min(24rem, 56vh)`.
  * @cssprop --gw-command-menu-sheet-list-height - The tallest the list grows as a bottom sheet. Defaults to `60vh`.
  * @cssprop --gw-adaptive-sheet-width - The widest it grows as a bottom sheet, centered. Defaults to `40rem`.
- * @cssprop --gw-adaptive-sheet-height - The tallest the whole sheet grows, the list scrolling within it. Defaults to `85dvh`.
+ * @cssprop --gw-adaptive-sheet-height - The largest the whole sheet grows, the list scrolling within it. Defaults to `90dvh`.
+ * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
+ * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
+ * @cssprop --gw-adaptive-sheet-handle-height - The bar's height. Defaults to `4px`.
+ * @cssprop --gw-adaptive-sheet-handle-color - The bar's color. Defaults to `--gw-color-border-loud`.
  * @cssprop --gw-command-menu-background - The surface. Defaults to `--gw-color-surface-overlay`.
  * @cssprop --gw-command-menu-border-color - The border. Defaults to `--gw-color-border-loud`.
  * @cssprop --gw-command-menu-radius - The corners. Defaults to `--gw-radius-panel`.
@@ -154,6 +176,7 @@ export class GwCommandMenu extends GwElement {
     closeKey: { attribute: "close-key" },
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
+    ...sheetProperties,
     open: { type: "boolean", reflect: true },
     match: {},
     focusSearch: { attribute: "focus-search" },
@@ -327,6 +350,26 @@ export class GwCommandMenu extends GwElement {
   declare sheetBelow: number;
   /** The viewport height in pixels below which it's a bottom sheet. */
   declare sheetBelowHeight: number;
+  /** How a bottom sheet sizes. */
+  declare resize: SheetResize;
+  /** A swipe springs back rather than closing it. */
+  declare noSwipeClose: boolean;
+  /** A press outside does nothing. */
+  declare noOutsideClose: boolean;
+  /** Escape and Back don't close it. */
+  declare noBackClose: boolean;
+  /** Hides the bottom sheet's bar. */
+  declare noHandle: boolean;
+  /** A press on the bar does nothing. */
+  declare noHandleTap: boolean;
+  /** Where a finger drags the bottom sheet from. */
+  declare dragFrom: "anywhere" | "handle";
+  /** The bar's name, for an app in another language. */
+  declare handleLabel: string;
+  /** How fast, in pixels a second, a release counts as a quick swipe. */
+  declare swipeSpeed: number;
+  /** How far below its smallest size a slow drag closes it, in pixels. */
+  declare closeDistance: number;
   declare open: boolean;
   /** `ranked` orders the search's matches by score; `contains` keeps the list's order. */
   declare match: "ranked" | "contains";
@@ -426,6 +469,9 @@ export class GwCommandMenu extends GwElement {
     this.closeKey = "Esc";
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
+    // A search list under a keyboard is no use cut short, so it keeps to its
+    // own height
+    Object.assign(this, sheetDefaults("none"));
     this.open = false;
     this.match = "ranked";
     this.focusSearch = "auto";
@@ -553,8 +599,43 @@ export class GwCommandMenu extends GwElement {
   }
 
   close() {
+    // Before anything moves, so a swipe leaves from where the finger did
+    this.#sheet?.stop();
     this.open = false;
   }
+
+  // Made as it first opens as a sheet, once the list has what scrolls
+  #sheet: SheetDrag | undefined;
+
+  // Stops watching the screen for a switch between sheet and modal
+  #unwatch: (() => void) | undefined;
+
+  get #rule() {
+    return { below: this.sheetBelow, belowHeight: this.sheetBelowHeight };
+  }
+
+  // A sheet or a modal, as the screen is now, which can change while it's open
+  readonly #place = () => {
+    const sheet = opensAsSheet(this.#rule);
+
+    this.#dialog.dataset.placement = sheet ? "sheet" : "center";
+
+    if (!sheet) {
+      this.#sheet?.detach();
+
+      return;
+    }
+
+    if (!this.#dialog.open) return;
+
+    this.#sheet ??= new SheetDrag(
+      this,
+      { surface: this.#dialog, body: this.#list.scroller },
+      this,
+      () => this.close(),
+    );
+    this.#sheet.attach();
+  };
 
   readonly #onShortcut = (event: KeyboardEvent) => {
     const key = /^mod\+(.+)$/i.exec(this.shortcut.trim())?.[1]?.toLowerCase();
@@ -597,15 +678,29 @@ export class GwCommandMenu extends GwElement {
 
   override disconnectedCallback() {
     document.removeEventListener("keydown", this.#onShortcut);
+    this.#sheet?.stop();
     super.disconnectedCallback();
   }
 
   protected override create(root: ShadowRoot) {
     this.#dialog.addEventListener("close", () => {
       this.open = false;
+      this.#sheet?.stop();
+      this.#unwatch?.();
+      this.#unwatch = undefined;
     });
     // A press on the backdrop closes it, even a tap that drifts
-    dismissOnPress(this.#dialog, () => this.close());
+    dismissOnPress(this.#dialog, () => {
+      if (!this.noOutsideClose) this.close();
+    });
+    // Escape is taken at the key, since after two in a row the browser closes
+    // a dialog whatever `cancel` says
+    this.#dialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && this.noBackClose) event.preventDefault();
+    });
+    this.#dialog.addEventListener("cancel", (event) => {
+      if (this.noBackClose) event.preventDefault();
+    });
     this.#list.addEventListener("pick", (event) => {
       event.stopPropagation();
 
@@ -673,12 +768,7 @@ export class GwCommandMenu extends GwElement {
     dialog.setAttribute("aria-label", this.label);
 
     if (opening) {
-      dialog.dataset.placement = opensAsSheet({
-        below: this.sheetBelow,
-        belowHeight: this.sheetBelowHeight,
-      })
-        ? "sheet"
-        : "center";
+      this.#place();
       this.#readHistory();
       list.boost = this.#boost;
       dialog.showModal();
@@ -688,7 +778,15 @@ export class GwCommandMenu extends GwElement {
       document.dispatchEvent(new Event("gw-dialog-open"));
     }
 
-    if (!this.open && dialog.open) dialog.close();
+    if (this.open) {
+      this.#unwatch?.();
+      this.#unwatch = watchSheetRule(this.#rule, this.#place);
+      // Also fits a sheet to options changed while it's open
+      this.#place();
+    } else if (dialog.open) {
+      this.#sheet?.stop();
+      dialog.close();
+    }
   }
 }
 

@@ -201,7 +201,18 @@
       "kind": "element",
       "description": "Menu, the popover of items and actions, moved through with the keys, that gw-menu-button and gw-context-menu open, and the ⋮ icon for a row's menu",
       "files": ["packages/ui/src/menu.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-scrim"]
+      "needs": ["ui-base", "ui-keys", "ui-scrim", "ui-sheet-drag"]
+    },
+    {
+      "name": "ui-sheet-drag",
+      "kind": "element",
+      "description": "SheetDrag, which makes a popup shown as a bottom sheet swipeable and sizable",
+      "files": [
+        "packages/ui/src/sheet-drag.ts",
+        "packages/ui/src/swipe.ts",
+        "packages/ui/src/focus-trap.ts"
+      ],
+      "needs": ["ui-base", "ui-scrim"]
     },
     {
       "name": "ui-overflow",
@@ -340,6 +351,7 @@
         "ui-storage",
         "ui-keys",
         "ui-menu",
+        "ui-sheet-drag",
         "gw-button",
         "gw-chip",
         "gw-context-menu",
@@ -359,7 +371,7 @@
       "kind": "element",
       "description": "A menu of actions for what's under the pointer, opened by right-click, the menu key or a long press",
       "files": ["packages/ui/src/gw-context-menu.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-menu"]
+      "needs": ["ui-base", "ui-keys", "ui-menu", "ui-sheet-drag"]
     },
     {
       "name": "gw-control-group",
@@ -373,7 +385,13 @@
       "kind": "element",
       "description": "A modal on the native dialog element, with a close button, that asks before discarding edits",
       "files": ["packages/ui/src/gw-dialog.ts", "packages/ui/src/dismiss.ts"],
-      "needs": ["ui-base", "ui-overflow", "ui-scrim", "gw-button"]
+      "needs": [
+        "ui-base",
+        "ui-overflow",
+        "ui-scrim",
+        "ui-sheet-drag",
+        "gw-button"
+      ]
     },
     {
       "name": "gw-divider",
@@ -454,7 +472,14 @@
       "kind": "element",
       "description": "A button that opens a menu on the Popover API",
       "files": ["packages/ui/src/gw-menu-button.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-menu", "ui-overflow", "ui-scrim"]
+      "needs": [
+        "ui-base",
+        "ui-keys",
+        "ui-menu",
+        "ui-overflow",
+        "ui-scrim",
+        "ui-sheet-drag"
+      ]
     },
     {
       "name": "gw-meter",
@@ -506,7 +531,13 @@
         "packages/ui/src/focus-trap.ts",
         "packages/ui/src/footer-slot.ts"
       ],
-      "needs": ["ui-base", "ui-overflow", "ui-scrim", "gw-button"]
+      "needs": [
+        "ui-base",
+        "ui-overflow",
+        "ui-scrim",
+        "ui-sheet-drag",
+        "gw-button"
+      ]
     },
     {
       "name": "gw-qr",
@@ -522,12 +553,16 @@
       "files": [
         "packages/ui/src/gw-sheet.ts",
         "packages/ui/src/dismiss.ts",
-        "packages/ui/src/sheet-drag.ts",
-        "packages/ui/src/swipe.ts",
         "packages/ui/src/focus-trap.ts",
         "packages/ui/src/footer-slot.ts"
       ],
-      "needs": ["ui-base", "ui-overflow", "ui-scrim", "gw-button"]
+      "needs": [
+        "ui-base",
+        "ui-overflow",
+        "ui-scrim",
+        "ui-sheet-drag",
+        "gw-button"
+      ]
     },
     {
       "name": "gw-section",
@@ -576,7 +611,8 @@
         "gw-chip",
         "gw-context-menu",
         "gw-popover",
-        "gw-spinner"
+        "gw-spinner",
+        "ui-sheet-drag"
       ]
     },
     {

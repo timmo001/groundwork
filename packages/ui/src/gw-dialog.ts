@@ -9,6 +9,7 @@ import {
   defaultSheetBelowHeight,
   opensAsSheet,
   sheetLayout,
+  watchSheetRule,
 } from "./adaptive.js";
 import { Dismissal, dismissalStyles } from "./dismiss.js";
 import { GwElement, css, h } from "./element.js";
@@ -17,6 +18,12 @@ import type {} from "./gw-button.js";
 import { dismissOnPress, watchCloseRequests } from "./scrim.js";
 import { deepActive } from "./focus-trap.js";
 import { returnTo } from "./overflow.js";
+import {
+  SheetDrag,
+  type SheetResize,
+  sheetDefaults,
+  sheetProperties,
+} from "./sheet-drag.js";
 import { base, flushOptionList } from "./styles.js";
 
 // MDI's close
@@ -32,6 +39,12 @@ const closeIcon =
  * it while nothing has changed, even a tap that drifts on a touch screen.
  * With changes, Esc asks before discarding them, however often it's pressed.
  *
+ * As a bottom sheet it opens at its content's height, or half the screen when
+ * that's longer, and a finger drags it from anywhere between its smallest,
+ * opening and largest sizes, or swipes it closed, asking first as the close
+ * button does once there are changes. A bar at its top drags it with a mouse
+ * too, and steps through the sizes on a press or the arrow keys.
+ *
  * @element gw-dialog
  * @summary A modal for what blocks the whole app.
  *
@@ -44,6 +57,16 @@ const closeIcon =
  * @attr {string} discard-question - The question asked before closing with edits, for an app in another language. Defaults to `Discard your changes?`.
  * @attr {string} keep-label - The button that goes back to editing. Defaults to `Keep editing`.
  * @attr {string} discard-label - The button that throws the edits away. Defaults to `Discard`.
+ * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
+ * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
+ * @attr {boolean} no-outside-close - A press outside does nothing, at any size.
+ * @attr {boolean} no-back-close - Escape and Back don't close it, at any size.
+ * @attr {boolean} no-handle - Hides the bottom sheet's bar; the heading still drags.
+ * @attr {boolean} no-handle-tap - A press on the bar does nothing.
+ * @attr {"anywhere"|"handle"} drag-from - Where a finger drags the bottom sheet from: `anywhere`, or the bar and heading only. Defaults to `anywhere`.
+ * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
+ * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
+ * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
  *
  * @slot - The content.
  * @slot actions - Buttons; one with a `value` closes it with that value.
@@ -54,6 +77,7 @@ const closeIcon =
  * @csspart close - The close button, a `gw-button`.
  * @csspart body - The content.
  * @csspart footer - The actions row.
+ * @csspart handle - A bottom sheet's bar.
  * @csspart discard - The view asking whether to discard edits, in place of the content.
  * @csspart discard-question - Its question.
  * @csspart discard-actions - The row with Keep editing and Discard.
@@ -69,7 +93,14 @@ const closeIcon =
  * @cssprop --gw-dialog-shadow - The shadow. Defaults to `--gw-shadow-l`.
  * @cssprop --gw-dialog-backdrop - The backdrop over the page. Defaults to `rgb(0 0 0 / 50%)`.
  * @cssprop --gw-adaptive-sheet-width - The widest it grows as a bottom sheet, centered. Defaults to `40rem`.
- * @cssprop --gw-adaptive-sheet-height - The tallest it grows as a bottom sheet, its body scrolling past that. Defaults to `85dvh`.
+ * @cssprop --gw-adaptive-sheet-height - Its largest height as a bottom sheet, its body scrolling past that. Defaults to `90dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height longer content opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-min-height - Its smallest size, never cutting the header, footer and a row; `0` for none. Defaults to `25dvh`.
+ * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
+ * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
+ * @cssprop --gw-adaptive-sheet-handle-height - The bar's height. Defaults to `4px`.
+ * @cssprop --gw-adaptive-sheet-handle-color - The bar's color. Defaults to `--gw-color-border-loud`.
+ * @cssprop --gw-sheet-body-height - Set by an open bottom sheet on itself: the height its content has to fill. Read it, don't set it.
  * @cssprop --gw-dialog-scrollbar-size - Its scrollbars' thickness. Defaults to `--gw-scrollbar-inner-size`, `0.25rem`.
  * @cssprop --gw-dialog-scrollbar-radius - Its scrollbar thumbs' corners. Defaults to `--gw-scrollbar-inner-radius`, the thickness, fully round.
  * @cssprop --gw-dialog-scrollbar-thumb - Its scrollbar thumbs' fill. Defaults to `--gw-scrollbar-inner-thumb`.
@@ -89,6 +120,7 @@ export class GwDialog extends GwElement {
     discardQuestion: { attribute: "discard-question" },
     keepLabel: { attribute: "keep-label" },
     discardLabel: { attribute: "discard-label" },
+    ...sheetProperties,
   } as const;
 
   static override styles = [
@@ -238,12 +270,33 @@ export class GwDialog extends GwElement {
   declare discardQuestion: string;
   declare keepLabel: string;
   declare discardLabel: string;
+  /** How a bottom sheet sizes. */
+  declare resize: SheetResize;
+  /** A swipe springs back rather than closing it. */
+  declare noSwipeClose: boolean;
+  /** A press outside does nothing. */
+  declare noOutsideClose: boolean;
+  /** Escape and Back don't close it. */
+  declare noBackClose: boolean;
+  /** Hides the bottom sheet's bar. */
+  declare noHandle: boolean;
+  /** A press on the bar does nothing. */
+  declare noHandleTap: boolean;
+  /** Where a finger drags the bottom sheet from. */
+  declare dragFrom: "anywhere" | "handle";
+  /** The bar's name, for an app in another language. */
+  declare handleLabel: string;
+  /** How fast, in pixels a second, a release counts as a quick swipe. */
+  declare swipeSpeed: number;
+  /** How far below its smallest size a slow drag closes it, in pixels. */
+  declare closeDistance: number;
 
   /** The value of the action that closed the dialog, or "" for Esc. */
   returnValue = "";
 
   constructor() {
     super();
+    Object.assign(this, sheetDefaults());
     this.heading = "";
     this.open = false;
     this.live = false;
@@ -257,6 +310,9 @@ export class GwDialog extends GwElement {
 
   readonly #heading = h("h2", { id: "heading", part: "heading" });
 
+  readonly #header = h("header", { part: "header" });
+
+  readonly #body = h("div", { class: "body", part: "body" }, h("slot"));
   readonly #footer = h(
     "footer",
     { part: "footer" },
@@ -279,12 +335,32 @@ export class GwDialog extends GwElement {
   readonly #dialog = h(
     "dialog",
     { "aria-labelledby": "heading", part: "dialog" },
-    h("header", { part: "header" }, this.#heading, this.#closeButton),
-    h("div", { class: "body", part: "body" }, h("slot")),
+    this.#header,
+    this.#body,
     this.#footer,
   );
 
-  readonly #dismissal = new Dismissal(this, this.#dialog, () => this.close());
+  readonly #dismissal = new Dismissal(
+    this,
+    this.#dialog,
+    () => this.close(),
+    () => this.#sheet.layout(),
+  );
+
+  readonly #sheet: SheetDrag = new SheetDrag(
+    this,
+    {
+      surface: this.#dialog,
+      body: this.#body,
+      header: this.#header,
+      footer: this.#footer,
+    },
+    this,
+    () => this.#dismissal.request(),
+  );
+
+  // Stops watching the screen for a switch between sheet and modal
+  #unwatch: (() => void) | undefined;
 
   /** Whether its content has changed since it opened, so closing it asks first. */
   get dirty() {
@@ -305,8 +381,24 @@ export class GwDialog extends GwElement {
 
   close(value = "") {
     this.returnValue = value;
+    // Before anything moves, so a swipe leaves from where the finger did
+    this.#sheet.stop();
     this.open = false;
   }
+
+  get #rule() {
+    return { below: this.sheetBelow, belowHeight: this.sheetBelowHeight };
+  }
+
+  // A sheet or a modal, as the screen is now, which can change while it's open
+  readonly #place = () => {
+    const sheet = opensAsSheet(this.#rule);
+
+    this.#dialog.dataset.placement = sheet ? "sheet" : "center";
+
+    if (!sheet) this.#sheet.detach();
+    else if (this.#dialog.open) this.#sheet.attach();
+  };
 
   readonly #onAction = (event: Event) => {
     const target = event.target;
@@ -321,6 +413,9 @@ export class GwDialog extends GwElement {
     if (event.target !== this.#dialog) return;
 
     this.open = false;
+    this.#sheet.stop();
+    this.#unwatch?.();
+    this.#unwatch = undefined;
 
     // The browser gives the focus back itself, unless what had it has gone
     const back = this.#opener && returnTo(this.#opener);
@@ -331,18 +426,22 @@ export class GwDialog extends GwElement {
   };
 
   // After two Escs in a row with nothing else pressed, the browser closes it
-  // whatever `cancel` says, so with changes, or asking about them, Esc is
-  // taken at the key instead. Something open inside still gets it first
+  // whatever `cancel` says, so with changes, asking about them or
+  // `no-back-close`, Esc is taken at the key instead. Something open inside
+  // still gets it first
   readonly #onKeydown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
 
-    if (!this.#dismissal.dirty && !this.#dismissal.asking) return;
+    const { asking, dirty } = this.#dismissal;
+
+    if (!dirty && !asking && !this.noBackClose) return;
 
     if (escapeTaken(event, this.#dialog)) return;
 
     event.preventDefault();
     event.stopPropagation();
-    this.#dismissal.request();
+
+    if (asking || !this.noBackClose) this.#dismissal.request();
   };
 
   // Esc and the close button close it at once while nothing has changed,
@@ -352,7 +451,8 @@ export class GwDialog extends GwElement {
     if (event.target !== this.#dialog) return;
 
     event.preventDefault();
-    this.#dismissal.request();
+
+    if (this.#dismissal.asking || !this.noBackClose) this.#dismissal.request();
   };
 
   protected override create(root: ShadowRoot) {
@@ -362,13 +462,19 @@ export class GwDialog extends GwElement {
     // A press on the backdrop closes it too, but only while nothing has
     // changed, so a stray tap never throws work away
     dismissOnPress(this.#dialog, () => {
-      if (!this.#dismissal.dirty) this.close();
+      if (!this.#dismissal.dirty && !this.noOutsideClose) this.close();
     });
     this.#closeButton.addEventListener("click", () => {
       this.#dismissal.request();
     });
+    this.#header.append(this.#heading, this.#closeButton);
     this.#footer.addEventListener("click", this.#onAction);
     root.append(this.#dialog);
+  }
+
+  override disconnectedCallback() {
+    this.#sheet.stop();
+    super.disconnectedCallback();
   }
 
   protected override update() {
@@ -386,12 +492,7 @@ export class GwDialog extends GwElement {
     if (this.open && !dialog.open) {
       // However it opens, by `show()` or by `open`, it starts clean
       this.#dismissal.reset();
-      dialog.dataset.placement = opensAsSheet({
-        below: this.sheetBelow,
-        belowHeight: this.sheetBelowHeight,
-      })
-        ? "sheet"
-        : "center";
+      this.#place();
       this.#opener = deepActive() ?? undefined;
       dialog.showModal();
       // The shell's back gesture asks as Esc does
@@ -400,7 +501,15 @@ export class GwDialog extends GwElement {
       document.dispatchEvent(new Event("gw-dialog-open"));
     }
 
-    if (!this.open && dialog.open) dialog.close(this.returnValue);
+    if (this.open) {
+      this.#unwatch?.();
+      this.#unwatch = watchSheetRule(this.#rule, this.#place);
+      // Also fits it to options changed while it's open
+      this.#place();
+    } else if (dialog.open) {
+      this.#sheet.stop();
+      dialog.close(this.returnValue);
+    }
   }
 }
 

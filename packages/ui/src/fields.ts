@@ -444,7 +444,8 @@ export const fieldStyles = css`
     position-try-fallbacks: none;
     ${sheetLayout}
     padding-block-end: env(safe-area-inset-bottom);
-    --gw-option-list-height: var(--gw-select-sheet-height, 60vh);
+    /* The sheet sizes it, so the list fills what there is */
+    --gw-option-list-height: var(--gw-select-sheet-height, none);
   }
 
   :where(gw-select) .gw-select-popup[data-placement="sheet"]:popover-open {
@@ -628,6 +629,14 @@ export const fieldStyles = css`
     position-try-fallbacks: none;
     ${sheetLayout}
     padding-block-end: calc(var(--gw-space-3) + env(safe-area-inset-bottom));
+  }
+
+  /* The bar's row stands in for the padding above the calendar */
+  :where(gw-date-picker)
+    .gw-date-picker-popup[data-sheet-drag]:has(
+      > [data-sheet-handle]:not([hidden])
+    ) {
+    padding-block-start: 0;
   }
 
   :where(gw-date-picker)

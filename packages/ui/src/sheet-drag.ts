@@ -17,6 +17,7 @@ import { css, h } from "./element.js";
 import { adoptStyles } from "./fields.js";
 import { deepActive } from "./focus-trap.js";
 import { reducedMotion } from "./motion.js";
+import type { CloseWay } from "./scrim.js";
 import { type DragMove, dragSpeed, recentMoves } from "./swipe.js";
 
 /**
@@ -48,6 +49,60 @@ export interface SheetDragOptions {
   readonly closeDistance?: number;
 }
 
+/**
+ * What an element that opens as a bottom sheet takes from its attributes:
+ * `SheetDrag`'s options, and the ways of closing it that are turned off.
+ */
+export interface SheetElementOptions extends Required<SheetDragOptions> {
+  /** A press outside does nothing. */
+  readonly noOutsideClose: boolean;
+  /** Escape and Back don't close it. */
+  readonly noBackClose: boolean;
+}
+
+/** The `static properties` of an element's `SheetElementOptions`, to spread into its own. */
+export const sheetProperties = {
+  resize: {},
+  noSwipeClose: { type: "boolean", attribute: "no-swipe-close" },
+  noOutsideClose: { type: "boolean", attribute: "no-outside-close" },
+  noBackClose: { type: "boolean", attribute: "no-back-close" },
+  noHandle: { type: "boolean", attribute: "no-handle" },
+  noHandleTap: { type: "boolean", attribute: "no-handle-tap" },
+  dragFrom: { attribute: "drag-from" },
+  handleLabel: { attribute: "handle-label" },
+  swipeSpeed: { type: "number", attribute: "swipe-speed" },
+  closeDistance: { type: "number", attribute: "close-distance" },
+} as const;
+
+/** The defaults of an element's `SheetElementOptions`, for its constructor. */
+export const sheetDefaults = (
+  resize: SheetResize = "snap",
+): SheetElementOptions => ({
+  resize,
+  noSwipeClose: false,
+  noOutsideClose: false,
+  noBackClose: false,
+  noHandle: false,
+  noHandleTap: false,
+  dragFrom: "anywhere",
+  handleLabel: "Size",
+  swipeSpeed: 500,
+  closeDistance: 56,
+});
+
+/**
+ * Whether `no-outside-close` or `no-back-close` holds back a person closing it
+ * this way.
+ */
+export const closeHeld = (
+  {
+    noOutsideClose,
+    noBackClose,
+  }: Pick<SheetElementOptions, "noOutsideClose" | "noBackClose">,
+  way: CloseWay,
+) =>
+  (way === "outside" && noOutsideClose) || (way === "back" && noBackClose);
+
 /** The elements of a popup a `SheetDrag` works on. */
 export interface SheetParts {
   /** The sheet: its height, and how far it's pulled down, are set on it. */
@@ -60,6 +115,8 @@ export interface SheetParts {
   readonly footer?: HTMLElement;
   /** The largest height as a CSS length. Defaults to `var(--gw-adaptive-sheet-height, 90dvh)`. */
   readonly largest?: string;
+  /** Leaves the bar out of the tab order and from screen readers, where a control can't sit, such as in a menu. */
+  readonly quiet?: boolean;
 }
 
 interface Sizes {
@@ -461,7 +518,7 @@ export class SheetDrag {
     const share = (value: number) =>
       Math.round((value / this.#viewport()) * 100);
 
-    const fixed = sizes.max === sizes.min;
+    const fixed = sizes.max === sizes.min || this.#parts.quiet === true;
     const grip = this.#grip;
 
     grip.setAttribute("aria-label", this.#options.handleLabel ?? "Size");
@@ -595,10 +652,9 @@ export class SheetDrag {
             min - pos >= Math.min(this.#options.closeDistance ?? 56, min / 2)));
 
       if (closes) {
-        this.#stop = "min";
         this.#close("swipe");
 
-        // Kept open, unless it's now asking, it goes back to its smallest
+        // Asking about edits, it keeps the size it had, to go back to
         if (this.#listening === undefined || this.#asking) return;
       }
 
@@ -678,7 +734,9 @@ export class SheetDrag {
         element !== surface &&
         (element.matches(dragsItself) ||
           (element === active && element.matches(textFields)) ||
-          !pansDown(getComputedStyle(element).touchAction))
+          // A row drawn again since the touch began has no style to read
+          (element.isConnected &&
+            !pansDown(getComputedStyle(element).touchAction)))
       ) {
         return "ignore";
       }
@@ -733,6 +791,13 @@ export class SheetDrag {
     const path = event
       .composedPath()
       .filter((target) => target instanceof Element);
+
+    // A dialog's backdrop is the dialog to events, though not part of the sheet
+    if (path[0] === this.#parts.surface) {
+      const box = this.#parts.surface.getBoundingClientRect();
+
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom) return;
+    }
 
     this.#drag = {
       kind,
@@ -941,6 +1006,73 @@ export class SheetDrag {
       options?: AddEventListenerOptions,
     ) => surface.addEventListener(type, listener, { ...options, signal });
 
+    const move = (event: TouchEvent) => {
+      if (this.#drag?.kind !== "touch") return;
+
+      const touch = [...event.touches].find(
+        (each) => each.identifier === this.#drag?.id,
+      );
+
+      if (
+        touch !== undefined &&
+        this.#move(touch.clientX, touch.clientY, event.timeStamp) &&
+        event.cancelable
+      ) {
+        event.preventDefault();
+      }
+    };
+
+    const end = (event: TouchEvent) => {
+      if (
+        this.#drag?.kind === "touch" &&
+        [...event.changedTouches].some(
+          (touch) => touch.identifier === this.#drag?.id,
+        )
+      ) {
+        this.#end(event.timeStamp);
+      }
+    };
+
+    const cancel = () => {
+      this.#cancel();
+      this.#drag = undefined;
+    };
+
+    // A list that draws its rows again, as a virtual one does while it
+    // scrolls, can take the row under the finger out of the page, and its
+    // touch events then reach only the row
+    let followed: AbortController | undefined;
+
+    const follow = (target: EventTarget) => {
+      followed?.abort();
+      followed = new AbortController();
+
+      const options = {
+        signal: AbortSignal.any([signal, followed.signal]),
+        passive: false,
+      };
+
+      for (const [type, listener] of [
+        ["touchmove", move],
+        ["touchend", end],
+        ["touchcancel", cancel],
+      ] as const) {
+        target.addEventListener(
+          type,
+          (event) => {
+            if (
+              event instanceof TouchEvent &&
+              target instanceof Node &&
+              !target.isConnected
+            ) {
+              listener(event);
+            }
+          },
+          options,
+        );
+      }
+    };
+
     on(
       "touchstart",
       (event) => {
@@ -961,42 +1093,16 @@ export class SheetDrag {
           touch.clientX,
           touch.clientY,
         );
+
+        const [target] = event.composedPath();
+
+        if (target !== undefined) follow(target);
       },
       { passive: true },
     );
-    on(
-      "touchmove",
-      (event) => {
-        if (this.#drag?.kind !== "touch") return;
-
-        const touch = [...event.touches].find(
-          (each) => each.identifier === this.#drag?.id,
-        );
-
-        if (
-          touch !== undefined &&
-          this.#move(touch.clientX, touch.clientY, event.timeStamp) &&
-          event.cancelable
-        ) {
-          event.preventDefault();
-        }
-      },
-      { passive: false },
-    );
-    on("touchend", (event) => {
-      if (
-        this.#drag?.kind === "touch" &&
-        [...event.changedTouches].some(
-          (touch) => touch.identifier === this.#drag?.id,
-        )
-      ) {
-        this.#end(event.timeStamp);
-      }
-    });
-    on("touchcancel", () => {
-      this.#cancel();
-      this.#drag = undefined;
-    });
+    on("touchmove", move, { passive: false });
+    on("touchend", end);
+    on("touchcancel", cancel);
 
     // A mouse drags by the bar or header only
     on("pointerdown", (event) => {
@@ -1033,7 +1139,8 @@ export class SheetDrag {
       event.preventDefault();
       // A mouse isn't held to what it pressed, so the first move up would leave
       grip.setPointerCapture(event.pointerId);
-      this.#grip.focus({ preventScroll: true });
+
+      if (this.#parts.quiet !== true) this.#grip.focus({ preventScroll: true });
     });
 
     const mouse = (event: PointerEvent) =>
@@ -1075,7 +1182,7 @@ export class SheetDrag {
     });
 
     // Typing takes it to its largest, so the keyboard doesn't squash it
-    on("focusin", (event) => {
+    const typing = (event: Event) => {
       const [target] = event.composedPath();
 
       if (
@@ -1087,7 +1194,17 @@ export class SheetDrag {
 
         this.#settle(sizes.max, sizes);
       }
-    });
+    };
+
+    on("focusin", typing);
+
+    // Focus moving within a shadow root is heard only there, such as from a
+    // list to its search field
+    const root = body.getRootNode();
+
+    if (root instanceof ShadowRoot && root !== surface.getRootNode()) {
+      root.addEventListener("focusin", typing, { signal });
+    }
 
     const relayout = () => {
       this.layout();

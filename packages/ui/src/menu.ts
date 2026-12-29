@@ -10,10 +10,21 @@
  *
  * @module
  */
-import { opensAsSheet, sheetLayout, type SheetRule } from "./adaptive.js";
+import {
+  opensAsSheet,
+  sheetLayout,
+  type SheetRule,
+  watchSheetRule,
+} from "./adaptive.js";
 import { css, h } from "./element.js";
 import { listIndex } from "./keys.js";
 import { Scrim } from "./scrim.js";
+import {
+  closeHeld,
+  SheetDrag,
+  sheetDefaults,
+  type SheetElementOptions,
+} from "./sheet-drag.js";
 import { createIcon } from "./styles.js";
 
 export interface MenuItem {
@@ -482,6 +493,10 @@ export interface MenuHooks {
   readonly dismissed: () => void;
   /** It opened or closed, for any reason. */
   readonly toggled?: (open: boolean) => void;
+  /** How its bottom sheet swipes and sizes, and which ways of closing it are off. */
+  readonly options?: SheetElementOptions;
+  /** The element it belongs to, which an open sheet tells its height. */
+  readonly host?: HTMLElement;
 }
 
 /**
@@ -492,9 +507,18 @@ export interface MenuHooks {
  * button `popovertarget` for the popover's `id` and call `scrim.show()` on
  * its click. Arrow keys, Home, End and Page Up or Down move between the
  * items, Esc and Tab close it, and it focuses the first item as it opens.
+ * As a bottom sheet a finger swipes and sizes it, through `SheetDrag`; the
+ * bar is left to touch and the mouse, since a menu holds only its items.
  */
 export class Menu {
   readonly #hooks: MenuHooks;
+
+  readonly #options: SheetElementOptions;
+
+  readonly #sheet: SheetDrag;
+
+  // Stops watching the screen for a switch between sheet and popup
+  #unwatch: (() => void) | undefined;
 
   // The popover's name says the same, so this is only for the eye
   readonly #heading = h("p", {
@@ -536,7 +560,22 @@ export class Menu {
       this.#actions,
     );
     this.#actions.hidden = true;
-    this.scrim = new Scrim(() => this.#dismiss());
+    this.#options = hooks.options ?? sheetDefaults();
+    this.#sheet = new SheetDrag(
+      hooks.host ?? this.popover,
+      {
+        surface: this.popover,
+        body: this.#items,
+        header: this.#heading,
+        footer: this.#actions,
+        quiet: true,
+      },
+      this.#options,
+      () => this.#dismiss(),
+    );
+    this.scrim = new Scrim((way) => {
+      if (!closeHeld(this.#options, way)) this.#dismiss();
+    });
     this.popover.addEventListener("beforetoggle", this.#onBeforeToggle);
     this.popover.addEventListener("toggle", this.#onToggle);
     this.popover.addEventListener("keydown", this.#onKeydown);
@@ -559,20 +598,53 @@ export class Menu {
 
     this.scrim.show();
     this.popover.showPopover();
+    this.#size();
   }
 
   /** Closes the menu, leaving the focus where it is. */
   close() {
-    if (this.open) this.popover.hidePopover();
+    if (this.open) {
+      this.#sheet.stop();
+      this.popover.hidePopover();
+    }
     // Leaving the page hides the menu with no `toggle`, so its scrim would go
     // on taking the next Esc or back gesture
-    else if (!this.popover.isConnected) this.scrim.hide();
+    else if (!this.popover.isConnected) {
+      this.#sheet.stop();
+      this.scrim.hide();
+    }
+  }
+
+  // Swipeable and sizable while it's a sheet
+  #size() {
+    if (this.open && this.popover.dataset.placement === "sheet") {
+      this.#sheet.attach();
+    }
   }
 
   #dismiss() {
     this.close();
     this.#hooks.dismissed();
   }
+
+  // A sheet or a popup, as the screen is now, which can change while it's open
+  readonly #place = () => {
+    const sheet = opensAsSheet(this.#hooks.sheet());
+
+    this.popover.dataset.placement = sheet ? "sheet" : this.placement;
+
+    // A sheet sits at the edge, so where `place` last put the menu goes
+    if (sheet) {
+      this.popover.style.left = "";
+      this.popover.style.top = "";
+      this.popover.style.maxHeight = "";
+      this.#size();
+    } else {
+      this.#sheet.detach();
+
+      if (this.open) this.#hooks.place?.(this.popover);
+    }
+  };
 
   // Decided before it shows, so a sheet slides up from the edge rather than
   // starting by what opened it
@@ -583,17 +655,20 @@ export class Menu {
 
     this.popover.dataset.placement = sheet ? "sheet" : this.placement;
 
-    // A sheet sits at the edge, so where `place` last put the menu goes
     if (sheet) {
       this.popover.style.left = "";
       this.popover.style.top = "";
       this.popover.style.maxHeight = "";
+    } else {
+      this.#sheet.detach();
     }
 
     // The list keeps its scroll from the last time, and only takes a new one
-    // once it's rendered: after this, but before the first frame
+    // once it's rendered: after this, but before the first frame, as is the
+    // size of a sheet a button's `popovertarget` opened
     requestAnimationFrame(() => {
       this.#items.scrollTop = 0;
+      this.#size();
     });
   };
 
@@ -603,7 +678,13 @@ export class Menu {
 
     const open = event.newState === "open";
 
+    this.#unwatch?.();
+    this.#unwatch = open
+      ? watchSheetRule(this.#hooks.sheet(), this.#place)
+      : undefined;
+
     if (!open) {
+      this.#sheet.stop();
       this.scrim.hide();
       this.#hooks.toggled?.(false);
 
@@ -619,10 +700,14 @@ export class Menu {
   };
 
   readonly #onKeydown = (event: KeyboardEvent) => {
+    // The sheet's bar takes its own keys
+    if (event.defaultPrevented) return;
+
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      this.#dismiss();
+
+      if (!this.#options.noBackClose) this.#dismiss();
 
       return;
     }

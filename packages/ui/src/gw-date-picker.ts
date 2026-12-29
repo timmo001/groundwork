@@ -18,6 +18,13 @@ import type {} from "./gw-calendar.js";
 import { parseDay, toDayString } from "./gw-calendar.js";
 import type {} from "./gw-button.js";
 import { Scrim } from "./scrim.js";
+import {
+  closeHeld,
+  SheetDrag,
+  type SheetResize,
+  sheetDefaults,
+  sheetProperties,
+} from "./sheet-drag.js";
 import { createIcon } from "./styles.js";
 
 /**
@@ -128,6 +135,16 @@ const defaultFormat: Intl.DateTimeFormatOptions = {
  * @attr {string} presets-label - The shortcut group's name for assistive technology. Defaults to `Shortcuts`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the calendar is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the calendar is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
+ * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `none`: a calendar cut in half is no use.
+ * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
+ * @attr {boolean} no-outside-close - A press outside does nothing, under the field too.
+ * @attr {boolean} no-back-close - Escape and Back don't close it, under the field too.
+ * @attr {boolean} no-handle - Hides the bottom sheet's bar.
+ * @attr {boolean} no-handle-tap - A press on the bar does nothing.
+ * @attr {"anywhere"|"handle"} drag-from - Where a finger drags the bottom sheet from: `anywhere`, or the bar only. Defaults to `anywhere`.
+ * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
+ * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
+ * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The field's size, 40px tall at medium. Defaults to `medium`.
  *
  * @cssprop --gw-field-scale - Scales the field, around 1 for medium.
@@ -139,7 +156,11 @@ const defaultFormat: Intl.DateTimeFormatOptions = {
  * @cssprop --gw-date-picker-gap - The space between the trigger and the calendar, kept from the window's edges too. Defaults to `6px`.
  * @cssprop --gw-date-picker-position-area - Where the calendar opens beside the trigger, as a `position-area`, flipping when there's no room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.
- * @cssprop --gw-adaptive-sheet-height - The tallest the sheet grows, the calendar scrolling within it. Defaults to `85dvh`.
+ * @cssprop --gw-adaptive-sheet-height - The largest the sheet grows, the calendar scrolling within it. Defaults to `90dvh`.
+ * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
+ * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
+ * @cssprop --gw-adaptive-sheet-handle-height - The bar's height. Defaults to `4px`.
+ * @cssprop --gw-adaptive-sheet-handle-color - The bar's color. Defaults to `--gw-color-border-loud`.
  *
  * @fires {Event} change - When a day is picked, with it in `value`.
  * @fires {CustomEvent<{ month: string }>} month - When the calendar moves to another month, with it as `YYYY-MM` in `detail`, also in `month`.
@@ -174,6 +195,7 @@ export class GwDatePicker extends LightElement {
     presetsLabel: { attribute: "presets-label" },
     sheetBelow: { type: "number", attribute: "sheet-below" },
     sheetBelowHeight: { type: "number", attribute: "sheet-below-height" },
+    ...sheetProperties,
     size: { reflect: true },
   } as const;
 
@@ -209,6 +231,26 @@ export class GwDatePicker extends LightElement {
   declare sheetBelow: number;
   /** The viewport height in pixels below which the calendar is a bottom sheet. */
   declare sheetBelowHeight: number;
+  /** How a bottom sheet sizes. */
+  declare resize: SheetResize;
+  /** A swipe springs back rather than closing it. */
+  declare noSwipeClose: boolean;
+  /** A press outside does nothing. */
+  declare noOutsideClose: boolean;
+  /** Escape and Back don't close it. */
+  declare noBackClose: boolean;
+  /** Hides the bottom sheet's bar. */
+  declare noHandle: boolean;
+  /** A press on the bar does nothing. */
+  declare noHandleTap: boolean;
+  /** Where a finger drags the bottom sheet from. */
+  declare dragFrom: "anywhere" | "handle";
+  /** The bar's name, for an app in another language. */
+  declare handleLabel: string;
+  /** How fast, in pixels a second, a release counts as a quick swipe. */
+  declare swipeSpeed: number;
+  /** How far below its smallest size a slow drag closes it, in pixels. */
+  declare closeDistance: number;
   declare size: "xs" | "small" | "medium" | "large" | "xl";
 
   readonly #id = fieldId();
@@ -268,10 +310,22 @@ export class GwDatePicker extends LightElement {
     this.#presets,
   );
 
-  readonly #scrim = new Scrim(() => {
+  readonly #sheet: SheetDrag = new SheetDrag(
+    this,
+    { surface: this.#popup, body: this.#popup },
+    this,
+    () => this.#dismiss(),
+  );
+
+  readonly #scrim = new Scrim((way) => {
+    if (!closeHeld(this, way)) this.#dismiss();
+  });
+
+  // A person closing it, so the focus goes back to the field
+  #dismiss() {
     this.close();
     this.#trigger.focus();
-  });
+  }
 
   constructor() {
     super();
@@ -303,6 +357,8 @@ export class GwDatePicker extends LightElement {
     this.presetsLabel = "Shortcuts";
     this.sheetBelow = defaultSheetBelow;
     this.sheetBelowHeight = defaultSheetBelowHeight;
+    // A calendar cut in half is no use, so it keeps to its own height
+    Object.assign(this, sheetDefaults("none"));
     this.size = "medium";
   }
 
@@ -316,6 +372,9 @@ export class GwDatePicker extends LightElement {
     this.#scrim.show();
     this.#popup.showPopover({ source: this.#trigger });
     this.open = true;
+
+    if (this.#popup.dataset.placement === "sheet") this.#sheet.attach();
+    else this.#sheet.detach();
   }
 
   close() {
@@ -323,7 +382,10 @@ export class GwDatePicker extends LightElement {
     // `open` still being set as the app asking for the calendar again
     this.open = false;
 
-    if (this.#popup.matches(":popover-open")) this.#popup.hidePopover();
+    if (!this.#popup.matches(":popover-open")) return;
+
+    this.#sheet.stop();
+    this.#popup.hidePopover();
   }
 
   #asSheet() {
@@ -338,6 +400,9 @@ export class GwDatePicker extends LightElement {
   // beside it as the page scrolls
   readonly #position = () => {
     this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
+
+    if (this.#popup.dataset.placement !== "sheet") this.#sheet.detach();
+    else if (this.#popup.matches(":popover-open")) this.#sheet.attach();
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
@@ -357,6 +422,7 @@ export class GwDatePicker extends LightElement {
     }
 
     this.#scrim.hide();
+    this.#sheet.stop();
     this.#stopListening();
   };
 
@@ -368,6 +434,7 @@ export class GwDatePicker extends LightElement {
     this.#stopListening();
     // Removed while open, it closes with no `toggle`
     this.#scrim.hide();
+    this.#sheet.stop();
     super.disconnectedCallback();
   }
 
@@ -393,8 +460,8 @@ export class GwDatePicker extends LightElement {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        this.close();
-        this.#trigger.focus();
+
+        if (!this.noBackClose) this.#dismiss();
       } else {
         trapTab(event, this.#popup);
       }
