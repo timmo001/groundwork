@@ -113,7 +113,9 @@ Something that only arrives or leaves, rather than moving, slides in from its ed
 
 Leave the timing to these classes rather than setting one duration on every group with `::view-transition-group(*)`: that would also time slides, page swaps and the root's crossfade the same, against the rule that the further something goes, the longer it takes.
 
-Every old view is also hidden once it's gone, so it can't flash back for a frame as the transition ends. An animation of your own on `::view-transition-old()` replaces that too, so if yours takes the old view away, list `gw-gone` after it to hide it at the end: `animation-name: shrink, gw-gone`.
+Every old view is also hidden once it's gone, so it can't flash back for a frame as the transition ends. A plain crossfade hides it at 90%, when the default `ease` has all but finished, so leave its easing alone: `linear` or `ease-in` would show a small cut there.
+
+An animation of your own on `::view-transition-old()` replaces the hiding too. If yours takes the old view away, add `gw-gone` with the same duration, and `both` on each so they hold at the end: `animation: shrink 250ms ease both, gw-gone 250ms both`.
 
 ### Pages and tabs
 
