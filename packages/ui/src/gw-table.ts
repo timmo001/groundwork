@@ -472,6 +472,7 @@ const atPlace = (
  * @attr {boolean} groups-collapsed - Starts with every group folded away, for long lists.
  * @attr {string[]} toggled-groups - The groups, by value, toggled from how they start: folded away, or opened with `groups-collapsed`. As JSON or a property.
  * @attr {boolean} contained - Scrolls inside its own frame, up to `--gw-table-max-height`, rather than with the page.
+ * @attr {boolean} fill - With `contained`, takes the height its parent gives, rather than `70vh`: the headings stay and the rows scroll, and with few rows the frame is as tall as they are. `--gw-table-max-height` still caps it.
  * @attr {string} storage-key - Keeps the sort, search and folded groups someone set in `localStorage` under this key.
  * @attr {"auto"|"always"|"never"} search - Whether it has a search field; `auto` adds one from `search-from` rows. Defaults to `auto`.
  * @attr {number} search-from - How many rows `search="auto"` adds a search field from. Defaults to `8`.
@@ -582,6 +583,7 @@ export class GwTable extends GwElement {
     groupsCollapsed: { type: "boolean", attribute: "groups-collapsed" },
     toggledGroups: { type: "json", attribute: "toggled-groups" },
     contained: { type: "boolean", reflect: true },
+    fill: { type: "boolean", reflect: true },
     storageKey: { attribute: "storage-key" },
     search: {},
     searchFrom: { type: "number", attribute: "search-from" },
@@ -664,6 +666,29 @@ export class GwTable extends GwElement {
       :host([contained]) .scroller {
         max-height: var(--gw-table-max-height, 70vh);
         overflow-y: auto;
+      }
+
+      /* As tall as its rows, no taller than what its parent gives: the frame
+         shrinks to it and the rows scroll. What else the frame holds keeps
+         its height. In a parent with no height of its own, the screen's
+         stops it growing with every row */
+      :host([contained][fill]) {
+        min-height: 0;
+        max-height: 100%;
+      }
+
+      :host([contained][fill]) .toolbar,
+      :host([contained][fill]) .frame > :not(.scroller) {
+        flex: none;
+      }
+
+      :host([contained][fill]) .frame {
+        min-height: 0;
+      }
+
+      :host([contained][fill]) .scroller {
+        min-height: var(--gw-table-min-height, 0);
+        max-height: var(--gw-table-max-height, 100dvh);
       }
 
       /* A contained table draws its own scrollbar thumb over the rows, so
@@ -1533,6 +1558,7 @@ export class GwTable extends GwElement {
   declare groupsCollapsed: boolean;
   declare toggledGroups: readonly string[];
   declare contained: boolean;
+  declare fill: boolean;
   declare storageKey: string;
   declare search: "auto" | "always" | "never";
   declare searchFrom: number;

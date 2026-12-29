@@ -196,6 +196,25 @@ gw-table {
 
 A `contained` table draws its own scrollbar thumb over the rows, the `scrollbar-thumb` part, so the header and group headings run its full width; its track starts under them, and it can be dragged. It takes the same `--gw-table-scrollbar-*` and `--gw-scrollbar-inner-*` properties as every component's [scrollbars](/components/styling#scrollbars). Browsers without WebKit scrollbar styling, such as Firefox, keep their own thin scrollbar.
 
+## Filling a height
+
+With `fill`, a `contained` table takes the height its parent gives instead of `70vh`, such as a column beside a detail pane: the headings stay and the rows scroll. With few rows the frame is only as tall as they are. `--gw-table-max-height` still caps it where set.
+
+The parent needs a height of its own, as a flex or grid child of the page does, or a box with a `height`. In a parent without one, the frame stops at the screen's height rather than growing with every row.
+
+<Demo id="table-fill" layout="stack">
+  <div style="display: flex; flex-direction: column; height: 18rem">
+    <gw-table label="Automations" row-key="name" group="owner" search="never" contained fill data-sample="automations"></gw-table>
+  </div>
+</Demo>
+
+```html
+<div style="display: flex; flex-direction: column; height: 100dvh">
+  <header>Automations</header>
+  <gw-table contained fill></gw-table>
+</div>
+```
+
 ## New data
 
 Set `rows` again as often as the data changes. Each row on screen is kept and updated in place, so its focus stays put, and so do an open popover and a switch's slide in any cell that keeps its node, as below. Text changes only where it differs, and rows slide to their new places when the order does. Set `row-key`, so a row is followed wherever it moves; without it, the rows are updated by position.
