@@ -2,18 +2,18 @@
  * A tear model test for swiping and sizing a bottom sheet in Chromium:
  * fingers drag `gw-sheet`s from their rows, bar, a slider and a
  * `data-swipe-lock` box, quickly and slowly. A swipe past the smallest size
- * closes it, or asks once it's edited; a drag that grows it carries on into
- * its content and back; a slider and a locked box are left alone;
- * `resize="none"` has one size; and a side sheet has no bar. The touches are
- * made in the page, so the browser's own scrolling isn't part of it.
- * `mise run test:browser` runs it.
+ * closes it, or asks once it's edited, a `gw-dialog` too; a drag that grows
+ * it carries on into its content and back; a slider and a locked box are
+ * left alone; `resize="none"` has one size; and a side sheet and a popover
+ * that isn't a sheet have no bar. The touches are made in the page, so the
+ * browser's own scrolling isn't part of it. `mise run test:browser` runs it.
  *
  * @module
  */
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
-type Id = "long" | "note" | "fixed" | "side";
+type Id = "long" | "note" | "fixed" | "side" | "dialog" | "anchored";
 
 type From = "rows" | "bar" | "slider" | "lock";
 
@@ -55,19 +55,27 @@ const page = browser<void, Act, string>({
   viewport: { width: 390, height: 844 },
   act: async (tab, action) => {
     await tab.evaluate((action) => {
-      const sheets = [...document.querySelectorAll("gw-sheet")];
+      const sheets = [
+        ...document.querySelectorAll("gw-sheet, gw-dialog, gw-popover"),
+      ];
 
       if (action.op === "open") {
         for (const sheet of sheets) sheet.close();
 
         sheets.find((sheet) => sheet.id === action.id)?.show();
-      } else if (action.op === "edit") {
-        document
-          .querySelector("#note input")
+
+        return;
+      }
+
+      const sheet = sheets.find((each) =>
+        each.shadowRoot?.querySelector(":popover-open, dialog[open]"),
+      );
+
+      if (action.op === "edit") {
+        sheet
+          ?.querySelector("input")
           ?.dispatchEvent(new Event("input", { bubbles: true }));
       } else {
-        const sheet = sheets.find((each) => each.open);
-
         const target =
           action.from === "bar"
             ? sheet?.shadowRoot?.querySelector('[part="header"]')
@@ -123,12 +131,15 @@ const page = browser<void, Act, string>({
   // As JSON, since a browser host's snapshot reaches the test untyped
   observe: (tab) =>
     tab.evaluate(() => {
-      const sheet = [...document.querySelectorAll("gw-sheet")].find(
-        (each) => each.open,
+      // The open one's surface, a dialog's being its own part
+      const sheet = [
+        ...document.querySelectorAll("gw-sheet, gw-dialog, gw-popover"),
+      ].find((each) =>
+        each.shadowRoot?.querySelector(":popover-open, dialog[open]"),
       );
 
       const root = sheet?.shadowRoot;
-      const surface = root?.querySelector('[part="surface"]');
+      const surface = root?.querySelector('[part="surface"], [part="dialog"]');
 
       // The size it's resting at or heading to
       const height =
@@ -174,9 +185,9 @@ export default test<Step, State, { ui: typeof page }>({
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
-    const opens = (["long", "note", "fixed", "side"] as const).map((id) =>
-      step({ op: "open", id }, id === "long" ? 3 : 1),
-    );
+    const opens = (
+      ["long", "note", "fixed", "side", "dialog", "anchored"] as const
+    ).map((id) => step({ op: "open", id }, id === "long" ? 3 : 1));
 
     if (snap?.id === undefined || snap.id === null || snap.asking) return opens;
 
@@ -193,7 +204,9 @@ export default test<Step, State, { ui: typeof page }>({
       ...[100, 500].map((back) =>
         step({ op: "drag", from: "rows", by: -600, quick: false, back }, 3),
       ),
-      ...(snap.id === "note" ? [step({ op: "edit" }, 6)] : []),
+      ...(snap.id === "note" || snap.id === "dialog"
+        ? [step({ op: "edit" }, 6)]
+        : []),
       ...opens,
     ];
   },
@@ -213,8 +226,8 @@ export default test<Step, State, { ui: typeof page }>({
 
     if (snap === undefined) return;
 
-    if (snap.id === "side") {
-      assert(!snap.bar, "side-sheet-has-no-bar", "a side sheet got a bar");
+    if (snap.id === "side" || snap.id === "anchored") {
+      assert(!snap.bar, "only-a-bottom-sheet-has-a-bar", `${snap.id} got a bar`);
 
       return;
     }
@@ -289,6 +302,8 @@ export default test<Step, State, { ui: typeof page }>({
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-sheet.js");
+  await import("@timmo001/groundwork-ui/define/gw-dialog.js");
+  await import("@timmo001/groundwork-ui/define/gw-popover.js");
 
   const box = (from: string, text: string) => {
     const element = document.createElement("div");
@@ -330,4 +345,21 @@ export async function mount(root: HTMLElement) {
   make("note", field, ...rows()).setAttribute("ask-before-close", "");
   make("fixed", ...rows()).setAttribute("resize", "none");
   make("side", ...rows()).setAttribute("side", "start");
+
+  // A dialog asks once edited with nothing set, and a popover kept beside
+  // the button or in the middle has no bar
+  const dialog = document.createElement("gw-dialog");
+
+  dialog.id = "dialog";
+  dialog.setAttribute("heading", "dialog");
+  dialog.append(document.createElement("input"), ...rows());
+
+  const popover = document.createElement("gw-popover");
+
+  popover.id = "anchored";
+  popover.setAttribute("heading", "anchored");
+  popover.setAttribute("sheet-below", "0");
+  popover.setAttribute("sheet-below-height", "0");
+  popover.append(...rows());
+  root.append(dialog, popover);
 }

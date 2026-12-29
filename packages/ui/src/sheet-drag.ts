@@ -1188,7 +1188,8 @@ export class SheetDrag {
       if (
         target instanceof Element &&
         target.matches(textFields) &&
-        !this.#asking
+        !this.#asking &&
+        !this.#nested(event.composedPath())
       ) {
         const sizes = this.#sizes();
 
