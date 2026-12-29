@@ -13012,6 +13012,15 @@
             },
             {
               "kind": "field",
+              "name": "#from",
+              "privacy": "private",
+              "type": {
+                "text": "DOMRect | undefined"
+              },
+              "description": "Where what it's anchored to was as it opened."
+            },
+            {
+              "kind": "field",
               "name": "#press",
               "privacy": "private",
               "readonly": true,
@@ -13199,6 +13208,12 @@
               "name": "#onPointerEnd",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#anchor",
+              "privacy": "private",
+              "description": "The element it sits under, or the one a point is on."
             },
             {
               "kind": "field",
@@ -50656,8 +50671,28 @@
               "kind": "field",
               "name": "#drawnRows",
               "privacy": "private",
-              "default": "new WeakMap<Shown, HTMLTableRowElement>()",
-              "description": "Each shown row's element, kept while it stands so scrolling moves rows\nrather than building them again."
+              "default": "new Map<string, Drawn>()",
+              "description": "The rows as drawn, by kind and key, only as many as are drawn."
+            },
+            {
+              "kind": "field",
+              "name": "#revision",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "Goes up as the data changes, so each drawn row is brought up to date once."
+            },
+            {
+              "kind": "field",
+              "name": "#indexOf",
+              "privacy": "private",
+              "type": {
+                "text": "ReadonlyMap<string, number>"
+              },
+              "default": "new Map()",
+              "description": "Where each row is in what's shown, by key."
             },
             {
               "kind": "field",
@@ -50673,16 +50708,14 @@
             },
             {
               "kind": "field",
-              "name": "#gapCell",
+              "name": "#gaps",
               "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#gap",
-              "privacy": "private",
+              "type": {
+                "text": "HTMLTableRowElement[]"
+              },
               "readonly": true,
-              "description": "Between a pinned group heading and the rows in view below it."
+              "default": "[]",
+              "description": "Stand in for the rows left out between those drawn, such as between a\npinned group heading and the rows in view below it."
             },
             {
               "kind": "field",
@@ -50813,7 +50846,13 @@
                   }
                 }
               ],
-              "description": "The rows to draw: those in view, and in a contained table the heading of\nthe group the first of them falls under, so it can stay pinned."
+              "description": "The rows to draw: those in view, the row with the focus, so it keeps it,\nand in a contained table the heading of the group the first in view falls\nunder, so it can stay pinned."
+            },
+            {
+              "kind": "method",
+              "name": "#focusedKey",
+              "privacy": "private",
+              "description": "The key of the row the focus is in."
             },
             {
               "kind": "method",
@@ -51199,23 +51238,41 @@
             },
             {
               "kind": "method",
-              "name": "#renderGroup",
+              "name": "#createGroup",
               "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "DrawnGroup"
+                }
+              },
               "parameters": [
                 {
                   "name": "group",
                   "type": {
                     "text": "Extract<Shown, { readonly kind: \"group\" }>"
                   }
-                },
-                {
-                  "name": "index",
-                  "type": {
-                    "text": "number"
-                  }
                 }
               ],
               "description": "A group's heading: a button that folds it, its name and a chip counting its rows."
+            },
+            {
+              "kind": "method",
+              "name": "#updateGroup",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "entry",
+                  "type": {
+                    "text": "DrawnGroup"
+                  }
+                },
+                {
+                  "name": "group",
+                  "type": {
+                    "text": "Extract<Shown, { readonly kind: \"group\" }>"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -51243,19 +51300,38 @@
             },
             {
               "kind": "method",
-              "name": "#renderRow",
+              "name": "#createRow",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "DrawnRow"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "drawn",
+                  "type": {
+                    "text": "readonly TableColumn[]"
+                  }
+                }
+              ],
+              "description": "A row's cells and ⋮'s cell, empty until it's brought up to date."
+            },
+            {
+              "kind": "method",
+              "name": "#updateRow",
               "privacy": "private",
               "parameters": [
+                {
+                  "name": "entry",
+                  "type": {
+                    "text": "DrawnRow"
+                  }
+                },
                 {
                   "name": "shown",
                   "type": {
                     "text": "Extract<Shown, { readonly kind: \"row\" }>"
-                  }
-                },
-                {
-                  "name": "index",
-                  "type": {
-                    "text": "number"
                   }
                 },
                 {
@@ -51265,7 +51341,61 @@
                   }
                 }
               ],
-              "description": "A row of cells, each its column's `cell` or its value as text, and its ⋮."
+              "description": "Brings a drawn row up to date in place: its menu, its ⋮ and each cell,\nits column's `cell` or its value as text. Says whether a cell's content\nwas replaced."
+            },
+            {
+              "kind": "method",
+              "name": "#updateMore",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "entry",
+                  "type": {
+                    "text": "DrawnRow"
+                  }
+                },
+                {
+                  "name": "shown",
+                  "type": {
+                    "text": "Extract<Shown, { readonly kind: \"row\" }> | undefined"
+                  }
+                }
+              ],
+              "description": "Gives a row with a menu its ⋮, named for it, or takes it away."
+            },
+            {
+              "kind": "method",
+              "name": "#gapRow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "at",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "height",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "The spacer standing in for rows left out between two drawn ones."
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "next",
+                  "type": {
+                    "text": "readonly HTMLTableRowElement[]"
+                  }
+                }
+              ],
+              "description": "Puts the body's rows in order around the one with the focus or an open\npopover, which never moves: a row taken out of the table drops its focus\nand closes its popovers."
             },
             {
               "kind": "method",
@@ -57510,6 +57640,11 @@
           "description": "Fields that take typing, so a page's shortcuts leave them alone."
         },
         {
+          "kind": "function",
+          "name": "deepFocus",
+          "description": "The element with the focus, through shadow roots."
+        },
+        {
           "kind": "variable",
           "name": "arrowOwners",
           "type": {
@@ -57606,6 +57741,14 @@
           "name": "typingTargets",
           "declaration": {
             "name": "typingTargets",
+            "module": "src/keys.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "deepFocus",
+          "declaration": {
+            "name": "deepFocus",
             "module": "src/keys.ts"
           }
         },

@@ -42,6 +42,7 @@ import type {} from "./gw-input.js";
 import type { ResizeMenuItem } from "./gw-resize-handle.js";
 import type {} from "./gw-skeleton.js";
 import { isText, keep, keptAt, sizesOf, textsOf } from "./kept.js";
+import { deepFocus } from "./keys.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout } from "./motion.js";
 import { on } from "./on.js";
@@ -70,8 +71,15 @@ export interface TableColumn<T = TableRow> {
    * property named by `id`.
    */
   readonly value?: (row: T) => TableValue;
-  /** What the cell shows, such as a link or a badge. Defaults to `value` as text. */
-  readonly cell?: (row: T) => Node | string;
+  /**
+   * What the cell shows, such as a link or a badge. Defaults to `value` as
+   * text. It's asked again whenever the rows are set, with what it returned
+   * last time for the row: return that same node, updated or not, and it's
+   * left where it is, so a switch keeps its focus and an open popover stays
+   * open. A different node replaces it. Set `row-key`, or what it's given is
+   * whatever was at the row's position.
+   */
+  readonly cell?: (row: T, shown?: Node | string) => Node | string;
   /** Whether a header press sorts by it. Defaults to `true`. */
   readonly sortable?: boolean;
   /** Whether search matches it. Defaults to `true`. */
@@ -189,6 +197,88 @@ type Shown =
       readonly expanded: boolean;
     }
   | { readonly kind: "row"; readonly key: string; readonly row: TableRow };
+
+/** A group's heading as drawn, kept and updated in place. */
+type DrawnGroup = {
+  readonly kind: "group";
+  readonly tr: HTMLTableRowElement;
+  readonly toggle: HTMLButtonElement;
+  readonly label: HTMLSpanElement;
+  readonly count: HTMLElement;
+  /** The group's value, which its toggle folds. */
+  value: string;
+  /** Which of the data it was last brought up to date with. */
+  revision: number;
+};
+
+/** A row as drawn, kept and updated in place. */
+type DrawnRow = {
+  readonly kind: "row";
+  readonly tr: HTMLTableRowElement;
+  /** What holds each drawn column's content, in order. */
+  readonly holders: readonly HTMLElement[];
+  /** What each column's `cell` or value last gave, which `cell` is given back. */
+  readonly cells: (Node | string | undefined)[];
+  /** The ⋮'s cell, when the table has that column. */
+  readonly menuCell: HTMLTableCellElement | null;
+  more: HTMLButtonElement | null;
+  revision: number;
+};
+
+type Drawn = DrawnGroup | DrawnRow;
+
+/**
+ * Where the focus is inside `holder`, as a child's position at each level
+ * down, with `-1` for into a shadow root, to find the same place in new
+ * content.
+ */
+const focusPlace = (holder: Element) => {
+  const focused = deepFocus();
+  const steps: number[] = [];
+  let at: Element | undefined = focused;
+
+  while (at !== undefined && at !== holder) {
+    const parent: ParentNode | null = at.parentNode;
+
+    if (parent instanceof ShadowRoot) {
+      steps.unshift(-1, [...parent.children].indexOf(at));
+      at = parent.host;
+    } else if (parent instanceof Element) {
+      steps.unshift([...parent.children].indexOf(at));
+      at = parent;
+    } else {
+      return undefined;
+    }
+  }
+
+  return focused !== undefined && at === holder
+    ? { focused, steps }
+    : undefined;
+};
+
+/** The same kind of element at the same place inside `holder`, if there is one. */
+const atPlace = (
+  holder: Element,
+  { focused, steps }: NonNullable<ReturnType<typeof focusPlace>>,
+) => {
+  let at: Element | undefined = holder;
+  let shadow = false;
+
+  for (const step of steps) {
+    if (step === -1) {
+      shadow = true;
+
+      continue;
+    }
+
+    at = (shadow ? at?.shadowRoot : at)?.children[step];
+    shadow = false;
+  }
+
+  return at instanceof HTMLElement && at.localName === focused.localName
+    ? at
+    : undefined;
+};
 
 /**
  * Rows of data in a table that sorts by a header press and searches every
@@ -1473,7 +1563,14 @@ export class GwTable extends GwElement {
    * Each shown row's element, kept while it stands so scrolling moves rows
    * rather than building them again.
    */
-  #drawnRows = new WeakMap<Shown, HTMLTableRowElement>();
+  /** The rows as drawn, by kind and key, only as many as are drawn. */
+  #drawnRows = new Map<string, Drawn>();
+
+  /** Goes up as the data changes, so each drawn row is brought up to date once. */
+  #revision = 0;
+
+  /** Where each row is in what's shown, by key. */
+  #indexOf: ReadonlyMap<string, number> = new Map();
 
   readonly #beforeCell = h("td");
 
@@ -1483,14 +1580,11 @@ export class GwTable extends GwElement {
     this.#beforeCell,
   );
 
-  readonly #gapCell = h("td");
-
-  /** Between a pinned group heading and the rows in view below it. */
-  readonly #gap = h(
-    "tr",
-    { class: "spacer", "aria-hidden": "true" },
-    this.#gapCell,
-  );
+  /**
+   * Stand in for the rows left out between those drawn, such as between a
+   * pinned group heading and the rows in view below it.
+   */
+  readonly #gaps: HTMLTableRowElement[] = [];
 
   readonly #afterCell = h("td");
 
@@ -1679,18 +1773,31 @@ export class GwTable extends GwElement {
   }
 
   /**
-   * The rows to draw: those in view, and in a contained table the heading of
-   * the group the first of them falls under, so it can stay pinned.
+   * The rows to draw: those in view, the row with the focus, so it keeps it,
+   * and in a contained table the heading of the group the first in view falls
+   * under, so it can stay pinned.
    */
   #pinned(range: Range) {
     const indexes = defaultRangeExtractor(range);
+    const extra: number[] = [];
     const heading = this.#headingOf[range.startIndex] ?? -1;
 
-    if (!this.contained || heading === -1 || indexes.includes(heading)) {
-      return indexes;
-    }
+    if (this.contained && heading !== -1) extra.push(heading);
 
-    return [heading, ...indexes];
+    const focused = this.#indexOf.get(this.#focusedKey() ?? "");
+
+    if (focused !== undefined) extra.push(focused);
+
+    return extra.every((index) => indexes.includes(index))
+      ? indexes
+      : [...new Set([...indexes, ...extra])].sort((a, b) => a - b);
+  }
+
+  /** The key of the row the focus is in. */
+  #focusedKey() {
+    const row = this.shadowRoot?.activeElement?.closest('tr[data-key^="row:"]');
+
+    return row?.getAttribute("data-key")?.slice("row:".length);
   }
 
   /**
@@ -2055,6 +2162,12 @@ export class GwTable extends GwElement {
 
       return heading;
     });
+
+    this.#indexOf = new Map(
+      this.#shown.flatMap((shown, index) =>
+        shown.kind === "row" ? [[shown.key, index] as const] : [],
+      ),
+    );
   }
 
   #toggleGroup(value: string) {
@@ -2456,32 +2569,51 @@ export class GwTable extends GwElement {
   }
 
   /** A group's heading: a button that folds it, its name and a chip counting its rows. */
-  #renderGroup(
-    group: Extract<Shown, { readonly kind: "group" }>,
-    index: number,
-  ) {
-    const count = h("gw-chip", { part: "group-count" }, String(group.count));
+  #createGroup(group: Extract<Shown, { readonly kind: "group" }>): DrawnGroup {
+    const label = h("span", { part: "group-label" });
+    const count = h("gw-chip", { part: "group-count" });
 
     const toggle = h(
       "button",
-      {
-        type: "button",
-        class: "group-toggle",
-        part: "group-toggle",
-        "aria-expanded": String(group.expanded),
-      },
+      { type: "button", class: "group-toggle", part: "group-toggle" },
       createIcon(chevronIcon, { part: "group-chevron" }),
-      h("span", { part: "group-label" }, group.label),
+      label,
       count,
     );
 
-    toggle.addEventListener("click", () => this.#toggleGroup(group.value));
+    const entry: DrawnGroup = {
+      kind: "group",
+      tr: h(
+        "tr",
+        { class: "group", part: "group" },
+        h("td", { colspan: this.#span() }, toggle),
+      ),
+      toggle,
+      label,
+      count,
+      value: group.value,
+      revision: -1,
+    };
 
-    return h(
-      "tr",
-      { class: "group", part: "group", "data-index": index },
-      h("td", { colspan: this.#span() }, toggle),
-    );
+    toggle.addEventListener("click", () => this.#toggleGroup(entry.value));
+
+    return entry;
+  }
+
+  #updateGroup(
+    entry: DrawnGroup,
+    group: Extract<Shown, { readonly kind: "group" }>,
+  ) {
+    entry.value = group.value;
+    setAttribute(entry.toggle, "aria-expanded", String(group.expanded));
+
+    if (entry.label.textContent !== group.label) {
+      entry.label.textContent = group.label;
+    }
+
+    if (entry.count.textContent !== String(group.count)) {
+      entry.count.textContent = String(group.count);
+    }
   }
 
   /** Where the body starts, on the scale the virtualizer scrolls on. */
@@ -2517,35 +2649,56 @@ export class GwTable extends GwElement {
     const after = items.at(-1)?.end ?? before;
     const drawn = this.#drawn();
 
-    // A pinned group heading can sit well above the rows in view, with the
-    // rows between them left out
-    const [first, second] = items;
-    const gap = first && second ? Math.max(0, second.start - first.end) : 0;
+    // Only what's drawn this time is kept, so a long list never piles them up
+    const kept = new Map<string, Drawn>();
 
-    const rows = items.flatMap((item) => {
+    const placed = items.flatMap((item) => {
       const shown = this.#shown[item.index];
 
       if (shown === undefined) return [];
 
-      const kept = this.#drawnRows.get(shown);
+      const name = `${shown.kind}:${shown.key}`;
+      let id = name;
 
-      if (kept !== undefined) return [kept];
+      // Rows whose keys collide are each drawn, rather than sharing one
+      for (let copy = 2; kept.has(id); copy++) id = `${name}#${copy}`;
 
-      const row =
-        shown.kind === "group"
-          ? this.#renderGroup(shown, item.index)
-          : this.#renderRow(shown, item.index, drawn);
+      const was = this.#drawnRows.get(id);
 
-      // A new row starts at the height its key last had, until it's measured:
-      // what's in its cells can draw later, and until then the frame would
-      // shrink and its scroll clamp, as new data rebuilds every row
-      row.style.height = `${item.size}px`;
-      row.dataset["key"] = `${shown.kind}:${shown.key}`;
-      this.#drawnRows.set(shown, row);
+      const entry =
+        was ??
+        (shown.kind === "group"
+          ? this.#createGroup(shown)
+          : this.#createRow(drawn));
 
-      return [row];
+      kept.set(id, entry);
+
+      // A row with new content starts at the height its key last had, until
+      // it's measured: what's in its cells can draw later, and until then the
+      // frame would shrink and its scroll clamp
+      let settling = was === undefined;
+
+      if (entry.revision !== this.#revision) {
+        entry.revision = this.#revision;
+        setAttribute(entry.tr, "data-index", item.index);
+
+        if (shown.kind === "group" && entry.kind === "group") {
+          this.#updateGroup(entry, shown);
+        } else if (shown.kind === "row" && entry.kind === "row") {
+          settling = this.#updateRow(entry, shown, drawn) || settling;
+        }
+      }
+
+      if (settling) entry.tr.style.height = `${item.size}px`;
+
+      entry.tr.dataset["key"] = name;
+
+      return [{ tr: entry.tr, item }];
     });
 
+    this.#drawnRows = kept;
+
+    const rows = placed.map(({ tr }) => tr);
     const margin = virtualizer.options.scrollMargin;
 
     if (!this.contained) this.#bodyMargin = margin;
@@ -2554,16 +2707,19 @@ export class GwTable extends GwElement {
 
     this.#beforeCell.colSpan = span;
     this.#beforeCell.style.height = `${Math.max(0, before - margin)}px`;
-    this.#gapCell.colSpan = span;
-    this.#gapCell.style.height = `${gap}px`;
     this.#afterCell.colSpan = span;
     this.#afterCell.style.height = `${Math.max(0, virtualizer.getTotalSize() - (after - margin))}px`;
 
-    const [head, ...rest] = rows;
+    let gaps = 0;
 
     const next = [
       this.#before,
-      ...(gap > 0 && head !== undefined ? [head, this.#gap, ...rest] : rows),
+      ...placed.flatMap(({ tr, item }, at) => {
+        const end = placed[at - 1]?.item.end ?? item.start;
+        const gap = item.start - end;
+
+        return gap > 0 ? [this.#gapRow(gaps++, gap), tr] : [tr];
+      }),
       this.#after,
       ...this.#skeletons,
     ];
@@ -2588,15 +2744,7 @@ export class GwTable extends GwElement {
 
     for (const child of leaving) child.remove();
 
-    let at = this.#body.firstElementChild;
-
-    for (const row of next) {
-      if (at === row) {
-        at = row.nextElementSibling;
-      } else {
-        this.#body.insertBefore(row, at);
-      }
-    }
+    this.#place(next);
 
     if (focusKey !== null && active && !active.isConnected) {
       const row = this.#rowElement(focusKey);
@@ -2640,70 +2788,194 @@ export class GwTable extends GwElement {
     virtualizer._willUpdate();
   }
 
-  /** A row of cells, each its column's `cell` or its value as text, and its ⋮. */
-  #renderRow(
+  /** A row's cells and ⋮'s cell, empty until it's brought up to date. */
+  #createRow(drawn: readonly TableColumn[]): DrawnRow {
+    const tr = h("tr", { part: "row" });
+
+    const holders = drawn.map((column) => {
+      const cell = h("td", { class: cellClass(column), part: "cell" });
+      const holder = column.pinned
+        ? h("div", { class: "pinned-content", part: "pinned-content" })
+        : cell;
+
+      if (holder !== cell) cell.append(holder);
+
+      tr.append(cell);
+
+      return holder;
+    });
+
+    const menuCell = this.#moreColumn
+      ? h("td", { class: "menu-cell", part: "cell menu-cell" })
+      : null;
+
+    if (menuCell !== null) tr.append(menuCell);
+
+    return {
+      kind: "row",
+      tr,
+      holders,
+      cells: [],
+      menuCell,
+      more: null,
+      revision: -1,
+    };
+  }
+
+  /**
+   * Brings a drawn row up to date in place: its menu, its ⋮ and each cell,
+   * its column's `cell` or its value as text. Says whether a cell's content
+   * was replaced.
+   */
+  #updateRow(
+    entry: DrawnRow,
     shown: Extract<Shown, { readonly kind: "row" }>,
-    index: number,
     drawn: readonly TableColumn[],
   ) {
     const { row, key } = shown;
+    const { tr } = entry;
     const menu = this.#hasMenus && this.#menuOf(row).length > 0;
+    let replaced = false;
 
-    const tr = h("tr", {
-      part: "row",
-      "data-index": index,
-      "data-menu": menu ? key : null,
-      "data-menu-open": menu && key === this.#menuFor,
-      tabindex: menu ? 0 : null,
-      "aria-keyshortcuts": menu ? "Shift+F10 ContextMenu" : null,
-    });
+    setAttribute(tr, "data-menu", menu ? key : null);
+    setAttribute(tr, "data-menu-open", menu && key === this.#menuFor);
+    setAttribute(tr, "tabindex", menu ? 0 : null);
+    setAttribute(
+      tr,
+      "aria-keyshortcuts",
+      menu ? "Shift+F10 ContextMenu" : null,
+    );
 
-    for (const column of drawn) {
+    for (const [at, holder] of entry.holders.entries()) {
+      const column = drawn[at];
+
+      if (column === undefined) continue;
+
+      const was = entry.cells[at];
+      const active = this.shadowRoot?.activeElement;
+
+      // Read before `cell` runs, which may move what has the focus
+      const focus =
+        active && holder.contains(active) ? focusPlace(holder) : undefined;
+
       const cell =
         column.cell === undefined
           ? String(this.#valueOf(column, row) ?? "")
-          : column.cell(row);
+          : column.cell(row, was);
 
-      tr.append(
-        h(
-          "td",
-          {
-            class: cellClass(column),
-            part: "cell",
-          },
-          column.pinned
-            ? h(
-                "div",
-                { class: "pinned-content", part: "pinned-content" },
-                cell,
-              )
-            : cell,
-        ),
+      // The same node is left where it is, and the same text as it reads
+      if (
+        cell !== was ||
+        ((cell instanceof Element || cell instanceof CharacterData) &&
+          cell.parentNode !== holder)
+      ) {
+        holder.replaceChildren(cell);
+        entry.cells[at] = cell;
+        replaced = true;
+      }
+
+      // Taken out with the old content, rather than moved somewhere by the app
+      if (focus && (deepFocus() ?? document.body) === document.body) {
+        (atPlace(holder, focus) ?? entry.more ?? tr).focus({
+          preventScroll: true,
+        });
+      }
+    }
+
+    this.#updateMore(entry, menu ? shown : undefined);
+
+    return replaced;
+  }
+
+  /** Gives a row with a menu its ⋮, named for it, or takes it away. */
+  #updateMore(
+    entry: DrawnRow,
+    shown: Extract<Shown, { readonly kind: "row" }> | undefined,
+  ) {
+    if (shown === undefined || entry.menuCell === null) {
+      entry.more?.remove();
+      entry.more = null;
+
+      return;
+    }
+
+    // The context menu around the table opens the menu from its press
+    if (entry.more === null) {
+      entry.more = h(
+        "button",
+        {
+          type: "button",
+          class: "more",
+          part: "more",
+          "data-menu-trigger": true,
+          "aria-haspopup": "menu",
+        },
+        createIcon(menuMoreIcon, { part: "more-icon" }),
       );
+      entry.menuCell.append(entry.more);
     }
 
-    if (this.#moreColumn) {
-      // The context menu around the table opens the menu from its press
-      const more = menu
-        ? h(
-            "button",
-            {
-              type: "button",
-              class: "more",
-              part: "more",
-              "data-menu-trigger": true,
-              "aria-haspopup": "menu",
-              "aria-label": `${this.menuLabel}: ${this.#nameOf(row, key)}`,
-              title: this.menuLabel,
-            },
-            createIcon(menuMoreIcon, { part: "more-icon" }),
-          )
-        : null;
+    setAttribute(
+      entry.more,
+      "aria-label",
+      `${this.menuLabel}: ${this.#nameOf(shown.row, shown.key)}`,
+    );
+    setAttribute(entry.more, "title", this.menuLabel);
+  }
 
-      tr.append(h("td", { class: "menu-cell", part: "cell menu-cell" }, more));
+  /** The spacer standing in for rows left out between two drawn ones. */
+  #gapRow(at: number, height: number) {
+    const row = (this.#gaps[at] ??= h(
+      "tr",
+      { class: "spacer", "aria-hidden": "true" },
+      h("td"),
+    ));
+
+    const cell = row.cells[0];
+
+    if (cell !== undefined) {
+      cell.colSpan = this.#span();
+      cell.style.height = `${height}px`;
     }
 
-    return tr;
+    return row;
+  }
+
+  /**
+   * Puts the body's rows in order around the one with the focus or an open
+   * popover, which never moves: a row taken out of the table drops its focus
+   * and closes its popovers.
+   */
+  #place(next: readonly HTMLTableRowElement[]) {
+    const active = this.shadowRoot?.activeElement;
+
+    const still =
+      next.find((row) => active && row.contains(active)) ??
+      next.find((row) => row.querySelector(":popover-open, [open]")) ??
+      this.#before;
+
+    if (still.parentNode !== this.#body) this.#body.append(still);
+
+    const at = next.indexOf(still);
+    let last: Element = still;
+
+    for (const row of next.slice(0, at).reverse()) {
+      if (last.previousElementSibling !== row) {
+        this.#body.insertBefore(row, last);
+      }
+
+      last = row;
+    }
+
+    last = still;
+
+    for (const row of next.slice(at + 1)) {
+      if (last.nextElementSibling !== row) {
+        this.#body.insertBefore(row, last.nextElementSibling);
+      }
+
+      last = row;
+    }
   }
 
   protected override create(root: ShadowRoot) {
@@ -2781,7 +3053,10 @@ export class GwTable extends GwElement {
 
     if (changed.has("columns")) this.#warnColumns();
 
-    if (data.some((name) => changed.has(name))) this.#process();
+    if (data.some((name) => changed.has(name))) {
+      this.#process();
+      this.#revision++;
+    }
 
     if (changed.has("rows") || changed.has("menu")) {
       this.#hasMenus = this.rows.some((row) => this.#menuOf(row).length > 0);
@@ -2794,6 +3069,14 @@ export class GwTable extends GwElement {
     const moreChanged = moreColumn !== this.#moreColumn;
 
     this.#moreColumn = moreColumn;
+
+    // A change of which cells there are draws every row again
+    if (
+      moreChanged ||
+      ["columns", "group", "rowKey"].some((name) => changed.has(name))
+    ) {
+      this.#drawnRows.clear();
+    }
 
     if (
       moreChanged ||

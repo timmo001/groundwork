@@ -7,7 +7,7 @@
  */
 import { defaultSheetBelow, defaultSheetBelowHeight } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
-import { isMenuKey, typingTargets } from "./keys.js";
+import { deepFocus, isMenuKey, typingTargets } from "./keys.js";
 import { LongPress, Menu, menuStyles, type MenuItem } from "./menu.js";
 import {
   type SheetResize,
@@ -33,17 +33,6 @@ interface Box {
 }
 
 const isElement = (node: EventTarget) => node instanceof Element;
-
-/** The element with the focus, through shadow roots. */
-const deepFocus = () => {
-  let focused = document.activeElement;
-
-  while (focused?.shadowRoot?.activeElement) {
-    focused = focused.shadowRoot.activeElement;
-  }
-
-  return focused instanceof HTMLElement ? focused : undefined;
-};
 
 /**
  * A menu of actions for the rows or region it wraps, opened by right-click,
@@ -217,6 +206,9 @@ export class GwContextMenu extends GwElement {
   /** Where the focus was before it opened, to go back to. */
   #returnFocus: HTMLElement | undefined;
 
+  /** Where what it's anchored to was as it opened. */
+  #from: DOMRect | undefined;
+
   /** A touch or pen press that may become a long one. */
   readonly #press = new LongPress();
 
@@ -362,6 +354,7 @@ export class GwContextMenu extends GwElement {
 
     if (this.#target !== target) return;
 
+    this.#from = this.#anchor()?.getBoundingClientRect();
     this.#menu.placement = "point";
     this.#menu.show();
   }
@@ -568,6 +561,11 @@ export class GwContextMenu extends GwElement {
     this.#press.end(event);
   };
 
+  /** The element it sits under, or the one a point is on. */
+  #anchor() {
+    return this.#at instanceof Element ? this.#at : this.#target;
+  }
+
   readonly #onScroll = (event: Event) => {
     if (
       !this.#menu.open ||
@@ -577,7 +575,22 @@ export class GwContextMenu extends GwElement {
       return;
     }
 
-    // Placed at a point, it would be left behind as the page moves
+    // Placed at a point, it would be left behind as the page moves. A few
+    // pixels, such as a table elsewhere settling its scroll, leave it, unless
+    // what scrolled is inside what it's for
+    const anchor = this.#anchor();
+
+    if (
+      anchor?.isConnected &&
+      this.#from !== undefined &&
+      this.#target !== undefined &&
+      !event.composedPath().includes(this.#target)
+    ) {
+      const { x, y } = anchor.getBoundingClientRect();
+
+      if (Math.hypot(x - this.#from.x, y - this.#from.y) <= 8) return;
+    }
+
     this.#menu.close();
   };
 

@@ -14,6 +14,17 @@
 export const typingTargets =
   "input:not([type=radio], [type=checkbox], [type=button], [type=submit], [type=reset], [type=range], [type=color], [type=file]), textarea, select, [contenteditable]:not([contenteditable=false]), gw-input, gw-select, gw-date-picker";
 
+/** The element with the focus, through shadow roots. */
+export const deepFocus = () => {
+  let focused = document.activeElement;
+
+  while (focused?.shadowRoot?.activeElement) {
+    focused = focused.shadowRoot.activeElement;
+  }
+
+  return focused instanceof HTMLElement ? focused : undefined;
+};
+
 /** Controls that move between their own parts with the arrow keys. */
 export const arrowOwners =
   "gw-segmented, gw-table, gw-menu-button, gw-option-list, gw-range, gw-calendar, gw-sortable, gw-resize-handle, input[type=range], input[type=radio], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=slider], [role=tablist], [role=grid], [role=tree]";

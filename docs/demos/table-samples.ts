@@ -8,7 +8,7 @@
  *
  * @module
  */
-import { h, type GwTable, type TableColumn, type TableRow } from "@timmo001/groundwork-ui";
+import { h, menuMoreIcon, type GwTable, type TableColumn, type TableRow } from "@timmo001/groundwork-ui";
 import { Match } from "effect";
 
 /** How long a page takes to "load", so its skeleton rows show. */
@@ -207,7 +207,65 @@ const log = {
     }),
 };
 
-const samples = { processes, runs, devices, hosts, log } as const;
+/** How often the live demo's services report, while its switch is on. */
+const reportEvery = 2000;
+
+const serviceNames = ["backup", "indexer", "mailer", "proxy", "scheduler"];
+
+const serviceRows = (report: number): TableRow[] =>
+  serviceNames.map((name, at) => ({
+    name,
+    cpu: ((at * 137 + report * 29) % 400) / 10,
+    requests: 1200 + at * 310 + report * (at + 3),
+  }));
+
+/** Services that report again and again, with controls that stay put as they do. */
+const services = {
+  columns: [
+    { id: "name", header: "Service", wide: true },
+    { id: "cpu", header: "CPU %", numeric: true },
+    { id: "requests", header: "Requests", numeric: true },
+    {
+      id: "watch",
+      header: "Watch",
+      sortable: false,
+      // The switch it made last time is returned as it is, so it keeps the
+      // focus, its slide and whether it's on
+      cell: (row, shown) =>
+        shown ??
+        h("gw-switch", {
+          label: `Watch ${String(row.name)}`,
+          "label-hidden": true,
+        }),
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      sortable: false,
+      cell: (row, shown) => {
+        if (shown !== undefined) return shown;
+
+        const button = h("gw-menu-button", {
+          label: `${String(row.name)} actions`,
+          icon: menuMoreIcon,
+          labels: "hide",
+          size: "small",
+          appearance: "plain",
+        });
+
+        button.items = [
+          { value: "restart", label: "Restart" },
+          { value: "stop", label: "Stop" },
+        ];
+
+        return button;
+      },
+    },
+  ] satisfies TableColumn[],
+  page: (index: number): TableRow[] => (index > 0 ? [] : serviceRows(0)),
+};
+
+const samples = { processes, runs, devices, hosts, log, services } as const;
 
 const isSample = (name: string): name is keyof typeof samples =>
   Object.hasOwn(samples, name);
@@ -248,6 +306,26 @@ export const fillSampleTables = (
         filter.value.length === 0
           ? all
           : all.filter((row) => filter.value.includes(String(row[column])));
+    });
+
+    // With data-live naming a gw-switch, the table gets new rows while it's on,
+    // as a server reporting would
+    const live = [...root.querySelectorAll("gw-switch")].find(
+      (item) => item.id === table.dataset.live,
+    );
+
+    let report = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
+
+    live?.addEventListener("change", () => {
+      clearInterval(timer);
+
+      if (!live.checked) return;
+
+      timer = setInterval(() => {
+        if (!table.isConnected) clearInterval(timer);
+        else table.rows = serviceRows(++report);
+      }, reportEvery);
     });
 
     table.addEventListener("more", () => {

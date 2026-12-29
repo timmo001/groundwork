@@ -159,6 +159,39 @@ gw-table {
 
 A `contained` table draws its own scrollbar thumb over the rows, the `scrollbar-thumb` part, so the header and group headings run its full width; its track starts under them, and it can be dragged. It takes the same `--gw-table-scrollbar-*` and `--gw-scrollbar-inner-*` properties as every component's [scrollbars](/components/styling#scrollbars). Browsers without WebKit scrollbar styling, such as Firefox, keep their own thin scrollbar.
 
+## New data
+
+Set `rows` again as often as the data changes. Each row on screen is kept and updated in place, so a row's focus, an open popover and a switch's slide survive it. Text changes only where it differs, and rows slide to their new places when the order does. Set `row-key`, so a row is followed wherever it moves; without it, the rows are updated by position.
+
+A cell with `cell` is asked again each time, since it may read more than its row, and gets what it returned last time for that row as a second argument. Return that node, updated as it needs to be, and the table leaves it where it is. Return a new one and it replaces the old, moving the focus to the same place in the new content if it was inside. Turn the updates on below, then use a switch or open a row's actions:
+
+<Demo id="table-live" layout="stack">
+  <gw-switch id="table-live-updates" label="New data every 2 seconds"></gw-switch>
+  <gw-table label="Services" row-key="name" search="never" data-sample="services" data-live="table-live-updates"></gw-table>
+</Demo>
+
+```ts
+table.rowKey = "name";
+table.columns = [
+  { id: "name", header: "Service" },
+  { id: "cpu", header: "CPU %", numeric: true },
+  {
+    id: "watch",
+    header: "Watch",
+    cell: (row, shown) => {
+      const toggle =
+        shown instanceof GwSwitch ? shown : document.createElement("gw-switch");
+
+      toggle.label = `Watch ${row.name}`;
+      toggle.checked = watched.has(row.name);
+      return toggle;
+    },
+  },
+];
+```
+
+A change of `columns`, `group` or `row-key` draws every row afresh, so give `columns` once rather than a new list with each update. A row scrolled far enough out of view is dropped and drawn afresh when it comes back, with nothing as the second argument, so keep state that must last outside the cell. The row with the focus stays drawn however far it scrolls.
+
 ## Loading more
 
 For rows a server pages through, set `more` while there are older pages, and append the next on `more`. `more-rows` skeleton rows (`3`) follow the last row, and as they come within `more-margin` pixels (`400`) of view it fires `more`. It fires once per page, and again only after `rows` changes; the table is `aria-busy` in between. A page too short to fill the view asks for the next at once. Scroll this log to load three more pages:
@@ -292,7 +325,7 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 
 It's a native table, so a screen reader moves through it by row and column and hears each heading. The heading it sorts by says which way, through `aria-sort`. Each resize handle is a [`gw-resize-handle`](/components/resize-handle): a focusable `separator` named by `resize-label` (`Resize {column}`), right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, Home takes it to its heading's width, and Enter or Space open the menu, where J and L step it while it's open and 0 resets it. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
 
-A row with a menu takes keyboard focus, shows the focus ring and says `Shift+F10 ContextMenu` through `aria-keyshortcuts`. Its ⋮ is the next stop in the Tab order, after anything in its cells. A row drawn again, as its data changes, keeps the focus.
+A row with a menu takes keyboard focus, shows the focus ring and says `Shift+F10 ContextMenu` through `aria-keyshortcuts`. Its ⋮ is the next stop in the Tab order, after anything in its cells. [New data](#new-data) keeps the focus where it is.
 
 | Attribute | Its words |
 | --- | --- |
