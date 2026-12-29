@@ -137,6 +137,7 @@ export interface GwEventMap {
     select: CustomEvent<{ value: string, option: OptionItem }>;
   };
   "gw-table": {
+    "row-press": CustomEvent<{ value: string }>;
     more: Event;
     change: Event;
     "menu-select": CustomEvent<{ value: string, item: string }>;

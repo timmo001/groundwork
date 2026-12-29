@@ -161,7 +161,7 @@ A `contained` table draws its own scrollbar thumb over the rows, the `scrollbar-
 
 ## New data
 
-Set `rows` again as often as the data changes. Each row on screen is kept and updated in place, so a row's focus, an open popover and a switch's slide survive it. Text changes only where it differs, and rows slide to their new places when the order does. Set `row-key`, so a row is followed wherever it moves; without it, the rows are updated by position.
+Set `rows` again as often as the data changes. Each row on screen is kept and updated in place, so its focus stays put, and so do an open popover and a switch's slide in any cell that keeps its node, as below. Text changes only where it differs, and rows slide to their new places when the order does. Set `row-key`, so a row is followed wherever it moves; without it, the rows are updated by position.
 
 A cell with `cell` is asked again each time, since it may read more than its row, and gets what it returned last time for that row as a second argument. Return that node, updated as it needs to be, and the table leaves it where it is. Return a new one and it replaces the old, moving the focus to the same place in the new content if it was inside. Turn the updates on below, then use a switch or open a row's actions:
 
@@ -190,7 +190,7 @@ table.columns = [
 ];
 ```
 
-A change of `columns`, `group` or `row-key` draws every row afresh, so give `columns` once rather than a new list with each update. A row scrolled far enough out of view is dropped and drawn afresh when it comes back, with nothing as the second argument, so keep state that must last outside the cell. The row with the focus stays drawn however far it scrolls.
+A change of `columns`, `group` or `row-key` draws every row afresh, so give `columns` once rather than a new list with each update. A row scrolled far enough out of view is dropped and drawn afresh when it comes back, with nothing as the second argument, so keep state that must last outside the cell. The row with the focus or an open popover stays drawn however far it scrolls or sorts.
 
 ## Loading more
 
@@ -241,6 +241,27 @@ A checkbox item fires `menu-check` with `checked`, the state it should change to
 By default the ⋮ shows on hover, on focus within its row and while its menu is open, and always on a touch screen. It holds its place, so nothing moves as it shows. `menu-trigger="always"` shows it on every row with a menu, and `none` leaves its column out, only where the same actions show elsewhere on the page. The ⋮ is named `menu-label` (`More actions`), then the row's first column, or the column with `rowName: true`, and the menu takes that column's value as its name. When the menu closes, the focus goes back to what had it in the row, or the row itself.
 
 On a touch screen a row with a menu gives its long press to the menu, so it doesn't select text. The rest of the table still does.
+
+## Rows that can be picked
+
+Set `pressable-rows`, and a press on a row fires `row-press` with the row's key as `value`, such as to show its details beside the table. It needs `row-key`. The table doesn't pick the row itself: set `current-row` to its key, and it shows as picked, with a bar at its start as well as a fill, for as long as some row has that key, through sorting, search and new data. Press a host below:
+
+<Demo id="table-press" layout="stack">
+  <gw-table label="Hosts" row-key="name" pressable-rows search="never" data-sample="hosts" data-pick menu='[{"value":"restart","label":"Restart"},{"value":"remove","label":"Remove","separator":true,"danger":true}]'></gw-table>
+</Demo>
+
+```ts
+table.rowKey = "name";
+table.pressableRows = true;
+table.addEventListener("row-press", ({ detail: { value } }) => {
+  table.currentRow = value;
+  showDetails(value);
+});
+```
+
+A press on anything in a row that does its own job isn't a press on the row: a link, button, field or label, the ⋮, a Groundwork control and anything that takes the focus. Nor is a drag that selects text, a right click, or a long press that opens the row's menu. Give a cell's own clickable element a `tabindex`, or call `preventDefault()` on its click, and the row leaves it alone too.
+
+With the keyboard, one of the rows' buttons is in the Tab order: the picked row's, else the first. Up and Down move from row to row past the group headings, and Home and End go to the first and last, scrolling to rows out of view. Arrow keys in a field, or a control that uses them, stay there. Tab carries on into the row's own controls, and tabbing back returns to the row last focused. Enter or Space press the row, and on a row with a menu, the ContextMenu key and Shift+F10 open it, so it takes no second Tab stop.
 
 ## Keeping how it was left
 
@@ -309,7 +330,7 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 | --- | --- |
 | `toolbar`, `search` | The row with the search field and the `toolbar` slot, and the search field, a `gw-input` |
 | `table`, `header`, `sort`, `sort-icon` | The table, each heading cell, each heading's sort button and the sort arrow |
-| `row`, `cell`, `pinned-content` | Each row, each cell, and a pinned cell's contents |
+| `row`, `cell`, `pinned-content`, `press` | Each row, each cell, a pinned cell's contents and a pressable row's button |
 | `group`, `group-toggle`, `group-chevron`, `group-label`, `group-count` | A group's heading row and its pieces; the count is a `gw-chip` |
 | `none`, `skeleton-row`, `skeleton` | The empty or no-match text, and the rows standing in for rows still to load |
 | `scrollbar-thumb` | A `contained` table's scrollbar thumb |
@@ -319,6 +340,8 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 | `menu-header`, `menu-cell`, `more`, `more-icon` | The ⋮ column's heading and cells, and each ⋮ button and its dots |
 | `context-menu`, `menu` | The context menu around the table, and its surface; `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces |
 
+`--gw-table-current-background` (`--gw-color-fill-accent-quiet`) and `--gw-table-current-bar` (`--gw-color-accent`) color the picked row.
+
 `--gw-table-header-height` (`2.5rem`, or `--gw-target-min` where that's taller) and `--gw-table-sort-icon-size` (`0.875rem`) size the header row, and `--gw-table-count-scale` the group counts (`0.8`). `--gw-table-resize-line` and `--gw-table-resize-line-active` color the handles' lines, `--gw-table-edge-fade` (`2rem`) sets how far in the edges fade, and `--gw-table-scroll-button-scale` sizes the scroll buttons (`0.8`).
 
 ## Accessibility and other languages
@@ -326,6 +349,8 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 It's a native table, so a screen reader moves through it by row and column and hears each heading. The heading it sorts by says which way, through `aria-sort`. Each resize handle is a [`gw-resize-handle`](/components/resize-handle): a focusable `separator` named by `resize-label` (`Resize {column}`), right after its heading in the Tab order. The left and right arrow keys resize it, further with Shift, Home takes it to its heading's width, and Enter or Space open the menu, where J and L step it while it's open and 0 resets it. Handles are `--gw-table-resize-handle-size` wide (`1.5rem`), the least target WCAG 2.2 allows. In forced colors the lines take system colors.
 
 A row with a menu takes keyboard focus, shows the focus ring and says `Shift+F10 ContextMenu` through `aria-keyshortcuts`. Its ⋮ is the next stop in the Tab order, after anything in its cells. [New data](#new-data) keeps the focus where it is.
+
+With [`pressable-rows`](#rows-that-can-be-picked), each row has one native button in its first cell, named by the row's name and drawn behind what's in the cell, since a focusable table row isn't announced as something to press. Its focus ring goes round the whole row, it carries the menu's `aria-keyshortcuts`, and on the picked row it has `aria-current="true"`. A press anywhere on the row works, and each row is at least `--gw-target-min` tall. In forced colors the picked row takes a `Highlight` outline.
 
 | Attribute | Its words |
 | --- | --- |

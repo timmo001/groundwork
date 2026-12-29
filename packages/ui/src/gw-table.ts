@@ -42,10 +42,11 @@ import type {} from "./gw-input.js";
 import type { ResizeMenuItem } from "./gw-resize-handle.js";
 import type {} from "./gw-skeleton.js";
 import { isText, keep, keptAt, sizesOf, textsOf } from "./kept.js";
-import { deepFocus } from "./keys.js";
+import { deepFocus, arrowOwners, typingTargets } from "./keys.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout } from "./motion.js";
 import { on } from "./on.js";
+import { pressedBelow } from "./pressed.js";
 import {
   labelScrollButtons,
   type ScrollButtons,
@@ -159,15 +160,77 @@ type Kept = {
 
 /**
  * The text's own width, unrounded: `scrollWidth` rounds to a whole pixel,
- * and a heading a fraction wider than its box still gets cut off.
+ * and a heading a fraction wider than its box still gets cut off. A
+ * pressable row's button, which covers its cell, isn't counted.
  */
 const textWidth = (element: Element) => {
   const range = document.createRange();
 
   range.selectNodeContents(element);
 
+  if (element.firstElementChild?.classList.contains("press")) {
+    range.setStartAfter(element.firstElementChild);
+  }
+
   return range.getBoundingClientRect().width;
 };
+
+/**
+ * What in a row is pressed for itself rather than to press the row: anything
+ * that acts or takes the focus, and Groundwork's controls.
+ */
+const rowControls = [
+  "a[href]",
+  "area[href]",
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "label",
+  "summary",
+  "details",
+  "dialog",
+  "audio[controls]",
+  "video[controls]",
+  "iframe",
+  "embed",
+  "object",
+  "[contenteditable]:not([contenteditable=false])",
+  "[tabindex]",
+  "[popover]",
+  "[data-menu-trigger]",
+  ...[
+    "button",
+    "checkbox",
+    "combobox",
+    "dialog",
+    "link",
+    "menu",
+    "menuitem",
+    "option",
+    "radio",
+    "slider",
+    "switch",
+    "tab",
+    "textbox",
+  ].map((role) => `[role=${role}]`),
+  "gw-button",
+  "gw-action-button",
+  "gw-checkbox",
+  "gw-switch",
+  "gw-input",
+  "gw-select",
+  "gw-date-picker",
+  "gw-segmented",
+  "gw-range",
+  "gw-option-list",
+  "gw-menu-button",
+  "gw-command-button",
+  "gw-copy",
+  "gw-popover",
+  "gw-dialog",
+  "gw-sheet",
+].join(",");
 
 const features = tableFeatures({
   coreReactivityFeature: storeReactivityBindings(),
@@ -222,6 +285,8 @@ type DrawnRow = {
   /** The ⋮'s cell, when the table has that column. */
   readonly menuCell: HTMLTableCellElement | null;
   more: HTMLButtonElement | null;
+  /** A pressable row's button. */
+  press: HTMLButtonElement | null;
   revision: number;
 };
 
@@ -392,6 +457,8 @@ const atPlace = (
  * @attr {MenuItem[]} menu - Each row's actions: a list for every row, as JSON, or, set as a property, a function of the row giving its own.
  * @attr {"auto"|"always"|"none"} menu-trigger - When a row with a menu shows its ⋮ button: `auto` on hover, on focus within and while its menu is open, and always on a touch screen; `always` on every such row; `none` never, only where the same actions show elsewhere on the page. Defaults to `auto`.
  * @attr {string} menu-label - The ⋮ button's tooltip, the start of its name and its column's heading, for an app in another language. Defaults to `More actions`.
+ * @attr {boolean} pressable-rows - A press on a row fires `row-press`, unless it's on a control in it. Each row has one button for keyboards and screen readers, named by the row's name. Needs `row-key`.
+ * @attr {string} current-row - The key of the picked row, which the page sets; the table never does by itself. Needs `row-key`.
  *
  * @slot toolbar - Controls beside the search field, such as a Filters button.
  *
@@ -431,9 +498,12 @@ const atPlace = (
  * @csspart menu-cell - Each cell in that column, which is also a `cell`.
  * @csspart more - The ⋮ button on a row with a menu.
  * @csspart more-icon - Its icon.
+ * @csspart press - A pressable row's button, covering its first cell.
  * @csspart context-menu - The `gw-context-menu` around the table, which opens a row's menu.
  * @csspart menu - That menu's surface; `menu-heading`, `menu-item`, `menu-item-icon`, `menu-item-label`, `menu-item-description`, `menu-separator`, `menu-group-heading`, `menu-tick`, `menu-checkbox` and `menu-scrim` are its pieces.
  *
+ * @cssprop --gw-table-current-background - The picked row's fill. Defaults to `--gw-color-fill-accent-quiet`.
+ * @cssprop --gw-table-current-bar - The bar at the picked row's start. Defaults to `--gw-color-accent`.
  * @cssprop --gw-table-max-height - How tall a `contained` table grows before it scrolls. Defaults to `70vh`.
  * @cssprop --gw-table-min-height - The least height its frame takes, with the space past the last row left blank under it, such as about four rows' height so a short table doesn't jump as rows come. Defaults to `auto`, no floor.
  * @cssprop --gw-table-count-scale - Scales the group count chips, around 1 for medium. Defaults to `0.8`, small.
@@ -456,6 +526,7 @@ const atPlace = (
  *
  * @fires {Event} change - When the sort, search, folded groups or column widths change. Read `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`.
  * @fires {Event} more - When the skeleton rows that `more` adds come near view, once until the `rows` change. Load the next page then.
+ * @fires {CustomEvent<{ value: string }>} row-press - When a row is pressed, with `pressable-rows`, with the row's key as `value`.
  * @fires {CustomEvent<{ value: string, item: string }>} menu-select - When an item in a row's menu is chosen, with the row's key as `value` and the item's value as `item`.
  * @fires {CustomEvent<{ value: string, item: string, checked: boolean }>} menu-check - When a checkbox item in a row's menu is toggled, with the row's key, the item's value and the state it should change to. The menu stays open; set `rows` or `menu` again with the new `checked` to show it.
  */
@@ -500,6 +571,8 @@ export class GwTable extends GwElement {
     menu: { type: "json" },
     menuTrigger: { attribute: "menu-trigger", reflect: true },
     menuLabel: { attribute: "menu-label" },
+    pressableRows: { type: "boolean", attribute: "pressable-rows" },
+    currentRow: { attribute: "current-row" },
   } as const;
 
   static override styles = [
@@ -656,6 +729,18 @@ export class GwTable extends GwElement {
         background: inherit;
       }
 
+      /* The picked row's fill is see-through, so a pinned cell needs the
+         surface under it too */
+      .pinning tbody tr[data-current]:has(> td.pinned) {
+        --_gw-table-current: var(
+          --gw-table-current-background,
+          var(--gw-color-fill-accent-quiet)
+        );
+        background:
+          linear-gradient(var(--_gw-table-current), var(--_gw-table-current)),
+          var(--gw-color-surface-raised);
+      }
+
       /* Fade only the cells that scroll past. A mask across the whole frame
          here would cut a stripe out of each group heading. */
       :host([scroll-edges]:state(more-start))
@@ -756,19 +841,117 @@ export class GwTable extends GwElement {
         background: var(--gw-color-fill-neutral-hovered);
       }
 
+      /* A pressable row is at least a finger tall, with a button covering its
+         first cell, behind what's in it, so text there still selects */
+      tbody tr[data-press] {
+        cursor: pointer;
+      }
+
+      tbody tr[data-press] > td {
+        height: var(--gw-target-min, auto);
+      }
+
+      /* Not while a control inside it is the one pressed */
+      tbody
+        tr[data-press]:active:not(
+          :has(
+            :is(
+              a,
+              input,
+              select,
+              textarea,
+              label,
+              summary,
+              button:not(.press),
+              [tabindex],
+              gw-button,
+              gw-menu-button,
+              gw-select,
+              gw-segmented
+            ):active
+          )
+        ) {
+        background: var(--gw-color-fill-neutral-pressed);
+      }
+
+      /* Over the hover fill too, so it stays as picked under the pointer */
+      tbody tr[data-current]:not(.spacer, .skeleton) {
+        background: var(
+          --gw-table-current-background,
+          var(--gw-color-fill-accent-quiet)
+        );
+      }
+
+      /* A bar at its start, so it isn't told apart by color alone */
+      tbody tr[data-current] > td:first-child {
+        box-shadow: inset var(--_gw-table-bar) 0
+          var(--gw-table-current-bar, var(--gw-color-accent));
+      }
+
+      tbody {
+        --_gw-table-bar: 0.1875rem;
+      }
+
+      tbody:dir(rtl) {
+        --_gw-table-bar: -0.1875rem;
+      }
+
+      td:has(> .press) {
+        position: relative;
+        z-index: 0;
+      }
+
+      .press {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        width: 100%;
+        padding: 0;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        outline: none;
+      }
+
+      /* Clear of a contained table's pinned headings as the keys reach it */
+      :host([contained]) .press {
+        scroll-margin-top: calc(
+          2 *
+            var(
+              --gw-table-header-height,
+              max(2.5rem, var(--gw-target-min, 0px))
+            )
+        );
+      }
+
+      tbody tr:has(> td > .press:focus-visible:not([data-pointed])) {
+        outline: var(--gw-focus-width) solid var(--gw-color-focus);
+        outline-offset: calc(-1 * var(--gw-focus-width));
+      }
+
       /* A row with a menu takes the focus, its ring inside the frame */
       tbody tr[data-menu]:focus-visible {
         outline-offset: calc(-1 * var(--gw-focus-width));
       }
 
       /* A pinned cell lies over its row's ring, so it draws its share */
-      .pinning tr[data-menu]:focus-visible > td.pinned {
+      .pinning
+        tr:is(
+          [data-menu]:focus-visible,
+          :has(> td > .press:focus-visible:not([data-pointed]))
+        )
+        > td.pinned {
         box-shadow:
           inset 0 var(--gw-focus-width) var(--gw-color-focus),
           inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus);
       }
 
-      .pinning tr[data-menu]:focus-visible > td.pinned:first-child {
+      .pinning
+        tr:is(
+          [data-menu]:focus-visible,
+          :has(> td > .press:focus-visible:not([data-pointed]))
+        )
+        > td.pinned:first-child {
         box-shadow:
           inset var(--gw-focus-width) 0 var(--gw-color-focus),
           inset 0 var(--gw-focus-width) var(--gw-color-focus),
@@ -777,7 +960,10 @@ export class GwTable extends GwElement {
 
       :host(:dir(rtl))
         .pinning
-        tr[data-menu]:focus-visible
+        tr:is(
+          [data-menu]:focus-visible,
+          :has(> td > .press:focus-visible:not([data-pointed]))
+        )
         > td.pinned:first-child {
         box-shadow:
           inset calc(-1 * var(--gw-focus-width)) 0 var(--gw-color-focus),
@@ -872,8 +1058,30 @@ export class GwTable extends GwElement {
           outline-offset: calc(-1 * var(--gw-border-width));
         }
 
+        /* Forced colors drop fills and shadows, so the picked row takes an
+           outline */
+        tbody tr[data-current] {
+          outline: calc(2 * var(--gw-border-width)) solid Highlight;
+          outline-offset: calc(-2 * var(--gw-border-width));
+        }
+
+        /* A gradient is kept in forced colors, so it's dropped by name */
+        .pinning tbody tr[data-current]:has(> td.pinned) {
+          background-image: none;
+        }
+
+        .pinning tr[data-current] > td.pinned {
+          outline: calc(2 * var(--gw-border-width)) solid Highlight;
+          outline-offset: calc(-2 * var(--gw-border-width));
+        }
+
         /* Forced colors drop the shadows, so a pinned cell takes an outline */
-        .pinning tr[data-menu]:focus-visible > td.pinned {
+        .pinning
+          tr:is(
+            [data-menu]:focus-visible,
+            :has(> td > .press:focus-visible:not([data-pointed]))
+          )
+          > td.pinned {
           outline: var(--gw-focus-width) solid var(--gw-color-focus);
           outline-offset: calc(-1 * var(--gw-focus-width));
         }
@@ -1275,6 +1483,14 @@ export class GwTable extends GwElement {
   declare menuTrigger: "auto" | "always" | "none";
   /** The ⋮ button's tooltip. */
   declare menuLabel: string;
+  declare pressableRows: boolean;
+  declare currentRow: string;
+
+  /** The key of the row last focused or pressed, where Tab comes back to. */
+  #lastRow: string | undefined;
+
+  /** Where the pointer went down on the rows, to tell a press from a drag. */
+  #down: { readonly x: number; readonly y: number } | undefined;
 
   /** The search field, a `gw-input`, so it looks and sizes as every field does. */
   readonly #search = h("gw-input", {
@@ -1665,6 +1881,8 @@ export class GwTable extends GwElement {
     this.menu = [];
     this.menuTrigger = "auto";
     this.menuLabel = "More actions";
+    this.pressableRows = false;
+    this.currentRow = "";
   }
 
   override connectedCallback() {
@@ -1773,9 +1991,10 @@ export class GwTable extends GwElement {
   }
 
   /**
-   * The rows to draw: those in view, the row with the focus, so it keeps it,
-   * and in a contained table the heading of the group the first in view falls
-   * under, so it can stay pinned.
+   * The rows to draw: those in view, the row with the focus and any with a
+   * popover open, so they keep them, the pressable row Tab reaches, and in a
+   * contained table the heading of the group the first in view falls under,
+   * so it can stay pinned.
    */
   #pinned(range: Range) {
     const indexes = defaultRangeExtractor(range);
@@ -1784,20 +2003,217 @@ export class GwTable extends GwElement {
 
     if (this.contained && heading !== -1) extra.push(heading);
 
-    const focused = this.#indexOf.get(this.#focusedKey() ?? "");
+    const open =
+      this.shadowRoot?.querySelectorAll("tbody :is(:popover-open, [open])") ??
+      [];
 
-    if (focused !== undefined) extra.push(focused);
+    for (const key of [
+      this.#keyAt(this.shadowRoot?.activeElement),
+      ...Array.from(open, (element) => this.#keyAt(element)),
+      this.#pressing() ? this.#stopKey() : undefined,
+    ]) {
+      const index = key === undefined ? undefined : this.#indexOf.get(key);
+
+      if (index !== undefined) extra.push(index);
+    }
 
     return extra.every((index) => indexes.includes(index))
       ? indexes
       : [...new Set([...indexes, ...extra])].sort((a, b) => a - b);
   }
 
-  /** The key of the row the focus is in. */
-  #focusedKey() {
-    const row = this.shadowRoot?.activeElement?.closest('tr[data-key^="row:"]');
+  /** The key of the row an element of the body is in. */
+  #keyAt(element: Element | null | undefined) {
+    return element
+      ?.closest('tr[data-key^="row:"]')
+      ?.getAttribute("data-key")
+      ?.slice("row:".length);
+  }
 
-    return row?.getAttribute("data-key")?.slice("row:".length);
+  /** Whether rows are pressed, which needs their keys. */
+  #pressing() {
+    return this.pressableRows && this.rowKey !== "";
+  }
+
+  /**
+   * The pressable row Tab reaches: the one last focused, else the picked
+   * one, else the first shown.
+   */
+  #stopKey() {
+    return (
+      [this.#lastRow, this.currentRow].find(
+        (key) => key !== undefined && this.#indexOf.has(key),
+      ) ?? this.#shown.find((shown) => shown.kind === "row")?.key
+    );
+  }
+
+  /** Marks the picked row, and which pressable row Tab reaches. */
+  #markRows() {
+    const stop = this.#pressing() ? this.#stopKey() : undefined;
+
+    for (const entry of this.#drawnRows.values()) {
+      if (entry.kind !== "row") continue;
+
+      const key = entry.tr.dataset["key"]?.slice("row:".length);
+
+      const current =
+        this.rowKey !== "" && this.currentRow !== "" && key === this.currentRow;
+
+      setAttribute(entry.tr, "data-current", current);
+      setAttribute(
+        entry.tr,
+        "aria-current",
+        current && entry.press === null ? "true" : null,
+      );
+
+      if (entry.press === null) continue;
+
+      setAttribute(entry.press, "aria-current", current ? "true" : null);
+      entry.press.tabIndex = key === stop ? 0 : -1;
+
+      // Its ⋮ goes with it, so the rows stay one stop
+      if (entry.more !== null) entry.more.tabIndex = entry.press.tabIndex;
+    }
+  }
+
+  /** A row's own button, when it can be pressed. */
+  #pressOf(row: Element | null | undefined) {
+    const press = row?.querySelector(":scope > td > .press");
+
+    return press instanceof HTMLButtonElement ? press : null;
+  }
+
+  /** The drawn row an event happened in. */
+  #rowIn(path: readonly EventTarget[]) {
+    return path
+      .filter((node) => node instanceof HTMLTableRowElement)
+      .find((row) => row.parentNode === this.#body);
+  }
+
+  /**
+   * Fires `row-press` for a press on a pressable row, but not one on a
+   * control in it, nor a drag, such as one that selects text.
+   */
+  #onPress(event: MouseEvent) {
+    const down = this.#down;
+
+    this.#down = undefined;
+
+    if (!this.#pressing() || event.defaultPrevented) return;
+
+    const path = event.composedPath();
+    const row = this.#rowIn(path);
+    const key = row?.dataset["key"];
+
+    if (row === undefined || !key?.startsWith("row:")) return;
+
+    const press = this.#pressOf(row);
+
+    if (
+      press === null ||
+      pressedBelow<EventTarget>(
+        path,
+        row,
+        (node) =>
+          node !== press &&
+          node instanceof Element &&
+          node.matches(rowControls),
+      )
+    ) {
+      return;
+    }
+
+    if (
+      down !== undefined &&
+      event.detail > 0 &&
+      Math.hypot(event.clientX - down.x, event.clientY - down.y) > 4
+    ) {
+      return;
+    }
+
+    // So the keys carry on from it, and a page's overlay gives the focus back,
+    // with no ring for a pointer's press
+    press.toggleAttribute("data-pointed", event.detail > 0);
+    press.focus({ preventScroll: true });
+
+    this.dispatchEvent(
+      new CustomEvent("row-press", {
+        detail: { value: key.slice("row:".length) },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  /** Moves between pressable rows with Up, Down, Home and End. */
+  #onRowKey(event: KeyboardEvent) {
+    if (
+      !this.#pressing() ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)
+    ) {
+      return;
+    }
+
+    const path = event.composedPath();
+    const row = this.#rowIn(path);
+    const key = row?.dataset["key"];
+
+    // Left to a field, a control that uses the arrows, or a popup
+    if (
+      row === undefined ||
+      !key?.startsWith("row:") ||
+      pressedBelow<EventTarget>(
+        path,
+        row,
+        (node) =>
+          node instanceof Element &&
+          node.matches(
+            `${typingTargets}, ${arrowOwners}, gw-popover, dialog, [popover]`,
+          ),
+      )
+    ) {
+      return;
+    }
+
+    const from = this.#indexOf.get(key.slice("row:".length));
+
+    if (from === undefined) return;
+
+    event.preventDefault();
+
+    const rows = [...this.#indexOf.values()];
+    const at = rows.indexOf(from);
+
+    const to = {
+      ArrowUp: rows[at - 1],
+      ArrowDown: rows[at + 1],
+      Home: rows[0],
+      End: rows.at(-1),
+    }[event.key];
+
+    const target = to === undefined ? undefined : this.#shown[to];
+
+    if (target?.kind !== "row") return;
+
+    // Drawn first, when it's out of view
+    this.#lastRow = target.key;
+    this.#renderBody();
+
+    const left = this.#scroller.scrollLeft;
+    const drawn = this.#drawnRows.get(`row:${target.key}`);
+
+    if (drawn?.kind !== "row") return;
+
+    // The browser scrolls to it, but not sideways back to the first column.
+    // Firefox leaves a row that's only partly in view where it is.
+    drawn.press?.focus();
+    drawn.press?.scrollIntoView({ block: "nearest" });
+    this.#scroller.scrollLeft = left;
   }
 
   /**
@@ -1979,11 +2395,15 @@ export class GwTable extends GwElement {
       menu.label = this.#nameOf(row, key);
 
       // The menu gives the focus back to what had it as it opened: what was
-      // focused in the row, or the row itself
+      // focused in the row, or the row itself, a pressable row's button
       const active = this.shadowRoot?.activeElement;
 
-      if (target instanceof HTMLElement && !target.contains(active ?? null))
-        target.focus({ preventScroll: true });
+      if (target instanceof HTMLElement && !target.contains(active ?? null)) {
+        const press = this.#pressOf(target);
+
+        press?.setAttribute("data-pointed", "");
+        (press ?? target).focus({ preventScroll: true });
+      }
     });
 
     on(menu, "select", (event) => {
@@ -2040,7 +2460,9 @@ export class GwTable extends GwElement {
           document.activeElement === document.body ||
           this.shadowRoot?.activeElement === menu)
       ) {
-        this.#rowElement(key)?.focus({ preventScroll: true });
+        const row = this.#rowElement(key);
+
+        (this.#pressOf(row) ?? row)?.focus({ preventScroll: true });
       }
 
       // A row drawn while the menu was open still says it is
@@ -2726,14 +3148,14 @@ export class GwTable extends GwElement {
 
     const wanted = new Set<Element>(next);
 
-    // A focused row with a menu, or its ⋮, keeps the focus as it's drawn again
+    // A focused row, its button or its ⋮ keeps the focus as it's drawn again
     const active = this.shadowRoot?.activeElement;
-    const activeRow = active?.closest("tr[data-menu]");
+    const activeRow = active?.closest('tr[data-key^="row:"]');
 
-    const focusKey =
-      activeRow && (active === activeRow || active?.part.contains("more"))
-        ? activeRow.getAttribute("data-menu")
-        : null;
+    const control =
+      active === activeRow
+        ? ":scope"
+        : ["press", "more"].find((part) => active?.part.contains(part));
 
     // Only the rows coming into view or leaving it are added or taken off:
     // moving the rest too makes the browser style and lay them all out again,
@@ -2746,14 +3168,15 @@ export class GwTable extends GwElement {
 
     this.#place(next);
 
-    if (focusKey !== null && active && !active.isConnected) {
-      const row = this.#rowElement(focusKey);
+    if (activeRow && control !== undefined && active && !active.isConnected) {
+      const row = rows.find(
+        (each) => each.dataset["key"] === activeRow.getAttribute("data-key"),
+      );
 
-      const control =
-        active === activeRow ? row : row?.querySelector("button.more");
+      const target =
+        control === ":scope" ? row : row?.querySelector(`button.${control}`);
 
-      if (control instanceof HTMLElement)
-        control.focus({ preventScroll: true });
+      if (target instanceof HTMLElement) target.focus({ preventScroll: true });
     }
 
     // Measured a frame later, once what's in the rows has drawn: measured at
@@ -2785,6 +3208,8 @@ export class GwTable extends GwElement {
       this.#placeThumb();
     });
 
+    this.#markRows();
+
     virtualizer._willUpdate();
   }
 
@@ -2794,6 +3219,7 @@ export class GwTable extends GwElement {
 
     const holders = drawn.map((column) => {
       const cell = h("td", { class: cellClass(column), part: "cell" });
+
       const holder = column.pinned
         ? h("div", { class: "pinned-content", part: "pinned-content" })
         : cell;
@@ -2818,6 +3244,7 @@ export class GwTable extends GwElement {
       cells: [],
       menuCell,
       more: null,
+      press: null,
       revision: -1,
     };
   }
@@ -2835,16 +3262,38 @@ export class GwTable extends GwElement {
     const { row, key } = shown;
     const { tr } = entry;
     const menu = this.#hasMenus && this.#menuOf(row).length > 0;
+    const pressing = this.#pressing();
+    // A pressable row's button takes its menu keys, rather than a second stop
+    const rowStop = menu && !pressing;
     let replaced = false;
 
     setAttribute(tr, "data-menu", menu ? key : null);
     setAttribute(tr, "data-menu-open", menu && key === this.#menuFor);
-    setAttribute(tr, "tabindex", menu ? 0 : null);
+    setAttribute(tr, "tabindex", rowStop ? 0 : null);
     setAttribute(
       tr,
       "aria-keyshortcuts",
-      menu ? "Shift+F10 ContextMenu" : null,
+      rowStop ? "Shift+F10 ContextMenu" : null,
     );
+    setAttribute(tr, "data-press", pressing);
+
+    if (pressing) {
+      if (entry.press === null) {
+        entry.press = h("button", {
+          type: "button",
+          class: "press",
+          part: "press",
+        });
+        tr.cells[0]?.prepend(entry.press);
+      }
+
+      setAttribute(entry.press, "aria-label", this.#nameOf(row, key));
+      setAttribute(
+        entry.press,
+        "aria-keyshortcuts",
+        menu ? "Shift+F10 ContextMenu" : null,
+      );
+    }
 
     for (const [at, holder] of entry.holders.entries()) {
       const column = drawn[at];
@@ -2869,14 +3318,19 @@ export class GwTable extends GwElement {
         ((cell instanceof Element || cell instanceof CharacterData) &&
           cell.parentNode !== holder)
       ) {
-        holder.replaceChildren(cell);
+        // All but a pressable row's button, which shares the first cell
+        for (const child of Array.from(holder.childNodes)) {
+          if (child !== entry.press) child.remove();
+        }
+
+        holder.append(cell);
         entry.cells[at] = cell;
         replaced = true;
       }
 
       // Taken out with the old content, rather than moved somewhere by the app
       if (focus && (deepFocus() ?? document.body) === document.body) {
-        (atPlace(holder, focus) ?? entry.more ?? tr).focus({
+        (atPlace(holder, focus) ?? entry.press ?? entry.more ?? tr).focus({
           preventScroll: true,
         });
       }
@@ -2944,7 +3398,8 @@ export class GwTable extends GwElement {
   /**
    * Puts the body's rows in order around the one with the focus or an open
    * popover, which never moves: a row taken out of the table drops its focus
-   * and closes its popovers.
+   * and closes its popovers. A second such row may still have to move, which
+   * `moveBefore` does without loss in the browsers that have it.
    */
   #place(next: readonly HTMLTableRowElement[]) {
     const active = this.shadowRoot?.activeElement;
@@ -2954,15 +3409,25 @@ export class GwTable extends GwElement {
       next.find((row) => row.querySelector(":popover-open, [open]")) ??
       this.#before;
 
-    if (still.parentNode !== this.#body) this.#body.append(still);
+    const body: HTMLTableSectionElement & {
+      moveBefore?: (node: Node, child: Node | null) => void;
+    } = this.#body;
+
+    const put = (row: Element, before: Element | null) => {
+      if (body.moveBefore && row.parentNode === body) {
+        body.moveBefore(row, before);
+      } else {
+        body.insertBefore(row, before);
+      }
+    };
+
+    if (still.parentNode !== body) body.append(still);
 
     const at = next.indexOf(still);
     let last: Element = still;
 
     for (const row of next.slice(0, at).reverse()) {
-      if (last.previousElementSibling !== row) {
-        this.#body.insertBefore(row, last);
-      }
+      if (last.previousElementSibling !== row) put(row, last);
 
       last = row;
     }
@@ -2970,9 +3435,7 @@ export class GwTable extends GwElement {
     last = still;
 
     for (const row of next.slice(at + 1)) {
-      if (last.nextElementSibling !== row) {
-        this.#body.insertBefore(row, last.nextElementSibling);
-      }
+      if (last.nextElementSibling !== row) put(row, last.nextElementSibling);
 
       last = row;
     }
@@ -3009,6 +3472,52 @@ export class GwTable extends GwElement {
 
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, this.#sized];
     root.append(this.#toolbar, this.#frame);
+
+    // Only a mouse drags to a click, and a tap's click may be moved onto the
+    // button by the browser
+    this.#body.addEventListener("pointerdown", (event) => {
+      this.#down =
+        event.pointerType === "mouse"
+          ? { x: event.clientX, y: event.clientY }
+          : undefined;
+    });
+    this.#body.addEventListener("click", (event) => this.#onPress(event));
+    this.#body.addEventListener("keydown", (event) => this.#onRowKey(event));
+
+    // The ring comes back with a key, or as the focus moves off
+    for (const type of ["keydown", "focusout"]) {
+      this.#body.addEventListener(type, ({ target }) => {
+        if (
+          target instanceof Element &&
+          (type === "keydown" || this.shadowRoot?.activeElement !== target)
+        ) {
+          target.removeAttribute("data-pointed");
+        }
+      });
+    }
+
+    // Where Tab comes back to: the row whose button took the focus, or the one
+    // it left the rows from. Tabbing through the rows' own controls leaves it
+    for (const type of ["focusin", "focusout"] as const) {
+      this.#body.addEventListener(type, (event) => {
+        const { target, relatedTarget } = event;
+        const key = this.#rowIn(event.composedPath())?.dataset["key"];
+
+        if (
+          !this.#pressing() ||
+          !key?.startsWith("row:") ||
+          (type === "focusin"
+            ? !(target instanceof Element && target.matches(".press"))
+            : relatedTarget instanceof Node &&
+              this.#body.contains(relatedTarget))
+        ) {
+          return;
+        }
+
+        this.#lastRow = key.slice("row:".length);
+        this.#markRows();
+      });
+    }
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -3039,6 +3548,9 @@ export class GwTable extends GwElement {
       "menuTrigger",
       "menuLabel",
     ];
+
+    // The picked row is where Tab goes once the page moves it
+    if (changed.has("currentRow")) this.#lastRow = undefined;
 
     // A new starting state starts every group from it again, unless the
     // groups toggled from it came with it
@@ -3073,7 +3585,9 @@ export class GwTable extends GwElement {
     // A change of which cells there are draws every row again
     if (
       moreChanged ||
-      ["columns", "group", "rowKey"].some((name) => changed.has(name))
+      ["columns", "group", "rowKey", "pressableRows"].some((name) =>
+        changed.has(name),
+      )
     ) {
       this.#drawnRows.clear();
     }

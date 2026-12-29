@@ -283,6 +283,7 @@ export class GwDemoFrame extends GwElement {
       "pick",
       "mute",
       "menu-select",
+      "row-press",
       "expired",
       "paired",
       "done",

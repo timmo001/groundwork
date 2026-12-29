@@ -8,7 +8,7 @@
  *
  * @module
  */
-import { h, menuMoreIcon, type GwTable, type TableColumn, type TableRow } from "@timmo001/groundwork-ui";
+import { h, menuMoreIcon, on, type GwTable, type TableColumn, type TableRow } from "@timmo001/groundwork-ui";
 import { Match } from "effect";
 
 /** How long a page takes to "load", so its skeleton rows show. */
@@ -222,7 +222,7 @@ const serviceRows = (report: number): TableRow[] =>
 /** Services that report again and again, with controls that stay put as they do. */
 const services = {
   columns: [
-    { id: "name", header: "Service", wide: true },
+    { id: "name", header: "Service", wide: true, pinned: true },
     { id: "cpu", header: "CPU %", numeric: true },
     { id: "requests", header: "Requests", numeric: true },
     {
@@ -327,6 +327,13 @@ export const fillSampleTables = (
         else table.rows = serviceRows(++report);
       }, reportEvery);
     });
+
+    // With data-pick, the frame stands in for the app, picking a pressed row
+    if (table.dataset.pick !== undefined) {
+      on(table, "row-press", (event) => {
+        table.currentRow = event.detail.value;
+      });
+    }
 
     table.addEventListener("more", () => {
       setTimeout(() => {
