@@ -272,9 +272,9 @@ export interface ShellNotificationEvent extends ShellExtendableEvent {
 }
 
 /**
- * A notification's options with its buttons and picture, which only some
- * browsers show, and whether it alerts again in place of one with its tag.
- * TypeScript's DOM types leave them out.
+ * A notification's options with its buttons, picture and vibration, which
+ * only some browsers have, and whether it alerts again in place of one with
+ * its tag. TypeScript's DOM types leave them out.
  */
 export interface PushNotificationOptions extends NotificationOptions {
   actions?: ReadonlyArray<{
@@ -284,6 +284,7 @@ export interface PushNotificationOptions extends NotificationOptions {
   image?: string;
   /** Needs a `tag`: a browser refuses the notification without one. */
   renotify?: boolean;
+  vibrate?: number | number[];
 }
 
 /** An open window of the app, which a notification tap can bring forward. */
@@ -411,11 +412,40 @@ const tappedAction = (
     ? undefined
     : payload.actions?.[Number(action)];
 
+/** How long a push's picture has to load, its body included. */
+const pictureTimeout = 10_000;
+
+/** The picture at `url` as a data: address, or undefined if it isn't one. */
+const loadPicture = async (url: string) => {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(pictureTimeout),
+  });
+
+  if (!response.ok) return undefined;
+
+  const picture = await response.blob();
+
+  if (!picture.type.startsWith("image/")) return undefined;
+
+  const bytes = new Uint8Array(await picture.arrayBuffer());
+  let binary = "";
+
+  // A call takes only so many arguments, so read a slice at a time
+  for (let start = 0; start < bytes.length; start += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+
+  return `data:${picture.type};base64,${btoa(binary)}`;
+};
+
 /**
  * Shows the app's pushes as notifications and opens the app at the page a
  * tap points to, bringing an open window forward rather than opening another.
  * A `PushClose` closes the notifications with its tags, and ongoing work with
  * `cancel` its own.
+ *
+ * A notification with a picture shows at once without it, then quietly again
+ * with it if it loads within 10 seconds and the notification is still wanted.
+ * One with no tag gets a tag of its own for that, so it replaces no other.
  */
 export const servePush = (
   scope: PushWorkerScope,
@@ -425,14 +455,104 @@ export const servePush = (
   const pwa = resolveConfig(config);
   const base = new URL(pwa.scope, scope.location.href).href;
 
+  // Chromium forgets a notification it's still putting up if the ones showing
+  // are read meanwhile, so shows and reads never overlap
+  const showing = new Set<Promise<void>>();
+  const reading = new Set<Promise<unknown>>();
+
+  /** The newest push or close for each tag, by when it arrived. */
+  const latest = new Map<string, symbol>();
+
+  /** The pictures being added, by tag. */
+  const adding = new Map<string, Promise<void>>();
+
+  /**
+   * Shows once `after` and the reads under way are done. It's counted as
+   * showing from now, so a later read can't get in ahead of it.
+   */
+  const present = (show: () => Promise<void>, after?: Promise<void>) => {
+    const first = after === undefined ? [...reading] : [after, ...reading];
+
+    const shown: Promise<void> = (
+      first.length === 0 ? show() : Promise.allSettled(first).then(show)
+    ).finally(() => showing.delete(shown));
+
+    showing.add(shown);
+
+    return shown;
+  };
+
+  /** The notifications showing with `tag`, once no show is under way. */
+  const readTagged = async (
+    tag: string,
+  ): Promise<ReadonlyArray<{ readonly close: () => void }>> => {
+    // A show may start while the last ones are waited for
+    if (showing.size > 0)
+      return Promise.allSettled(showing).then(() => readTagged(tag));
+
+    const read = scope.registration
+      .getNotifications({ tag })
+      .finally(() => reading.delete(read));
+
+    reading.add(read);
+
+    return read;
+  };
+
   /** Closes the app's notifications showing with any of these tags. */
-  const closeTagged = (tags: ReadonlyArray<string>) =>
-    Promise.all(
+  const closeTagged = (tags: ReadonlyArray<string>) => {
+    const arrival = Symbol();
+
+    for (const tag of tags) latest.set(tag, arrival);
+
+    return Promise.all(
       tags.map(async (tag) => {
-        for (const shown of await scope.registration.getNotifications({ tag }))
-          shown.close();
+        const shown = await readTagged(tag);
+
+        // A newer push replaces what's showing, so leave its own alone
+        if (latest.get(tag) === arrival)
+          for (const notification of shown) notification.close();
       }),
     );
+  };
+
+  /** Shows the notification again with its picture, if it's still wanted. */
+  const addPicture = async (
+    title: string,
+    options: PushNotificationOptions & { tag: string },
+    image: string,
+    arrival: symbol,
+  ) => {
+    const data = await loadPicture(new URL(image, base).href);
+
+    if (data === undefined || (await readTagged(options.tag)).length === 0)
+      return;
+
+    const added = present(async () => {
+      // Checked here, as the show may have waited for a read
+      if (latest.get(options.tag) !== arrival) return;
+
+      const again = {
+        ...options,
+        image: data,
+        renotify: false,
+        silent: true,
+      };
+
+      // A browser refuses a silent notification that vibrates
+      delete again.vibrate;
+
+      await scope.registration.showNotification(title, again);
+    });
+
+    adding.set(options.tag, added);
+
+    try {
+      await added;
+    } finally {
+      adding.delete(options.tag);
+    }
+  };
 
   scope.addEventListener("push", (event) => {
     const text = event.data?.text() ?? "";
@@ -457,14 +577,43 @@ export const servePush = (
 
     const { title, options } = show(payload);
 
+    const { image, ...rest } = options;
+
+    // Where pictures aren't drawn, there's nothing to add later
+    const later =
+      image !== undefined &&
+      (typeof Notification === "undefined" ||
+        "image" in Notification.prototype);
+
     // A browser reads a relative picture from the worker's own address, so
     // resolve it against the scope as links are
-    const shown =
-      options.image === undefined
+    const shown = later
+      ? { ...rest, tag: rest.tag || `picture:${crypto.randomUUID()}` }
+      : image === undefined
         ? options
-        : { ...options, image: new URL(options.image, base).href };
+        : { ...options, image: new URL(image, base).href };
 
-    event.waitUntil(scope.registration.showNotification(title, shown));
+    const { tag } = shown;
+    const arrival = Symbol();
+
+    if (tag) latest.set(tag, arrival);
+
+    // An older picture still being added mustn't land on top of this one
+    const first = present(
+      () => scope.registration.showNotification(title, shown),
+      tag ? adding.get(tag) : undefined,
+    );
+
+    event.waitUntil(
+      later && tag
+        ? first.then(() =>
+            // The picture is extra: the push has done its job without it
+            addPicture(title, { ...shown, tag }, image, arrival).catch(
+              () => undefined,
+            ),
+          )
+        : first,
+    );
   });
 
   scope.addEventListener("notificationclick", (event) => {

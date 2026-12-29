@@ -338,7 +338,7 @@ servePush(self, config);
 | `title`, `body`, `tag`, `level` | Show the title and body, replace a notification with the same tag, alerting again, and stay quiet for `passive`. |
 | `ongoing` | Update by `id` until `done`, or close it when `cancel` is true. Updates stay quiet unless `level` is `alert`. Show status, progress as a percentage when `max` is positive and the start time if `started` is set. |
 | `link`, `actions` | A tap opens the main link, bringing an existing app window forward when possible. Each button opens its own link. Keep the main destination on the tap because `Notification.maxActions` can be zero. |
-| `image` | Show a large picture where supported, such as Chrome on Android. Relative URLs resolve against the scope. The browser sends cookies for images on the app's origin. |
+| `image` | Show a large picture where supported, such as Chrome on Android. The notification shows at once, and the picture is added quietly if it loads within 10 seconds. Relative URLs resolve against the scope. Cookies are sent for pictures on the app's origin, and a picture on another origin has to allow the app's origin (CORS). |
 | `expires` | Nothing: a browser can't time a notification out. The [shell](/platforms/phones/shell#push-notifications) uses it. |
 
 ![The demo's test push in the shade, on Base, dark](/screenshots/phones/push-base-dark.png)

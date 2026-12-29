@@ -1,15 +1,16 @@
 /**
  * Checks that a push's buttons each open their own page, and a tap on the
- * notification itself still opens the payload's link, that a relative
- * picture resolves against the app's scope, and that a close push takes back
- * only the notifications it names.
+ * notification itself still opens the payload's link, that a picture never
+ * holds a notification back or brings back one that's gone, and that a close
+ * push takes back only the notifications it names.
  */
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 import type { PushClose, PushPayload } from "./push.ts";
 import {
   pushNotification,
   servePush,
+  type PushNotificationOptions,
   type PushWorkerScope,
   type ShellNotificationEvent,
   type ShellPushEvent,
@@ -136,53 +137,192 @@ describe("push tags", () => {
   });
 });
 
-describe("push pictures", () => {
-  test("a relative picture resolves against the app's scope", async () => {
-    let push: Listener | undefined;
-    let shown: string | undefined;
-    const waits: Array<Promise<unknown>> = [];
+/** A worker under `/app/` whose picture requests wait to be answered. */
+const pictureWorker = () => {
+  let push: Listener | undefined;
+  const shown: Array<PushNotificationOptions> = [];
+  const showing = new Set<string>();
 
-    function addEventListener(
-      type: "push",
-      listener: (event: ShellPushEvent) => void,
-    ): void;
-    function addEventListener(
-      type: "notificationclick",
-      listener: (event: ShellNotificationEvent) => void,
-    ): void;
-    function addEventListener(type: string, listener: Listener) {
-      if (type === "push") push = listener;
-    }
+  const asked: Array<{
+    readonly url: string;
+    readonly shownBefore: number;
+    readonly answer: (response: Response) => void;
+  }> = [];
 
-    servePush(
-      {
-        location: { href: "https://app.local/app/sw.js" },
-        registration: {
-          showNotification: async (_title, options) => {
-            shown = options?.image;
-          },
-          getNotifications: async () => [],
+  const waits: Array<Promise<unknown>> = [];
+
+  spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      (url: string | URL | Request) =>
+        new Promise<Response>((answer) =>
+          asked.push({
+            url: new Request(url).url,
+            shownBefore: shown.length,
+            answer,
+          }),
+        ),
+      { preconnect: () => {} },
+    ),
+  );
+
+  function addEventListener(
+    type: "push",
+    listener: (event: ShellPushEvent) => void,
+  ): void;
+  function addEventListener(
+    type: "notificationclick",
+    listener: (event: ShellNotificationEvent) => void,
+  ): void;
+  function addEventListener(type: string, listener: Listener) {
+    if (type === "push") push = listener;
+  }
+
+  servePush(
+    {
+      location: { href: "https://app.local/app/sw.js" },
+      registration: {
+        showNotification: async (_title, options = {}) => {
+          shown.push(options);
+          showing.add(options.tag ?? "");
         },
-        clients: { matchAll: async () => [], openWindow: async () => null },
-        addEventListener,
+        getNotifications: async ({ tag }) =>
+          showing.has(tag) ? [{ close: () => showing.delete(tag) }] : [],
       },
-      { name: "App", scope: "/app/" },
-    );
+      clients: { matchAll: async () => [], openWindow: async () => null },
+      addEventListener,
+    },
+    { name: "App", scope: "/app/" },
+    {
+      show: (each) => {
+        const { title, options } = pushNotification(each);
 
-    push?.(
-      Object.assign(new Event("push"), {
-        notification: { close: () => {}, data: null },
-        data: {
-          text: () =>
-            JSON.stringify({ title: payload.title, image: "alerts/1.jpg" }),
-        },
-        waitUntil: (promise: Promise<unknown>) => waits.push(promise),
-      }),
-    );
+        return { title, options: { ...options, vibrate: [100] } };
+      },
+    },
+  );
 
-    await Promise.all(waits);
+  return {
+    shown,
+    showing,
+    asked,
+    send: async (body: PushPayload | PushClose) => {
+      push?.(
+        Object.assign(new Event("push"), {
+          notification: { close: () => {}, data: null },
+          data: { text: () => JSON.stringify(body) },
+          waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+        }),
+      );
 
-    expect(shown).toBe("https://app.local/app/alerts/1.jpg");
+      await Bun.sleep(0);
+    },
+    /** Answers every picture request, then waits for the pushes to finish. */
+    answer: async (status = 200, type = "image/png") => {
+      for (const request of asked)
+        request.answer(
+          new Response(new Uint8Array([1, 2, 3]), {
+            status,
+            headers: { "content-type": type },
+          }),
+        );
+
+      await Promise.all(waits);
+    },
+  };
+};
+
+describe("push pictures", () => {
+  const door: PushPayload = {
+    title: "Door",
+    tag: "door",
+    image: "alerts/1.jpg",
+  };
+
+  afterEach(() => {
+    mock.restore();
+  });
+
+  test("shows before asking for the picture, then quietly with it", async () => {
+    const worker = pictureWorker();
+
+    await worker.send(door);
+    await worker.answer();
+
+    expect(worker.asked).toMatchObject([
+      { url: "https://app.local/app/alerts/1.jpg", shownBefore: 1 },
+    ]);
+    expect(worker.shown).toMatchObject([
+      { tag: "door", renotify: true, vibrate: [100] },
+      {
+        tag: "door",
+        image: "data:image/png;base64,AQID",
+        renotify: false,
+        silent: true,
+      },
+    ]);
+    expect(worker.shown[0]).not.toHaveProperty("image");
+    expect(worker.shown[1]).not.toHaveProperty("vibrate");
+  });
+
+  test("one closed while its picture loads stays closed", async () => {
+    const worker = pictureWorker();
+
+    await worker.send(door);
+    await worker.send({ close: ["door"] });
+    await worker.answer();
+
+    expect(worker.shown).toHaveLength(1);
+  });
+
+  test("a close that follows a push still waiting to show closes it", async () => {
+    const worker = pictureWorker();
+
+    await worker.send({ title: "Door", tag: "door" });
+    // The first close's read holds the next show back
+    await Promise.all([
+      worker.send({ close: ["door"] }),
+      worker.send({ title: "Bell", tag: "bell" }),
+      worker.send({ close: ["bell"] }),
+    ]);
+    await worker.answer();
+
+    expect(worker.showing).toEqual(new Set());
+  });
+
+  test("an older picture never lands on a newer push with its tag", async () => {
+    const worker = pictureWorker();
+
+    await worker.send(door);
+    await worker.send({ title: "Door again", tag: "door" });
+    await worker.answer();
+
+    expect(worker.shown).toHaveLength(2);
+  });
+
+  test("without a tag each shows at once and replaces no other", async () => {
+    const worker = pictureWorker();
+    const untagged = { title: "Door", image: "alerts/1.jpg" };
+
+    await worker.send(untagged);
+    await worker.send(untagged);
+
+    expect(worker.shown).toHaveLength(2);
+    expect(worker.shown[0]?.tag).not.toBe(worker.shown[1]?.tag);
+    expect(worker.shown[0]).not.toHaveProperty("renotify");
+  });
+
+  test("a failed picture leaves the alert as it was", async () => {
+    for (const [status, type] of [
+      [404, "image/png"],
+      [200, "text/html"],
+    ] as const) {
+      const worker = pictureWorker();
+
+      await worker.send(door);
+      await worker.answer(status, type);
+
+      expect(worker.shown).toHaveLength(1);
+    }
   });
 });
 
