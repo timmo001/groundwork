@@ -90,24 +90,24 @@ const askingRules: readonly {
 }[] = [
   // "No go-ahead needed"
   { rule: /\bgo-ahead\b/i },
-  // "Release it without asking"
+  // "Release it without asking", "push without waiting for confirmation"
   {
-    rule: /\b(without|rather than) (asking|being asked)\b(?! (for|about)\b)/i,
+    rule: /\b(without|rather than) (asking|being asked|waiting for (confirmation|approval))\b(?! (for|about)\b)/i,
     about: /\b(commit|push|releas|tag\b|chang)/i,
   },
-  // "Commit only when asked", "never push unless requested"
+  // "Commit only when asked", "never push unless you're told to"
   {
-    rule: /\b(unless|until|only (when|if|once|after|on)|only\b[^;]*\bwhen|(never|not)\b[^;]*\bwithout)\b[^;,]*?\b(asked|asks|requested|request)\b(?! otherwise)/i,
+    rule: /\b(unless|until|only (when|if|once|after|on)|only\b[^;]{0,120}\bwhen|(never|not)\b[^;]{0,120}\bwithout)\b[^;,]{0,120}?\b(asked|asks|requested|request|told (you )?to)\b(?! (do )?otherwise)/i,
     about: shipping,
   },
   // "Releases wait for the user to ask"
   {
-    rule: /\bwaits? (for|until)\b[^;]*\b(to ask|approv\w*|go-ahead|sign-off)\b/i,
+    rule: /\bwaits? (for|until)\b[^;]{0,120}\b(to ask|approv\w*|go-ahead|sign-off)\b/i,
     about: shipping,
   },
   // "A release needs approval", "each push requires authorization"
   {
-    rule: /\b(needs?|requires?)\b[^;]*\b(approval|sign-off|authori[sz]ation)\b/i,
+    rule: /\b(needs?|requires?)\b[^;]{0,120}\b(approval|sign-off|authori[sz]ation)\b/i,
     about: shipping,
   },
   // "Drafting notes doesn't authorize publication"
@@ -115,18 +115,23 @@ const askingRules: readonly {
     rule: /\bauthori[sz](es?|ation)( (for|to)\b| (the |a |its )?(commit|push|release|publication))/i,
     about: shipping,
   },
-  // "Ask before you push"
-  { rule: /\bask\b[^;,]*\bbefore (you |any |each )?(push|commit|releas|tag)/i },
-  // "Don't ask whether to push"
-  { rule: /\b(don't|do not|never) ask\b[^;]*\b(push|commit|releas|review)/i },
-  // "Changes are reviewed before they're pushed", but not "Review the diff
-  // before committing", which is the agent's own step
+  // "Ask before cutting a release", "get approval before tagging"
   {
-    rule: /\b(reviewed|approved|approval|sign-off|(a|an|no|keeps?|needs?|guided|diff) review)\b[^;]*\bbefore (the |a |any |each |every |you |it's |it is |they're )?(push|commit)/i,
+    rule: /\bask\b[^;,]{0,120}\bbefore (you |any |each |cutting (a |the )?(new )?)?(push|commit|releas|tag)|\bget (approval|sign-off) before ([\w-]+ ){0,4}?(pushing|committing|releasing|tagging)\b/i,
+  },
+  // "Don't ask whether to push"
+  {
+    rule: /\b(don't|do not|never) ask\b[^;]{0,120}\b(push|commit|releas|review)/i,
+  },
+  // "Changes are reviewed before they're pushed", "don't push until it's
+  // approved", but not "Review the diff before committing", which is the
+  // agent's own step
+  {
+    rule: /\b(reviewed|approved|approval|sign-off|(a|an|no|keeps?|needs?|guided|diff) review)\b[^;]{0,120}\bbefore (the |a |any |each |every |you |it's |it is |they're )?(push|commit)|\b(don't|do not|never) (push|commit)\b[^;,]{0,60}\buntil\b[^;,]{0,60}\b(reviewed|approved)\b/i,
   },
   // "No review needed", "skip the review", "no branches or reviews"
   {
-    rule: /\b(no|without( a| an| any)?|skips?( the| a)?|(doesn't|don't|does not) (take|need))( [\w-]+){0,2}? (review|sign-off|approval)s?\b|\bno\b[\w ,-]*\bor reviews\b/i,
+    rule: /\b(no|without( a| an| any)?|skips?( the| a)?|(doesn't|don't|does not) (take|need|require))( [\w-]+){0,2}? (review|sign-off|approval)s?\b|\bno\b[\w ,-]{0,120}\bor reviews\b/i,
     about: /\b(commit|push|releas|chang|branch|repositor|merg)/i,
   },
   // "Approval here means commit and push", "on approval, commit"
@@ -142,6 +147,29 @@ const notAsking =
 /** Rules about pull requests and comments, unless they're about a push too. */
 const elsewhere =
   /\b(comments?|repl(y|ies|ying)|pull requests?|PRs?|issues?)\b/i;
+
+/** A push into a pull request, or the branch one is on: about the request. */
+const pullRequestPlace =
+  /\bpush(es|ing)? (to|onto|into) ((a|an|the|any|another|their|its) )?([\w-]+['’]s? )?(pull requests?|PRs?)( branch(es)?)?\b|\b(pull requests?|PRs?) (on|in|into|against|from) ((a|an|the|any) )?([\w-]+ )?branch(es)?\b/gi;
+
+/**
+ * The part of a sentence that a match at `at` is about: its clause between
+ * semicolons, without an opening "When …," before the match and without what
+ * only says where a pull request is.
+ */
+const partAt = (text: string, at: number) => {
+  const start = text.lastIndexOf(";", at) + 1;
+  const end = text.indexOf(";", at);
+  const clause = text.slice(start, end === -1 ? text.length : end);
+
+  const opening =
+    clause.match(/^\s*(when(ever)?|if|after|once|while)\b[^,]*,/i)?.[0]
+      .length ?? 0;
+
+  return clause
+    .slice(at - start >= opening ? opening : 0)
+    .replace(pullRequestPlace, "");
+};
 
 /** The sentences of a Markdown file outside code blocks, and their lines. */
 const sentencesOf = (markdown: string) => {
@@ -177,7 +205,8 @@ const sentencesOf = (markdown: string) => {
     const marker = raw.match(/^\s*(`{3,}|~{3,})/)?.[1];
 
     if (fence !== undefined) {
-      if (marker?.startsWith(fence)) fence = undefined;
+      // A closing fence has no info string
+      if (marker?.startsWith(fence) && raw.trim() === marker) fence = undefined;
       continue;
     }
 
@@ -216,13 +245,18 @@ const askingLines = (markdown: string) => {
   for (const { line, text } of sentencesOf(markdown)) {
     if (notAsking.test(text)) continue;
 
-    if (elsewhere.test(text) && !/\b(commit|push|releas|branch)/i.test(text))
-      continue;
+    const mentionsElsewhere = elsewhere.test(text);
 
     for (const { rule, about } of askingRules) {
       const match = rule.exec(text);
 
       if (match === null || about?.test(text) === false) continue;
+
+      if (
+        mentionsElsewhere &&
+        !/\b(commit|push|releas|branch)/i.test(partAt(text, match.index))
+      )
+        continue;
 
       if (!lines.has(line)) lines.set(line, shorten(text, match.index));
       break;
@@ -265,7 +299,8 @@ const askingFindings = Effect.fn("askingFindings")(function* (
   );
 
   const named = [
-    ...(yield* read("AGENTS.md")).matchAll(/[\w./-]+\/SKILL\.md/g),
+    // Starts only where a path does, so a long word is read once
+    ...(yield* read("AGENTS.md")).matchAll(/(?<![\w./-])[\w./-]+\/SKILL\.md/g),
   ].flatMap(([match]) => {
     const file = path.normalize(match);
 
@@ -312,7 +347,7 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
     readonly only?: readonly SetupCheck[];
   } = {},
 ) {
-  const only = options.only ?? [];
+  const only = [...new Set(options.only)];
 
   const wanted = (check: SetupCheck) =>
     only.length === 0 || only.includes(check);
@@ -352,11 +387,11 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
       // Asked for alone, a check that couldn't run mustn't read as passing
       skipped: wanted("kind")
         ? []
-        : only
-            .filter(
-              (check) => check !== "asking" || options.asking !== undefined,
-            )
-            .map((check) => ({ check, reason: unkinded })),
+        : only.flatMap((check) =>
+            check !== "asking" || options.asking !== undefined
+              ? [{ check, reason: unkinded }]
+              : [],
+          ),
     };
 
     return report;

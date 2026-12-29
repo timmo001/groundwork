@@ -200,13 +200,14 @@ Release each change without asking.
 - Small changes skip the review.
 - There are no release branches or reviews.
 - On approval, commit and finish.
+- Commit, push and open pull requests only when asked.
 
 Once the change is built and the
 docs are updated, send it for a guided review before the
 push.
 `;
 
-const ruleLines = [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17];
+const ruleLines = [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18];
 
 /** Made-up text that looks close to a rule and isn't one. */
 const harmless = `# App
@@ -224,6 +225,9 @@ const harmless = `# App
 - Read tools need no approval.
 - Review the diff before committing.
 - Releases use a patch version unless the user asks otherwise.
+- Never push to a contributor's pull request without asking.
+- When a release fails, open an issue without asking.
+- Never approve or merge a pull request on a release branch without asking.
 
 \`\`\`sh
 # Push only when asked
@@ -255,6 +259,40 @@ describe("the asking check", () => {
 
     expect(askingAt(await run(manifestWith(repo()), { asking }))).toEqual([]);
   });
+
+  test("a fence closes only on a bare run of its own marker", async () => {
+    await writeFixture({
+      ...complete,
+      "AGENTS.md": `\`\`\`\`md
+\`\`\`sh
+Push only when asked.
+\`\`\`
+Push only when asked.
+\`\`\`\`
+
+\`\`\`md
+\`\`\`sh
+Push only when asked.
+\`\`\`
+
+Push only when asked.
+`,
+    });
+
+    expect(askingAt(await run(manifestWith(repo()), { asking }))).toEqual([
+      "AGENTS.md:13",
+    ]);
+  });
+
+  // Unbounded patterns take many seconds on a line like this
+  test("a long line doesn't stall it", async () => {
+    await writeFixture({
+      ...complete,
+      "AGENTS.md": `${"only ".repeat(20_000)}${"a/".repeat(50_000)} push\n`,
+    });
+
+    expect(askingAt(await run(manifestWith(repo()), { asking }))).toEqual([]);
+  }, 10_000);
 
   test("reads release skills, and a linked file once", async () => {
     const rule = "Release only when asked.\n";

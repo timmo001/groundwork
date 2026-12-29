@@ -80,7 +80,7 @@ export const SetupDocument = Schema.Struct({
    * Where what agents ask is settled, as the `asking` finding names it.
    * Setting it switches the check on.
    */
-  asking: Schema.optionalKey(Schema.NonEmptyString),
+  asking: Schema.optionalKey(Schema.String.check(Schema.isPattern(/\S/))),
 });
 
 export interface SetupDocument extends Schema.Schema.Type<
