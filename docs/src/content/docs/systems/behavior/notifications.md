@@ -90,7 +90,7 @@ Only `title` is required. `decodePushPayload` returns `undefined` for invalid pa
 | `body`, `tone` | Supporting text and the notification's tone |
 | `link`, `actions` | The page a tap opens, relative to the app's scope, and buttons with a `title` plus a `link`, a background `request` (`path`, optional `method` and `body`), or an inline `reply` (`placeholder`, `field`) |
 | `image` | A large picture, relative to the scope and fetched with the app's sign-in |
-| `tag` | Replace the previous notification with the same tag |
+| `tag` | Replace the previous notification with the same tag. The new one alerts again unless it's `passive` |
 | `level` | `alert` or `passive`, as in [Notifications](#notifications) |
 | `ongoing` | Update one notification as work progresses, or clear it with `cancel: true` |
 | `expires` | When the notification stops being useful, in Unix milliseconds. The shell takes it away then, and the PWA ignores it |

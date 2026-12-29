@@ -24,6 +24,7 @@ import {
   type Pwa,
   type PwaConfig,
 } from "@timmo001/groundwork-pwa/view";
+import type { PushNotificationOptions } from "@timmo001/groundwork-pwa/worker";
 import { Option, Schema } from "effect";
 
 import {
@@ -436,11 +437,16 @@ const connectFloor = (
         return;
       }
 
-      const shown: NotificationOptions = { data: { link: notice.link } };
+      const shown: PushNotificationOptions = { data: { link: notice.link } };
 
       if (notice.body !== undefined) shown.body = notice.body;
 
-      if (notice.tag !== undefined) shown.tag = notice.tag;
+      // One that replaces another alerts again, as it does in the shell. An
+      // empty tag is no tag, and `renotify` without one throws
+      if (notice.tag !== undefined && notice.tag !== "") {
+        shown.tag = notice.tag;
+        shown.renotify = true;
+      }
 
       await worker.showNotification(notice.heading, shown);
     },

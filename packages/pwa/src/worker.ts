@@ -273,7 +273,8 @@ export interface ShellNotificationEvent extends ShellExtendableEvent {
 
 /**
  * A notification's options with its buttons and picture, which only some
- * browsers show and TypeScript's DOM types leave out.
+ * browsers show, and whether it alerts again in place of one with its tag.
+ * TypeScript's DOM types leave them out.
  */
 export interface PushNotificationOptions extends NotificationOptions {
   actions?: ReadonlyArray<{
@@ -281,6 +282,8 @@ export interface PushNotificationOptions extends NotificationOptions {
     readonly title: string;
   }>;
   image?: string;
+  /** Needs a `tag`: a browser refuses the notification without one. */
+  renotify?: boolean;
 }
 
 /** An open window of the app, which a notification tap can bring forward. */
@@ -346,7 +349,8 @@ export interface PushOptions {
  * makes like ones replace each other, quiet for a passive one, its buttons,
  * each named by its place in `actions`, and the payload kept on the
  * notification for the tap. Ongoing work shows its status, progress and the
- * time it started, and stays until it's done.
+ * time it started, and stays until it's done. One that replaces another
+ * alerts again, but an update to ongoing work only with `level: "alert"`.
  */
 export const pushNotification = (payload: PushPayload) => {
   // Shown only against a maximum, and held between 0 and 100%
@@ -385,7 +389,13 @@ export const pushNotification = (payload: PushPayload) => {
 
   if (body !== undefined) options.body = body;
 
-  if (tag !== undefined) options.tag = tag;
+  // An empty tag is no tag, and `renotify` without one throws
+  if (tag !== undefined && tag !== "") {
+    options.tag = tag;
+    options.renotify =
+      payload.level === "alert" ||
+      (payload.level === undefined && payload.ongoing === undefined);
+  }
 
   if (payload.image !== undefined) options.image = payload.image;
 

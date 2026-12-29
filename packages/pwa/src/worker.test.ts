@@ -113,6 +113,29 @@ describe("push buttons", () => {
   });
 });
 
+describe("push tags", () => {
+  const ongoing = { id: "export", status: "Saving" };
+
+  test("one that replaces another alerts again, unless it's an update", () => {
+    const renotify = (push: Omit<PushPayload, "title">) =>
+      pushNotification({ title: "Door", ...push }).options.renotify;
+
+    expect(renotify({ tag: "door" })).toBe(true);
+    expect(renotify({ tag: "door", level: "alert" })).toBe(true);
+    expect(renotify({ tag: "door", level: "passive" })).toBe(false);
+    expect(renotify({ ongoing })).toBe(false);
+    expect(renotify({ ongoing, level: "alert" })).toBe(true);
+    expect(renotify({ ongoing, level: "passive" })).toBe(false);
+  });
+
+  test("without a tag it's left out, as a browser would refuse it", () => {
+    for (const push of [{}, { tag: "" }])
+      expect(
+        pushNotification({ title: "Door", ...push }).options,
+      ).not.toHaveProperty("renotify");
+  });
+});
+
 describe("push pictures", () => {
   test("a relative picture resolves against the app's scope", async () => {
     let push: Listener | undefined;
