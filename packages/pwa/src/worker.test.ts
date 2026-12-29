@@ -14,6 +14,7 @@ import {
   type PushWorkerScope,
   type ShellNotificationEvent,
   type ShellPushEvent,
+  type ShellWindowClient,
 } from "./worker.ts";
 
 const payload: PushPayload = {
@@ -111,6 +112,120 @@ describe("push buttons", () => {
         actions: [{ title: "Approve", request: { path: "/api/approve" } }],
       }),
     ).toBe("https://app.local/");
+  });
+});
+
+/**
+ * Taps a notification with one app window open, which behaves as Chromium's
+ * does: a navigation replaces the window's client, and the old one can't be
+ * focused after it. `navigation` is how the window answers `navigate()`.
+ */
+const tapWithWindow = async (
+  navigation: "goes" | "goes but reports failure" | "is refused once",
+  controlled = true,
+) => {
+  let click: Listener | undefined;
+  let refused = false;
+  let current = { id: "0", url: "https://app.local/" };
+  const seen = { forward: false, windows: 1 };
+
+  const move = (url: string) => {
+    current = { id: String(Number(current.id) + 1), url };
+  };
+
+  const client = ({ id, url }: typeof current): ShellWindowClient => ({
+    id,
+    url,
+    focus: async () => {
+      if (id !== current.id) throw new TypeError("The client is inactive.");
+
+      seen.forward = true;
+
+      return {};
+    },
+    navigate: async (target) => {
+      if (!controlled) throw new TypeError("Not the active service worker.");
+
+      if (navigation === "is refused once" && !refused) {
+        refused = true;
+        setTimeout(() => move("https://app.local/elsewhere"), 20);
+
+        throw new TypeError("Cannot navigate to URL");
+      }
+
+      if (navigation === "goes but reports failure") {
+        setTimeout(() => move(target), 20);
+
+        throw new TypeError("Cannot navigate to URL");
+      }
+
+      move(target);
+
+      return client(current);
+    },
+  });
+
+  servePush(
+    {
+      location: { href: "https://app.local/sw.js" },
+      registration: {
+        showNotification: async () => {},
+        getNotifications: async () => [],
+      },
+      clients: {
+        matchAll: async ({ includeUncontrolled }) =>
+          controlled || includeUncontrolled ? [client(current)] : [],
+        openWindow: async (url) => {
+          seen.windows++;
+          seen.forward = true;
+          move(url);
+
+          return null;
+        },
+      },
+      addEventListener: (type: string, listener: Listener) => {
+        if (type === "notificationclick") click = listener;
+      },
+    },
+    { name: "App" },
+  );
+
+  const waits: Array<Promise<unknown>> = [];
+
+  click?.(
+    Object.assign(new Event("notificationclick"), {
+      action: "",
+      data: null,
+      notification: { close: () => {}, data: payload },
+      waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+    }),
+  );
+
+  await Promise.all(waits);
+
+  return { ...seen, url: current.url };
+};
+
+describe("a tap with the app open", () => {
+  const door = "https://app.local/?camera=door";
+
+  test.each(["goes", "goes but reports failure", "is refused once"] as const)(
+    "comes forward at its page when the navigation %s",
+    async (navigation) => {
+      expect(await tapWithWindow(navigation)).toEqual({
+        forward: true,
+        windows: 1,
+        url: door,
+      });
+    },
+  );
+
+  test("a window the worker doesn't control gets a new one beside it", async () => {
+    expect(await tapWithWindow("goes", false)).toEqual({
+      forward: true,
+      windows: 2,
+      url: door,
+    });
   });
 });
 

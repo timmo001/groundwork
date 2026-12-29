@@ -289,6 +289,7 @@ export interface PushNotificationOptions extends NotificationOptions {
 
 /** An open window of the app, which a notification tap can bring forward. */
 export interface ShellWindowClient {
+  readonly id: string;
   readonly url: string;
   readonly focus: () => Promise<object>;
   readonly navigate: (url: string) => Promise<object | null>;
@@ -554,6 +555,54 @@ export const servePush = (
     }
   };
 
+  /** The app's window in front. Only one this worker controls can be navigated. */
+  const appWindow = async (clients: PushWorkerScope["clients"]) =>
+    (
+      await clients.matchAll({ type: "window", includeUncontrolled: false })
+    ).find(({ url }) => url.startsWith(base));
+
+  let taps = 0;
+
+  /** Brings the app's window forward at `target`, or opens one there. */
+  const openPage = async (
+    clients: PushWorkerScope["clients"],
+    target: string,
+  ) => {
+    const tap = ++taps;
+    let existing = await appWindow(clients);
+
+    if (existing === undefined) {
+      await clients.openWindow(target);
+
+      return;
+    }
+
+    // Before the navigation, which replaces this client with another
+    await existing.focus().catch(() => undefined);
+
+    for (let tries = 0; tries < 3 && existing !== undefined; tries++) {
+      const { id } = existing;
+
+      const moved = await existing.navigate(target).then(
+        () => true,
+        () => false,
+      );
+
+      if (moved) return;
+
+      // The window was already going somewhere. That can refuse this
+      // navigation, or only report it failed as it goes ahead, so see where
+      // the window ends up
+      for (let waits = 0; waits < 100 && existing?.id === id; waits++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        existing = await appWindow(clients);
+      }
+
+      // A later tap has the window now
+      if (existing?.url === target || tap !== taps) return;
+    }
+  };
+
   scope.addEventListener("push", (event) => {
     const text = event.data?.text() ?? "";
     const payload = decodePushPayload(text);
@@ -632,18 +681,6 @@ export const servePush = (
       base,
     ).href;
 
-    event.waitUntil(
-      scope.clients
-        .matchAll({ type: "window", includeUncontrolled: true })
-        .then(async (windows) => {
-          const existing = windows.find(({ url }) => url.startsWith(base));
-
-          if (existing === undefined) return scope.clients.openWindow(target);
-
-          await existing.navigate(target);
-
-          return existing.focus();
-        }),
-    );
+    event.waitUntil(openPage(scope.clients, target));
   });
 };
