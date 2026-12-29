@@ -64,7 +64,7 @@ Why: the time says how stale the sent version is.
 
 ## Picture choice
 
-When the choice is between looks: each option carries its own picture, and the words above the card stay to a sentence or two.
+When the choice is between looks: each option carries its own picture, and the words above the card stay to a sentence or two. Work that doesn't depend on the answer carries on meanwhile.
 
 ```markdown
 :::question

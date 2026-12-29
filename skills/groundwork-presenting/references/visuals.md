@@ -15,7 +15,7 @@ A visual earns its place when it explains something faster than words, most of a
 
 ## Diagrams
 
-Start high level: the first diagram is an overview of six boxes or fewer. Put detail in a fold under it, a guided review's chapter, or the attached page, each with its own diagram. In a message, a fenced `mermaid` block draws natively. In a page, `gw-diagram` takes Mermaid source, or nodes and edges for a small overview. A formatter reflows Mermaid text and breaks it, so put `<!-- prettier-ignore -->` before a `gw-diagram` with Mermaid in HTML.
+Start high level: the first diagram is an overview of six boxes or fewer. Put detail in a fold under it, a guide's chapter, or the attached page, each with its own diagram. In a message, a fenced `mermaid` block draws natively. In a page, `gw-diagram` takes Mermaid source, or nodes and edges for a small overview. A formatter reflows Mermaid text and breaks it, so put `<!-- prettier-ignore -->` before a `gw-diagram` with Mermaid in HTML.
 
 ## Mockups and pages
 

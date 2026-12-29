@@ -1,6 +1,6 @@
 ---
 title: Messages
-description: Write a Plannotator Inbox update, ask one question at a time and explain what Approve does on a guided review.
+description: Write a Plannotator Inbox update, ask one question at a time and show a change, whether it has landed or waits for a verdict.
 search:
   keywords:
     - Plannotator Inbox
@@ -8,6 +8,8 @@ search:
     - templates
     - questions
     - read-back
+    - walkthrough
+    - landed change
     - guided review
     - sign-off
     - commit only
@@ -53,7 +55,8 @@ Open the thread with a checklist and track progress there. Send a message when s
 | --- | --- |
 | Starting or resuming work | [Opener](#opener) or [handoff](#threads-across-sessions) |
 | A requested step finishes or stalls | [Landed](#landed) or [Blocker](#blocker) |
-| Sharing findings or a code change | [Report](#report) or [guided review](/workflow/presenting/messages#a-change-for-review) |
+| Sharing findings | [Report](#report) |
+| Showing a code change | [A change that landed](/workflow/presenting/messages#a-change-that-landed), or a [guided review](/workflow/presenting/messages#a-change-for-review) when it waits for a verdict |
 | The reader needs to choose | [Decision](#decision) |
 | Everything is done | [Wrap-up](#wrap-up) |
 
@@ -75,7 +78,7 @@ shortcuts, with the old page gone once it's done.
 
 ### Landed
 
-Group requested steps that finish together in one message, such as a commit and push, a release or a check.
+Group requested steps that finish together in one message, such as a commit and push, a release or a check. A code change the reader hasn't seen yet goes as [a change that landed](/workflow/presenting/messages#a-change-that-landed) instead.
 
 ```markdown
 :::success
@@ -92,7 +95,7 @@ Say what the problem rules out and what can still go ahead. Ask a question in a 
 The type check fails on `main` before this change, so it can't vouch for it.
 :::
 
-I'm carrying on with the rest, and the review will say which check didn't run.
+I'm carrying on with the rest, and the walkthrough will say which check didn't run.
 ```
 
 ### Report
@@ -118,16 +121,13 @@ The trace, the lines involved and what I ruled out.
 [The whole report](findings.html)
 ```
 
-### Guided review of a change [#a-change-for-review]
+### A change that landed [#a-change-that-landed]
 
-Send one guided review per repository so the reader can approve each separately. Each chapter sits beside the actual diff, with line comments, **Approve** and **Send feedback**. End the short report with [what Approve does](#sign-off).
+Which form a change takes comes from the reader's own instructions. Without any, show a change that has landed as a walkthrough: a guide, one per repository, with each chapter beside the actual diff. Send it with `submit_guide`, the exact diff in `patch` and no `review`, so it takes no verdict. Don't use `walkthrough: true`, which shows code as it is now, without a diff. Take the patch from the commits either side of what landed (`git diff <before> <after>`): a merge base with the branch it's now on leaves it empty. The message has no box and nothing to press:
 
 ```markdown
-The settings page is on the new layout, and the old page is gone.
-
-| Repository | Files | Lines |
-| --- | --- | --- |
-| app | 9 | +310 / -120 |
+The settings page is on the new layout, and the old page is gone. It's
+`3f2a1c0` on `main`, live on the staging site.
 
 <details>
 <summary>Recap</summary>
@@ -154,10 +154,28 @@ shortcuts, with the old page gone once it's done.
 
 </details>
 
-Approve commits and pushes to `main`.
+To change or undo it, just reply.
 ```
 
 Include a **Recap** fold and a **What changed** fold (what was built or edited and where it lives, plus anything left out), so the reader does not have to open the diff just to know what was done.
+
+Each piece of work gets its own thread. Small fixes needn't each have one: they can share a summary, each line linking to its commit. The walkthrough is the wrap-up too, and its thread stays unresolved so it can be read.
+
+### Guided review of a change [#a-change-for-review]
+
+When the reader's instructions ask to approve a change before it's pushed, send one guided review per repository so they can approve each separately. Each chapter sits beside the actual diff, with line comments, **Approve** and **Send feedback**. End the short report with [what Approve does](#sign-off).
+
+```markdown
+The settings page is on the new layout, and the old page is gone.
+
+| Repository | Files | Lines |
+| --- | --- | --- |
+| app | 9 | +310 / -120 |
+
+(The Recap, What changed and Checks folds, as above.)
+
+Approve commits and pushes to `main`.
+```
 
 ### Decision
 
@@ -203,7 +221,7 @@ Keep **one question open at a time**. Wait for the answer before posting anythin
 | Situation | What the card needs |
 | --- | --- |
 | Work must wait | `Stakes:` for what the answer affects. Use `Holds up:` for the step that waits or `Stopped:` if nothing can continue. |
-| Choosing a look | One [picture choice or prototype](/workflow/presenting/visuals) per option |
+| Choosing a look | One [picture choice or prototype](/workflow/presenting/visuals) per option. Work that doesn't depend on the answer carries on meanwhile. |
 | Proposing a visible change | `Where:`, `Before:` and `After:` showing the change in context |
 | The reader is thinking aloud | A read-back in their words, covering the whole design so far. Offer "Yes, that's it" and "Close, but needs changes". |
 | One action is the default | Offer the opposite as an unchecked box, such as "Commit only, don't push". A checked box means the reader already decided. |
@@ -216,21 +234,21 @@ Link to the detail behind the proposal, mark the recommended option where the re
 
 Use `<repository or area>: <the work>` for the thread name, such as `app: settings layout`. The same name finds the same thread across sessions. Read it before taking over, then say where the work stands:
 
-> Picked up from the earlier session. The guided review is still waiting on you.
+> Picked up from the earlier session. The question about the old page is still waiting on you.
 
 Name the subject in every message. A card read alone can't rely on "this", "the above", "as I said" or "see chat". Use `owner/repo#123` or the full URL for an issue or pull request. Avoid bare numbers and another machine's `localhost` links. Leave out the session, machine and folder: the Inbox already shows them.
 
 ## Sign-off
 
-Use the Inbox's own reviews. Open a browser review only if the reader asks or the Inbox can't show it.
+A [change that has landed](/workflow/presenting/messages#a-change-that-landed) needs none. For the rest, use the Inbox's own reviews. Open a browser review only if the reader asks or the Inbox can't show it.
 
 | What needs sign-off | How |
 | --- | --- |
-| A change in a Git repository | A guided review per repository; its message says what Approve does |
+| A change in a Git repository, when the reader's instructions ask for it | A guided review per repository; its message says what Approve does |
 | A plan before building | The plan card, with the full plan attached; Start sets the checklist |
 | A document | The file attached for approval, with Approve and Send feedback |
 | A change to a live system | A guided review of the change's patch; Approve applies it |
-| Explaining code that isn't changing | A walkthrough guide, with no verdict |
+| Explaining code that isn't changing | A guide with `walkthrough: true`, with no verdict |
 
 For a Git change, say exactly what **Approve** will do:
 

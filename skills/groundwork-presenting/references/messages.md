@@ -22,7 +22,7 @@ When a job or another agent started the work, the recap says so. Leave out where
 
 ## Landed
 
-When something the reader asked for happens: a commit, a push, a release, a check they asked for. Things that land together share one message.
+When something the reader asked for happens: a commit, a push, a release, a check they asked for. Things that land together share one message. A code change the reader hasn't seen yet goes as [a change that landed](#a-change-that-landed) instead.
 
 ```markdown
 :::success
@@ -39,7 +39,7 @@ When something stops a step or changes what the reader would do.
 The type check fails on `main` before this change, so it can't vouch for it.
 :::
 
-I'm carrying on with the rest, and the review will say which check didn't run.
+I'm carrying on with the rest, and the walkthrough will say which check didn't run.
 ```
 
 A question follows only when the work really can't go on, as its own message.
@@ -49,7 +49,7 @@ A question follows only when the work really can't go on, as its own message.
 When a session takes over a thread another one started, after reading it.
 
 ```markdown
-Picked up from the earlier session. The guided review is still waiting on you.
+Picked up from the earlier session. The question about the old page is still waiting on you.
 ```
 
 ## Report
@@ -80,16 +80,13 @@ The trace, the lines involved and what I ruled out.
 
 At most three things worth a look, and none when nothing is. The table only when it's faster than words. The full report is an attached page (`groundwork-pages`).
 
-## A change, for review
+## A change that landed
 
-A guided review (`submit_guide` with `review: true`), one per repository. Its `body` is a short report ending in what Approve does:
+A walkthrough: a guide sent with `submit_guide`, one per repository, with the change's exact diff in `patch` and no `review`, so it takes no verdict. Not `walkthrough: true`, which shows code as it is now, without a diff. Take the patch from the commits either side of what landed (`git diff <before> <after>`): a merge base with the branch it's now on leaves it empty. Its `body` has no box and nothing to press:
 
 ```markdown
-The settings page is on the new layout, and the old page is gone.
-
-| Repository | Files | Lines |
-| --- | --- | --- |
-| app | 9 | +310 / -120 |
+The settings page is on the new layout, and the old page is gone. It's
+`3f2a1c0` on `main`, live on the staging site.
 
 <details>
 <summary>Recap</summary>
@@ -116,10 +113,14 @@ shortcuts, with the old page gone once it's done.
 
 </details>
 
-Approve commits and pushes to `main`.
+To change or undo it, just reply.
 ```
 
-Include a **Recap** fold (what was asked for) and a **What changed** fold (what was built or edited and where it lives, plus anything left out), so the reader can see what changed and where without opening the diff first. On the main branch or a branch with an open pull request, add the box from `questions.md` under it. The guide itself:
+Include a **Recap** fold (what was asked for) and a **What changed** fold (what was built or edited and where it lives, plus anything left out), so the reader can see what changed and where without opening the diff first.
+
+Each piece of work gets its own thread. Small fixes needn't each have one: they can share a summary, each line linking to its commit. The walkthrough is the wrap-up too, and its thread stays unresolved so it can be read.
+
+The guide itself:
 
 - `intent` says what was asked, in the asker's words where they fit.
 - The first chapter is the part worth reading; glue and config come last, together.
@@ -127,7 +128,25 @@ Include a **Recap** fold (what was asked for) and a **What changed** fold (what 
 - Line `notes` where a hunk's reason isn't obvious, with where the reason came from.
 - A `diagram` on a chapter that's a flow of three or more steps.
 - `overview.text` lists the checks run and anything left unchecked.
-- No patch attached: the guide holds the diff. Attach one only when a browser review opens too.
+- No patch attached: the guide holds the diff.
+
+## A change, for review
+
+A guided review (`submit_guide` with `review: true`), one per repository, when the reader's instructions ask to approve a change before it's pushed. Build the guide as above. Its `body` is a short report ending in what Approve does:
+
+```markdown
+The settings page is on the new layout, and the old page is gone.
+
+| Repository | Files | Lines |
+| --- | --- | --- |
+| app | 9 | +310 / -120 |
+
+(The Recap, What changed and Checks folds, as above.)
+
+Approve commits and pushes to `main`.
+```
+
+On the main branch or a branch with an open pull request, add the box from `questions.md` under it. Attach a patch only when a browser review opens too.
 
 ## Wrap-up
 

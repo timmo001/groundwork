@@ -1,6 +1,6 @@
 ---
 name: groundwork-presenting
-description: Present information in a Plannotator Inbox thread to Groundwork's standard, with the outcome first, a colored box only for done or problems, folds for detail, a template for each kind of message, one question open at a time, and sign-off through the Inbox's guided review, where Approve does what its message says. Use whenever writing or reviewing an Inbox message, report, question, read-back, plan card or guided review, picking up a thread another session started, or choosing how to show a finding or change.
+description: Present information in a Plannotator Inbox thread to Groundwork's standard, with the outcome first, a colored box only for done or problems, folds for detail, a template for each kind of message, one question open at a time, a walkthrough with the real diff for a change that landed, and a guided review, where Approve does what its message says, for a change that waits for a verdict. Use whenever writing or reviewing an Inbox message, report, question, read-back, plan card, walkthrough or guided review, picking up a thread another session started, or choosing how to show a finding or change.
 ---
 
 # Presenting information
@@ -20,7 +20,7 @@ No bold label in front of every line: order carries the structure. Never repeat 
 
 ## Templates
 
-`references/messages.md` has each kind filled in, with when to send it: opener, landed, blocker, picked up, report, a change for review, wrap-up. Progress goes on the thread's checklist, not in messages.
+`references/messages.md` has each kind filled in, with when to send it: opener, landed, blocker, picked up, report, a change that landed, a change for review, wrap-up. Progress goes on the thread's checklist, not in messages.
 
 ## Questions
 
@@ -43,15 +43,21 @@ A proposal points at what it means: it links to the detail, marks the pick where
 - Every message names its thing: no "this", "the above" or "see chat".
 - Full links only: `owner/repo#123` or an address, never a bare `#123` or another machine's `localhost`.
 
+## Showing a change
+
+The reader's own instructions say whether a change waits for their verdict. One that does gets a guided review (Sign-off). Without any instructions, a change that has landed is shown as a walkthrough: a guide with its real diff and no verdict.
+
 ## Sign-off
+
+A change that has landed needs none.
 
 | What needs sign-off | How |
 | --- | --- |
-| A change in a Git repository | A guided review per repository, its message ending in what Approve does |
+| A change in a Git repository, when the reader's instructions ask for it | A guided review per repository, its message ending in what Approve does |
 | A plan before building | The plan card, with the full plan attached |
 | A document | The file attached for approval |
 | A change to a live system | A guided review of the change's patch; Approve applies it |
-| Code that isn't changing | A walkthrough guide, with no verdict |
+| Code that isn't changing | A guide with `walkthrough: true`, with no verdict |
 
 A browser review opens only when the reader asks, or when the Inbox can't show the review. What Approve does on a guided review:
 
