@@ -265,7 +265,51 @@ const services = {
   page: (index: number): TableRow[] => (index > 0 ? [] : serviceRows(0)),
 };
 
-const samples = { processes, runs, devices, hosts, log, services } as const;
+const automationRows = [
+  { name: "Daily summary", owner: "General", on: true, trigger: "At 07:00 · By hand", last: "48m ago", next: "in 10h", state: "" },
+  { name: "Decision check", owner: "General", on: true, trigger: "At 08:00, only on Monday · By hand", last: "36h ago", next: "in 5d", state: "" },
+  { name: "Docs drift", owner: "General", on: true, trigger: "At 09:00, only on Monday · By hand", last: "35h ago", next: "in 5d", state: "" },
+  { name: "timmo.dev: update with latest releases", owner: "General", on: false, trigger: "At 08:00, only on Saturday · Release published", last: "Never", next: "No next run", state: "" },
+  { name: "Branch drift", owner: "By repository", on: true, trigger: "GitHub push · By hand", last: "1h ago", next: "No next run", state: "" },
+  { name: "Security alerts", owner: "By repository", on: true, trigger: "At 04:00 · Dependabot alert · By hand", last: "16h ago", next: "in 7h", state: "Failing" },
+  { name: "Wiki filing", owner: "Upkeep", on: true, trigger: "At 10 minutes past the hour", last: "4m ago", next: "in 55m", state: "" },
+];
+
+/** Automations, with long triggers that give way and a switch on each. */
+const automations = {
+  columns: [
+    { id: "name", header: "Automation", wide: true, shrink: true },
+    { id: "trigger", header: "Trigger", shrink: true },
+    {
+      id: "on",
+      header: "On",
+      searchable: false,
+      cell: (row, shown) => {
+        const toggle =
+          shown instanceof HTMLElement ? shown : h("gw-switch", {});
+
+        toggle.setAttribute("aria-label", `${String(row.name)} on`);
+        toggle.toggleAttribute("checked", row.on === true);
+
+        return toggle;
+      },
+    },
+    { id: "last", header: "Last run", numeric: true },
+    { id: "next", header: "Next run", numeric: true },
+    { id: "owner", header: "Coordinator" },
+  ] satisfies TableColumn[],
+  page: (index: number): TableRow[] => (index > 0 ? [] : automationRows),
+};
+
+const samples = {
+  processes,
+  runs,
+  devices,
+  hosts,
+  log,
+  services,
+  automations,
+} as const;
 
 const isSample = (name: string): name is keyof typeof samples =>
   Object.hasOwn(samples, name);

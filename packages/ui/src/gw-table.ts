@@ -89,6 +89,13 @@ export interface TableColumn<T = TableRow> {
   readonly numeric?: boolean;
   /** Lets the cell wrap and take the spare width, for long text. */
   readonly wide?: boolean;
+  /**
+   * Gives way first: when the table is wider than its frame, the column
+   * narrows, as far as its heading, before a `wide` one wraps or the table
+   * scrolls, and cuts its text off with an ellipsis. The whole text is still
+   * read out, and is a tooltip where it's cut. A width someone set wins.
+   */
+  readonly shrink?: boolean;
   /** Keeps the column at the inline start as the table scrolls sideways. */
   readonly pinned?: boolean;
   /** A group's name from its value, when `group` names this column. Defaults to the value. */
@@ -401,6 +408,12 @@ const atPlace = (
  * divider marks their end, where the start fade and scroll button appear
  * with `scroll-edges`. If the pinned columns leave too little room to scroll,
  * all columns scroll together until there's room again.
+ *
+ * A column with `shrink: true` gives way first: when the table is wider than
+ * its frame, it narrows, as far as its heading, before a `wide` column wraps
+ * or anything scrolls sideways, and cuts its text off with an ellipsis. The
+ * whole text is still read out, and hovering a cut cell shows it. A width
+ * someone set wins.
  *
  * `menu` gives rows actions of their own: right-click a row, long-press it,
  * or focus it and press the ContextMenu key or Shift+F10, and they open in a
@@ -834,6 +847,16 @@ export class GwTable extends GwElement {
       td.wide {
         width: 100%;
         white-space: normal;
+      }
+
+      /* For a moment, to read what each column takes with nothing wrapped */
+      table.measuring {
+        width: min-content;
+      }
+
+      table.measuring td.wide {
+        width: auto;
+        white-space: nowrap;
       }
 
       tbody tr:not(.spacer, .skeleton):hover,
@@ -1566,6 +1589,14 @@ export class GwTable extends GwElement {
   /** Whether the width being resized to comes from a drag. */
   #dragged = false;
 
+  /** The widths `shrink` columns have given way to, by column id. */
+  #shrunk: TableColumnWidths = {};
+
+  /** The frame's and table's widths as last fitted. */
+  #fitted = "";
+
+  #fitBooked = 0;
+
   readonly #guideWidth = h("span", { part: "resize-width" });
 
   readonly #guide: HTMLDivElement = h(
@@ -1664,6 +1695,8 @@ export class GwTable extends GwElement {
     this.#placeThumb();
 
     if (this.resizable) this.#labelHandles();
+
+    if (this.#shrinks() && this.#fitKey() !== this.#fitted) this.#bookFit();
 
     // A non-contained table inside a fold, or shifted by content above it,
     // needs a fresh scrollMargin even when the window didn't scroll
@@ -1901,6 +1934,8 @@ export class GwTable extends GwElement {
   override disconnectedCallback() {
     cancelAnimationFrame(this.#reflow);
     this.#reflow = 0;
+    cancelAnimationFrame(this.#fitBooked);
+    this.#fitBooked = 0;
     this.#unmount();
     this.#sizes.disconnect();
     this.#nearEnd?.disconnect();
@@ -2792,7 +2827,17 @@ export class GwTable extends GwElement {
    * cells of the columns given one take it rather than their content's.
    */
   #applyWidths() {
-    const widths: TableColumnWidths = this.resizable ? this.#widths() : {};
+    this.#sizeColumns();
+    this.#placePins();
+    this.#labelHandles();
+  }
+
+  #sizeColumns() {
+    const widths: TableColumnWidths = {
+      ...this.#shrunk,
+      ...(this.resizable ? this.#widths() : {}),
+    };
+
     const rules: string[] = [];
 
     for (const [index, column] of this.#drawn().entries()) {
@@ -2831,13 +2876,119 @@ export class GwTable extends GwElement {
         `${cells} { width: auto; max-width: 0; }`,
         `${cells}${column.pinned ? " > .pinned-content" : ""} { overflow: hidden; text-overflow: ellipsis; }`,
       );
+
+      // A wide column that gives way is cut off rather than wrapped
+      if (column.shrink) rules.push(`${cells} { white-space: nowrap; }`);
     }
 
     this.#sized.replaceSync(
       `@layer ${componentsLayer} {\n${rules.join("\n")}\n}`,
     );
+  }
+
+  #shrinks() {
+    return this.columns.some((column) => column.shrink);
+  }
+
+  #fitKey() {
+    return `${this.#scroller.clientWidth} ${this.#table.offsetWidth}`;
+  }
+
+  #bookFit() {
+    this.#fitBooked ||= requestAnimationFrame(() => {
+      this.#fitBooked = 0;
+      this.#fit();
+    });
+  }
+
+  /**
+   * Narrows the `shrink` columns by as much as the table is wider than its
+   * frame, no further than their headings. Measured with nothing wrapped or
+   * narrowed, so they give way before a `wide` column wraps.
+   */
+  #fit() {
+    const scroller = this.#scroller;
+    const view = scroller.clientWidth;
+    const set = this.resizable ? this.#widths() : {};
+
+    const shrinking = this.#drawn().filter(
+      (column) => column.shrink && set[column.id] === undefined,
+    );
+
+    if (
+      view === 0 ||
+      (shrinking.length === 0 && Object.keys(this.#shrunk).length === 0)
+    ) {
+      return;
+    }
+
+    const { scrollLeft, scrollTop } = scroller;
+
+    // Held, so neither the frame nor the page clamps its scroll meanwhile
+    scroller.style.height = `${scroller.offsetHeight}px`;
+    this.#shrunk = {};
+    this.#sizeColumns();
+    this.#table.classList.add("measuring");
+
+    const over = this.#table.offsetWidth - view;
+
+    const sizes = shrinking.map((column) => {
+      const natural = this.#headCells.get(column.id)?.offsetWidth ?? 0;
+
+      return {
+        id: column.id,
+        natural,
+        give: Math.max(0, natural - this.#minWidth(column)),
+      };
+    });
+
+    const total = sizes.reduce((sum, { give }) => sum + give, 0);
+    // A pixel more, as the widths measured are rounded
+    const cut = over > 0 ? Math.min(over + 1, total) : 0;
+
+    this.#shrunk = Object.fromEntries(
+      sizes
+        .filter(({ give }) => cut > 0 && give > 0)
+        .map(({ id, natural, give }) => [
+          id,
+          Math.floor(natural - (cut * give) / total),
+        ]),
+    );
+    this.#table.classList.remove("measuring");
+    this.#sizeColumns();
+    scroller.style.height = "";
+    scroller.scrollLeft = scrollLeft;
+    scroller.scrollTop = scrollTop;
     this.#placePins();
     this.#labelHandles();
+    this.#fitted = this.#fitKey();
+  }
+
+  /** Puts a `shrink` cell's whole text in a tooltip where it's cut off. */
+  #titleCut(target: EventTarget | null) {
+    if (!(target instanceof Element)) return;
+
+    const cell = target.closest('tr[part="row"] > td[part~="cell"]');
+
+    if (!(cell instanceof HTMLTableCellElement)) return;
+
+    const column = this.#drawn()[cell.cellIndex];
+
+    if (column?.shrink !== true) return;
+
+    const holder = column.pinned
+      ? cell.querySelector(":scope > .pinned-content")
+      : cell;
+
+    if (holder === null) return;
+
+    setAttribute(
+      holder,
+      "title",
+      holder.scrollWidth > holder.clientWidth
+        ? holder.textContent.trim()
+        : null,
+    );
   }
 
   /** Each handle's value: its column's width now, and the least it can be. */
@@ -3203,6 +3354,9 @@ export class GwTable extends GwElement {
         }
       }
 
+      // Before the rows are measured, as the widths set their heights
+      if (this.#shrinks()) this.#fit();
+
       for (const row of connected) virtualizer.measureElement(row);
 
       this.#placeThumb();
@@ -3482,6 +3636,9 @@ export class GwTable extends GwElement {
           : undefined;
     });
     this.#body.addEventListener("click", (event) => this.#onPress(event));
+    this.#body.addEventListener("pointerover", ({ target }) =>
+      this.#titleCut(target),
+    );
     this.#body.addEventListener("keydown", (event) => this.#onRowKey(event));
 
     // The ring comes back with a key, or as the focus moves off
@@ -3657,6 +3814,15 @@ export class GwTable extends GwElement {
     }
 
     this.#renderBody();
+
+    if (
+      data.some((name) => changed.has(name)) ||
+      changed.has("columnWidths") ||
+      changed.has("resizable")
+    ) {
+      this.#fit();
+    }
+
     slide?.();
 
     // The open menu follows its row's new items, such as a checkbox's state

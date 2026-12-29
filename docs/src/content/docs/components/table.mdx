@@ -139,6 +139,24 @@ filter.addEventListener("change", () => {
 });
 ```
 
+## Columns that give way
+
+A column with `shrink: true` gives way first. When the table is wider than its frame, the column narrows, as far as its heading, and cuts its text off with an ellipsis, before a `wide` column wraps or anything scrolls sideways. When the table fits, it's laid out as without it. The whole text is still read out, and hovering a cut cell shows it as a tooltip. A width someone set on the column wins.
+
+<Demo id="table-shrink" layout="stack">
+  <gw-table label="Automations" row-key="name" group="owner" search="never" data-sample="automations"></gw-table>
+</Demo>
+
+```js
+table.columns = [
+  { id: "name", header: "Automation", wide: true, shrink: true },
+  { id: "trigger", header: "Trigger", shrink: true },
+  // ...
+];
+```
+
+The ellipsis cuts text and inline content. A cell that draws a box of its own, such as a flex row, is clipped instead, unless the box cuts its own text.
+
 ## Scrolling in a frame
 
 A table scrolls with the page by default. `contained` scrolls it inside its own frame instead, up to `--gw-table-max-height` (`70vh`), with the header kept in view, for a table in a card, a panel or a fold. Each group's heading stays pinned under the header while its rows scroll past.
