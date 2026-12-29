@@ -28,9 +28,8 @@ create a package.
 An `effect` update needs `mise run gen`, since pages' `generated/page.js`
 bundles it.
 
-The repository's `AGENTS.md` Rollout section authorises the release and its
-push whenever `packages/docs-kit` changed. Otherwise
-release only when asked.
+A breaking release, one that makes people change their setup, is agreed with the
+maintainer first.
 
 ## 1. Start clean
 
