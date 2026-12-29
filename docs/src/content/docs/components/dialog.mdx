@@ -32,7 +32,7 @@ Only for something nothing on screen started that blocks the whole app until it'
 dialog.show();
 ```
 
-It's a native `<dialog>` opened as a modal. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones). The close button in its header, Esc and the backdrop follow the [closing rules](/components/overlays#closing). The footer holds only the real actions, never a second Close or Cancel: one action shows one button, two show both.
+It's a native `<dialog>` opened as a modal. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones), which a finger [drags between sizes or swipes closed](/components/sheet#swiping-and-sizes), asking first when there are edits. `resize`, `no-swipe-close`, `no-outside-close`, `no-back-close` and the sheet's other options set how. The close button in its header, Esc and the backdrop follow the [closing rules](/components/overlays#closing). The footer holds only the real actions, never a second Close or Cancel: one action shows one button, two show both.
 
 ## Actions and what it returns
 

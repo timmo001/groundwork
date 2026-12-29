@@ -89,6 +89,7 @@ The label names the button that opens the [option list](/components/option-list)
 | `inline-label` | Shows the label inside the trigger, before the value |
 | `label-hidden` | Hides the label but keeps it for assistive technology |
 | `sheet-below`, `sheet-below-height` | Override where the list becomes a [bottom sheet](/components/overlays#bottom-sheets-on-phones), which apps shouldn't need |
+| `resize`, `no-swipe-close`, `no-outside-close`, `no-back-close` and the rest | How the bottom sheet is [swiped, sized and closed](/components/sheet#swiping-and-sizes). The last two also hold under the field |
 
 ## Sizes
 
@@ -307,7 +308,7 @@ With nothing picked, `placeholder` says what to choose. Put a short hint under t
 
 ## Styling
 
-The trigger and popup use the light DOM classes in [Restyling the fields](/components/inputs#restyling-the-fields). `--gw-field-scale` sizes the field, `--gw-select-gap` sets the gap to the list (`6px`) and `--gw-select-sheet-height` caps the list on a phone (`60vh`). Style the rows through the [option list's parts](/components/option-list#styling).
+The trigger and popup use the light DOM classes in [Restyling the fields](/components/inputs#restyling-the-fields). `--gw-field-scale` sizes the field, `--gw-select-gap` sets the gap to the list (`6px`) and `--gw-select-sheet-height` caps the list on a phone (`none`: it fills the sheet). Style the rows through the [option list's parts](/components/option-list#styling).
 
 ## Accessibility and other languages
 

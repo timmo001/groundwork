@@ -56,7 +56,9 @@ const page = browser<void, Act, string>({
   act: async (tab, action) => {
     await tab.evaluate((action) => {
       const sheets = [
-        ...document.querySelectorAll("gw-sheet, gw-dialog, gw-popover"),
+        ...document.querySelectorAll<
+          HTMLElementTagNameMap["gw-sheet" | "gw-dialog" | "gw-popover"]
+        >("gw-sheet, gw-dialog, gw-popover"),
       ];
 
       if (action.op === "open") {

@@ -30,7 +30,7 @@ Use `gw-menu-button` for related actions that share a button, such as Sleep, Res
 ]'></gw-menu-button>
 ```
 
-The menu opens on the Popover API, in the top layer, and closes on Esc, a click outside, or Tab, which moves on from the button. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones), titled with `heading`, or `label` without one, since the sheet has left the button that said what it's for. `sheet-below` and `sheet-below-height` override where, which apps shouldn't need. Arrow keys, Home and End move between items and actions.
+The menu opens on the Popover API, in the top layer, and closes on Esc, a click outside, or Tab, which moves on from the button. On a narrow or short screen it's a [bottom sheet](/components/overlays#bottom-sheets-on-phones), titled with `heading`, or `label` without one, since the sheet has left the button that said what it's for. `sheet-below` and `sheet-below-height` override where, which apps shouldn't need. As a bottom sheet a finger [drags it between sizes or swipes it closed](/components/sheet#swiping-and-sizes), and `resize`, `no-swipe-close`, `no-outside-close`, `no-back-close` and the sheet's other options set how. Its bar is for dragging only, out of the tab order and hidden from screen readers. Arrow keys, Home and End move between items and actions.
 
 ## Anatomy
 
@@ -289,7 +289,7 @@ The trigger is the `trigger` part, with `trigger-icon`, `trigger-label`, `chevro
 | `items`, `actions` | The scrolling list and the actions pinned below it |
 | `group-heading`, `separator` | A group's heading and the line before an item |
 
-`--gw-control-scale` and `--gw-target-min` set the trigger's density and minimum hit area. `--gw-adaptive-sheet-width` and `--gw-adaptive-sheet-height` limit the bottom sheet to `40rem` by `85dvh`, and `--gw-menu-button-backdrop` colors the page behind it. The `--gw-menu-button-scrollbar-*` properties style the [scrollbars](/components/styling#scrollbars).
+`--gw-control-scale` and `--gw-target-min` set the trigger's density and minimum hit area. `--gw-adaptive-sheet-width` and `--gw-adaptive-sheet-height` limit the bottom sheet to `40rem` by `90dvh`, and `--gw-menu-button-backdrop` colors the page behind it. The `--gw-menu-button-scrollbar-*` properties style the [scrollbars](/components/styling#scrollbars).
 
 ## Accessibility and other languages
 

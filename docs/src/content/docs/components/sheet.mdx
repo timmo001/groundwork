@@ -181,6 +181,8 @@ Open these on a phone, or make the window narrow:
 
 `no-outside-close` and `no-back-close` also apply where it comes from the side. The other sizing and swiping attributes only apply to the bottom sheet. These options hold back the person's ways of closing: `close()` always closes at once.
 
+Every [popup that becomes a bottom sheet](/components/overlays#bottom-sheets-on-phones) takes these too, apart from `ask-before-close`, which dialogs and popovers already do. `resize` is `none` on a [date picker](/components/date-picker) and a [command menu](/components/command-menu), and `snap` on the rest. An element that opens inside a sheet, such as a select's list or an [image viewer](/components/image-viewer), is dragged and closed on its own.
+
 It asks nothing by default, since most sheets hold filters and settings that apply at once. Set `ask-before-close` on one that holds something typed, or a swipe or a press outside loses it.
 
 Content that fills the sheet, such as a list beside its details with their own scrolling, can size itself from `--gw-sheet-body-height`, which an open bottom sheet sets on itself:

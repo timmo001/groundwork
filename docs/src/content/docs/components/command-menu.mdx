@@ -43,6 +43,7 @@ Picking closes it and fires `pick` with the option's value in `event.detail.valu
 | `match` | `ranked` (the default) orders the search's matches by score, as [Ranking](/components/option-list#ranking) sets out. `contains` keeps the commands in their order |
 | `focus-search` | `auto` (the default) focuses the search field unless the device likely has no keyboard, such as a phone, where the list takes focus and the on-screen keyboard waits for a tap on the field. Set `always` or `never` to choose |
 | `sheet-below`, `sheet-below-height` | Override where it becomes a [bottom sheet](/components/overlays#bottom-sheets-on-phones), which apps shouldn't need |
+| `resize`, `no-swipe-close`, `no-outside-close`, `no-back-close` and the rest | How the bottom sheet is [swiped, sized and closed](/components/sheet#swiping-and-sizes). `resize` is `none`, so it keeps the list's height. The last two also hold in the middle of the screen |
 | `group-chips`, `chips`, `filter` | [Chips](#chips) under the search field and which one it opens on |
 
 ## Chips
