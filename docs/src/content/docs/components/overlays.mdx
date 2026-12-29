@@ -138,9 +138,9 @@ A modal dialog takes over from the full-screen element and still works. The Full
 
 Popovers, dialogs, command menus, menu buttons, selects and date pickers switch to a bottom sheet below **600px wide or 500px tall**. The height rule catches a phone on its side, such as 844 by 390. On larger screens the popup sits by its button or in the center.
 
-The popup slides up, centered and clear of the bottom and side safe areas. Set `--gw-adaptive-sheet-width` (`40rem`) and `--gw-adaptive-sheet-height` (`85dvh`) on `:root` to cap its size across the app. The top of the page stays visible and long content scrolls inside. However tall it's set, it stops below the status bar or cutout (`env(safe-area-inset-top)`).
+The popup slides up, centered and clear of the bottom and side safe areas. Set `--gw-adaptive-sheet-width` (`40rem`) and `--gw-adaptive-sheet-height` (`90dvh`) on `:root` to cap its size across the app. The top of the page stays visible and long content scrolls inside. However tall it's set, it leaves `--gw-adaptive-sheet-top-gap` (`48px`) of the page showing below the status bar or cutout (`env(safe-area-inset-top)`).
 
-A [sheet](/components/sheet) always opens from an edge. With `side="auto"` it switches to the bottom at the same sizes, but takes the full width there and uses `--gw-sheet-height` (`85vh`) for its height limit, also kept below the status bar.
+A [sheet](/components/sheet) always opens from an edge. With `side="auto"` it switches to the bottom at the same sizes. As a bottom sheet it's [swiped and sized](/components/sheet#swiping-and-sizes): it opens at its content's height or half the screen, a finger drags it between sizes or closes it, and a bar at its top does the same for a mouse or keys. `--gw-sheet-height` overrides its largest height.
 
 | Attribute | What it does |
 | --- | --- |

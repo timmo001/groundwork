@@ -186,14 +186,20 @@ const warnOutsideFullscreen = (layer: Element) => {
 };
 
 /**
+ * The ways a person closes an overlay: its close button, a press outside, a
+ * close request such as Esc or Android's back gesture, or a swipe.
+ */
+export type CloseWay = "button" | "outside" | "back" | "swipe";
+
+/**
  * A manual popover that covers the page under an overlay. Put `element`
  * beside the overlay, `show()` it just before showing the overlay, so the
  * overlay sits over it in the top layer, and `hide()` it once the overlay
- * closes. A click on it calls `dismiss`; since the whole press lands on it,
+ * closes. A click on it calls `dismiss` with `outside`; since the whole press lands on it,
  * the page never sees it, and focus stays in the overlay. So does a close
  * request while it's shown, such as the back gesture on Android, where the
  * browser has `CloseWatcher`, or in Groundwork's Android shell, through
- * `watchCloseRequests`; give `closeRequest` for one that does something
+ * `watchCloseRequests`, with `back`; give `closeRequest` for one that does something
  * else, such as going back a step. Shown while something outside it is full
  * screen, it warns once in the console, since Chromium leaves the overlay
  * inert there.
@@ -211,14 +217,17 @@ export class Scrim {
 
   #watcher: CloseRequests | undefined;
 
-  constructor(dismiss: () => void, closeRequest: () => void = dismiss) {
-    this.#closeRequest = closeRequest;
+  constructor(
+    dismiss: (way: "outside" | "back") => void,
+    closeRequest: (way: "back") => void = dismiss,
+  ) {
+    this.#closeRequest = () => closeRequest("back");
     // Focus stays in the overlay; on touch this still lets the press through
     this.element.addEventListener("pointerdown", (event) => {
       event.preventDefault();
     });
 
-    dismissOnPress(this.element, dismiss);
+    dismissOnPress(this.element, () => dismiss("outside"));
   }
 
   /** Covers the page, under whatever shows after it. */

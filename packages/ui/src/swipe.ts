@@ -104,6 +104,37 @@ export interface DragRelease {
   readonly size: number;
 }
 
+/** Where a dragging finger was, and when, as an event's `timeStamp`. */
+export interface DragMove {
+  readonly at: number;
+  readonly y: number;
+}
+
+/**
+ * Adds a move to a drag's, keeping those of the 100ms before it, and always
+ * the one before it, so a slow frame still has a speed.
+ */
+export const recentMoves = (
+  moves: ReadonlyArray<DragMove>,
+  move: DragMove,
+): ReadonlyArray<DragMove> => {
+  const recent = moves.filter((earlier) => move.at - earlier.at < 100);
+
+  return [...(recent.length > 0 ? recent : moves.slice(-1)), move];
+};
+
+/**
+ * How fast a drag moved down, in pixels a second, from the oldest of its
+ * `recentMoves` to `end`.
+ */
+export const dragSpeed = (moves: ReadonlyArray<DragMove>, end: DragMove) => {
+  const [first] = moves;
+
+  return first === undefined || end.at <= first.at
+    ? 0
+    : ((end.y - first.y) / (end.at - first.at)) * 1000;
+};
+
 /**
  * Whether a drag let go goes on and closes, or springs back: it does when
  * flung toward closing faster than 500px a second, or, unless flung back as

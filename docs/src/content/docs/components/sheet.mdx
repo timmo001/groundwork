@@ -107,6 +107,90 @@ With `side="auto"` it comes up from the bottom wherever popups open as [bottom s
 </gw-sheet>
 ```
 
+## Swiping and sizes
+
+As a bottom sheet it opens at its content's height, or half the screen when the content is longer. A finger drags it from anywhere on it: a slow drag settles on the nearest of its smallest (25%), opening and largest (90%) sizes, and a quick one goes to the next in that direction. Dragging up grows it and then scrolls its content in the same drag, and pulling down from the top of the content brings it back. A quick swipe down at its smallest, or letting go 56px below it, closes it. Content that fits has one size.
+
+The bar drags it with a mouse too, as the heading does. A press on the bar steps through the sizes and never closes; with it focused, the arrow keys, Home and End do the same. Focusing a text field takes the sheet to its largest, so the phone's keyboard doesn't squash it.
+
+A drag leaves alone sideways moves, a second finger, selected text, sliders, anything whose `touch-action` takes vertical drags (such as [`gw-sortable`](/components/sortable)'s handles and [`gw-image-viewer`](/components/image-viewer)'s picture) and anything inside `data-swipe-lock`. Put `data-swipe-lock` on your own element that follows a finger without setting `touch-action`.
+
+Open these on a phone, or make the window narrow:
+
+<Demo id="sheet-swipe">
+  <gw-button data-opens="swipe-areas">Snaps</gw-button>
+  <gw-sheet id="swipe-areas" heading="Areas" wide-side="end">
+    <gw-checkbox label="Living room" checked></gw-checkbox>
+    <gw-checkbox label="Kitchen"></gw-checkbox>
+    <gw-checkbox label="Hallway"></gw-checkbox>
+    <gw-checkbox label="Bedroom"></gw-checkbox>
+    <gw-checkbox label="Office" checked></gw-checkbox>
+    <gw-checkbox label="Garage"></gw-checkbox>
+    <gw-range label="Volume" value="40" unit="%" readout></gw-range>
+    <gw-checkbox label="Garden"></gw-checkbox>
+    <gw-checkbox label="Attic"></gw-checkbox>
+    <gw-checkbox label="Bathroom"></gw-checkbox>
+    <gw-checkbox label="Utility room"></gw-checkbox>
+    <gw-checkbox label="Dining room"></gw-checkbox>
+    <gw-checkbox label="Porch"></gw-checkbox>
+    <gw-checkbox label="Landing"></gw-checkbox>
+    <gw-input label="Another area"></gw-input>
+    <gw-row slot="footer">
+      <gw-button>Announce</gw-button>
+    </gw-row>
+  </gw-sheet>
+  <gw-button variant="neutral" appearance="outlined" data-opens="swipe-free">Stays where let go</gw-button>
+  <gw-sheet id="swipe-free" heading="Picture" wide-side="end" resize="free" live>
+    <gw-range label="Brightness" value="60" unit="%" readout></gw-range>
+    <gw-range label="Contrast" value="45" unit="%" readout></gw-range>
+    <gw-range label="Saturation" value="50" unit="%" readout></gw-range>
+    <gw-range label="Sharpness" value="35" unit="%" readout></gw-range>
+    <gw-range label="Hue" value="50" unit="%" readout></gw-range>
+    <gw-range label="Gamma" value="50" unit="%" readout></gw-range>
+    <gw-range label="Exposure" value="50" unit="%" readout></gw-range>
+    <gw-range label="Warmth" value="50" unit="%" readout></gw-range>
+  </gw-sheet>
+  <gw-button variant="neutral" appearance="outlined" data-opens="swipe-note">Asks before closing</gw-button>
+  <gw-sheet id="swipe-note" heading="Note" wide-side="end" ask-before-close>
+    <gw-input label="Title"></gw-input>
+    <gw-textarea label="Note"></gw-textarea>
+  </gw-sheet>
+</Demo>
+
+```html
+<gw-sheet heading="Picture" resize="free" live>…</gw-sheet>
+<gw-sheet heading="Note" ask-before-close>
+  <gw-input label="Title"></gw-input>
+  <gw-textarea label="Note"></gw-textarea>
+</gw-sheet>
+```
+
+| Attribute | Default | What it does |
+| --- | --- | --- |
+| `resize` | `snap` | `snap`, `free` (stays where it's let go) or `none` (its content's height, up to the largest) |
+| `no-swipe-close` | off | A swipe resists and springs back |
+| `no-outside-close` | off | A press outside does nothing |
+| `no-back-close` | off | Escape and Back don't close it |
+| `no-handle` | off | Hides the bar; the heading still drags |
+| `no-handle-tap` | off | A press on the bar does nothing |
+| `drag-from` | `anywhere` | Or `handle`: the bar and heading only |
+| `handle-label` | `Size` | The bar's name |
+| `swipe-speed` | `500` | The speed, in pixels a second, that makes a swipe quick |
+| `close-distance` | `56` | How far below the smallest size a slow drag closes it, in pixels, never more than half that size |
+| `ask-before-close` | off | Asks before discarding edits, as a [dialog](/components/dialog) does, with `dirty`, `discard-question`, `keep-label` and `discard-label` |
+
+`no-outside-close` and `no-back-close` also apply where it comes from the side. The other sizing and swiping attributes only apply to the bottom sheet. These options hold back the person's ways of closing: `close()` always closes at once.
+
+It asks nothing by default, since most sheets hold filters and settings that apply at once. Set `ask-before-close` on one that holds something typed, or a swipe or a press outside loses it.
+
+Content that fills the sheet, such as a list beside its details with their own scrolling, can size itself from `--gw-sheet-body-height`, which an open bottom sheet sets on itself:
+
+```css
+gw-sheet .panes {
+  block-size: var(--gw-sheet-body-height, 70vh);
+}
+```
+
 ## Keeping actions at the bottom
 
 What has to stay in reach goes in the `footer` slot, such as a message field or a Save button. It stays at the bottom while the content scrolls above it, and there's no footer while nothing in it shows, such as when every button in it is `hidden`. It doesn't lay out what you give it, so put buttons in a [`gw-row`](/components/stack-row-and-grid).
@@ -195,12 +279,16 @@ In a [full-screen player](/components/overlays#full-screen), put the sheet insid
 
 ## Styling
 
-The parts are `surface`, `scrim`, `header`, `back`, `close`, `heading`, `body` and `footer`.
+The parts are `surface`, `scrim`, `header`, `back`, `close`, `heading`, `body`, `footer` and, on a bottom sheet, `handle`, with `discard`, `discard-question`, `discard-actions`, `discard-keep` and `discard-confirm` in the view that asks.
 
 | Property | What it sets |
 | --- | --- |
 | `--gw-sheet-width` | Width from the start or end edge (`20rem`) |
-| `--gw-sheet-height` | Greatest height from the bottom (`85vh`) |
+| `--gw-sheet-height` | Greatest height from the bottom (`--gw-adaptive-sheet-height`) |
+| `--gw-adaptive-sheet-width` | Widest a bottom sheet grows, centered (`40rem`) |
+| `--gw-adaptive-sheet-height`, `-open-height`, `-min-height` | A bottom sheet's largest (`90dvh`), opening (`50dvh`) and smallest (`25dvh`) sizes |
+| `--gw-adaptive-sheet-top-gap` | The page always left showing above it (`48px`) |
+| `--gw-adaptive-sheet-handle-width`, `-handle-height`, `-handle-color` | The bar (`40px` by `4px`) |
 | `--gw-sheet-background`, `--gw-sheet-border-color`, `--gw-sheet-shadow` | The surface, its open edge and its shadow |
 | `--gw-sheet-radius` | The top corners of a bottom sheet |
 | `--gw-sheet-backdrop` | The dimming over the page |

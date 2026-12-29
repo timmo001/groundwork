@@ -227,7 +227,11 @@
       "name": "gw-layout",
       "kind": "element",
       "description": "gw-page, gw-stack, gw-row and gw-grid, and scrollButtons for any horizontal scroller",
-      "files": ["packages/ui/src/layout.ts", "packages/ui/src/scroll-buttons.ts", "packages/ui/src/drag-scroll.ts"],
+      "files": [
+        "packages/ui/src/layout.ts",
+        "packages/ui/src/scroll-buttons.ts",
+        "packages/ui/src/drag-scroll.ts"
+      ],
       "needs": ["ui-base", "gw-button"]
     },
     {
@@ -279,7 +283,10 @@
       "name": "gw-action-button",
       "kind": "element",
       "description": "A button that runs an action and shows how it went where it was pressed: a spinner, then a check or why it failed",
-      "files": ["packages/ui/src/gw-action-button.ts", "packages/ui/src/copy.ts"],
+      "files": [
+        "packages/ui/src/gw-action-button.ts",
+        "packages/ui/src/copy.ts"
+      ],
       "needs": ["ui-base", "gw-button"]
     },
     {
@@ -321,8 +328,24 @@
       "name": "gw-command-menu",
       "kind": "element",
       "description": "A ranked command menu on Cmd or Ctrl+K that remembers what's picked, a bottom sheet on phones",
-      "files": ["packages/ui/src/gw-command-menu.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts", "packages/ui/src/option-tree.ts", "packages/ui/src/tree-lines.ts"],
-      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-button", "gw-chip", "gw-context-menu", "gw-layout", "gw-spinner"]
+      "files": [
+        "packages/ui/src/gw-command-menu.ts",
+        "packages/ui/src/gw-option-list.ts",
+        "packages/ui/src/rank.ts",
+        "packages/ui/src/option-tree.ts",
+        "packages/ui/src/tree-lines.ts"
+      ],
+      "needs": [
+        "ui-base",
+        "ui-storage",
+        "ui-keys",
+        "ui-menu",
+        "gw-button",
+        "gw-chip",
+        "gw-context-menu",
+        "gw-layout",
+        "gw-spinner"
+      ]
     },
     {
       "name": "gw-command-button",
@@ -405,8 +428,19 @@
       "name": "gw-image-viewer",
       "kind": "element",
       "description": "A modal that shows pictures as large as the window allows, with a step to each, actual size a press away and the original to open or save",
-      "files": ["packages/ui/src/gw-image-viewer.ts", "packages/ui/src/image-view.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-scrim", "ui-picture", "gw-button", "gw-control-group", "gw-spinner"]
+      "files": [
+        "packages/ui/src/gw-image-viewer.ts",
+        "packages/ui/src/image-view.ts"
+      ],
+      "needs": [
+        "ui-base",
+        "ui-keys",
+        "ui-scrim",
+        "ui-picture",
+        "gw-button",
+        "gw-control-group",
+        "gw-spinner"
+      ]
     },
     {
       "name": "gw-input",
@@ -433,8 +467,20 @@
       "name": "gw-nav-list",
       "kind": "element",
       "description": "Links down the side of a page in groups under headings, each with an icon, a count, a status dot, a detail line and a menu of actions, folding open to their children, with the current page marked",
-      "files": ["packages/ui/src/gw-nav-list.ts", "packages/ui/src/tree-lines.ts"],
-      "needs": ["ui-base", "ui-storage", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-divider", "gw-dot"]
+      "files": [
+        "packages/ui/src/gw-nav-list.ts",
+        "packages/ui/src/tree-lines.ts"
+      ],
+      "needs": [
+        "ui-base",
+        "ui-storage",
+        "ui-keys",
+        "ui-menu",
+        "gw-chip",
+        "gw-context-menu",
+        "gw-divider",
+        "gw-dot"
+      ]
     },
     {
       "name": "gw-page-header",
@@ -454,7 +500,12 @@
       "name": "gw-popover",
       "kind": "element",
       "description": "A confirmation, rename or small form beside the button that opened it, a bottom sheet on phones, that asks before discarding edits",
-      "files": ["packages/ui/src/gw-popover.ts", "packages/ui/src/dismiss.ts", "packages/ui/src/focus-trap.ts", "packages/ui/src/footer-slot.ts"],
+      "files": [
+        "packages/ui/src/gw-popover.ts",
+        "packages/ui/src/dismiss.ts",
+        "packages/ui/src/focus-trap.ts",
+        "packages/ui/src/footer-slot.ts"
+      ],
       "needs": ["ui-base", "ui-overflow", "ui-scrim", "gw-button"]
     },
     {
@@ -468,7 +519,14 @@
       "name": "gw-sheet",
       "kind": "element",
       "description": "A panel of filters, settings or details that slides in from an edge of the screen, from the bottom on phones",
-      "files": ["packages/ui/src/gw-sheet.ts", "packages/ui/src/focus-trap.ts", "packages/ui/src/footer-slot.ts"],
+      "files": [
+        "packages/ui/src/gw-sheet.ts",
+        "packages/ui/src/dismiss.ts",
+        "packages/ui/src/sheet-drag.ts",
+        "packages/ui/src/swipe.ts",
+        "packages/ui/src/focus-trap.ts",
+        "packages/ui/src/footer-slot.ts"
+      ],
       "needs": ["ui-base", "ui-overflow", "ui-scrim", "gw-button"]
     },
     {
@@ -503,8 +561,23 @@
       "name": "gw-select",
       "kind": "element",
       "description": "A labeled select with a searchable, virtualized list that's a bottom sheet on phones",
-      "files": ["packages/ui/src/gw-select.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/field-info.ts", "packages/ui/src/rank.ts", "packages/ui/src/option-tree.ts", "packages/ui/src/tree-lines.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-menu", "gw-chip", "gw-context-menu", "gw-popover", "gw-spinner"]
+      "files": [
+        "packages/ui/src/gw-select.ts",
+        "packages/ui/src/gw-option-list.ts",
+        "packages/ui/src/field-info.ts",
+        "packages/ui/src/rank.ts",
+        "packages/ui/src/option-tree.ts",
+        "packages/ui/src/tree-lines.ts"
+      ],
+      "needs": [
+        "ui-base",
+        "ui-keys",
+        "ui-menu",
+        "gw-chip",
+        "gw-context-menu",
+        "gw-popover",
+        "gw-spinner"
+      ]
     },
     {
       "name": "gw-setting-row",
@@ -538,8 +611,22 @@
       "name": "gw-suggestions",
       "kind": "element",
       "description": "A ranked list beside a text box while the caret stays in it, for typed commands and mentions",
-      "files": ["packages/ui/src/gw-suggestions.ts", "packages/ui/src/gw-option-list.ts", "packages/ui/src/rank.ts", "packages/ui/src/option-tree.ts", "packages/ui/src/tree-lines.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-menu", "ui-scrim", "gw-chip", "gw-context-menu", "gw-spinner"]
+      "files": [
+        "packages/ui/src/gw-suggestions.ts",
+        "packages/ui/src/gw-option-list.ts",
+        "packages/ui/src/rank.ts",
+        "packages/ui/src/option-tree.ts",
+        "packages/ui/src/tree-lines.ts"
+      ],
+      "needs": [
+        "ui-base",
+        "ui-keys",
+        "ui-menu",
+        "ui-scrim",
+        "gw-chip",
+        "gw-context-menu",
+        "gw-spinner"
+      ]
     },
     {
       "name": "gw-toast",
@@ -605,9 +692,7 @@
       "name": "android-widgets",
       "kind": "android",
       "description": "Home screen widgets on the Android shell, as a Gradle module beside it: themed frames, pictures and grids, the states, loading in a job and a setup screen",
-      "needs": [
-        "android-shell"
-      ],
+      "needs": ["android-shell"],
       "root": "packages/mobile/android/widgets",
       "files": [
         "packages/mobile/android/widgets/build.gradle.kts",

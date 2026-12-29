@@ -12,7 +12,13 @@ import { adoptStyles } from "./fields.js";
 import { deepActive, tabbables } from "./focus-trap.js";
 import { reducedMotion } from "./motion.js";
 import { pressedBelow } from "./pressed.js";
-import { dragCloses, onSwipe } from "./swipe.js";
+import {
+  type DragMove,
+  dragCloses,
+  dragSpeed,
+  onSwipe,
+  recentMoves,
+} from "./swipe.js";
 
 // MDI's chevron-up, for the handle that brings the controls back
 const chevronUp =
@@ -480,7 +486,7 @@ export const overlayControls = (
         y0: number;
         following: boolean;
         distance: number;
-        moves: Array<{ readonly at: number; readonly y: number }>;
+        moves: ReadonlyArray<DragMove>;
       }
     | undefined;
 
@@ -1114,10 +1120,10 @@ export const overlayControls = (
       }
 
       drag.distance = Math.min(Math.max(event.clientY - drag.y0, 0), whole);
-      drag.moves = [
-        ...drag.moves.filter((move) => event.timeStamp - move.at < 100),
-        { at: event.timeStamp, y: event.clientY },
-      ];
+      drag.moves = recentMoves(drag.moves, {
+        at: event.timeStamp,
+        y: event.clientY,
+      });
 
       for (const part of panel()) {
         part.style.translate = `0 ${drag.distance}px`;
@@ -1133,13 +1139,10 @@ export const overlayControls = (
     (event) => {
       if (drag === undefined || event.pointerId !== drag.id) return;
 
-      const [first] = drag.moves;
-      const time = first === undefined ? 0 : event.timeStamp - first.at;
-
-      const velocity =
-        first === undefined || time <= 0
-          ? 0
-          : ((event.clientY - first.y) / time) * 1000;
+      const velocity = dragSpeed(drag.moves, {
+        at: event.timeStamp,
+        y: event.clientY,
+      });
 
       const { distance } = drag;
 

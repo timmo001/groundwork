@@ -97,10 +97,23 @@ menu.addEventListener("keydown", (event) => {
 | Fit a popup beside its button | `besideLayout` uses CSS anchor positioning to open below, flip above or align to the end edge. If neither side fits, the `@position-try` rule in `besidePositionTry` limits the height so content can scroll |
 | Change the gap or side | Set `--gw-<element>-gap` or `--gw-<element>-position-area`. The example uses `--gw-menu-gap` and `--gw-menu-position-area` |
 | Switch to a [bottom sheet](/components/overlays#bottom-sheets-on-phones) | `opensAsSheet({ below, belowHeight })` checks for a viewport under 600px wide or 500px tall by default. Set either limit to `0` to turn it off. Put `sheetLayout` in a separate rule for the fixed popup |
+| [Swipe and size](/components/sheet#swiping-and-sizes) your own bottom sheet | `new SheetDrag(host, { surface, body, header, footer }, options, close)` adds the bar and follows drags. Call `attach()` once it shows as a bottom sheet, `stop()` as it closes and `detach()` when it takes another layout |
 | Keep [keyboard focus inside](/components/overlays#the-keyboard) | `trapTab(event, surface)` wraps Tab and Shift+Tab at the ends. `tabbables(element)` lists the stops through shadow roots and slots |
 | Enlarge a [touch target](/design/interfaces/touch) | In a shadow root, `targetArea(selector)` uses `::after` on a positioned control to extend its hit area to at least `--gw-target-min` |
 
 [Popovers](/components/popover), [selects](/components/select) and [date pickers](/components/date-picker) use the placement helpers. Popovers, [sheets](/components/sheet) and date pickers use the focus trap. The older script helper `placeBeside(popup, anchor, { align, gap, fit })` is deprecated.
+
+`SheetDrag` sits beside an app's own popup, such as a `popover="manual"` laid out with `sheetLayout`. The `body` is what scrolls, and can be the surface itself; `header` and `footer` are optional. The options are read as they're needed, so an element with `resize`, `noSwipeClose`, `noHandle` and the rest can pass itself. A swipe that closes calls `close`:
+
+```ts
+const drag = new SheetDrag(popup, { surface: popup, body }, { resize: "snap" }, () => {
+  drag.stop();
+  popup.hidePopover();
+});
+
+popup.showPopover();
+if (opensAsSheet()) drag.attach();
+```
 
 ## Layout queries
 

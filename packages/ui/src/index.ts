@@ -41,6 +41,8 @@ export * from "./placement.js";
 
 export * from "./adaptive.js";
 
+export * from "./sheet-drag.js";
+
 export * from "./swipe.js";
 
 export * from "./overlay-controls.js";

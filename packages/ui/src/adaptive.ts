@@ -100,13 +100,14 @@ export const sheetQuery = ({
  * The declarations that make a fixed popup, such as one in the top layer, a
  * bottom sheet: along the bottom edge and clear of the safe area at its
  * sides, centered no wider than `--gw-adaptive-sheet-width` (`40rem`), and
- * no taller than `--gw-adaptive-sheet-height` (`85dvh`) so the top of the
- * page stays in view, nor than the screen below the status bar or cutout
- * (`env(safe-area-inset-top)`) whatever that's set to. It sits below the screen, `translate: 0 100%`, until
- * an open rule slides it to `0 0`. Its content scrolls within it, and the
- * bottom safe area goes in its own padding. Its end edge keeps to the
- * screen's width, `100vw`, so a page wider than a phone's screen, which
- * widens what fixed popups fill, never pushes the sheet off its side.
+ * no taller than `--gw-adaptive-sheet-height` (`90dvh`), keeping at least
+ * `--gw-adaptive-sheet-top-gap` (`48px`) of the page in view below the status
+ * bar or cutout (`env(safe-area-inset-top)`) whatever that's set to. It sits
+ * below the screen, `translate: 0 100%`, until an open rule slides it to
+ * `0 0`. Its content scrolls within it, and the bottom safe area goes in its
+ * own padding. Its end edge keeps to the screen's width, `100vw`, so a page
+ * wider than a phone's screen, which widens what fixed popups fill, never
+ * pushes the sheet off its side. `SheetDrag` makes it swipeable and sizable.
  */
 export const sheetLayout = `
   inset: auto
@@ -116,12 +117,111 @@ export const sheetLayout = `
   min-width: 0;
   max-width: var(--gw-adaptive-sheet-width, 40rem);
   max-height: min(
-    var(--gw-adaptive-sheet-height, 85dvh),
-    100dvh - env(safe-area-inset-top, 0px)
+    var(--gw-adaptive-sheet-height, 90dvh),
+    100dvh - env(safe-area-inset-top, 0px) -
+      var(--gw-adaptive-sheet-top-gap, 48px)
   );
   margin: 0 auto;
   border-end-start-radius: 0;
   border-end-end-radius: 0;
   scale: 1;
   translate: 0 100%;
+`;
+
+/**
+ * The rules for a bottom sheet's bar and sizes, which `SheetDrag` adopts and
+ * turns on with its `data-sheet-*` attributes, so a popup only needs them
+ * through it.
+ */
+export const sheetDragLayout = `
+  [data-sheet-drag][data-sheet-settling] {
+    transition:
+      height var(--gw-motion-normal) var(--gw-motion-easing),
+      translate var(--gw-motion-normal) var(--gw-motion-easing),
+      scale var(--gw-motion-normal) var(--gw-motion-easing),
+      opacity var(--gw-motion-normal) var(--gw-motion-easing),
+      display var(--gw-motion-normal) allow-discrete,
+      overlay var(--gw-motion-normal) allow-discrete;
+  }
+
+  [data-sheet-drag][data-sheet-dragging] {
+    transition: none;
+    user-select: none;
+  }
+
+  [data-sheet-drag] [data-sheet-header] {
+    touch-action: none;
+  }
+
+  [data-sheet-drag] [data-sheet-header="handle"] {
+    padding-block-start: var(--gw-space-4);
+  }
+
+  [data-sheet-handle] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    justify-content: center;
+    align-items: flex-start;
+    width: 6rem;
+    height: max(3rem, var(--gw-target-min, 3rem));
+    margin-inline: auto;
+    cursor: grab;
+    touch-action: none;
+    border-radius: var(--gw-radius-control);
+    outline: none;
+  }
+
+  /* With no heading to sit over, it takes a row of its own, and stays there
+     in a popup that scrolls itself */
+  [data-sheet-handle][data-sheet-alone] {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: max(1.5rem, var(--gw-target-min, 1.5rem));
+    background: inherit;
+  }
+
+  [data-sheet-handle][hidden] {
+    display: none;
+  }
+
+  [data-sheet-handle] > span {
+    width: var(--gw-adaptive-sheet-handle-width, 40px);
+    height: var(--gw-adaptive-sheet-handle-height, 4px);
+    margin-block-start: 6px;
+    border-radius: var(--gw-radius-pill);
+    background: var(
+      --gw-adaptive-sheet-handle-color,
+      var(--gw-color-border-loud, var(--gw-color-text-secondary))
+    );
+  }
+
+  [data-sheet-handle]:focus-visible > span {
+    outline: var(--gw-focus-width, 2px) solid
+      var(--gw-color-focus, currentColor);
+    outline-offset: var(--gw-focus-offset, 2px);
+  }
+
+  [data-sheet-dragging] [data-sheet-handle] {
+    cursor: grabbing;
+  }
+
+  [data-sheet-probe] {
+    display: block;
+    position: fixed;
+    visibility: hidden;
+    pointer-events: none;
+    width: 0;
+  }
+
+  @media (forced-colors: active) {
+    [data-sheet-handle] > span {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+  }
 `;
