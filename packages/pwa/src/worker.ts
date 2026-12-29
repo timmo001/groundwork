@@ -529,6 +529,9 @@ export const servePush = (
     if (data === undefined || (await readTagged(options.tag)).length === 0)
       return;
 
+    // Only the newest push's picture may take the tag's place in `adding`
+    if (latest.get(options.tag) !== arrival) return;
+
     const added = present(async () => {
       // Checked here, as the show may have waited for a read
       if (latest.get(options.tag) !== arrival) return;
@@ -593,7 +596,11 @@ export const servePush = (
       // The window was already going somewhere. That can refuse this
       // navigation, or only report it failed as it goes ahead, so see where
       // the window ends up
-      for (let waits = 0; waits < 100 && existing?.id === id; waits++) {
+      for (
+        let waits = 0;
+        waits < 100 && existing?.id === id && tap === taps;
+        waits++
+      ) {
         await new Promise((resolve) => setTimeout(resolve, 100));
         existing = await appWindow(clients);
       }
