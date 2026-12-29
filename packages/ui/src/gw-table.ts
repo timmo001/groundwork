@@ -33,6 +33,7 @@ import {
   Virtualizer,
   windowScroll,
 } from "@tanstack/virtual-core";
+import { defaultSheetBelow } from "./adaptive.js";
 import { dragScroll } from "./drag-scroll.js";
 import { GwElement, componentsLayer, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
@@ -96,6 +97,13 @@ export interface TableColumn<T = TableRow> {
    * read out, and is a tooltip where it's cut. A width someone set wins.
    */
   readonly shrink?: boolean;
+  /**
+   * Another column's id, which this one folds under when the table is
+   * narrower than `fold-below`: its cell shows as a line under that one's,
+   * named by its heading for a screen reader, and its own heading goes, so
+   * it can't be sorted by there. The target can't fold itself.
+   */
+  readonly foldInto?: string;
   /** Keeps the column at the inline start as the table scrolls sideways. */
   readonly pinned?: boolean;
   /** A group's name from its value, when `group` names this column. Defaults to the value. */
@@ -178,6 +186,11 @@ const textWidth = (element: Element) => {
   if (element.firstElementChild?.classList.contains("press")) {
     range.setStartAfter(element.firstElementChild);
   }
+
+  // Nor are the columns folded under it
+  const folded = element.querySelector(":scope > .folded");
+
+  if (folded !== null) range.setEndBefore(folded);
 
   return range.getBoundingClientRect().width;
 };
@@ -287,6 +300,12 @@ type DrawnRow = {
   readonly tr: HTMLTableRowElement;
   /** What holds each drawn column's content, in order. */
   readonly holders: readonly HTMLElement[];
+  /** Each drawn column's own cell, out of the row while the column is folded. */
+  readonly tds: readonly HTMLTableCellElement[];
+  /** Each folded column's heading, read out before its content. */
+  readonly labels: (HTMLSpanElement | undefined)[];
+  /** Which folding it was last arranged for. */
+  layout: number;
   /** What each column's `cell` or value last gave, which `cell` is given back. */
   readonly cells: (Node | string | undefined)[];
   /** The ⋮'s cell, when the table has that column. */
@@ -415,6 +434,14 @@ const atPlace = (
  * whole text is still read out, and hovering a cut cell shows it. A width
  * someone set wins.
  *
+ * A column with `foldInto` naming another folds under it when the table,
+ * not the window, is narrower than `fold-below`, by default the width where
+ * popups become sheets: its cell shows as a second line there and its own
+ * heading goes. Search, grouping and a sort already set still use it, and a
+ * screen reader hears its heading's name before it. The cells move rather
+ * than being drawn again, so a switch keeps the focus as a phone turns.
+ * Columns fold before any `shrink` column narrows.
+ *
  * `menu` gives rows actions of their own: right-click a row, long-press it,
  * or focus it and press the ContextMenu key or Shift+F10, and they open in a
  * `gw-context-menu` there. Since those are hidden, each such row also ends in
@@ -472,6 +499,7 @@ const atPlace = (
  * @attr {string} menu-label - The ⋮ button's tooltip, the start of its name and its column's heading, for an app in another language. Defaults to `More actions`.
  * @attr {boolean} pressable-rows - A press on a row fires `row-press`, unless it's on a control in it. Each row has one button for keyboards and screen readers, named by the row's name. Needs `row-key`.
  * @attr {string} current-row - The key of the picked row, which the page sets; the table never does by itself. Needs `row-key`.
+ * @attr {number} fold-below - The table's width, in CSS pixels, below which columns with `foldInto` fold. Defaults to `600`; `0` never folds.
  *
  * @slot toolbar - Controls beside the search field, such as a Filters button.
  *
@@ -484,6 +512,7 @@ const atPlace = (
  * @csspart row - Each row.
  * @csspart cell - Each cell.
  * @csspart pinned-content - The contents of a pinned data cell, clipped when the column has a set width.
+ * @csspart folded - A column folded under another, the line in that one's cell. `--gw-table-folded-size` and `--gw-table-folded-color` set its text.
  * @csspart group - Each group's heading row.
  * @csspart group-toggle - The button that folds a group.
  * @csspart group-chevron - The chevron that turns as a group folds.
@@ -586,6 +615,7 @@ export class GwTable extends GwElement {
     menuLabel: { attribute: "menu-label" },
     pressableRows: { type: "boolean", attribute: "pressable-rows" },
     currentRow: { attribute: "current-row" },
+    foldBelow: { type: "number", attribute: "fold-below" },
   } as const;
 
   static override styles = [
@@ -857,6 +887,34 @@ export class GwTable extends GwElement {
       table.measuring td.wide {
         width: auto;
         white-space: nowrap;
+      }
+
+      table.measuring .folded {
+        white-space: nowrap;
+      }
+
+      /* A column folded under another: a quieter line of its own, cut off
+         where the column is narrower, with room for a control's focus ring */
+      .folded {
+        --_gw-table-ring: calc(
+          var(--gw-focus-width) + var(--gw-focus-offset)
+        );
+        display: block;
+        padding: var(--_gw-table-ring);
+        margin: calc(-1 * var(--_gw-table-ring));
+        overflow: hidden;
+        font-size: var(--gw-table-folded-size, var(--gw-font-size-xs));
+        color: var(--gw-table-folded-color, var(--gw-color-text-secondary));
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .folded.wide {
+        white-space: normal;
+      }
+
+      .folded.figures {
+        font-variant-numeric: tabular-nums;
       }
 
       tbody tr:not(.spacer, .skeleton):hover,
@@ -1508,6 +1566,8 @@ export class GwTable extends GwElement {
   declare menuLabel: string;
   declare pressableRows: boolean;
   declare currentRow: string;
+  /** The table's width, in pixels, below which `foldInto` columns fold. */
+  declare foldBelow: number;
 
   /** The key of the row last focused or pressed, where Tab comes back to. */
   #lastRow: string | undefined;
@@ -1596,6 +1656,14 @@ export class GwTable extends GwElement {
   #fitted = "";
 
   #fitBooked = 0;
+
+  /** Whether columns are folded under others, the table being narrow. */
+  #folded = false;
+
+  /** Goes up as the columns fold or come back, so kept rows are arranged. */
+  #layout = 0;
+
+  #refold = 0;
 
   readonly #guideWidth = h("span", { part: "resize-width" });
 
@@ -1697,6 +1765,14 @@ export class GwTable extends GwElement {
     if (this.resizable) this.#labelHandles();
 
     if (this.#shrinks() && this.#fitKey() !== this.#fitted) this.#bookFit();
+
+    // A frame later, as folding changes the sizes being watched
+    if (this.#refold === 0 && this.#wantsFold() !== this.#folded) {
+      this.#refold = requestAnimationFrame(() => {
+        this.#refold = 0;
+        this.requestUpdate("folded");
+      });
+    }
 
     // A non-contained table inside a fold, or shifted by content above it,
     // needs a fresh scrollMargin even when the window didn't scroll
@@ -1914,6 +1990,7 @@ export class GwTable extends GwElement {
     this.menu = [];
     this.menuTrigger = "auto";
     this.menuLabel = "More actions";
+    this.foldBelow = defaultSheetBelow;
     this.pressableRows = false;
     this.currentRow = "";
   }
@@ -1936,6 +2013,8 @@ export class GwTable extends GwElement {
     this.#reflow = 0;
     cancelAnimationFrame(this.#fitBooked);
     this.#fitBooked = 0;
+    cancelAnimationFrame(this.#refold);
+    this.#refold = 0;
     this.#unmount();
     this.#sizes.disconnect();
     this.#nearEnd?.disconnect();
@@ -2288,7 +2367,7 @@ export class GwTable extends GwElement {
 
   /** The skeleton rows for the rows still to load, a cell for each column. */
   #renderSkeletons() {
-    const drawn = this.#drawn();
+    const drawn = this.#shownColumns();
 
     this.#skeletons = this.more
       ? Array.from({ length: Math.max(1, this.moreRows || 1) }, () =>
@@ -2659,7 +2738,7 @@ export class GwTable extends GwElement {
   }
 
   #renderHead() {
-    const drawn = this.#drawn();
+    const drawn = this.#shownColumns();
 
     for (const head of this.#pinnedHeads) this.#sizes.unobserve(head);
     this.#pinnedHeads = [];
@@ -2840,7 +2919,7 @@ export class GwTable extends GwElement {
 
     const rules: string[] = [];
 
-    for (const [index, column] of this.#drawn().entries()) {
+    for (const [index, column] of this.#shownColumns().entries()) {
       const col = this.#cols.children[index];
       const set = widths[column.id];
       const nth = `:nth-child(${index + 1})`;
@@ -2878,7 +2957,15 @@ export class GwTable extends GwElement {
       );
 
       // A wide column that gives way is cut off rather than wrapped
-      if (column.shrink) rules.push(`${cells} { white-space: nowrap; }`);
+      if (this.#givesWay(column)) {
+        rules.push(`${cells} { white-space: nowrap; }`);
+      }
+
+      if (column.foldInto !== undefined && !column.pinned) {
+        rules.push(
+          `${cells} > .cell-content { overflow: hidden; text-overflow: ellipsis; }`,
+        );
+      }
     }
 
     this.#sized.replaceSync(
@@ -2888,6 +2975,152 @@ export class GwTable extends GwElement {
 
   #shrinks() {
     return this.columns.some((column) => column.shrink);
+  }
+
+  /** The column this one folds under, when the table is narrow enough. */
+  #foldTarget(column: TableColumn, drawn = this.#drawn()) {
+    return column.foldInto === undefined
+      ? undefined
+      : drawn.find(
+          (each) =>
+            each !== column &&
+            each.id === column.foldInto &&
+            each.foldInto === undefined,
+        );
+  }
+
+  #wantsFold() {
+    const width = this.offsetWidth;
+
+    // Unmeasured, such as while hidden, so it stays as it was
+    if (width === 0) return this.#folded;
+
+    const drawn = this.#drawn();
+
+    return (
+      width < this.foldBelow &&
+      drawn.some((column) => this.#foldTarget(column, drawn) !== undefined)
+    );
+  }
+
+  /** The columns with a heading and a cell of their own. */
+  #shownColumns() {
+    const drawn = this.#drawn();
+
+    return this.#folded
+      ? drawn.filter(
+          (column) => this.#foldTarget(column, drawn) === undefined,
+        )
+      : drawn;
+  }
+
+  /** Whether a column, or one folded under it, gives way. */
+  #givesWay(column: TableColumn) {
+    return (
+      column.shrink === true ||
+      (this.#folded &&
+        this.#drawn().some(
+          (each) => each.shrink && this.#foldTarget(each) === column,
+        ))
+    );
+  }
+
+  /**
+   * Moves a drawn row's folded columns under their targets, or back into
+   * their own cells. Their content moves with them rather than being drawn
+   * again, so a switch keeps its state and the focus.
+   */
+  #arrange(entry: DrawnRow, drawn: readonly TableColumn[]) {
+    const focused = deepFocus();
+
+    const move = (parent: HTMLElement, node: Element) => {
+      const into: HTMLElement & {
+        moveBefore?: (node: Node, child: Node | null) => void;
+      } = parent;
+
+      if (into.moveBefore && into.isConnected && node.isConnected) {
+        into.moveBefore(node, null);
+      } else {
+        into.append(node);
+      }
+    };
+
+    const targets = drawn.map((column) => {
+      const target = this.#folded
+        ? this.#foldTarget(column, drawn)
+        : undefined;
+
+      return target === undefined ? -1 : drawn.indexOf(target);
+    });
+
+    const { tr } = entry;
+
+    // The cells coming back first, each before the next one already there
+    let next: Element | null = entry.menuCell;
+
+    for (let at = drawn.length - 1; at >= 0; at--) {
+      const td = entry.tds[at];
+
+      if (td === undefined || targets[at] !== -1) continue;
+      if (td.parentNode !== tr) tr.insertBefore(td, next);
+
+      next = td;
+    }
+
+    for (const [at, column] of drawn.entries()) {
+      const holder = entry.holders[at];
+      const td = entry.tds[at];
+      const into = entry.holders[targets[at] ?? -1];
+
+      if (column.foldInto === undefined || !holder || !td) continue;
+
+      const folded = into !== undefined;
+      let label = entry.labels[at];
+
+      if (folded && label === undefined) {
+        label = h("span", { class: "visually-hidden" }, `${column.header}: `);
+        entry.labels[at] = label;
+        holder.prepend(label);
+      } else if (!folded) {
+        label?.remove();
+        entry.labels[at] = undefined;
+      }
+
+      holder.classList.toggle("folded", folded);
+      holder.classList.toggle("wide", folded && column.wide === true);
+      holder.classList.toggle("figures", folded && column.numeric === true);
+      setAttribute(
+        holder,
+        "part",
+        [column.pinned ? "pinned-content" : "", folded ? "folded" : ""]
+          .filter(Boolean)
+          .join(" ") || null,
+      );
+
+      if (into !== undefined) move(into, holder);
+      else if (holder.parentNode !== td) move(td, holder);
+    }
+
+    // A pressable row's button stays in the first cell
+    const first = drawn.findIndex((_, at) => targets[at] === -1);
+    const cell = entry.tds[first];
+
+    if (entry.press !== null && cell && entry.press.parentNode !== cell) {
+      cell.prepend(entry.press);
+    }
+
+    for (const [at, td] of entry.tds.entries()) {
+      if (targets[at] !== -1) td.remove();
+    }
+
+    // Where the browser can't move it without the focus dropping
+    if (
+      focused instanceof HTMLElement &&
+      focused.isConnected &&
+      (deepFocus() ?? document.body) === document.body
+    ) {
+      focused.focus({ preventScroll: true });
+    }
   }
 
   #fitKey() {
@@ -2911,8 +3144,8 @@ export class GwTable extends GwElement {
     const view = scroller.clientWidth;
     const set = this.resizable ? this.#widths() : {};
 
-    const shrinking = this.#drawn().filter(
-      (column) => column.shrink && set[column.id] === undefined,
+    const shrinking = this.#shownColumns().filter(
+      (column) => this.#givesWay(column) && set[column.id] === undefined,
     );
 
     if (
@@ -2972,28 +3205,35 @@ export class GwTable extends GwElement {
 
     if (!(cell instanceof HTMLTableCellElement)) return;
 
-    const column = this.#drawn()[cell.cellIndex];
+    const column = this.#shownColumns()[cell.cellIndex];
 
-    if (column?.shrink !== true) return;
+    if (column === undefined || !this.#givesWay(column)) return;
 
-    const holder = column.pinned
-      ? cell.querySelector(":scope > .pinned-content")
-      : cell;
+    const holder =
+      cell.querySelector(":scope > .pinned-content, :scope > .cell-content") ??
+      cell;
 
-    if (holder === null) return;
+    // Each line on its own, as each is cut off on its own
+    for (const line of [holder, ...holder.querySelectorAll(":scope > .folded")]) {
+      const own = [...line.childNodes]
+        .filter(
+          (node) =>
+            !(node instanceof Element && node.classList.contains("folded")),
+        )
+        .map((node) => node.textContent)
+        .join("");
 
-    setAttribute(
-      holder,
-      "title",
-      holder.scrollWidth > holder.clientWidth
-        ? holder.textContent.trim()
-        : null,
-    );
+      setAttribute(
+        line,
+        "title",
+        line.scrollWidth > line.clientWidth ? own.trim() : null,
+      );
+    }
   }
 
   /** Each handle's value: its column's width now, and the least it can be. */
   #labelHandles() {
-    for (const column of this.#drawn()) {
+    for (const column of this.#shownColumns()) {
       const handle = this.#headCells
         .get(column.id)
         ?.querySelector("gw-resize-handle");
@@ -3075,7 +3315,7 @@ export class GwTable extends GwElement {
    * drawn are measured, those in view and just past them.
    */
   #fitWidth(column: TableColumn) {
-    const index = this.#drawn().indexOf(column);
+    const index = this.#shownColumns().indexOf(column);
     let widest = 0;
 
     for (const row of this.#body.querySelectorAll("tr[part=row]")) {
@@ -3085,9 +3325,17 @@ export class GwTable extends GwElement {
 
       const style = getComputedStyle(cell);
 
+      const holder =
+        cell.querySelector(":scope > .cell-content") ??
+        cell.querySelector(":scope > .pinned-content:has(> .folded)") ??
+        cell;
+
       widest = Math.max(
         widest,
-        textWidth(cell) +
+        Math.max(
+          textWidth(holder),
+          ...[...holder.querySelectorAll(":scope > .folded")].map(textWidth),
+        ) +
           (Number.parseFloat(style.paddingInlineStart) || 0) +
           (Number.parseFloat(style.paddingInlineEnd) || 0),
       );
@@ -3138,7 +3386,7 @@ export class GwTable extends GwElement {
 
   /** How many cells a row spans: the columns drawn and the ⋮'s. */
   #span() {
-    return this.#drawn().length + (this.#moreColumn ? 1 : 0);
+    return this.#shownColumns().length + (this.#moreColumn ? 1 : 0);
   }
 
   /** A group's heading: a button that folds it, its name and a chip counting its rows. */
@@ -3250,6 +3498,18 @@ export class GwTable extends GwElement {
       // it's measured: what's in its cells can draw later, and until then the
       // frame would shrink and its scroll clamp
       let settling = was === undefined;
+
+      // Before `cell` is asked, so it's where it stays
+      if (entry.kind === "row" && entry.layout !== this.#layout) {
+        entry.layout = this.#layout;
+        this.#arrange(entry, drawn);
+      }
+
+      if (entry.kind === "group") {
+        const cell = entry.tr.cells[0];
+
+        if (cell !== undefined) cell.colSpan = this.#span();
+      }
 
       if (entry.revision !== this.#revision) {
         entry.revision = this.#revision;
@@ -3371,12 +3631,19 @@ export class GwTable extends GwElement {
   #createRow(drawn: readonly TableColumn[]): DrawnRow {
     const tr = h("tr", { part: "row" });
 
-    const holders = drawn.map((column) => {
-      const cell = h("td", { class: cellClass(column), part: "cell" });
+    const tds = drawn.map((column) =>
+      h("td", { class: cellClass(column), part: "cell" }),
+    );
 
-      const holder = column.pinned
+    const holders = tds.map((cell, at) => {
+      const column = drawn[at];
+
+      // A column that folds keeps its content in a box that moves
+      const holder = column?.pinned
         ? h("div", { class: "pinned-content", part: "pinned-content" })
-        : cell;
+        : column?.foldInto === undefined
+          ? cell
+          : h("div", { class: "cell-content" });
 
       if (holder !== cell) cell.append(holder);
 
@@ -3395,6 +3662,9 @@ export class GwTable extends GwElement {
       kind: "row",
       tr,
       holders,
+      tds,
+      labels: [],
+      layout: 0,
       cells: [],
       menuCell,
       more: null,
@@ -3472,12 +3742,24 @@ export class GwTable extends GwElement {
         ((cell instanceof Element || cell instanceof CharacterData) &&
           cell.parentNode !== holder)
       ) {
-        // All but a pressable row's button, which shares the first cell
+        // All but a pressable row's button, which shares the first cell, and
+        // the columns folded under this one and its own hidden heading
+        const own: (Node | null | undefined)[] = [
+          entry.press,
+          entry.labels[at],
+          ...entry.holders,
+        ];
+
         for (const child of Array.from(holder.childNodes)) {
-          if (child !== entry.press) child.remove();
+          if (!own.includes(child)) child.remove();
         }
 
-        holder.append(cell);
+        holder.insertBefore(
+          cell instanceof Node ? cell : document.createTextNode(cell),
+          Array.from(holder.children).find((child) =>
+            entry.holders.some((each) => each === child),
+          ) ?? null,
+        );
         entry.cells[at] = cell;
         replaced = true;
       }
@@ -3720,6 +4002,20 @@ export class GwTable extends GwElement {
 
     if (changed.has("contained") && this.isConnected) this.#mount();
 
+    const folding =
+      [
+        "columns",
+        "rows",
+        "group",
+        "foldBelow",
+        "folded",
+      ].some((name) => changed.has(name)) && this.#wantsFold() !== this.#folded;
+
+    if (folding) {
+      this.#folded = !this.#folded;
+      this.#layout++;
+    }
+
     if (changed.has("columns")) this.#warnColumns();
 
     if (data.some((name) => changed.has(name))) {
@@ -3750,6 +4046,7 @@ export class GwTable extends GwElement {
     }
 
     if (
+      folding ||
       moreChanged ||
       changed.has("menuLabel") ||
       changed.has("columns") ||
@@ -3773,6 +4070,7 @@ export class GwTable extends GwElement {
     }
 
     if (
+      folding ||
       changed.has("scrollEdges") ||
       changed.has("columns") ||
       changed.has("group")
@@ -3800,6 +4098,7 @@ export class GwTable extends GwElement {
     // New skeleton rows with each page, rather than the old ones pushed down
     // past the rows that took their place, which reads as a layout shift
     const skeletons =
+      folding ||
       moreChanged ||
       ["more", "moreRows", "columns", "group", "rows"].some((name) =>
         changed.has(name),
@@ -3816,6 +4115,7 @@ export class GwTable extends GwElement {
     this.#renderBody();
 
     if (
+      folding ||
       data.some((name) => changed.has(name)) ||
       changed.has("columnWidths") ||
       changed.has("resizable")

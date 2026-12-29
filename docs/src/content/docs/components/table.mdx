@@ -157,6 +157,25 @@ table.columns = [
 
 The ellipsis cuts text and inline content. A cell that draws a box of its own, such as a flex row, is clipped instead, unless the box cuts its own text.
 
+## Columns that fold on a phone
+
+A column with `foldInto`, naming another column's id, folds under that one when the table is narrower than `600px`, the width where popups become sheets. It measures the table and not the window, so a table beside a wide panel folds too; `fold-below` sets another width. Its cell shows as a second line in the other's, and its own heading goes, so it can't be sorted by there, though a sort already set stays. Search and grouping still use it, and a screen reader hears its heading's name before it.
+
+<Demo id="table-fold" layout="stack">
+  <gw-table label="Automations" row-key="name" group="owner" search="never" data-sample="automations"></gw-table>
+</Demo>
+
+```js
+table.columns = [
+  { id: "name", header: "Automation", wide: true, shrink: true },
+  { id: "trigger", header: "Trigger", shrink: true, foldInto: "name" },
+  { id: "last", header: "Last run", numeric: true },
+  { id: "next", header: "Next run", numeric: true, foldInto: "last" },
+];
+```
+
+The cells move rather than being drawn again, so a switch keeps its state and the focus as a phone turns. Folding comes before shrinking: a column also gives way when one folded under it has `shrink`. The second line is the `folded` part, sized and colored with `--gw-table-folded-size` and `--gw-table-folded-color`. A column folded under the one `group` names, or under one that folds itself, stays a column.
+
 ## Scrolling in a frame
 
 A table scrolls with the page by default. `contained` scrolls it inside its own frame instead, up to `--gw-table-max-height` (`70vh`), with the header kept in view, for a table in a card, a panel or a fold. Each group's heading stays pinned under the header while its rows scroll past.

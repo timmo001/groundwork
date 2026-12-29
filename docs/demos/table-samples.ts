@@ -279,7 +279,7 @@ const automationRows = [
 const automations = {
   columns: [
     { id: "name", header: "Automation", wide: true, shrink: true },
-    { id: "trigger", header: "Trigger", shrink: true },
+    { id: "trigger", header: "Trigger", shrink: true, foldInto: "name" },
     {
       id: "on",
       header: "On",
@@ -295,7 +295,7 @@ const automations = {
       },
     },
     { id: "last", header: "Last run", numeric: true },
-    { id: "next", header: "Next run", numeric: true },
+    { id: "next", header: "Next run", numeric: true, foldInto: "last" },
     { id: "owner", header: "Coordinator" },
   ] satisfies TableColumn[],
   page: (index: number): TableRow[] => (index > 0 ? [] : automationRows),
