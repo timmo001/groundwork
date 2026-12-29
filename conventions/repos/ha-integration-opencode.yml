@@ -1,5 +1,5 @@
 ---
-repo: timmo001/ha-opencode
+repo: timmo001/ha-integration-opencode
 kind: personal
 skip:
   prettier: A Python integration, which Ruff formats

@@ -737,6 +737,18 @@
       "labels": 27
     },
     {
+      "repo": "timmo001/ha-integration-opencode",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 28
+    },
+    {
       "repo": "timmo001/ha-integration-upkeep",
       "kind": "personal",
       "discussions": false,
@@ -747,18 +759,6 @@
       ],
       "areas": [],
       "labels": 27
-    },
-    {
-      "repo": "timmo001/ha-opencode",
-      "kind": "personal",
-      "discussions": false,
-      "sets": [
-        "type",
-        "status",
-        "resolution"
-      ],
-      "areas": [],
-      "labels": 28
     },
     {
       "repo": "timmo001/ha-overlay-effects",
