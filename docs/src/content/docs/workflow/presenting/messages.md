@@ -159,7 +159,7 @@ To change or undo it, just reply.
 
 Include a **Recap** fold and a **What changed** fold (what was built or edited and where it lives, plus anything left out), so the reader does not have to open the diff just to know what was done.
 
-Each piece of work gets its own thread. Small fixes needn't each have one: they can share a summary, each line linking to its commit. The walkthrough is the wrap-up too, and its thread stays unresolved so it can be read.
+Each piece of work gets its own thread. Small fixes needn't each have a thread or a walkthrough: they can share one plain summary message, each line linking to its commit. The walkthrough is the wrap-up too, and its thread stays unresolved so it can be read.
 
 ### Guided review of a change [#a-change-for-review]
 

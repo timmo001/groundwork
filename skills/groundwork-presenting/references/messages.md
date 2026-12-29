@@ -118,7 +118,7 @@ To change or undo it, just reply.
 
 Include a **Recap** fold (what was asked for) and a **What changed** fold (what was built or edited and where it lives, plus anything left out), so the reader can see what changed and where without opening the diff first.
 
-Each piece of work gets its own thread. Small fixes needn't each have one: they can share a summary, each line linking to its commit. The walkthrough is the wrap-up too, and its thread stays unresolved so it can be read.
+Each piece of work gets its own thread. Small fixes needn't each have a thread or a walkthrough: they can share one plain summary message, each line linking to its commit. The walkthrough is the wrap-up too, and its thread stays unresolved so it can be read.
 
 The guide itself:
 
@@ -128,11 +128,11 @@ The guide itself:
 - Line `notes` where a hunk's reason isn't obvious, with where the reason came from.
 - A `diagram` on a chapter that's a flow of three or more steps.
 - `overview.text` lists the checks run and anything left unchecked.
-- No patch file in `attachments`: the guide already shows the diff.
+- Don't attach a patch file: the guide already shows the diff.
 
 ## A change, for review
 
-A guided review (`submit_guide` with `review: true`), one per repository, when the reader's instructions ask to approve a change before it's pushed. Build the guide as above. Its `body` is a short report ending in what Approve does:
+A guided review (`submit_guide` with `review: true`), one per repository, when the reader's instructions ask to approve a change before it's pushed. Build the guide as above, with the diff against the branch's base in `patch`. Its `body` is a short report ending in what Approve does:
 
 ```markdown
 The settings page is on the new layout, and the old page is gone.
