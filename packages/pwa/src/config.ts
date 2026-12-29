@@ -208,7 +208,9 @@ export const shareText = ({ title, text, url }: Share): string => {
 /**
  * Whether a built file's name carries a content hash, as Bun and Vite name
  * them, such as `index-r20khhep.js`. Such a file never changes, so it can be
- * cached for good and kept for offline starts.
+ * cached for good and kept for offline starts. It says no when unsure: a miss
+ * is only rechecked by the server, and the offline list adds
+ * {@link mayHaveLetterHash}'s wider rule.
  */
 export const isHashed = (name: string) => {
   const hash = /-([\w-]{8})\.\w+$/.exec(name)?.[1];
@@ -218,6 +220,16 @@ export const isHashed = (name: string) => {
   // A word such as `settings` fits too, so a hash needs a digit, a capital
   // or an underscore. With a dash in it, as a name such as `image-2x.webp`
   // has, it needs a capital or an underscore: Bun's hashes have no dash, and
-  // Vite's nearly always have a capital. One that misses only gets rechecked
+  // Vite's nearly always have a capital
   return hash.includes("-") ? /[A-Z_]/.test(hash) : /[^a-z]/.test(hash);
 };
+
+/**
+ * Whether a name may carry a Bun hash with only letters, such as
+ * `index-kqzwhmtv.js`, which {@link isHashed} takes for a word. A word of
+ * eight letters without i, l, o or u, such as `database`, matches too. That's
+ * fine for the offline list, where it only keeps one more file and the worker
+ * still fetches a fresh copy, but not for caching a file for good.
+ */
+export const mayHaveLetterHash = (name: string) =>
+  /-[a-hjkmnp-tv-z]{8}\.\w+$/.test(name);

@@ -5,7 +5,9 @@
  * over by itself, and reloads onto it. Without a worker, such as over plain
  * HTTP on the network, the reload fetches the build itself. It does this
  * once per version, then calls the page stale and leaves the next reload to
- * the person, so a server that keeps refusing can't loop the page.
+ * the person, so a server that keeps refusing can't loop the page. Where the
+ * browser blocks storage it can't remember a reload, so the page goes stale
+ * at once.
  *
  * The server puts its version in the index it serves, as
  * `<meta name="<app>-version" content="1.2.3">`, so the page knows it without
@@ -108,12 +110,25 @@ export const watchVersion = ({
     location.reload();
   };
 
+  // Where storage is blocked, even reading it throws. A reload that can't be
+  // remembered could loop, so that counts as reloaded already
+  const firstReload = () => {
+    try {
+      if (sessionStorage.getItem(reloadedKey) === (version ?? "")) return false;
+
+      sessionStorage.setItem(reloadedKey, version ?? "");
+
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   // Every call refused meanwhile waits on the same move
   const mismatched = () => {
     if (updating || stale) return;
 
-    if (sessionStorage.getItem(reloadedKey) !== (version ?? "")) {
-      sessionStorage.setItem(reloadedKey, version ?? "");
+    if (firstReload()) {
       updating = true;
       void reloadForUpdate();
 

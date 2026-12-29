@@ -23,7 +23,6 @@ import {
   writePwa,
   type PwaConfig,
 } from "./build.ts";
-import { isHashed } from "./config.ts";
 
 /** Options for {@link pwa}. */
 export interface VitePwaOptions {
@@ -63,8 +62,16 @@ export const pwa = (
     const outDir = options.dir;
     const offline = resolveConfig(config).offline;
 
+    // The bundle has no public files, so the shape of a hash is enough. Vite's
+    // own `.vite/ssr-manifest.json` fits it too, and servers often refuse
+    // hidden folders, which would fail the worker's install
     const shell = Object.keys(bundle)
-      .filter((name) => isHashed(name) && !name.endsWith(".map"))
+      .filter(
+        (name) =>
+          /-[\w-]{8}\.\w+$/.test(name) &&
+          !name.endsWith(".map") &&
+          !name.startsWith(".vite/"),
+      )
       .toSorted();
 
     await writePwa(config, logo === undefined ? { outDir } : { outDir, logo });

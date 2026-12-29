@@ -1,8 +1,39 @@
-/** Tests for the PWA config's defaults and the manifest built from it. */
+/**
+ * Tests for the PWA config's defaults, the manifest built from it and the
+ * built files listed for offline starts.
+ */
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
-import { headTags, surfaceColor, webManifest } from "./build.ts";
-import { resolveConfig } from "./config.ts";
+import { findShell, headTags, surfaceColor, webManifest } from "./build.ts";
+import { isHashed, resolveConfig } from "./config.ts";
+
+describe("findShell", () => {
+  test("lists hashed files, letters-only Bun names too", async () => {
+    const outDir = await mkdtemp(path.join(tmpdir(), "gw-shell-"));
+
+    try {
+      for (const name of [
+        "index-kqzwhmtv.js",
+        "index-r20khhep.css",
+        "index-r20khhep.js.map",
+        "app-settings.js",
+      ])
+        await writeFile(path.join(outDir, name), "");
+
+      expect(await findShell(outDir)).toEqual([
+        "index-kqzwhmtv.js",
+        "index-r20khhep.css",
+      ]);
+      // Never cached for a year: it could be a name a person gave
+      expect(isHashed("index-kqzwhmtv.js")).toBe(false);
+    } finally {
+      await rm(outDir, { recursive: true });
+    }
+  });
+});
 
 describe("resolveConfig", () => {
   test("a name alone turns on every piece", () => {

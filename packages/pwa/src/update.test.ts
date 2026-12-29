@@ -97,6 +97,41 @@ describe("watchVersion", () => {
     expect(staleEvents).toBe(1);
   });
 
+  test("a page that can't remember a reload goes stale at once", async () => {
+    // As where the browser blocks storage: reading the global throws
+    Object.defineProperty(globalThis, "sessionStorage", {
+      configurable: true,
+      get: () => {
+        throw new Error("The operation is insecure");
+      },
+    });
+
+    let onStale = 0;
+
+    const watch = watchVersion({
+      app: "kestrel",
+      version: "1.0.0",
+      onStale: () => onStale++,
+    });
+
+    try {
+      expect(watch.check(refused())).toBe(true);
+      await settle();
+
+      expect(reloads).toBe(0);
+      expect(watch.stale()).toBe(true);
+      expect(onStale).toBe(1);
+      expect(staleEvents).toBe(1);
+    } finally {
+      // afterEach can only assign the saved one back over a plain property
+      Object.defineProperty(globalThis, "sessionStorage", {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+    }
+  });
+
   test("a new version gets its own reload", async () => {
     watchVersion({ app: "kestrel", version: "1.0.0" }).mismatched();
     await settle();

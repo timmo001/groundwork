@@ -263,7 +263,7 @@ const response = await fetch("api/cameras", { headers: update.headers });
 if (update.check(response)) return;
 ```
 
-On a 426, the page asks its worker for an update, waits up to 10 seconds for a pending worker to take over and reloads. It tries once per page version per session. Another refusal of that version calls `onStale` and sends `gw-version-stale` to `window`. Show a banner with a Reload button to avoid a reload loop.
+On a 426, the page asks its worker for an update, waits up to 10 seconds for a pending worker to take over and reloads. It tries once per page version per session. Another refusal of that version calls `onStale` and sends `gw-version-stale` to `window`. Show a banner with a Reload button to avoid a reload loop. Where the browser blocks storage, the page goes stale straight away instead of reloading.
 
 | Option | Default | Does |
 | --- | --- | --- |
@@ -316,7 +316,7 @@ Read `x-<app>-version` from the request. If it's present, differs from the serve
 
 ### Cache headers
 
-`fileOptions(name)` returns the content type and `cache-control`. A file with a content hash like `index-r20khhep.js` gets a year. Everything else gets `no-cache` so the browser rechecks `sw.js`, the manifest and the icons on each load. Pass `hashed` if your bundler names hashed files differently.
+`fileOptions(name)` returns the content type and `cache-control`. A file with a content hash like `index-r20khhep.js` gets a year. A few Bun hashes have only letters and get `no-cache`, as they can't be told from a word. Everything else gets `no-cache` so the browser rechecks `sw.js`, the manifest and the icons on each load. Pass `hashed` if your bundler names hashed files differently.
 
 Use `fileResponse(name, body)` to make an Effect response and `isPwaFile(name)` to recognize `sw.js`, `manifest.webmanifest` and files under `icons/`.
 

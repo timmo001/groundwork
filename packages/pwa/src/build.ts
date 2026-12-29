@@ -14,6 +14,7 @@ import themesData from "@timmo001/groundwork-tokens/themes.json" with { type: "j
 
 import {
   isHashed,
+  mayHaveLetterHash,
   resolveConfig,
   shareParams,
   type PwaConfig,
@@ -185,12 +186,17 @@ export const pwaDefine = (version: string, shell: readonly string[] = []) => ({
 /**
  * The built files in `outDir` with a content hash in their name, such as
  * the page's script and styles, relative to it, for the worker to keep for
- * offline starts. Source maps are left out.
+ * offline starts. A name that may have a hash of letters only counts too, so
+ * one named by hand such as `app-database.js` is also listed. Source maps are
+ * left out.
  */
 export const findShell = async (outDir: string): Promise<string[]> =>
   (await readdir(outDir, { recursive: true }))
     .map((name) => name.split(path.sep).join("/"))
-    .filter((name) => isHashed(name) && !name.endsWith(".map"))
+    .filter(
+      (name) =>
+        (isHashed(name) || mayHaveLetterHash(name)) && !name.endsWith(".map"),
+    )
     .toSorted();
 
 /** A version from the built files themselves, so it changes when any does. */

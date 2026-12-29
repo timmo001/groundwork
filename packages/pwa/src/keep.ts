@@ -6,7 +6,7 @@
  *
  * @module
  */
-import { isHashed } from "./config.ts";
+import { isHashed, mayHaveLetterHash } from "./config.ts";
 
 /** What {@link filesToKeep} chooses from, all as full URLs. */
 export interface LoadedFiles {
@@ -34,9 +34,8 @@ export const filesToKeep = async ({
 }: LoadedFiles): Promise<readonly string[]> => {
   const ours = (url: string) => new URL(url).origin === origin;
 
-  const named = own.filter(
-    (url) => ours(url) && isHashed(new URL(url).pathname),
-  );
+  const hashed = (path: string) => isHashed(path) || mayHaveLetterHash(path);
+  const named = own.filter((url) => ours(url) && hashed(new URL(url).pathname));
 
   if (
     named.length === 0 ||
