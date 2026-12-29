@@ -8,7 +8,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Stream } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { Manifest } from "./resolve.ts";
 import type { Repo, SetupCheck } from "./schema.ts";
 import { checkSetup } from "./setup.ts";
@@ -91,10 +92,18 @@ const writeFixture = (files: Readonly<Record<string, string>>) =>
     ),
   );
 
-const run = (manifest: Manifest) =>
+const run = (manifest: Manifest, options?: Parameters<typeof checkSetup>[2]) =>
   Effect.runPromise(
-    checkSetup(manifest, directory).pipe(Effect.provide(NodeServices.layer)),
+    checkSetup(manifest, directory, options).pipe(
+      Effect.provide(NodeServices.layer),
+    ),
   );
+
+const asking = "the team handbook";
+
+/** `file:line` of each `asking` finding. */
+const askingAt = (report: { findings: readonly { missing: string }[] }) =>
+  report.findings.map((item) => item.missing.split(" ")[0]);
 
 const checks = (report: { findings: readonly { check: SetupCheck }[] }) =>
   report.findings.map((item) => item.check).toSorted();
@@ -173,4 +182,190 @@ describe("checkSetup", () => {
 
     expect(checks(report)).toEqual(["kind"]);
   });
+});
+
+/** Made-up rules, one kind each, and the line each starts on. */
+const rules = `# App
+
+Changes land on main, with no go-ahead needed.
+Release each change without asking.
+
+- Push only when the maintainer has asked.
+- Releases wait for the user to ask.
+- Each commit needs approval.
+- Drafting release notes does not authorize publication.
+- Ask before you push.
+- Don't ask whether to release.
+- Changes are reviewed before they're pushed.
+- Small changes skip the review.
+- There are no release branches or reviews.
+- On approval, commit and finish.
+
+Once the change is built and the
+docs are updated, send it for a guided review before the
+push.
+`;
+
+const ruleLines = [3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17];
+
+/** Made-up text that looks close to a rule and isn't one. */
+const harmless = `# App
+
+- After a push, deploy it, watch CI and report what landed.
+- Once the checks pass, commit and push.
+- A breaking release asks first.
+- Flash the board only when asked.
+- The CLI starts without asking for a password.
+- Ask before changing the design.
+- Never push to someone else's repository without asking.
+- Never reply to a comment without asking.
+- A new \`allowBuilds\` entry needs approval before a release.
+- Users approve each post before the app publishes it.
+- Read tools need no approval.
+- Review the diff before committing.
+- Releases use a patch version unless the user asks otherwise.
+
+\`\`\`sh
+# Push only when asked
+\`\`\`
+`;
+
+describe("the asking check", () => {
+  test("is off until it's switched on", async () => {
+    await writeFixture({ ...complete, "AGENTS.md": rules });
+
+    expect(checks(await run(manifestWith(repo())))).toEqual([]);
+  });
+
+  test("reports each rule with the line it starts on", async () => {
+    await writeFixture({ ...complete, "AGENTS.md": rules });
+
+    const report = await run(manifestWith(repo()), { asking });
+
+    expect(askingAt(report)).toEqual(
+      ruleLines.map((line) => `AGENTS.md:${line}`),
+    );
+    expect(report.findings[0]?.missing).toBe(
+      'AGENTS.md:3 has its own rule about asking ("Changes land on main, with no go-ahead needed."), which the team handbook settles',
+    );
+  });
+
+  test("leaves alone what only looks like a rule", async () => {
+    await writeFixture({ ...complete, "AGENTS.md": harmless });
+
+    expect(askingAt(await run(manifestWith(repo()), { asking }))).toEqual([]);
+  });
+
+  test("reads release skills, and a linked file once", async () => {
+    const rule = "Release only when asked.\n";
+
+    await writeFixture({
+      ...complete,
+      "AGENTS.md": "Publish as `docs/shipping/release/SKILL.md` says.\n",
+      ".agents/skills/app-release/SKILL.md": rule,
+      ".agents/skills/app-review/SKILL.md": rule,
+      "skills/release-app/SKILL.md": rule,
+      "docs/shipping/release/SKILL.md": rule,
+    });
+    await withFs((fs) =>
+      Effect.andThen(
+        fs.symlink("AGENTS.md", join(directory, "CLAUDE.md")),
+        fs.symlink("../.agents/skills", join(directory, ".claude/skills")),
+      ),
+    );
+
+    expect(askingAt(await run(manifestWith(repo()), { asking }))).toEqual([
+      ".agents/skills/app-release/SKILL.md:1",
+      "skills/release-app/SKILL.md:1",
+      "docs/shipping/release/SKILL.md:1",
+    ]);
+  });
+
+  test("a skip lists the check once", async () => {
+    await writeFixture({ ...complete, "AGENTS.md": rules });
+
+    const report = await run(
+      manifestWith(repo({ skip: { asking: "A fork" } })),
+      { asking },
+    );
+
+    expect(report.findings).toEqual([]);
+    expect(report.skipped).toEqual([{ check: "asking", reason: "A fork" }]);
+  });
+
+  test("asked for alone, it says when there's no kind file", async () => {
+    await writeFixture({ "AGENTS.md": rules });
+
+    const report = await run(manifestWith(), { asking, only: ["asking"] });
+
+    expect(report.findings).toEqual([]);
+    expect(report.skipped.map((item) => item.check)).toEqual(["asking"]);
+  });
+});
+
+describe("conventions setup", () => {
+  const cli = (...args: string[]) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+        const handle = yield* spawner.spawn(
+          ChildProcess.make(
+            "bun",
+            [join(import.meta.dirname, "cli.ts"), "setup", ...args],
+            {
+              cwd: directory,
+              env: { XDG_CONFIG_HOME: join(directory, "config") },
+              extendEnv: true,
+              stderr: "ignore",
+            },
+          ),
+        );
+
+        return yield* Effect.all(
+          {
+            output: Stream.mkString(Stream.decodeText(handle.stdout)),
+            code: handle.exitCode,
+          },
+          { concurrency: "unbounded" },
+        );
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    );
+
+  const local = "config/groundwork/conventions";
+
+  // The CLI starts several times, slowly while other checks run
+  const timeout = 60_000;
+
+  test(
+    "setup.yml switches asking on, and --only reports it alone",
+    async () => {
+      // No mise.lock or the like either, so there are other gaps to leave out
+      await writeFixture({
+        ".git/config": complete[".git/config"],
+        "AGENTS.md": "Push only when asked.\n",
+        [`${local}/repos/app.yml`]: "repo: owner/app\nkind: personal\n",
+      });
+
+      expect((await cli("--only", "asking")).output).toContain(
+        "nothing missing",
+      );
+
+      await writeFixture({ [`${local}/setup.yml`]: `asking: ${asking}\n` });
+
+      const { code, output } = await cli("--only", "asking", "--json");
+
+      expect(Number(code)).toBe(1);
+      expect(checks(JSON.parse(output)[0])).toEqual(["asking"]);
+    },
+    timeout,
+  );
+
+  test(
+    "an unknown --only name fails",
+    async () => {
+      expect(Number((await cli("--only", "askin")).code)).not.toBe(0);
+    },
+    timeout,
+  );
 });

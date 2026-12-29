@@ -1,7 +1,8 @@
 /**
  * The checks behind `conventions setup`: what a repository checkout is
  * missing from the Setup page, read from its files, each finding linked to
- * the step that covers it.
+ * the step that covers it. The `asking` check, off until the person switches
+ * it on, finds rules about asking in a repository's agent files.
  *
  * @module
  */
@@ -74,11 +75,248 @@ const prettierFiles = [
   "prettier.config.ts",
 ];
 
+/** Words for sending a change out, which most rules must mention to count. */
+const shipping = /\b(commit|push|releas|tag\b)/i;
+
+/**
+ * The wordings that make a sentence a repository's own rule about asking.
+ * `about` is what the sentence must also mention, so a rule about hardware, a
+ * design or an app's own approvals is left alone. Missing a clever wording is
+ * better than a false alarm.
+ */
+const askingRules: readonly {
+  readonly rule: RegExp;
+  readonly about?: RegExp;
+}[] = [
+  // "No go-ahead needed"
+  { rule: /\bgo-ahead\b/i },
+  // "Release it without asking"
+  {
+    rule: /\b(without|rather than) (asking|being asked)\b(?! (for|about)\b)/i,
+    about: /\b(commit|push|releas|tag\b|chang)/i,
+  },
+  // "Commit only when asked", "never push unless requested"
+  {
+    rule: /\b(unless|until|only (when|if|once|after|on)|only\b[^;]*\bwhen|(never|not)\b[^;]*\bwithout)\b[^;,]*?\b(asked|asks|requested|request)\b(?! otherwise)/i,
+    about: shipping,
+  },
+  // "Releases wait for the user to ask"
+  {
+    rule: /\bwaits? (for|until)\b[^;]*\b(to ask|approv\w*|go-ahead|sign-off)\b/i,
+    about: shipping,
+  },
+  // "A release needs approval", "each push requires authorization"
+  {
+    rule: /\b(needs?|requires?)\b[^;]*\b(approval|sign-off|authori[sz]ation)\b/i,
+    about: shipping,
+  },
+  // "Drafting notes doesn't authorize publication"
+  {
+    rule: /\bauthori[sz](es?|ation)( (for|to)\b| (the |a |its )?(commit|push|release|publication))/i,
+    about: shipping,
+  },
+  // "Ask before you push"
+  { rule: /\bask\b[^;,]*\bbefore (you |any |each )?(push|commit|releas|tag)/i },
+  // "Don't ask whether to push"
+  { rule: /\b(don't|do not|never) ask\b[^;]*\b(push|commit|releas|review)/i },
+  // "Changes are reviewed before they're pushed", but not "Review the diff
+  // before committing", which is the agent's own step
+  {
+    rule: /\b(reviewed|approved|approval|sign-off|(a|an|no|keeps?|needs?|guided|diff) review)\b[^;]*\bbefore (the |a |any |each |every |you |it's |it is |they're )?(push|commit)/i,
+  },
+  // "No review needed", "skip the review", "no branches or reviews"
+  {
+    rule: /\b(no|without( a| an| any)?|skips?( the| a)?|(doesn't|don't|does not) (take|need))( [\w-]+){0,2}? (review|sign-off|approval)s?\b|\bno\b[\w ,-]*\bor reviews\b/i,
+    about: /\b(commit|push|releas|chang|branch|repositor|merg)/i,
+  },
+  // "Approval here means commit and push", "on approval, commit"
+  {
+    rule: /\bapprov\w* (here )?means (a )?(commit|push)|\b(on|once|after|upon) (your )?approval,? (commit|push)/i,
+  },
+];
+
+/** What the standard says too, or what only looks like a rule about asking. */
+const notAsking =
+  /\b(breaking|allowBuilds|approve-builds|build approvals?|other people|someone else|upstream)\b/i;
+
+/** Rules about pull requests and comments, unless they're about a push too. */
+const elsewhere =
+  /\b(comments?|repl(y|ies|ying)|pull requests?|PRs?|issues?)\b/i;
+
+/** The sentences of a Markdown file outside code blocks, and their lines. */
+const sentencesOf = (markdown: string) => {
+  const sentences: { line: number; text: string }[] = [];
+  let block: { line: number; text: string }[] = [];
+  let fence: string | undefined;
+
+  // Sentences wrap over lines, so a block is read whole
+  const flush = () => {
+    const text = block.map((part) => part.text).join(" ");
+    let start = 0;
+
+    for (const sentence of text.split(
+      /(?<=[.!?][)"'*_]*)\s+(?=[*_("'`[]*[A-Z`])/,
+    )) {
+      const offset = text.indexOf(sentence, start);
+      let end = 0;
+
+      const line = block.find((part) => {
+        end += part.text.length + 1;
+
+        return offset < end;
+      })?.line;
+
+      if (line !== undefined) sentences.push({ line, text: sentence });
+      start = offset + sentence.length;
+    }
+
+    block = [];
+  };
+
+  for (const [index, raw] of markdown.split("\n").entries()) {
+    const marker = raw.match(/^\s*(`{3,}|~{3,})/)?.[1];
+
+    if (fence !== undefined) {
+      if (marker?.startsWith(fence)) fence = undefined;
+      continue;
+    }
+
+    if (marker !== undefined) {
+      flush();
+      fence = marker;
+      continue;
+    }
+
+    if (/^\s*([-*+] |\d+[.)] |#|\||$)/.test(raw)) flush();
+
+    const text = raw.replace(/^\s*([-*+]|\d+[.)]|#+|>)\s+/, "").trim();
+
+    if (text !== "") block.push({ line: index + 1, text });
+
+    if (/^\s*[#|]/.test(raw)) flush();
+  }
+
+  flush();
+
+  return sentences;
+};
+
+/** A long sentence cut to the part around the rule. */
+const shorten = (text: string, at: number) => {
+  const start = at > 50 ? text.lastIndexOf(" ", at - 30) + 1 : 0;
+  const end = start + 80;
+
+  return `${start > 0 ? "…" : ""}${text.slice(start, end).trim()}${end < text.length ? "…" : ""}`;
+};
+
+/** The lines of a Markdown file that start a rule about asking, once each. */
+const askingLines = (markdown: string) => {
+  const lines = new Map<number, string>();
+
+  for (const { line, text } of sentencesOf(markdown)) {
+    if (notAsking.test(text)) continue;
+
+    if (elsewhere.test(text) && !/\b(commit|push|releas|branch)/i.test(text))
+      continue;
+
+    for (const { rule, about } of askingRules) {
+      const match = rule.exec(text);
+
+      if (match === null || about?.test(text) === false) continue;
+
+      if (!lines.has(line)) lines.set(line, shorten(text, match.index));
+      break;
+    }
+  }
+
+  return [...lines];
+};
+
+/**
+ * The repository's agent files that say their own rule about asking:
+ * `AGENTS.md`, `CLAUDE.md` and its release skills, each read once however
+ * many links point at it.
+ */
+const askingFindings = Effect.fn("askingFindings")(function* (
+  directory: string,
+  asking: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const read = (file: string) =>
+    fs
+      .readFileString(path.join(directory, file))
+      .pipe(Effect.orElseSucceed(() => ""));
+
+  const releaseSkills = yield* Effect.forEach(
+    [".agents/skills", ".claude/skills", "skills"],
+    (root) =>
+      fs.readDirectory(path.join(directory, root)).pipe(
+        Effect.orElseSucceed((): string[] => []),
+        Effect.map((names) =>
+          names
+            .toSorted()
+            .flatMap((name) =>
+              name.includes("release") ? [`${root}/${name}/SKILL.md`] : [],
+            ),
+        ),
+      ),
+  );
+
+  const named = [
+    ...(yield* read("AGENTS.md")).matchAll(/[\w./-]+\/SKILL\.md/g),
+  ].flatMap(([match]) => {
+    const file = path.normalize(match);
+
+    return file.includes("release") && !file.startsWith("..") ? [file] : [];
+  });
+
+  const seen = new Set<string>();
+  const findings: Finding[] = [];
+
+  for (const file of [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ...releaseSkills.flat(),
+    ...named,
+  ]) {
+    const real = yield* fs
+      .realPath(path.join(directory, file))
+      .pipe(Effect.orElseSucceed(() => undefined));
+
+    if (real === undefined || seen.has(real)) continue;
+    seen.add(real);
+
+    for (const [line, text] of askingLines(yield* read(file)))
+      findings.push(
+        finding(
+          "asking",
+          `${file}:${line} has its own rule about asking ("${text}"), which ${asking} settles`,
+          "3-agent-files",
+        ),
+      );
+  }
+
+  return findings;
+});
+
 /** Checks one checkout against the Setup page. */
 export const checkSetup = Effect.fn("checkSetup")(function* (
   manifest: Manifest,
   directory: string,
+  options: {
+    /** Where what agents ask is settled; unset leaves the check off. */
+    readonly asking?: string | undefined;
+    /** Reports just these checks; every one when empty. */
+    readonly only?: readonly SetupCheck[];
+  } = {},
 ) {
+  const only = options.only ?? [];
+
+  const wanted = (check: SetupCheck) =>
+    only.length === 0 || only.includes(check);
+
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const at = (...parts: string[]) => path.join(directory, ...parts);
@@ -103,17 +341,22 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
   // The rest of Setup builds on the kind file, and a checkout without one,
   // such as a fork of someone else's project, isn't on Groundwork yet
   if (entry === undefined) {
+    const unkinded = "No kind file in conventions/repos";
+
     const report: SetupReport = {
       directory,
       repo,
-      findings: [
-        finding(
-          "kind",
-          "No kind file in conventions/repos",
-          "1-create-the-repository",
-        ),
-      ],
-      skipped: [],
+      findings: wanted("kind")
+        ? [finding("kind", unkinded, "1-create-the-repository")]
+        : [],
+      // Asked for alone, a check that couldn't run mustn't read as passing
+      skipped: wanted("kind")
+        ? []
+        : only
+            .filter(
+              (check) => check !== "asking" || options.asking !== undefined,
+            )
+            .map((check) => ({ check, reason: unkinded })),
     };
 
     return report;
@@ -241,17 +484,24 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
       );
   }
 
+  if (options.asking !== undefined && wanted("asking"))
+    findings.push(...(yield* askingFindings(directory, options.asking)));
+
   const skip = entry.skip ?? {};
+  const reported = findings.filter((item) => wanted(item.check));
 
   const report: SetupReport = {
     directory,
     repo,
-    findings: findings.filter((item) => skip[item.check] === undefined),
-    skipped: findings.flatMap((item) => {
-      const reason = skip[item.check];
+    findings: reported.filter((item) => skip[item.check] === undefined),
+    // One line for a check, however many findings it had
+    skipped: [...new Set(reported.map((item) => item.check))].flatMap(
+      (check) => {
+        const reason = skip[check];
 
-      return reason === undefined ? [] : [{ check: item.check, reason }];
-    }),
+        return reason === undefined ? [] : [{ check, reason }];
+      },
+    ),
   };
 
   return report;

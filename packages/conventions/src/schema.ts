@@ -66,9 +66,26 @@ export const SetupCheck = Schema.Literals([
   "tests-split",
   "agent-surface",
   "theme",
+  "asking",
 ]);
 
 export type SetupCheck = typeof SetupCheck.Type;
+
+/**
+ * `setup.yml`: what the person running `conventions setup` has switched on,
+ * kept in their own conventions rather than in a repository.
+ */
+export const SetupDocument = Schema.Struct({
+  /**
+   * Where what agents ask is settled, as the `asking` finding names it.
+   * Setting it switches the check on.
+   */
+  asking: Schema.optionalKey(Schema.NonEmptyString),
+});
+
+export interface SetupDocument extends Schema.Schema.Type<
+  typeof SetupDocument
+> {}
 
 /** One repository: its kind, the opt-in sets it takes and its own areas. */
 export const Repo = Schema.Struct({

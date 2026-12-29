@@ -18,7 +18,7 @@ Every repository of mine has a kind and takes its labels from one manifest, so i
 | Shared    | Built for others to use, input taken when it fits | Shared labels                             |
 | Community | Open to ideas and contributions                   | Community labels, a bug form, a stale bot |
 
-Move a repository up a kind only when it's used more widely, and ask before moving one. Discussions go by size, not kind: only a big community project turns them on.
+Move a repository up a kind only when it's used more widely, and ask before moving one. Discussions go by size, not kind: only a big community project turns them on. The kind sets issues, labels and Discussions; it doesn't decide what agents ask.
 
 ## Add or change a repository
 

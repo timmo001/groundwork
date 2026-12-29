@@ -18,7 +18,13 @@ import {
 } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { check, labelsFor, setsFor, type Manifest } from "./resolve.ts";
-import { KindsDocument, LabelsDocument, Repo } from "./schema.ts";
+import {
+  KindsDocument,
+  LabelsDocument,
+  Repo,
+  SetupCheck,
+  SetupDocument,
+} from "./schema.ts";
 import { checkSetup } from "./setup.ts";
 
 class ConventionsError extends Schema.TaggedError<ConventionsError>()(
@@ -69,11 +75,11 @@ const conventionsFlag = Flag.String("conventions").pipe(
 );
 
 /**
- * Repository files kept outside this public repository, such as for private
- * repositories, in `$XDG_CONFIG_HOME/groundwork/conventions/repos`.
+ * The person's own conventions, kept outside this public repository, in
+ * `$XDG_CONFIG_HOME/groundwork/conventions`: `repos/` for files such as
+ * those of private repositories, and `setup.yml` for what they switch on.
  */
-const localRepos = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
+const localConventions = Effect.gen(function* () {
   const path = yield* Path.Path;
 
   const configHome = yield* Config.String("XDG_CONFIG_HOME").pipe(
@@ -83,11 +89,52 @@ const localRepos = Effect.gen(function* () {
     Config.option,
   );
 
-  if (Option.isNone(configHome)) return [];
+  return Option.map(configHome, (home) =>
+    path.join(home, "groundwork/conventions"),
+  );
+});
 
-  const directory = path.join(configHome.value, "groundwork/conventions/repos");
+const localRepos = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const local = yield* localConventions;
+
+  if (Option.isNone(local)) return [];
+
+  const directory = path.join(local.value, "repos");
 
   return (yield* fs.exists(directory)) ? [directory] : [];
+});
+
+/**
+ * The `setup.yml` of a `--conventions` directory, with the person's own over
+ * it.
+ */
+const loadSetup = Effect.fn("loadSetup")(function* (
+  conventions: Option.Option<string>,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const directories = [
+    ...Option.toArray(conventions),
+    ...Option.toArray(yield* localConventions),
+  ];
+
+  let setup: SetupDocument = {};
+
+  for (const directory of directories) {
+    const file = path.join(directory, "setup.yml");
+
+    if (yield* fs.exists(file)) {
+      // A file with only comments parses as null
+      const found = yield* readYaml(file, Schema.NullOr(SetupDocument));
+
+      if (found?.asking !== undefined) setup = { asking: found.asking };
+    }
+  }
+
+  return setup;
 });
 
 const loadManifest = Effect.fn("loadManifest")(function* (
@@ -298,19 +345,30 @@ const setupCommand = Command.make(
       Flag.withDescription("Print the findings as a JSON array"),
       Flag.withDefault(false),
     ),
+    only: Flag.Literals("only", SetupCheck.literals).pipe(
+      Flag.withDescription("Run and report just this check; repeatable"),
+      Flag.atLeast(0),
+    ),
     repos: reposFlag,
     conventions: conventionsFlag,
   },
-  Effect.fn("setup")(function* ({ directories, json, repos, conventions }) {
+  Effect.fn("setup")(function* ({
+    directories,
+    json,
+    only,
+    repos,
+    conventions,
+  }) {
     const path = yield* Path.Path;
     const manifest = yield* loadManifest(repos, { local: true, conventions });
+    const { asking } = yield* loadSetup(conventions);
 
     const targets = (directories.length > 0 ? directories : ["."]).map(
       (directory) => path.resolve(directory),
     );
 
     const reports = yield* Effect.forEach(targets, (directory) =>
-      checkSetup(manifest, directory),
+      checkSetup(manifest, directory, { asking, only }),
     );
 
     if (json) {
