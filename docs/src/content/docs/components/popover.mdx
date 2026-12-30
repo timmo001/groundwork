@@ -120,6 +120,34 @@ popover.addEventListener("close", () => {
 });
 ```
 
+## Before it closes
+
+`before-close` fires each time a person goes to close it, and `preventDefault()` keeps it open. `event.detail.reason` says how: `button` (the close button, or `toggle()`), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`). `event.detail.returnValue` is that button's value, and `""` for the rest. It doesn't bubble, so listen on the popover itself.
+
+To have the built-in question decide by what's there now, set `dirty` in the listener. It's read after the event, so `true` asks and `false` closes. As with any edit, a press outside, and Back, then do nothing rather than ask, and an action closes without asking.
+
+```ts
+popover.addEventListener("before-close", () => {
+  popover.dirty = holdsText();
+});
+```
+
+For a question of your own, cancel the event, then call `close()` once it's answered. A swipe it refuses goes back to the size it started from.
+
+```ts
+popover.addEventListener("before-close", async (event) => {
+  if (event.detail.reason === "action" || !holdsText()) return;
+
+  event.preventDefault();
+
+  if (await askToDiscard()) popover.close();
+});
+```
+
+`toggle()` on an open popover goes the same way, so it asks first when the popover is `dirty`: call it to show the question, then carry on from `close`. After `close`, `dirty` still `true` with an empty `returnValue` means the edits were discarded, unless your own code closed it: `close()` on a dirty popover ends the same way.
+
+It doesn't fire for `close()`, the question's Discard button or removing the popover from the page, so those can't be refused. Nor does it fire for a way the options turn off, while the question shows, or for Back with `back` set, which fires `back` instead. Reloading or leaving the page isn't covered: use `beforeunload` for that.
+
 ## Fitting its content and where it opens
 
 `fit` lets a wide control take the room it needs, from `--gw-popover-width` up to the window's width. `--gw-popover-position-area` sets the side it opens on. Here it tries above the button first. It's on the Popover API, in the top layer, so a scrolling parent never clips it. It follows the button as the page scrolls, with CSS anchor positioning rather than script.

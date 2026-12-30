@@ -45,7 +45,7 @@ button.addEventListener("click", () => sheet.toggle());
 | `side` | `auto` (the default), `start`, `end` or `bottom` |
 | `wide-side` | The edge `auto` comes from where it isn't a bottom sheet: `start` (the default) or `end` |
 | `sheet-below`, `sheet-below-height` | Override where `auto` comes up from the bottom, which apps shouldn't need |
-| `show()`, `close()`, `toggle()` | Opens or closes it. `toggle()` suits the button that opens it |
+| `show()`, `close()`, `toggle()` | Opens or closes it. `close()` closes at once. `toggle()` suits the button that opens it, and closes it [as a person does](#before-it-closes) |
 | `step(change, direction)`, `back`, `back-label` | Shows [a second step](#a-second-step) in the same sheet |
 | `open` | Whether it's open, read only |
 
@@ -192,6 +192,35 @@ gw-sheet .panes {
   block-size: var(--gw-sheet-body-height, 70vh);
 }
 ```
+
+## Before it closes
+
+`before-close` fires each time a person goes to close it, and `preventDefault()` keeps it open. `event.detail.reason` says how: `button` (the close button, or `toggle()`), `outside`, `back` (Esc or Back) or `swipe`. It doesn't bubble, so listen on the sheet itself.
+
+To have the built-in question decide by what's there now, set `dirty` in the listener. It's read after the event, so `true` asks and `false` closes:
+
+```ts
+sheet.askBeforeClose = true;
+sheet.addEventListener("before-close", () => {
+  sheet.dirty = holdsText();
+});
+```
+
+For a question of your own, cancel the event, then call `close()` once it's answered. A swipe it refuses goes back to the size it started from.
+
+```ts
+sheet.addEventListener("before-close", async (event) => {
+  if (!holdsText()) return;
+
+  event.preventDefault();
+
+  if (await askToDiscard()) sheet.close();
+});
+```
+
+`toggle()` on an open sheet goes the same way, so with `ask-before-close` it asks first when the sheet is `dirty`: call it to show the question, then carry on from `close`. After `close`, `dirty` still `true` means the edits were discarded, unless your own code closed it: `close()` on a dirty sheet ends the same way.
+
+It doesn't fire for `close()`, the question's Discard button or removing the sheet from the page, so those can't be refused. Nor does it fire for a way the options turn off, while the question shows, or for Back with `back` set, which fires `back` instead. Reloading or leaving the page isn't covered: use `beforeunload` for that.
 
 ## Keeping actions at the bottom
 

@@ -88,6 +88,34 @@ dialog.show();
 
 `show()` clears `dirty`. Set `dialog.dirty = true` for an edit made by script. The app supplies the starting value and saves it only when `returnValue` is `save`.
 
+## Before it closes
+
+`before-close` fires each time a person goes to close it, and `preventDefault()` keeps it open. `event.detail.reason` says how: `button` (the close button), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`). `event.detail.returnValue` is that button's value, and `""` for the rest. It doesn't bubble, so listen on the dialog itself.
+
+To have the built-in question decide by what's there now, set `dirty` in the listener. It's read after the event, so `true` asks and `false` closes. As with any edit, a press on the backdrop then does nothing rather than ask, and an action closes without asking.
+
+```ts
+dialog.addEventListener("before-close", () => {
+  dialog.dirty = holdsText();
+});
+```
+
+For a question of your own, cancel the event, then call `close()` once it's answered. A swipe it refuses goes back to the size it started from.
+
+```ts
+dialog.addEventListener("before-close", async (event) => {
+  if (event.detail.reason === "action" || !holdsText()) return;
+
+  event.preventDefault();
+
+  if (await askToDiscard()) dialog.close();
+});
+```
+
+After `close`, `dirty` still `true` with an empty `returnValue` means the edits were discarded, unless your own code closed it: `close()` on a dirty dialog ends the same way.
+
+It doesn't fire for `close()`, `open = false`, the question's Discard button or removing the dialog from the page, so those can't be refused. Nor does it fire for a way the options turn off, or while the question shows. Chrome on Android closes a dialog on a second Back in a row with nothing pressed between, whatever the listener says; a [sheet](/components/sheet) or [popover](/components/popover) alone on the page stays open. Reloading or leaving the page isn't covered: use `beforeunload` for that.
+
 ## Settings that apply at once
 
 With `live`, changing a control isn't an edit, so there's nothing to discard. Flip the switch, then tap the backdrop or press Esc: it closes straight away. Without `live`, the switch's `change` would count as an edit, and the backdrop would stop closing the dialog.
