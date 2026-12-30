@@ -9,6 +9,8 @@
  * refuses and opens a popover as its own question gives the next Back to the
  * popover, and nothing closed is left waiting on a Back. Back after Back with
  * no press between, which Chromium groups, reaches only the newest overlay.
+ * A press's click that lands on the layer outside, with no press heard there,
+ * leaves it open, where `element.click()` on that layer closes it.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -22,6 +24,8 @@ type Way =
   | "button"
   | "toggle"
   | "outside"
+  | "stray"
+  | "call"
   | "escape"
   | "escapes"
   | "shell"
@@ -315,6 +319,23 @@ const page = browser<void, Sent, string>({
           );
         } else if (call === "toggle" && "toggle" in subject) {
           subject.toggle();
+        } else if (call === "stray" || call === "call") {
+          const layer = subject.shadowRoot?.querySelector("dialog, .gw-scrim");
+
+          if (!(layer instanceof HTMLElement)) return;
+
+          if (call === "call") layer.click();
+          else {
+            // As from a tap on a field that moved as the finger lifted
+            layer.dispatchEvent(
+              new MouseEvent("click", {
+                bubbles: true,
+                cancelable: true,
+                composed: true,
+                detail: 1,
+              }),
+            );
+          }
         } else {
           subject.close();
         }
@@ -370,6 +391,7 @@ const reasons: Partial<Record<Way, string>> = {
   button: "button",
   toggle: "button",
   outside: "outside",
+  call: "outside",
   escape: "back",
   escapes: "back",
   shell: "back",
@@ -423,7 +445,10 @@ const suits = (tag: Tag, mode: Mode): readonly Way[] => {
 
   // A second Esc on a question, or on nothing, is another case
   if (mode === "mark" || mode === "clear" || mode === "allow") {
-    return all.filter((way) => way !== "escapes");
+    return [
+      ...all.filter((way) => way !== "escapes"),
+      ...(mode === "allow" ? (["stray", "call"] as const) : []),
+    ];
   }
 
   return all;
@@ -514,6 +539,7 @@ export default test<Step, State, { ui: typeof page }>({
     let expected: "open" | "asking" | "closed" = "closed";
 
     if (way === "close" || way === "discard") expected = "closed";
+    else if (way === "stray") expected = "open";
     else if (["refuse", "held", "step", "own", "grouped"].includes(mode)) {
       expected = "open";
     } else if (mode === "asking") {

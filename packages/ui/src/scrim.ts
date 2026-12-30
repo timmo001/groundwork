@@ -37,10 +37,11 @@ export const scrimStyles = css`
  * the primary button, a finger or a pen, rather than waiting for `click`:
  * on a touch screen a tap that drifts a few pixels never becomes a click,
  * so an overlay seems not to close. A press that starts inside, such as
- * selecting text dragged out over the backdrop, never dismisses. A `click`
- * with no press before it, such as `element.click()`, still dismisses, and
- * one press never dismisses twice. Only the primary pointer counts, so a
- * second finger never does.
+ * selecting text dragged out over the backdrop, never dismisses. Nor does the
+ * `click` of any press: it can land here from a tap on something that moved
+ * as the finger lifted, such as a field on a sheet the keyboard moves. One
+ * with no press, `element.click()`, still dismisses. Only the primary pointer
+ * counts, so a second finger never does.
  *
  * `Scrim` uses it, and so do `gw-dialog` and `gw-command-menu` on their
  * modal `<dialog>`, whose backdrop the browser hit-tests as the dialog
@@ -52,14 +53,11 @@ export const scrimStyles = css`
 export const dismissOnPress = (layer: HTMLElement, dismiss: () => void) => {
   // The pointer whose press started on the layer itself
   let pressed: number | undefined;
-  // A press went down since the last click, so that click was decided by it
-  let pressing = false;
 
   layer.addEventListener("pointerdown", (event) => {
     // A second finger, such as one touching down mid-drag, is no press
     if (!event.isPrimary) return;
 
-    pressing = true;
     pressed =
       event.target === layer && event.button === 0
         ? event.pointerId
@@ -80,14 +78,11 @@ export const dismissOnPress = (layer: HTMLElement, dismiss: () => void) => {
   layer.addEventListener("touchend", (event) => {
     if (event.target === layer && event.cancelable) event.preventDefault();
   });
+  // A press's click counts its clicks in `detail`, from 1, where
+  // `element.click()` has 0. The press was decided on `pointerup`, if it
+  // started here
   layer.addEventListener("click", (event) => {
-    if (pressing) {
-      pressing = false;
-
-      return;
-    }
-
-    if (event.target === layer) dismiss();
+    if (event.target === layer && event.detail === 0) dismiss();
   });
 };
 
