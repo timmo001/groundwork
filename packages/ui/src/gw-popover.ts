@@ -709,6 +709,9 @@ export class GwPopover extends GwElement {
     // A `toggle` from content inside, such as a gw-expansion, isn't its own
     if (event.target !== this.#popover) return;
 
+    // Removed before this came, it has already hidden and would listen for good
+    if (event.newState === "open" && !this.open) return;
+
     if (event.newState === "open") {
       this.#position();
       window.addEventListener("resize", this.#position);

@@ -198,7 +198,8 @@ test("The dialog's body still scrolls by swiping", async ({ page, context }) => 
   const body = page.locator("#touch-dialog").locator("[part=body]");
   const box = await boxOf(body);
 
-  await touch(cdp, box.x + box.width / 2, box.y + box.height - 20, 0, -250);
+  // Far enough to grow the sheet to its largest and carry on into the scroll
+  await touch(cdp, box.x + box.width / 2, box.y + box.height - 20, 0, -600);
   await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   expect(await isOpen(page, "dialog")).toBe(true);
 });
@@ -230,4 +231,20 @@ test("Sheets keep clear of the status bar", async ({ page, context }) => {
     expect((await boxOf(header)).y).toBeGreaterThanOrEqual(insetTop - 0.5);
     await call(page, which, "close");
   }
+});
+
+test("A press on a bar hidden from screen readers never focuses it", async ({ page, context }) => {
+  const cdp = await context.newCDPSession(page);
+
+  await setUp(page, cdp);
+  await show(page, "bottom");
+
+  // Short content has one size, so its bar is only a hint that it drags
+  const handle = page.locator("#touch-bottom").locator("[part=handle]");
+
+  await expect(handle).toHaveAttribute("aria-hidden", "true");
+  await handle.locator("span").click();
+  await expect(handle).not.toBeFocused();
+  await handle.locator("span").tap();
+  await expect(handle).not.toBeFocused();
 });

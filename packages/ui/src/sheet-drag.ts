@@ -521,11 +521,17 @@ export class SheetDrag {
     const grip = this.#grip;
 
     grip.setAttribute("aria-label", this.#options.handleLabel ?? "Size");
-    // With one size there's nothing to set, so it's only the hint that it drags
-    grip.tabIndex = fixed ? -1 : 0;
 
-    if (fixed) grip.setAttribute("aria-hidden", "true");
-    else grip.removeAttribute("aria-hidden");
+    // With one size there's nothing to set, so it's only the hint that it
+    // drags. Without a `tabindex` it takes no focus from a press either, which
+    // nothing hidden from screen readers may have
+    if (fixed) {
+      grip.removeAttribute("tabindex");
+      grip.setAttribute("aria-hidden", "true");
+    } else {
+      grip.tabIndex = 0;
+      grip.removeAttribute("aria-hidden");
+    }
 
     grip.setAttribute("aria-valuemin", String(share(sizes.min)));
     grip.setAttribute("aria-valuemax", String(share(sizes.max)));
@@ -1140,7 +1146,7 @@ export class SheetDrag {
       // A mouse isn't held to what it pressed, so the first move up would leave
       grip.setPointerCapture(event.pointerId);
 
-      if (this.#parts.quiet !== true) this.#grip.focus({ preventScroll: true });
+      this.#grip.focus({ preventScroll: true });
     });
 
     const mouse = (event: PointerEvent) =>

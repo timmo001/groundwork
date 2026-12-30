@@ -187,14 +187,21 @@ export const sheetDragLayout = `
     outline: none;
   }
 
-  /* With no heading to sit over, it takes a row of its own, and stays there
-     in a popup that scrolls itself */
+  /* With no heading to sit over, it takes a strip of its own, and stays there
+     in a popup that scrolls itself. Only the bar and a 96 by 24px target
+     around it take presses, which reaches a little over the content */
   [data-sheet-handle][data-sheet-alone] {
     position: sticky;
     top: 0;
     width: 100%;
-    height: max(1.5rem, var(--gw-target-min, 1.5rem));
+    height: 0.75rem;
     background: inherit;
+    pointer-events: none;
+  }
+
+  /* A search field has room above its text for most of the strip */
+  [data-sheet-handle][data-sheet-alone]:has(~ [search]) {
+    margin-block-end: -0.5rem;
   }
 
   [data-sheet-handle][hidden] {
@@ -210,6 +217,18 @@ export const sheetDragLayout = `
       --gw-adaptive-sheet-handle-color,
       var(--gw-color-border-loud, var(--gw-color-text-secondary))
     );
+  }
+
+  [data-sheet-handle][data-sheet-alone] > span {
+    position: relative;
+    margin-block-start: 4px;
+    pointer-events: auto;
+  }
+
+  [data-sheet-handle][data-sheet-alone] > span::after {
+    content: "";
+    position: absolute;
+    inset: -4px -28px -16px;
   }
 
   [data-sheet-handle]:focus-visible > span {

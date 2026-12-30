@@ -610,9 +610,18 @@ export class Menu {
     // Leaving the page hides the menu with no `toggle`, so its scrim would go
     // on taking the next Esc or back gesture
     else if (!this.popover.isConnected) {
+      this.#watch(false);
       this.#sheet.stop();
       this.scrim.hide();
     }
+  }
+
+  // Follows the screen turning or resizing only while open
+  #watch(open: boolean) {
+    this.#unwatch?.();
+    this.#unwatch = open
+      ? watchSheetRule(this.#hooks.sheet(), this.#place)
+      : undefined;
   }
 
   // Swipeable and sizable while it's a sheet
@@ -678,10 +687,10 @@ export class Menu {
 
     const open = event.newState === "open";
 
-    this.#unwatch?.();
-    this.#unwatch = open
-      ? watchSheetRule(this.#hooks.sheet(), this.#place)
-      : undefined;
+    // Removed before this came, the menu has already hidden
+    if (open && !this.open) return;
+
+    this.#watch(open);
 
     if (!open) {
       this.#sheet.stop();

@@ -432,6 +432,11 @@ export class GwSelect extends LightElement {
     // A `toggle` from content inside the popup isn't the popup's own
     if (event.target !== this.#popup) return;
 
+    // Removed before this came, it has already hidden and would listen for good
+    if (event.newState === "open" && !this.#popup.matches(":popover-open")) {
+      return;
+    }
+
     this.open = event.newState === "open";
 
     if (this.open) {

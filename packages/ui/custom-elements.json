@@ -132,7 +132,7 @@
         {
           "kind": "variable",
           "name": "sheetDragLayout",
-          "default": "` [data-sheet-drag][data-sheet-settling] { transition: height var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [data-sheet-drag][data-sheet-dragging] { transition: none; user-select: none; } [data-sheet-drag] [data-sheet-header] { touch-action: none; } [data-sheet-drag] [data-sheet-header=\"handle\"] { padding-block-start: var(--gw-space-4); } [data-sheet-handle] { position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 1; display: flex; flex: none; justify-content: center; align-items: flex-start; width: 6rem; height: max(3rem, var(--gw-target-min, 3rem)); margin-inline: auto; cursor: grab; touch-action: none; border-radius: var(--gw-radius-control); outline: none; } /* With no heading to sit over, it takes a row of its own, and stays there in a popup that scrolls itself */ [data-sheet-handle][data-sheet-alone] { position: sticky; top: 0; width: 100%; height: max(1.5rem, var(--gw-target-min, 1.5rem)); background: inherit; } [data-sheet-handle][hidden] { display: none; } [data-sheet-handle] > span { width: var(--gw-adaptive-sheet-handle-width, 40px); height: var(--gw-adaptive-sheet-handle-height, 4px); margin-block-start: 6px; border-radius: var(--gw-radius-pill); background: var( --gw-adaptive-sheet-handle-color, var(--gw-color-border-loud, var(--gw-color-text-secondary)) ); } [data-sheet-handle]:focus-visible > span { outline: var(--gw-focus-width, 2px) solid var(--gw-color-focus, currentColor); outline-offset: var(--gw-focus-offset, 2px); } [data-sheet-dragging] [data-sheet-handle] { cursor: grabbing; } [data-sheet-probe] { display: block; position: fixed; visibility: hidden; pointer-events: none; width: 0; } @media (forced-colors: active) { [data-sheet-handle] > span { forced-color-adjust: none; background: CanvasText; } } `",
+          "default": "` [data-sheet-drag][data-sheet-settling] { transition: height var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } [data-sheet-drag][data-sheet-dragging] { transition: none; user-select: none; } [data-sheet-drag] [data-sheet-header] { touch-action: none; } [data-sheet-drag] [data-sheet-header=\"handle\"] { padding-block-start: var(--gw-space-4); } [data-sheet-handle] { position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 1; display: flex; flex: none; justify-content: center; align-items: flex-start; width: 6rem; height: max(3rem, var(--gw-target-min, 3rem)); margin-inline: auto; cursor: grab; touch-action: none; border-radius: var(--gw-radius-control); outline: none; } /* With no heading to sit over, it takes a strip of its own, and stays there in a popup that scrolls itself. Only the bar and a 96 by 24px target around it take presses, which reaches a little over the content */ [data-sheet-handle][data-sheet-alone] { position: sticky; top: 0; width: 100%; height: 0.75rem; background: inherit; pointer-events: none; } /* A search field has room above its text for most of the strip */ [data-sheet-handle][data-sheet-alone]:has(~ [search]) { margin-block-end: -0.5rem; } [data-sheet-handle][hidden] { display: none; } [data-sheet-handle] > span { width: var(--gw-adaptive-sheet-handle-width, 40px); height: var(--gw-adaptive-sheet-handle-height, 4px); margin-block-start: 6px; border-radius: var(--gw-radius-pill); background: var( --gw-adaptive-sheet-handle-color, var(--gw-color-border-loud, var(--gw-color-text-secondary)) ); } [data-sheet-handle][data-sheet-alone] > span { position: relative; margin-block-start: 4px; pointer-events: auto; } [data-sheet-handle][data-sheet-alone] > span::after { content: \"\"; position: absolute; inset: -4px -28px -16px; } [data-sheet-handle]:focus-visible > span { outline: var(--gw-focus-width, 2px) solid var(--gw-color-focus, currentColor); outline-offset: var(--gw-focus-offset, 2px); } [data-sheet-dragging] [data-sheet-handle] { cursor: grabbing; } [data-sheet-probe] { display: block; position: fixed; visibility: hidden; pointer-events: none; width: 0; } @media (forced-colors: active) { [data-sheet-handle] > span { forced-color-adjust: none; background: CanvasText; } } `",
           "description": "The rules for a bottom sheet's bar and sizes, which `SheetDrag` adopts and\nturns on with its `data-sheet-*` attributes, so a popup only needs them\nthrough it."
         }
       ],
@@ -59810,6 +59810,19 @@
               "kind": "method",
               "name": "close",
               "description": "Closes the menu, leaving the focus where it is."
+            },
+            {
+              "kind": "method",
+              "name": "#watch",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "open",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",

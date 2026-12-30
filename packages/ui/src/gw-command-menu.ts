@@ -679,6 +679,9 @@ export class GwCommandMenu extends GwElement {
   override disconnectedCallback() {
     document.removeEventListener("keydown", this.#onShortcut);
     this.#sheet?.stop();
+    // Removed while open, it gets no `close`
+    this.#unwatch?.();
+    this.#unwatch = undefined;
     super.disconnectedCallback();
   }
 
@@ -778,12 +781,13 @@ export class GwCommandMenu extends GwElement {
       document.dispatchEvent(new Event("gw-dialog-open"));
     }
 
-    if (this.open) {
+    // An update to one that has left the page would watch with nothing to stop it
+    if (this.open && this.isConnected) {
       this.#unwatch?.();
       this.#unwatch = watchSheetRule(this.#rule, this.#place);
       // Also fits a sheet to options changed while it's open
       this.#place();
-    } else if (dialog.open) {
+    } else if (!this.open && dialog.open) {
       this.#sheet?.stop();
       dialog.close();
     }
