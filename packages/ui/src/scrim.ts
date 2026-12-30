@@ -137,6 +137,47 @@ const openRequests = () =>
       layer.isConnected && layer.matches(":popover-open, dialog[open]"),
   );
 
+// Set from when a close request reaches an overlay until the next task.
+// Chromium groups watchers made with no press of the user's and closes them one
+// after another, with only microtasks between, so the rest leave it alone
+let backTaken = false;
+
+const takeBack = () => {
+  backTaken = true;
+  setTimeout(() => {
+    backTaken = false;
+  });
+};
+
+// Gives a browser's close request to the newest open overlay, which needn't be
+// the one that heard it: a watcher made again while a newer overlay is open is
+// newer than that one's, and some overlays have none
+const passBack = () => {
+  if (backTaken) return;
+
+  // Taken after, since a dialog hears its own as another `cancel`
+  openRequests().at(-1)?.close();
+  takeBack();
+};
+
+// A dialog hears Back through its own `cancel`, ahead of what its element does
+// with it. It leaves one that's for another overlay, though the browser closes
+// a dialog anyway on a second Back with no press between
+const onDialogCancel = (event: Event) => {
+  // Nor is a `cancel` from inside, such as a file picker's
+  if (event.target !== event.currentTarget) return;
+
+  if (!backTaken && openRequests().at(-1)?.layer === event.currentTarget) {
+    takeBack();
+
+    return;
+  }
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  passBack();
+};
+
 // The newest open overlay takes the request, and the page learns it did
 const onCloseRequest = (event: Event) => {
   closeRequests = openRequests();
@@ -156,6 +197,7 @@ const onCloseRequest = (event: Event) => {
  * shell sends it for the back gesture before going back a page, since in
  * an app the gesture never reaches the page's `CloseWatcher`s. Call it once
  * the layer is open; it stops once the layer closes or leaves the page.
+ * The browser's close requests go to these too, one overlay for each.
  * `Scrim` uses it, and so do `gw-dialog` and `gw-command-menu`.
  */
 export const watchCloseRequests = (layer: Element, close: () => void) => {
@@ -164,6 +206,10 @@ export const watchCloseRequests = (layer: Element, close: () => void) => {
     { layer, close },
   ];
   window.addEventListener("gw-close-request", onCloseRequest);
+
+  if (layer.localName === "dialog") {
+    layer.addEventListener("cancel", onDialogCancel, true);
+  }
 };
 
 /**
@@ -268,13 +314,15 @@ export class Scrim {
 
       this.#watcher = undefined;
 
+      // For the next back gesture, in case it stays open, such as to ask about
+      // changes. Made before the request, so an overlay opened by it, such as
+      // a page's own question, is newer and takes that gesture. `hide()`
+      // destroys this one if it closes
+      if (this.element.matches(":popover-open")) this.#watch();
+
       // Chromium groups watchers made with no press of the user's, so an Esc
       // for something inside the overlay reaches this one too
-      if (!escapeLeftInside()) this.#closeRequest();
-
-      // Still open, such as a popover asking about its changes first, so the
-      // next back gesture asks again
-      if (this.element.matches(":popover-open")) this.#watch();
+      if (!escapeLeftInside()) passBack();
     });
     this.#watcher = watcher;
   }

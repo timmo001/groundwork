@@ -5,7 +5,10 @@
  * marks it dirty or marks it clean, with that way turned off, or with the
  * discard question already showing. Every way a person closes it sends one
  * event with its reason, a refusal leaves it as it was, down to the height a
- * swipe started from, and `close()` and Discard send none.
+ * swipe started from, and `close()` and Discard send none. A sheet that
+ * refuses and opens a popover as its own question gives the next Back to the
+ * popover, and nothing closed is left waiting on a Back. Back after Back with
+ * no press between, which Chromium groups, reaches only the newest overlay.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -28,7 +31,16 @@ type Way =
   | "close"
   | "discard";
 
-type Mode = "allow" | "refuse" | "mark" | "clear" | "held" | "step" | "asking";
+type Mode =
+  | "allow"
+  | "refuse"
+  | "mark"
+  | "clear"
+  | "held"
+  | "step"
+  | "asking"
+  | "own"
+  | "grouped";
 
 interface Act {
   readonly tag: Tag;
@@ -37,7 +49,7 @@ interface Act {
 }
 
 // A step goes to the page in parts, with tear running frames between them
-const phases = ["open", "ready", "close"] as const;
+const phases = ["open", "ready", "close", "again", "more"] as const;
 
 type Sent = Act & { readonly phase: (typeof phases)[number] };
 
@@ -52,6 +64,12 @@ interface Snap {
   readonly closed: readonly string[];
   readonly backs: number;
   readonly returnValue: string;
+  /** Whether the popover in the element is open. */
+  readonly question: boolean;
+  /** Its `before-close` events, each refused. */
+  readonly heard: number;
+  /** `CloseWatcher`s still waiting for a Back. */
+  readonly watching: number;
   /** The surface's height before the way, and after. */
   readonly from: number;
   readonly to: number;
@@ -68,18 +86,44 @@ interface Watched {
   leaked: number;
   readonly closed: string[];
   backs: number;
+  heard: number;
   from: number;
 }
 
 declare global {
   interface Window {
     watched?: Watched;
+    watching?: Set<EventTarget>;
   }
 }
 
 const page = browser<void, Sent, string>({
   viewport: { width: 400, height: 700 },
   act: async (tab, { tag, way, mode, phase }) => {
+    // With the focus outside it, Esc is only the browser's close request, as
+    // Back is. Shift first, a press, so Chromium keeps each watcher apart,
+    // except where they're grouped
+    const back = async () => {
+      if (mode !== "grouped") await tab.keyboard.press("Shift");
+
+      await tab.evaluate(() => {
+        let active: Element | null = document.activeElement;
+
+        while (active?.shadowRoot?.activeElement) {
+          active = active.shadowRoot.activeElement;
+        }
+
+        if (active instanceof HTMLElement) active.blur();
+      });
+      await tab.keyboard.press("Escape");
+    };
+
+    if (phase === "again" || phase === "more") {
+      await back();
+
+      return;
+    }
+
     if (phase === "open") {
       // So a sheet rests at once, rather than settling on tear's held clock
       await tab.emulateMedia({ reducedMotion: "reduce" });
@@ -120,12 +164,21 @@ const page = browser<void, Sent, string>({
 
           if (step.mode === "step") subject.setAttribute("back", "");
 
+          const question = document.createElement("gw-popover");
+
+          if (step.mode === "own" || step.mode === "grouped") {
+            question.id = "question";
+            question.heading = "Discard?";
+            subject.append(question);
+          }
+
           const watched: Watched = {
             subject,
             sent: [],
             leaked: 0,
             closed: [],
             backs: 0,
+            heard: 0,
             from: 0,
           };
 
@@ -141,13 +194,26 @@ const page = browser<void, Sent, string>({
               watched.leaked += 1;
             }
 
-            if (step.mode === "refuse") event.preventDefault();
+            if (step.mode === "refuse" || step.mode === "own") {
+              event.preventDefault();
+            }
+
+            if (step.mode === "own") question.show();
 
             if (step.mode === "mark") subject.dirty = true;
 
             if (step.mode === "clear") subject.dirty = false;
           });
-          subject.addEventListener("close", () => {
+          question.addEventListener("before-close", (event) => {
+            if (step.mode !== "grouped") return;
+
+            watched.heard += 1;
+            event.preventDefault();
+          });
+          subject.addEventListener("close", (event) => {
+            // Not the question's, which bubbles through the sheet
+            if (event.target !== subject) return;
+
             watched.closed.push(
               "returnValue" in subject ? subject.returnValue : "",
             );
@@ -156,7 +222,22 @@ const page = browser<void, Sent, string>({
             watched.backs += 1;
           });
           document.body.append(subject);
+
+          // Chromium gives each watcher a group of its own while there have
+          // been presses enough, and Playwright's `evaluate` counts as one, so
+          // spare watchers use those up first and these two share the last
+          const Watcher = window.CloseWatcher;
+          const grouped = step.mode === "grouped" && Watcher !== undefined;
+
+          const spares = grouped
+            ? Array.from({ length: 100 }, () => new Watcher())
+            : [];
+
           subject.show();
+
+          if (step.mode === "grouped") question.show();
+
+          for (const spare of spares) spare.destroy();
         },
         { tag, way, mode },
       );
@@ -207,21 +288,8 @@ const page = browser<void, Sent, string>({
     else if (way === "escapes") {
       await tab.keyboard.press("Escape");
       await tab.keyboard.press("Escape");
-    } else if (way === "watcher") {
-      // A press lets the next close request be refused, and with the focus
-      // outside it, Esc is only the browser's close request, as Back is
-      await tab.keyboard.press("Shift");
-      await tab.evaluate(() => {
-        let active: Element | null = document.activeElement;
-
-        while (active?.shadowRoot?.activeElement) {
-          active = active.shadowRoot.activeElement;
-        }
-
-        if (active instanceof HTMLElement) active.blur();
-      });
-      await tab.keyboard.press("Escape");
-    } else if (way === "swipe") {
+    } else if (way === "watcher") await back();
+    else if (way === "swipe") {
       const bar = await tab
         .locator("#subject [data-sheet-handle]")
         .boundingBox();
@@ -276,6 +344,9 @@ const page = browser<void, Sent, string>({
           surface instanceof HTMLElement &&
           surface.dataset.view === "discard",
         returnValue: "returnValue" in subject ? subject.returnValue : "",
+        question: subject.querySelector("gw-popover")?.open ?? false,
+        watching: window.watching?.size ?? 0,
+        heard: window.watched?.heard ?? 0,
       });
     }),
 });
@@ -332,6 +403,10 @@ const suits = (tag: Tag, mode: Mode): readonly Way[] => {
 
   if (mode === "step") return tag === "gw-dialog" ? [] : ["shell", "watcher"];
 
+  if (mode === "own" || mode === "grouped") {
+    return tag === "gw-sheet" ? ["watcher"] : [];
+  }
+
   // The question hides the close button, the actions and the bar
   if (mode === "asking") {
     return [
@@ -357,7 +432,17 @@ const suits = (tag: Tag, mode: Mode): readonly Way[] => {
 const cases = (["gw-sheet", "gw-popover", "gw-dialog"] as const).flatMap(
   (tag) =>
     (
-      ["allow", "refuse", "mark", "clear", "held", "step", "asking"] as const
+      [
+        "allow",
+        "refuse",
+        "mark",
+        "clear",
+        "held",
+        "step",
+        "asking",
+        "own",
+        "grouped",
+      ] as const
     ).flatMap((mode) => suits(tag, mode).map((way) => ({ tag, way, mode }))),
 );
 
@@ -372,11 +457,23 @@ export default test<Step, State, { ui: typeof page }>({
   hosts: { ui: page },
   state: () => ({ last: null }),
   choices: (): Choice<Step>[] =>
-    cases.map((act) => choice<Step>({ ui: { ...act, phase: "open" } })),
+    cases.map((act) =>
+      // One case each, weighed so a run doesn't miss them
+      choice<Step>(
+        { ui: { ...act, phase: "open" } },
+        act.mode === "own" || act.mode === "grouped" ? 4 : 1,
+      ),
+    ),
   act(w, { ui }) {
     w.state.last = ui;
 
     for (const phase of phases) {
+      if (phase === "again" && ui.mode !== "own" && ui.mode !== "grouped") {
+        continue;
+      }
+
+      if (phase === "more" && ui.mode !== "grouped") continue;
+
       // Past the 400ms after a drag in which a sheet swallows clicks, as
       // tear's clock starts at 0
       w.env.advance(500);
@@ -399,7 +496,8 @@ export default test<Step, State, { ui: typeof page }>({
       reason === undefined ||
       mode === "held" ||
       mode === "step" ||
-      mode === "asking";
+      mode === "asking" ||
+      mode === "grouped";
 
     const value = tag === "gw-sheet" ? "none" : way === "action" ? "save" : "";
     const event = `${reason}:${value}`;
@@ -410,16 +508,13 @@ export default test<Step, State, { ui: typeof page }>({
     assert(snap.leaked === 0, "stays-on-the-element", said);
     assert(snap.backs === (mode === "step" ? 1 : 0), "steps-back", said);
 
-    // A popup with edits has nothing for a press outside to do, and nor has
-    // Back on a popover
-    const ignored =
-      (way === "outside" && tag !== "gw-sheet") ||
-      (tag === "gw-popover" && (way === "shell" || way === "watcher"));
+    // A popup with edits has nothing for a press outside to do
+    const ignored = way === "outside" && tag !== "gw-sheet";
 
     let expected: "open" | "asking" | "closed" = "closed";
 
     if (way === "close" || way === "discard") expected = "closed";
-    else if (mode === "refuse" || mode === "held" || mode === "step") {
+    else if (["refuse", "held", "step", "own", "grouped"].includes(mode)) {
       expected = "open";
     } else if (mode === "asking") {
       expected = way === "outside" && tag !== "gw-sheet" ? "asking" : "open";
@@ -428,6 +523,16 @@ export default test<Step, State, { ui: typeof page }>({
     }
 
     assert(snap.open === (expected !== "closed"), "open", said);
+    const grouped = mode === "grouped";
+
+    assert(snap.question === grouped, "question-takes-back", said);
+    assert(snap.heard === (grouped ? 3 : 0), "newest-takes-each-back", said);
+
+    // One for each open overlay on a `Scrim`, which a dialog isn't
+    const watching =
+      expected === "closed" || tag === "gw-dialog" ? 0 : grouped ? 2 : 1;
+
+    assert(snap.watching === watching, "no-watcher-left", said);
     assert(snap.asking === (expected === "asking"), "asking", said);
     assert(
       snap.closed.length === (expected === "closed" ? 1 : 0),
@@ -450,6 +555,30 @@ export default test<Step, State, { ui: typeof page }>({
 
 /** Runs in the page: each step adds the element it tries. */
 export async function mount() {
+  // Counts the watchers `Scrim` leaves waiting
+  const watching = new Set<EventTarget>();
+  const Watcher = window.CloseWatcher;
+
+  if (Watcher !== undefined) {
+    // A function rather than a subclass, since `new` returns what it returns
+    const counted = function () {
+      const watcher = new Watcher();
+      const destroy = watcher.destroy.bind(watcher);
+
+      watching.add(watcher);
+      watcher.addEventListener("close", () => watching.delete(watcher));
+      watcher.destroy = () => {
+        watching.delete(watcher);
+        destroy();
+      };
+
+      return watcher;
+    };
+
+    window.watching = watching;
+    Object.defineProperty(window, "CloseWatcher", { value: counted });
+  }
+
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-sheet.js");
   await import("@timmo001/groundwork-ui/define/gw-popover.js");

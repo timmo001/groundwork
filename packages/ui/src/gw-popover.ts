@@ -501,16 +501,16 @@ export class GwPopover extends GwElement {
   );
 
   // A click outside closes it at once, unless there are changes: then it
-  // does nothing. So does the back gesture, unless there's a step to go back
-  // or the question shows, which it takes back to editing
+  // does nothing, as it may be a stray one. The back gesture is deliberate, so
+  // it asks first, as Esc does, unless there's a step to go back
   readonly #scrim = new Scrim(
     () => {
-      if (!this.noOutsideClose) this.#dismissOutside("outside");
+      if (!this.noOutsideClose) this.#dismissOutside();
     },
     () => {
       if (this.#dismissal.asking) this.#dismissal.keep();
       else if (this.back) this.#goBack();
-      else if (!this.noBackClose) this.#dismissOutside("back");
+      else if (!this.noBackClose) this.#request("back");
     },
   );
 
@@ -652,11 +652,11 @@ export class GwPopover extends GwElement {
     return true;
   }
 
-  // A press outside, or Back: with changes, nothing happens
-  #dismissOutside(reason: "outside" | "back") {
+  // A press outside: with changes, nothing happens
+  #dismissOutside() {
     if (this.#dismissal.asking) return;
 
-    if (!sendBeforeClose(this, { reason, returnValue: "" })) return;
+    if (!sendBeforeClose(this, { reason: "outside", returnValue: "" })) return;
 
     if (this.open && !this.#dismissal.dirty) this.close();
   }

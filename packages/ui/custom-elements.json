@@ -38359,7 +38359,7 @@
               "name": "#scrim",
               "privacy": "private",
               "readonly": true,
-              "default": "new Scrim( () => { if (!this.noOutsideClose) this.#dismissOutside(\"outside\"); }, () => { if (this.#dismissal.asking) this.#dismissal.keep(); else if (this.back) this.#goBack(); else if (!this.noBackClose) this.#dismissOutside(\"back\"); }, )"
+              "default": "new Scrim( () => { if (!this.noOutsideClose) this.#dismissOutside(); }, () => { if (this.#dismissal.asking) this.#dismissal.keep(); else if (this.back) this.#goBack(); else if (!this.noBackClose) this.#request(\"back\"); }, )"
             },
             {
               "kind": "field",
@@ -38466,15 +38466,7 @@
             {
               "kind": "method",
               "name": "#dismissOutside",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "reason",
-                  "type": {
-                    "text": "\"outside\" | \"back\""
-                  }
-                }
-              ]
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -63639,7 +63631,7 @@
               }
             }
           ],
-          "description": "Calls `close` for a `gw-close-request` event on `window` while `layer`, a\npopover or a dialog, is open and the newest overlay watched, and cancels\nthe event so its sender knows an overlay took it. Groundwork's Android\nshell sends it for the back gesture before going back a page, since in\nan app the gesture never reaches the page's `CloseWatcher`s. Call it once\nthe layer is open; it stops once the layer closes or leaves the page.\n`Scrim` uses it, and so do `gw-dialog` and `gw-command-menu`."
+          "description": "Calls `close` for a `gw-close-request` event on `window` while `layer`, a\npopover or a dialog, is open and the newest overlay watched, and cancels\nthe event so its sender knows an overlay took it. Groundwork's Android\nshell sends it for the back gesture before going back a page, since in\nan app the gesture never reaches the page's `CloseWatcher`s. Call it once\nthe layer is open; it stops once the layer closes or leaves the page.\nThe browser's close requests go to these too, one overlay for each.\n`Scrim` uses it, and so do `gw-dialog` and `gw-command-menu`."
         },
         {
           "kind": "class",
