@@ -114,7 +114,7 @@ dialog.addEventListener("before-close", async (event) => {
 
 After `close`, `dirty` still `true` with an empty `returnValue` means the edits were discarded, unless your own code closed it: `close()` on a dirty dialog ends the same way.
 
-It doesn't fire for `close()`, `open = false`, the question's Discard button or removing the dialog from the page, so those can't be refused. Nor does it fire for a way the options turn off, or while the question shows. Chrome on Android closes a dialog on a second Back in a row with nothing pressed between, whatever the listener says; a [sheet](/components/sheet) or [popover](/components/popover) alone on the page stays open. Reloading or leaving the page isn't covered: use `beforeunload` for that.
+It doesn't fire for `close()`, `open = false`, the question's Discard button or removing the dialog from the page, so those can't be refused. Nor does it fire for a way the options turn off, or while the question shows. Chrome on Android closes a dialog on a second Back in a row with nothing pressed between, whatever the listener says, even when the second Back was for a popover inside it. A [sheet](/components/sheet) or [popover](/components/popover) stays open. Reloading or leaving the page isn't covered: use `beforeunload` for that.
 
 ## Settings that apply at once
 
