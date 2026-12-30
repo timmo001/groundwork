@@ -2,10 +2,11 @@
  * A tear model test for `gw-table`'s kept and pressable rows in Chromium,
  * over a windowed table: new data, sorting and state from outside the rows
  * arrive while a switch has the focus or a popover is open in a cell, rows are
- * pressed on and off their controls, and the arrow keys, Home and End move
+ * pressed on and off their controls, once or twice over, and the arrow keys, Home and End move
  * between them. A switch keeps the focus and a popover stays open through
  * what arrives, every cell shows the outside state, only a press off the
- * controls fires `row-press`, and the keys land on the right row, in view.
+ * controls fires `row-press`, once even for a double click, and the keys land
+ * on the right row, in view.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -26,7 +27,8 @@ type Act =
   | {
       readonly op: "press";
       readonly at: number;
-      readonly on: "cell" | "link" | "switch" | "info";
+      /** `twice` is a double click on a cell. */
+      readonly on: "cell" | "twice" | "link" | "switch" | "info";
     }
   | { readonly op: "key"; readonly key: Key };
 
@@ -73,11 +75,11 @@ const page = browser<void, Act, string>({
       return;
     }
 
-    await tab.evaluate((step) => {
+    const twice = await tab.evaluate((step) => {
       const table = document.querySelector("gw-table");
       const root = table?.shadowRoot;
 
-      if (!table || !root) return;
+      if (!table || !root) return null;
 
       if (step.op === "sort") {
         table.sort = table.sort === "" ? "n" : "";
@@ -96,6 +98,11 @@ const page = browser<void, Act, string>({
           n: (Number(row["n"]) + 7 * bump) % 211,
         }));
       } else {
+        // A real mouse needs the rows where they'll stay, not still sliding
+        if (step.op === "press" && step.on === "twice") {
+          for (const animation of root.getAnimations()) animation.finish();
+        }
+
         const rows = [...root.querySelectorAll("tbody tr")].filter((row) => {
           const box = row.getBoundingClientRect();
 
@@ -108,11 +115,20 @@ const page = browser<void, Act, string>({
 
         const row = rows[step.at % Math.max(1, rows.length)];
 
-        if (!(row instanceof HTMLTableRowElement)) return;
+        if (!(row instanceof HTMLTableRowElement)) return null;
 
         table.dataset["target"] = row.dataset["key"]?.slice(4) ?? "";
 
         const on = step.op === "press" ? step.on : step.op;
+
+        // A real mouse's clicks, which count how many there were
+        if (on === "twice") {
+          const box = row.cells[1]?.getBoundingClientRect();
+
+          return box
+            ? { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+            : null;
+        }
 
         const target = {
           cell: row.cells[1],
@@ -122,12 +138,16 @@ const page = browser<void, Act, string>({
           popover: row.querySelector("button[popovertarget]"),
         }[on];
 
-        if (!(target instanceof HTMLElement)) return;
+        if (!(target instanceof HTMLElement)) return null;
 
         if (step.op === "switch") target.focus({ preventScroll: true });
         else target.click();
       }
+
+      return null;
     }, action);
+
+    if (twice) await tab.mouse.dblclick(twice.x, twice.y);
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
   observe: (tab) =>
@@ -200,7 +220,7 @@ export default test<Step, State, { ui: typeof page }>({
     ...[0, 2, 5].flatMap((at) => [
       step({ op: "switch", at }, 2),
       step({ op: "popover", at }),
-      ...(["cell", "link", "switch", "info"] as const).map((on) =>
+      ...(["cell", "twice", "link", "switch", "info"] as const).map((on) =>
         step({ op: "press", at, on }),
       ),
     ]),
@@ -249,8 +269,10 @@ export default test<Step, State, { ui: typeof page }>({
     if (act.op === "press") {
       const added = snap.presses.slice(before.presses.length);
 
+      const onRow = act.on === "cell" || act.on === "twice";
+
       assert(
-        added.join() === (act.on === "cell" ? snap.target : ""),
+        added.join() === (onRow ? snap.target : ""),
         "row-press",
         `a press on ${act.on} in ${snap.target} fired ${JSON.stringify(added)}`,
       );

@@ -304,6 +304,32 @@ const rowControls = [
   "gw-sheet",
 ].join(",");
 
+/**
+ * The texts that what's in a cell's line cuts off with an ellipsis of its own,
+ * such as a name beside a chip in a flex row. None with a `title` around it,
+ * and none from the lines folded under it, which are read on their own.
+ */
+const cutWithin = (line: Element) =>
+  [...line.querySelectorAll("*")].flatMap((element) => {
+    if (
+      element.closest(".folded-line") !== line.closest(".folded-line") ||
+      element.scrollWidth <= element.clientWidth ||
+      getComputedStyle(element).textOverflow !== "ellipsis"
+    ) {
+      return [];
+    }
+
+    for (
+      let node: Element | null = element;
+      node !== null && node !== line;
+      node = node.parentElement
+    ) {
+      if (node.hasAttribute("title")) return [];
+    }
+
+    return [element.textContent.trim()];
+  });
+
 const features = tableFeatures({
   coreReactivityFeature: storeReactivityBindings(),
   rowSortingFeature,
@@ -542,7 +568,7 @@ const atPlace = (
  * @attr {string} filtered-count-label - With `filters`, the count while filtered, with `{shown}` and `{total}`. Defaults to `{shown} of {total}`.
  * @attr {string} clear-label - With `filters`, the buttons that clear the search and every choice. Defaults to `Clear filters`.
  * @attr {string} filters-label - The filter bar's accessible name, and its narrow layout's button for two or more selects. Defaults to `Filters`.
- * @attr {string} close-label - The close button of the filter bar's popover. Defaults to `Close`.
+ * @attr {string} filters-close-label - The close button of the filter bar's popover. Defaults to `Close`.
  * @attr {number} filters-narrow-below - The filter bar's width, in CSS pixels, below which it takes its narrow layout; `0` turns it off. Defaults to `34rem`.
  * @attr {string} row-key - The row property that identifies each row.
  * @attr {string} empty-label - What it says with no rows. Defaults to `Nothing to show`.
@@ -581,7 +607,7 @@ const atPlace = (
  * @csspart row - Each row.
  * @csspart cell - Each cell.
  * @csspart pinned-content - The contents of a pinned data cell, clipped when the column has a set width.
- * @csspart folded - A column folded under another, the line in that one's cell. `--gw-table-folded-size` and `--gw-table-folded-color` set its text.
+ * @csspart folded - A column folded under another, the line in that one's cell. `--gw-table-folded-size` and `--gw-table-folded-color` set its text. A cell's own nodes follow the fold with `--gw-table-if-folded` and `--gw-table-if-unfolded`.
  * @csspart group - Each group's heading row.
  * @csspart group-toggle - The button that folds a group.
  * @csspart group-chevron - The chevron that turns as a group folds.
@@ -649,6 +675,8 @@ const atPlace = (
  * @cssprop --gw-table-scrollbar-thumb - Its scrollbar thumbs' fill. Defaults to `--gw-scrollbar-inner-thumb`.
  * @cssprop --gw-table-scrollbar-thumb-hovered - A thumb's fill under the pointer. Defaults to `--gw-scrollbar-inner-thumb-hovered`.
  * @cssprop --gw-table-scrollbar-track - Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.
+ * @cssprop --gw-table-if-folded - Set by the table for a cell's own nodes to read: `contents` while columns are folded, else `none`. Use as `display: var(--gw-table-if-folded, none)`.
+ * @cssprop --gw-table-if-unfolded - Set by the table: `none` while columns are folded, else `contents`. Use as `display: var(--gw-table-if-unfolded, contents)`.
  * @cssprop --gw-table-resize-handle-size - How wide each resize handle's hit area is. Defaults to `1.5rem`, the least target WCAG 2.2 allows.
  * @cssprop --gw-table-resize-line - A resize handle's line. Defaults to `--gw-color-border-loud`.
  * @cssprop --gw-table-resize-line-active - The line under the pointer, focused or dragged, and the guide through the rows. Defaults to `--gw-color-accent`.
@@ -674,7 +702,7 @@ export class GwTable extends GwElement {
     filteredCountLabel: { attribute: "filtered-count-label" },
     clearLabel: { attribute: "clear-label" },
     filtersLabel: { attribute: "filters-label" },
-    closeLabel: { attribute: "close-label" },
+    filtersCloseLabel: { attribute: "filters-close-label" },
     filtersNarrowBelow: { type: "number", attribute: "filters-narrow-below" },
     noFilterMatchLabel: { attribute: "no-filter-match-label" },
     group: { reflect: true },
@@ -985,6 +1013,14 @@ export class GwTable extends GwElement {
         border-spacing: 0;
         border-collapse: separate;
         font-size: var(--gw-font-size-s);
+        /* For a cell's own nodes to show or hide as columns fold */
+        --gw-table-if-folded: none;
+        --gw-table-if-unfolded: contents;
+      }
+
+      table[data-folded] {
+        --gw-table-if-folded: contents;
+        --gw-table-if-unfolded: none;
       }
 
       th,
@@ -1067,6 +1103,8 @@ export class GwTable extends GwElement {
               button:not(.press),
               [tabindex],
               gw-button,
+              gw-action-button,
+              gw-copy,
               gw-menu-button,
               gw-select,
               gw-segmented
@@ -1693,7 +1731,7 @@ export class GwTable extends GwElement {
   declare filteredCountLabel: string;
   declare clearLabel: string;
   declare filtersLabel: string;
-  declare closeLabel: string;
+  declare filtersCloseLabel: string;
   declare filtersNarrowBelow: number | undefined;
   declare noFilterMatchLabel: string;
   declare columns: readonly TableColumn[];
@@ -2151,13 +2189,14 @@ export class GwTable extends GwElement {
     this.filteredCountLabel = "{shown} of {total}";
     this.clearLabel = "Clear filters";
     this.filtersLabel = "Filters";
-    this.closeLabel = "Close";
+    this.filtersCloseLabel = "Close";
     this.filtersNarrowBelow = undefined;
     this.noFilterMatchLabel = "No rows match these filters";
     this.group = "";
     this.groupsCollapsed = false;
     this.toggledGroups = [];
     this.contained = false;
+    this.fill = false;
     this.storageKey = "";
     this.search = "auto";
     this.searchFrom = searchFrom;
@@ -2212,6 +2251,7 @@ export class GwTable extends GwElement {
     this.#fitBooked = 0;
     cancelAnimationFrame(this.#refold);
     this.#refold = 0;
+    cancelAnimationFrame(this.#measuring);
     this.#unmount();
     this.#sizes.disconnect();
     this.#nearEnd?.disconnect();
@@ -2403,14 +2443,15 @@ export class GwTable extends GwElement {
 
   /**
    * Fires `row-press` for a press on a pressable row, but not one on a
-   * control in it, nor a drag, such as one that selects text.
+   * control in it, nor a drag, such as one that selects text. A double click,
+   * which selects a word, fires it once.
    */
   #onPress(event: MouseEvent) {
     const down = this.#down;
 
     this.#down = undefined;
 
-    if (!this.#pressing() || event.defaultPrevented) return;
+    if (!this.#pressing() || event.defaultPrevented || event.detail > 1) return;
 
     const path = event.composedPath();
     const row = this.#rowIn(path);
@@ -2987,7 +3028,7 @@ export class GwTable extends GwElement {
     bar.filteredCountLabel = this.filteredCountLabel;
     bar.clearLabel = this.clearLabel;
     bar.filtersLabel = this.filtersLabel;
-    bar.closeLabel = this.closeLabel;
+    bar.closeLabel = this.filtersCloseLabel;
     bar.narrowBelow = this.filtersNarrowBelow;
   }
 
@@ -3621,9 +3662,11 @@ export class GwTable extends GwElement {
 
     if (column === undefined || !this.#givesWay(column)) return;
 
+    // Its own box, not that of a column folded under it
     const holder =
-      cell.querySelector(":scope > .pinned-content, :scope > .cell-content") ??
-      cell;
+      cell.querySelector(
+        ":scope > .pinned-content, :scope > .cell-content:not(.folded-line)",
+      ) ?? cell;
 
     const lines = holder.querySelectorAll(":scope > .folded-line");
 
@@ -3637,11 +3680,10 @@ export class GwTable extends GwElement {
         )
         .join("");
 
-      setAttribute(
-        line,
-        "title",
-        line.scrollWidth > line.clientWidth ? own.trim() : null,
-      );
+      const text =
+        line.scrollWidth > line.clientWidth ? own : cutWithin(line).join(" ");
+
+      setAttribute(line, "title", text.trim() || null);
     }
   }
 
@@ -4492,6 +4534,7 @@ export class GwTable extends GwElement {
 
     if (folding) {
       this.#folded = !this.#folded;
+      this.#table.toggleAttribute("data-folded", this.#folded);
       this.#layout++;
     }
 
