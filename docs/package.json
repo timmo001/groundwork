@@ -38,7 +38,7 @@
     "@timmo001/groundwork-tokens": "workspace:*",
     "@timmo001/groundwork-ui": "workspace:*",
     "blume": "2.3.2",
-    "effect": "4.2.2",
+    "effect": "4.2.3",
     "lit": "3.3.3",
     "mermaid": "13.0.0",
     "sharp": "0.35.6"

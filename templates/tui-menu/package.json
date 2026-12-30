@@ -18,7 +18,7 @@
     "@opentui/core": "0.9.7",
     "@timmo001/groundwork-demo": "workspace:*",
     "@timmo001/groundwork-tui": "workspace:*",
-    "effect": "4.2.2"
+    "effect": "4.2.3"
   },
   "devDependencies": {
     "@oxlint/plugins": "1.96.0",

@@ -31,7 +31,7 @@
         "@timmo001/groundwork-tokens": "workspace:*",
         "@timmo001/groundwork-ui": "workspace:*",
         "blume": "2.3.2",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "lit": "3.3.3",
         "mermaid": "13.0.0",
         "sharp": "0.35.6",
@@ -61,7 +61,7 @@
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
         "@types/bun": "1.5.0",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -76,7 +76,7 @@
       "dependencies": {
         "@effect/platform-node": "4.2.3",
         "@timmo001/groundwork-tokens": "workspace:*",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
       },
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
@@ -94,7 +94,7 @@
         "@timmo001/groundwork-mobile": "workspace:*",
         "@timmo001/groundwork-pwa": "workspace:*",
         "@timmo001/groundwork-ui": "workspace:*",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
       },
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
@@ -117,7 +117,7 @@
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
         "@types/bun": "1.5.0",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -154,7 +154,7 @@
       "dependencies": {
         "@lit/context": "1.1.6",
         "@timmo001/groundwork-ui": "0.115.4",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "lit": "3.3.3",
       },
       "devDependencies": {
@@ -178,7 +178,7 @@
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
         "@types/bun": "1.5.0",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -204,7 +204,7 @@
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
         "@types/bun": "1.5.0",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -225,7 +225,7 @@
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
         "@types/bun": "1.5.0",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -247,7 +247,7 @@
       },
       "dependencies": {
         "@effect/platform-node": "4.2.3",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
       },
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
@@ -274,7 +274,7 @@
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
         "@types/bun": "1.5.0",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -298,7 +298,7 @@
         "@oxlint/plugins": "1.96.0",
         "@timmo001/oxlint-rules": "0.7.1",
         "@types/bun": "1.5.0",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "oxlint": "1.96.0",
         "oxlint-tsgolint": "7.1.2000",
         "prettier": "3.10.3",
@@ -363,7 +363,7 @@
         "@timmo001/groundwork-pwa": "workspace:*",
         "@timmo001/groundwork-tokens": "workspace:*",
         "@timmo001/groundwork-ui": "workspace:*",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
         "web-push": "4.0.0",
       },
       "devDependencies": {
@@ -385,7 +385,7 @@
       "dependencies": {
         "@effect/platform-node": "4.2.3",
         "@timmo001/groundwork-demo": "workspace:*",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
       },
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
@@ -467,7 +467,7 @@
         "@opentui/core": "0.9.7",
         "@timmo001/groundwork-demo": "workspace:*",
         "@timmo001/groundwork-tui": "workspace:*",
-        "effect": "4.2.2",
+        "effect": "4.2.3",
       },
       "devDependencies": {
         "@oxlint/plugins": "1.96.0",
@@ -1698,7 +1698,7 @@
 
     "ee-first": ["ee-first@1.1.1", "", {}, "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow=="],
 
-    "effect": ["effect@4.2.2", "", {}, "sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg=="],
+    "effect": ["effect@4.2.3", "", {}, "sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA=="],
 
     "ejs": ["ejs@3.1.10", "", { "dependencies": { "jake": "^10.8.5" }, "bin": { "ejs": "bin/cli.js" } }, "sha512-UeJmFfOrAQS8OJWPZ4qtgHyWExa088/MtK5UEyoJGFH67cDEXkZSviOiKRCZ4Xij0zxI3JECgYs3oKx+AizQBA=="],
 
