@@ -341,6 +341,133 @@ Push only when asked.
   });
 });
 
+const marketReadme = `# App
+
+The Marketplace installs it, from \`hacs.json\` and /hacsfiles/app.
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+[![Open the repository.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?category=plugin&repository=App&owner=Owner)
+<!-- ha-marketplace:exclude-end -->
+`;
+
+const marketLink = (repository: string, category = "plugin") =>
+  `<a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=owner&amp;repository=${repository}&amp;category=${category}">Add</a>`;
+
+const marketplace = {
+  ...complete,
+  "hacs.json": "{}",
+  "README.md": marketReadme,
+};
+
+/** Each `marketplace` finding, without the comments' own text. */
+const readmeFindings = async (readme: string) => {
+  await writeFixture({ ...marketplace, "README.md": readme });
+
+  return (await run(manifestWith(repo()))).findings.map((item) =>
+    item.missing.replaceAll(/<!--[^>]*-->/g, "<!>"),
+  );
+};
+
+describe("the marketplace check", () => {
+  test("passes a right README", async () => {
+    await writeFixture(marketplace);
+
+    expect(checks(await run(manifestWith(repo())))).toEqual([]);
+  });
+
+  test("applies only with a hacs.json", async () => {
+    await writeFixture({ ...complete, "README.md": "HACS\n" });
+
+    expect(checks(await run(manifestWith(repo())))).toEqual([]);
+  });
+
+  test("finds the old name in prose, and only there", async () => {
+    expect(
+      await readmeFindings(`${marketReadme}
+\`HACS\`, https://example.com/HACS, [docs](docs/HACS.md), hacs and
+HACS_TOKEN are fine. <!-- HACS
+HACS -->
+
+> \`\`\`sh
+> HACS
+> \`\`\`
+
+Install it with HACS, or [HACS](https://hacs.xyz).
+`),
+    ).toEqual(["README.md:19 says HACS, which is now Marketplace"]);
+  });
+
+  test("finds a link copied from a sibling", async () => {
+    expect(
+      await readmeFindings(
+        `<!--ha-marketplace:exclude-start-->
+${marketLink("sibling", "integration")}
+<!-- ha-marketplace:exclude-end -->
+`,
+      ),
+    ).toEqual([
+      'README.md:2 links to the Marketplace with repository "sibling", not "app"',
+      'README.md:2 links to the Marketplace with category "integration", not plugin or theme or template or appdaemon or python_script',
+    ]);
+  });
+
+  test("finds a link outside the comments, and leaves a sibling's", async () => {
+    expect(
+      await readmeFindings(`${marketReadme}
+${marketLink("sibling")}
+${marketLink("app")}
+
+\`<!-- ha-marketplace:exclude-start -->\`
+`),
+    ).toEqual(["README.md:12 links to the Marketplace outside <!> and <!>"]);
+  });
+
+  test("finds a start with no end, and a missing link", async () => {
+    expect(
+      await readmeFindings("<!-- ha-marketplace:exclude-start -->\n"),
+    ).toEqual([
+      "README.md:1 has <!> with no end",
+      "README.md has no My Home Assistant link to marketplace_repository",
+    ]);
+  });
+
+  test("wants integration with custom_components", async () => {
+    await writeFixture({
+      ...marketplace,
+      "custom_components/app/manifest.json": "{}",
+    });
+
+    expect(checks(await run(manifestWith(repo())))).toEqual(["marketplace"]);
+  });
+
+  test("runs without a kind file when asked for alone", async () => {
+    await writeFixture({ "hacs.json": "{}" });
+
+    expect(checks(await run(manifestWith()))).toEqual(["kind"]);
+
+    const report = await run(manifestWith(), {
+      only: ["marketplace", "ci"],
+    });
+
+    expect(checks(report)).toEqual(["marketplace"]);
+    expect(report.skipped.map((item) => item.check)).toEqual(["ci"]);
+  });
+
+  // Unbounded patterns take many seconds on lines like these
+  test("a long line doesn't stall it", async () => {
+    await writeFixture({
+      ...marketplace,
+      "README.md": `${marketReadme}${"<!-- ".repeat(20_000)}
+${"` `` ](".repeat(20_000)}${"http://".repeat(20_000)}
+`,
+    });
+
+    expect(checks(await run(manifestWith(repo())))).toEqual([]);
+  }, 10_000);
+});
+
 describe("conventions setup", () => {
   const cli = (...args: string[]) =>
     Effect.runPromise(

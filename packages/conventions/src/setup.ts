@@ -2,7 +2,9 @@
  * The checks behind `conventions setup`: what a repository checkout is
  * missing from the Setup page, read from its files, each finding linked to
  * the step that covers it. The `asking` check, off until the person switches
- * it on, finds rules about asking in a repository's agent files.
+ * it on, finds rules about asking in a repository's agent files. The
+ * `marketplace` check reads the README of a repository in Home Assistant's
+ * Marketplace.
  *
  * @module
  */
@@ -171,11 +173,34 @@ const partAt = (text: string, at: number) => {
     .replace(pullRequestPlace, "");
 };
 
+/**
+ * Follows a Markdown file's code blocks: given each line in turn, says
+ * whether it opens, closes or sits in one.
+ */
+const codeBlocks = () => {
+  let fence: string | undefined;
+
+  return (line: string) => {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+
+    if (fence === undefined) {
+      fence = marker;
+
+      return marker !== undefined;
+    }
+
+    // A closing fence has no info string
+    if (marker?.startsWith(fence) && line.trim() === marker) fence = undefined;
+
+    return true;
+  };
+};
+
 /** The sentences of a Markdown file outside code blocks, and their lines. */
 const sentencesOf = (markdown: string) => {
   const sentences: { line: number; text: string }[] = [];
   let block: { line: number; text: string }[] = [];
-  let fence: string | undefined;
+  const inCode = codeBlocks();
 
   // Sentences wrap over lines, so a block is read whole
   const flush = () => {
@@ -202,17 +227,8 @@ const sentencesOf = (markdown: string) => {
   };
 
   for (const [index, raw] of markdown.split("\n").entries()) {
-    const marker = raw.match(/^\s*(`{3,}|~{3,})/)?.[1];
-
-    if (fence !== undefined) {
-      // A closing fence has no info string
-      if (marker?.startsWith(fence) && raw.trim() === marker) fence = undefined;
-      continue;
-    }
-
-    if (marker !== undefined) {
+    if (inCode(raw)) {
       flush();
-      fence = marker;
       continue;
     }
 
@@ -336,6 +352,213 @@ const askingFindings = Effect.fn("askingFindings")(function* (
   return findings;
 });
 
+const excludeStart = "<!-- ha-marketplace:exclude-start -->";
+const excludeEnd = "<!-- ha-marketplace:exclude-end -->";
+
+/**
+ * A README as a reader sees it, without code or comments, one line for each
+ * of its own, and where each exclude comment sat in that text.
+ */
+const visibleOf = (markdown: string) => {
+  // The Marketplace takes these with or without the spaces
+  const marker = /<!--\s*ha-marketplace:exclude-(start|end)\s*-->/y;
+  const inCode = codeBlocks();
+  const lines: string[] = [];
+  const marks: { line: number; at: number; start: boolean }[] = [];
+  let commented = false;
+  let offset = 0;
+
+  for (const [index, raw] of markdown.split("\n").entries()) {
+    // A code block can be quoted, and a comment can hold one that isn't
+    const code =
+      !commented && inCode(raw.replace(/^(?:\s{0,3}>)+/, "")) ? raw.length : 0;
+
+    let text = "";
+    let at = code;
+
+    while (at < raw.length) {
+      if (commented) {
+        const end = raw.indexOf("-->", at);
+
+        if (end === -1) break;
+        commented = false;
+        at = end + 3;
+        continue;
+      }
+
+      const next = /<!--|`+/g;
+
+      next.lastIndex = at;
+
+      const match = next.exec(raw);
+
+      if (match === null) {
+        text += raw.slice(at);
+        break;
+      }
+
+      const [token] = match;
+
+      text += raw.slice(at, match.index);
+      at = match.index + token.length;
+
+      if (token === "<!--") {
+        marker.lastIndex = match.index;
+
+        const kind = marker.exec(raw)?.[1];
+
+        if (kind !== undefined)
+          marks.push({
+            line: index + 1,
+            at: offset + text.length,
+            start: kind === "start",
+          });
+
+        commented = true;
+        continue;
+      }
+
+      // Inline code closes on a run of as many backticks
+      const closing = new RegExp(`(?<!\`)${token}(?!\`)`, "g");
+
+      closing.lastIndex = at;
+
+      if (closing.exec(raw) === null) text += token;
+      else {
+        text += " ";
+        at = closing.lastIndex;
+      }
+    }
+
+    lines.push(text);
+    offset += text.length + 1;
+  }
+
+  return { lines, marks };
+};
+
+/** Where a README's Marketplace words, link or comments are out of date. */
+const marketplaceFindings = Effect.fn("marketplaceFindings")(function* (
+  directory: string,
+  origin: string | undefined,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const exists = (file: string) => fs.exists(path.join(directory, file));
+
+  if (!(yield* exists("hacs.json"))) return [];
+
+  const wrong = (missing: string) =>
+    finding("marketplace", missing, "marketplace");
+
+  if (!(yield* exists("README.md")))
+    return [wrong("No README.md for the Marketplace to show")];
+
+  const categories = (yield* exists("custom_components"))
+    ? ["integration"]
+    : ["plugin", "theme", "template", "appdaemon", "python_script"];
+
+  const { lines, marks } = visibleOf(
+    yield* fs.readFileString(path.join(directory, "README.md")),
+  );
+
+  const findings: Finding[] = [];
+  const links: { line: number; at: number; query: URLSearchParams }[] = [];
+  let offset = 0;
+
+  for (const [index, text] of lines.entries()) {
+    const prose = text.replace(/https?:\/\/[^\s<>()"']*|\]\([^()\s]*\)/g, " ");
+
+    if (/\bHACS\b/.test(prose))
+      findings.push(
+        wrong(`README.md:${index + 1} says HACS, which is now Marketplace`),
+      );
+
+    for (const match of text.matchAll(
+      /https:\/\/my\.home-assistant\.io\/redirect\/marketplace_repository(?![\w-])[^\s<>()"'\]]*/g,
+    ))
+      links.push({
+        line: index + 1,
+        at: offset + match.index,
+        query: new URL(match[0].replaceAll("&amp;", "&")).searchParams,
+      });
+
+    offset += text.length + 1;
+  }
+
+  const excluded: { from: number; to: number }[] = [];
+  let open: (typeof marks)[number] | undefined;
+
+  for (const mark of marks) {
+    if (mark.start) open ??= mark;
+    else if (open !== undefined) {
+      excluded.push({ from: open.at, to: mark.at });
+      open = undefined;
+    }
+  }
+
+  if (open !== undefined) {
+    // The Marketplace then leaves out everything after it
+    excluded.push({ from: open.at, to: Number.POSITIVE_INFINITY });
+    findings.push(
+      wrong(`README.md:${open.line} has ${excludeStart} with no end`),
+    );
+  }
+
+  const [owner, repository] = origin?.split("/") ?? [];
+
+  const same = (value: string | null, expected: string) =>
+    value?.toLowerCase() === expected.toLowerCase();
+
+  // A README may link to a sibling too, so only this repository's links count
+  // where it has any
+  const own = links.filter(
+    ({ query }) =>
+      owner !== undefined &&
+      repository !== undefined &&
+      same(query.get("owner"), owner) &&
+      same(query.get("repository"), repository),
+  );
+
+  const checked = own.length > 0 ? own : links;
+
+  if (checked.length === 0)
+    findings.push(
+      wrong(
+        "README.md has no My Home Assistant link to marketplace_repository",
+      ),
+    );
+
+  for (const { line, at, query } of checked) {
+    const link = `README.md:${line} links to the Marketplace`;
+
+    const got = (name: string) =>
+      JSON.stringify(query.get(name)?.slice(0, 100) ?? "");
+
+    for (const [name, expected] of [
+      ["owner", owner],
+      ["repository", repository],
+    ] as const)
+      if (expected !== undefined && !same(query.get(name), expected))
+        findings.push(
+          wrong(`${link} with ${name} ${got(name)}, not "${expected}"`),
+        );
+
+    if (!categories.includes(query.get("category") ?? ""))
+      findings.push(
+        wrong(
+          `${link} with category ${got("category")}, not ${categories.join(" or ")}`,
+        ),
+      );
+
+    if (!excluded.some(({ from, to }) => from <= at && at < to))
+      findings.push(wrong(`${link} outside ${excludeStart} and ${excludeEnd}`));
+  }
+
+  return findings;
+});
+
 /** Checks one checkout against the Setup page. */
 export const checkSetup = Effect.fn("checkSetup")(function* (
   manifest: Manifest,
@@ -366,8 +589,8 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
   const read = (...parts: string[]) =>
     fs.readFileString(at(...parts)).pipe(Effect.orElseSucceed(() => ""));
 
-  const gitConfig = yield* read(".git", "config");
-  const repo = originOf(gitConfig) ?? path.basename(directory);
+  const origin = originOf(yield* read(".git", "config"));
+  const repo = origin ?? path.basename(directory);
 
   const entry = manifest.repos.find(
     (item) => item.repo.toLowerCase() === repo.toLowerCase(),
@@ -378,17 +601,26 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
   if (entry === undefined) {
     const unkinded = "No kind file in conventions/repos";
 
+    // A new repository has no file yet, and this check needs nothing from it
+    const alone = only.includes("marketplace")
+      ? yield* marketplaceFindings(directory, origin)
+      : [];
+
     const report: SetupReport = {
       directory,
       repo,
-      findings: wanted("kind")
-        ? [finding("kind", unkinded, "1-create-the-repository")]
-        : [],
+      findings: [
+        ...(wanted("kind")
+          ? [finding("kind", unkinded, "1-create-the-repository")]
+          : []),
+        ...alone,
+      ],
       // Asked for alone, a check that couldn't run mustn't read as passing
       skipped: wanted("kind")
         ? []
         : only.flatMap((check) =>
-            check !== "asking" || options.asking !== undefined
+            check !== "marketplace" &&
+            (check !== "asking" || options.asking !== undefined)
               ? [{ check, reason: unkinded }]
               : [],
           ),
@@ -518,6 +750,9 @@ export const checkSetup = Effect.fn("checkSetup")(function* (
         ),
       );
   }
+
+  if (wanted("marketplace"))
+    findings.push(...(yield* marketplaceFindings(directory, origin)));
 
   if (options.asking !== undefined && wanted("asking"))
     findings.push(...(yield* askingFindings(directory, options.asking)));

@@ -66,6 +66,7 @@ export const SetupCheck = Schema.Literals([
   "tests-split",
   "agent-surface",
   "theme",
+  "marketplace",
   "asking",
 ]);
 
