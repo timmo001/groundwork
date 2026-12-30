@@ -108,6 +108,17 @@ export interface TableColumn<T = TableRow> {
   readonly pinned?: boolean;
   /** A group's name from its value, when `group` names this column. Defaults to the value. */
   readonly groupLabel?: (value: TableValue) => string;
+  /**
+   * Something beside a group's name on its heading, such as a chip, when
+   * `group` names this column. It gets the group's rows left after the search,
+   * folded or not, and is asked again as they change, with what it returned
+   * last time: return that same node and it's left where it is. It's part of
+   * the heading's button, so keep it to text and things that aren't pressed.
+   */
+  readonly groupExtra?: (
+    rows: readonly T[],
+    shown?: Node | string,
+  ) => Node | string | undefined;
   /** Whether a `resizable` table lets someone resize it. Defaults to `true`. */
   readonly resizable?: boolean;
   /** Its value names each row, on the row's ⋮ and menu. Defaults to the first column drawn. */
@@ -188,7 +199,7 @@ const textWidth = (element: Element) => {
   }
 
   // Nor are the columns folded under it
-  const folded = element.querySelector(":scope > .folded");
+  const folded = element.querySelector(":scope > .folded-line");
 
   if (folded !== null) range.setEndBefore(folded);
 
@@ -278,6 +289,7 @@ type Shown =
       readonly label: string;
       readonly count: number;
       readonly expanded: boolean;
+      readonly rows: readonly TableRow[];
     }
   | { readonly kind: "row"; readonly key: string; readonly row: TableRow };
 
@@ -288,6 +300,10 @@ type DrawnGroup = {
   readonly toggle: HTMLButtonElement;
   readonly label: HTMLSpanElement;
   readonly count: HTMLElement;
+  /** What holds `groupExtra`'s content, when it gives any. */
+  extra: HTMLSpanElement | null;
+  /** What `groupExtra` last gave, which it's given back. */
+  extraShown: Node | string | undefined;
   /** The group's value, which its toggle folds. */
   value: string;
   /** Which of the data it was last brought up to date with. */
@@ -394,7 +410,9 @@ const atPlace = (
  *
  * `group` gathers the rows under a heading for each value of a column, such
  * as a state, with its name (from the column's `groupLabel`) and a chip
- * counting its rows. Pressing a heading folds its rows away. That column
+ * counting its rows. Pressing a heading folds its rows away. That column's
+ * `groupExtra` adds something of the app's after the name, such as how many
+ * are failing. That column
  * doesn't show, since each heading names its value. `toggled-groups` lists
  * the groups, by value, pressed from how they start, and fires `change` too,
  * so the folded groups can be kept with the sort. In a `contained` table a
@@ -518,6 +536,7 @@ const atPlace = (
  * @csspart group-toggle - The button that folds a group.
  * @csspart group-chevron - The chevron that turns as a group folds.
  * @csspart group-label - A group's name.
+ * @csspart group-extra - What the grouped column's `groupExtra` gave, after the name. `--gw-table-group-extra-scale` sizes a chip in it.
  * @csspart group-count - The chip counting a group's rows, a `gw-chip`.
  * @csspart none - What it says with no rows, or none matching the search.
  * @csspart skeleton-row - Each row standing in for the rows still to load, with `more`.
@@ -914,16 +933,14 @@ export class GwTable extends GwElement {
         white-space: nowrap;
       }
 
-      table.measuring .folded {
+      table.measuring .folded-line {
         white-space: nowrap;
       }
 
       /* A column folded under another: a quieter line of its own, cut off
          where the column is narrower, with room for a control's focus ring */
-      .folded {
-        --_gw-table-ring: calc(
-          var(--gw-focus-width) + var(--gw-focus-offset)
-        );
+      .folded-line {
+        --_gw-table-ring: calc(var(--gw-focus-width) + var(--gw-focus-offset));
         display: block;
         padding: var(--_gw-table-ring);
         margin: calc(-1 * var(--_gw-table-ring));
@@ -934,11 +951,11 @@ export class GwTable extends GwElement {
         white-space: nowrap;
       }
 
-      .folded.wide {
+      .folded-line.wide {
         white-space: normal;
       }
 
-      .folded.figures {
+      .folded-line.figures {
         font-variant-numeric: tabular-nums;
       }
 
@@ -1309,9 +1326,16 @@ export class GwTable extends GwElement {
         rotate: 90deg;
       }
 
-      .group-toggle gw-chip {
+      .group-toggle > gw-chip {
         --gw-chip-scale: var(--gw-table-count-scale, 0.8);
         margin-inline-start: auto;
+      }
+
+      .group-extra {
+        --gw-chip-scale: var(--gw-table-group-extra-scale, 0.8);
+        font-size: var(--gw-font-size-s);
+        font-weight: normal;
+        color: var(--gw-color-text-secondary);
       }
 
       tr.skeleton gw-skeleton-text {
@@ -1682,6 +1706,9 @@ export class GwTable extends GwElement {
   #fitted = "";
 
   #fitBooked = 0;
+
+  /** Whether the data or columns changed since the widths were fitted. */
+  #unfitted = false;
 
   /** Whether columns are folded under others, the table being narrow. */
   #folded = false;
@@ -2703,6 +2730,7 @@ export class GwTable extends GwElement {
         label: grouping?.groupLabel?.(value) ?? name,
         count: row.subRows.length,
         expanded,
+        rows: row.subRows.map((sub) => sub.original),
       };
 
       if (!expanded) return [heading];
@@ -2938,10 +2966,9 @@ export class GwTable extends GwElement {
   }
 
   #sizeColumns() {
-    const widths: TableColumnWidths = {
-      ...this.#shrunk,
-      ...(this.resizable ? this.#widths() : {}),
-    };
+    const widths = { ...this.#shrunk };
+
+    if (this.resizable) Object.assign(widths, this.#widths());
 
     const rules: string[] = [];
 
@@ -3004,7 +3031,10 @@ export class GwTable extends GwElement {
   }
 
   /** The column this one folds under, when the table is narrow enough. */
-  #foldTarget(column: TableColumn, drawn = this.#drawn()) {
+  #foldTarget(
+    column: TableColumn,
+    drawn: readonly TableColumn[] = this.#drawn(),
+  ) {
     return column.foldInto === undefined
       ? undefined
       : drawn.find(
@@ -3016,17 +3046,19 @@ export class GwTable extends GwElement {
   }
 
   #wantsFold() {
+    const drawn = this.#drawn();
+
+    // Before the width, which would force a layout for every table
+    if (
+      !drawn.some((column) => this.#foldTarget(column, drawn) !== undefined)
+    ) {
+      return false;
+    }
+
     const width = this.offsetWidth;
 
     // Unmeasured, such as while hidden, so it stays as it was
-    if (width === 0) return this.#folded;
-
-    const drawn = this.#drawn();
-
-    return (
-      width < this.foldBelow &&
-      drawn.some((column) => this.#foldTarget(column, drawn) !== undefined)
-    );
+    return width === 0 ? this.#folded : width < this.foldBelow;
   }
 
   /** The columns with a heading and a cell of their own. */
@@ -3034,9 +3066,7 @@ export class GwTable extends GwElement {
     const drawn = this.#drawn();
 
     return this.#folded
-      ? drawn.filter(
-          (column) => this.#foldTarget(column, drawn) === undefined,
-        )
+      ? drawn.filter((column) => this.#foldTarget(column, drawn) === undefined)
       : drawn;
   }
 
@@ -3059,22 +3089,8 @@ export class GwTable extends GwElement {
   #arrange(entry: DrawnRow, drawn: readonly TableColumn[]) {
     const focused = deepFocus();
 
-    const move = (parent: HTMLElement, node: Element) => {
-      const into: HTMLElement & {
-        moveBefore?: (node: Node, child: Node | null) => void;
-      } = parent;
-
-      if (into.moveBefore && into.isConnected && node.isConnected) {
-        into.moveBefore(node, null);
-      } else {
-        into.append(node);
-      }
-    };
-
     const targets = drawn.map((column) => {
-      const target = this.#folded
-        ? this.#foldTarget(column, drawn)
-        : undefined;
+      const target = this.#folded ? this.#foldTarget(column, drawn) : undefined;
 
       return target === undefined ? -1 : drawn.indexOf(target);
     });
@@ -3088,6 +3104,7 @@ export class GwTable extends GwElement {
       const td = entry.tds[at];
 
       if (td === undefined || targets[at] !== -1) continue;
+
       if (td.parentNode !== tr) tr.insertBefore(td, next);
 
       next = td;
@@ -3112,7 +3129,7 @@ export class GwTable extends GwElement {
         entry.labels[at] = undefined;
       }
 
-      holder.classList.toggle("folded", folded);
+      holder.classList.toggle("folded-line", folded);
       holder.classList.toggle("wide", folded && column.wide === true);
       holder.classList.toggle("figures", folded && column.numeric === true);
       setAttribute(
@@ -3123,8 +3140,8 @@ export class GwTable extends GwElement {
           .join(" ") || null,
       );
 
-      if (into !== undefined) move(into, holder);
-      else if (holder.parentNode !== td) move(td, holder);
+      if (into !== undefined) into.append(holder);
+      else if (holder.parentNode !== td) td.append(holder);
     }
 
     // A pressable row's button stays in the first cell
@@ -3139,7 +3156,8 @@ export class GwTable extends GwElement {
       if (targets[at] !== -1) td.remove();
     }
 
-    // Where the browser can't move it without the focus dropping
+    // Moving it drops the focus, so it goes back where it was. Not with
+    // `moveBefore`, which hangs headless Chromium under tear's frame control
     if (
       focused instanceof HTMLElement &&
       focused.isConnected &&
@@ -3166,20 +3184,21 @@ export class GwTable extends GwElement {
    * narrowed, so they give way before a `wide` column wraps.
    */
   #fit() {
-    const scroller = this.#scroller;
-    const view = scroller.clientWidth;
     const set = this.resizable ? this.#widths() : {};
 
     const shrinking = this.#shownColumns().filter(
       (column) => this.#givesWay(column) && set[column.id] === undefined,
     );
 
-    if (
-      view === 0 ||
-      (shrinking.length === 0 && Object.keys(this.#shrunk).length === 0)
-    ) {
+    // Before the frame is measured, so a table without them is left alone
+    if (shrinking.length === 0 && Object.keys(this.#shrunk).length === 0) {
       return;
     }
+
+    const scroller = this.#scroller;
+    const view = scroller.clientWidth;
+
+    if (view === 0) return;
 
     const { scrollLeft, scrollTop } = scroller;
 
@@ -3239,14 +3258,16 @@ export class GwTable extends GwElement {
       cell.querySelector(":scope > .pinned-content, :scope > .cell-content") ??
       cell;
 
+    const lines = holder.querySelectorAll(":scope > .folded-line");
+
     // Each line on its own, as each is cut off on its own
-    for (const line of [holder, ...holder.querySelectorAll(":scope > .folded")]) {
+    for (const line of [holder, ...lines]) {
       const own = [...line.childNodes]
-        .filter(
-          (node) =>
-            !(node instanceof Element && node.classList.contains("folded")),
+        .flatMap((node) =>
+          node instanceof Element && node.classList.contains("folded-line")
+            ? []
+            : [node.textContent],
         )
-        .map((node) => node.textContent)
         .join("");
 
       setAttribute(
@@ -3353,14 +3374,16 @@ export class GwTable extends GwElement {
 
       const holder =
         cell.querySelector(":scope > .cell-content") ??
-        cell.querySelector(":scope > .pinned-content:has(> .folded)") ??
+        cell.querySelector(":scope > .pinned-content:has(> .folded-line)") ??
         cell;
 
       widest = Math.max(
         widest,
         Math.max(
           textWidth(holder),
-          ...[...holder.querySelectorAll(":scope > .folded")].map(textWidth),
+          ...[...holder.querySelectorAll(":scope > .folded-line")].map(
+            textWidth,
+          ),
         ) +
           (Number.parseFloat(style.paddingInlineStart) || 0) +
           (Number.parseFloat(style.paddingInlineEnd) || 0),
@@ -3438,6 +3461,8 @@ export class GwTable extends GwElement {
       toggle,
       label,
       count,
+      extra: null,
+      extraShown: undefined,
       value: group.value,
       revision: -1,
     };
@@ -3461,6 +3486,41 @@ export class GwTable extends GwElement {
     if (entry.count.textContent !== String(group.count)) {
       entry.count.textContent = String(group.count);
     }
+
+    this.#updateExtra(entry, group.rows);
+  }
+
+  /** The grouped column's `groupExtra`, after the group's name. */
+  #updateExtra(entry: DrawnGroup, rows: readonly TableRow[]) {
+    const was = entry.extraShown;
+
+    const extra = this.columns
+      .find((column) => column.id === this.group)
+      ?.groupExtra?.(rows, was);
+
+    // The same node is left where it is, and the same text as it reads
+    if (
+      extra === was &&
+      !(extra instanceof Node && extra.parentNode !== entry.extra)
+    ) {
+      return;
+    }
+
+    entry.extraShown = extra;
+
+    if (extra === undefined) {
+      entry.extra?.remove();
+      entry.extra = null;
+
+      return;
+    }
+
+    if (entry.extra === null) {
+      entry.extra = h("span", { class: "group-extra", part: "group-extra" });
+      entry.count.before(entry.extra);
+    }
+
+    entry.extra.replaceChildren(extra);
   }
 
   /** Where the body starts, on the scale the virtualizer scrolls on. */
@@ -3640,8 +3700,13 @@ export class GwTable extends GwElement {
         }
       }
 
-      // Before the rows are measured, as the widths set their heights
-      if (this.#shrinks()) this.#fit();
+      // Before the rows are measured, as the widths set their heights. Not as
+      // they scroll: a fit costs two layouts, and a row that widens the table
+      // is seen by the size watch
+      if (this.#unfitted) {
+        this.#unfitted = false;
+        this.#fit();
+      }
 
       for (const row of connected) virtualizer.measureElement(row);
 
@@ -4029,13 +4094,9 @@ export class GwTable extends GwElement {
     if (changed.has("contained") && this.isConnected) this.#mount();
 
     const folding =
-      [
-        "columns",
-        "rows",
-        "group",
-        "foldBelow",
-        "folded",
-      ].some((name) => changed.has(name)) && this.#wantsFold() !== this.#folded;
+      ["columns", "rows", "group", "foldBelow", "folded"].some((name) =>
+        changed.has(name),
+      ) && this.#wantsFold() !== this.#folded;
 
     if (folding) {
       this.#folded = !this.#folded;
@@ -4146,7 +4207,7 @@ export class GwTable extends GwElement {
       changed.has("columnWidths") ||
       changed.has("resizable")
     ) {
-      this.#fit();
+      this.#unfitted = true;
     }
 
     slide?.();

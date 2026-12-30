@@ -111,6 +111,29 @@ table.columns = [
 
 `groups-collapsed` starts every group folded, for a long list, and `toggled-groups` lists the groups, by value, pressed from how they start, so a page can keep which are folded.
 
+`groupExtra` on the grouped column adds something after a group's name, such as a chip saying how many are failing, and is read out as part of the heading's button. It gets the group's rows left after the search, folded or not, and is asked again as they change. Like `cell`, it's given what it returned last time, and returning that same node leaves it in place; return `undefined` for none. The heading is a button, so keep it to text and things that aren't pressed.
+
+<Demo id="table-group-extra" layout="stack">
+  <gw-table label="Automations" row-key="name" group="owner" search="always" search-label="Search automations" data-sample="automations"></gw-table>
+</Demo>
+
+```js
+const column = {
+  id: "owner",
+  header: "Coordinator",
+  groupExtra: (rows, shown) => {
+    const failing = rows.filter((row) => row.state === "Failing").length;
+
+    if (failing === 0) return undefined;
+
+    const chip = shown ?? Object.assign(document.createElement("gw-chip"), { tone: "danger" });
+    chip.textContent = `${failing} failing`;
+
+    return chip;
+  },
+};
+```
+
 ## Toolbar and filters
 
 The `toolbar` slot sits beside the search field, for a page's own controls. A Filters button there can open a [popover](/components/popover) or [sheet](/components/sheet) of [filters](/components/filter), and the page shows only the rows they tick. Untick Offline here:
@@ -407,6 +430,8 @@ It's a native table, so a screen reader moves through it by row and column and h
 A row with a menu takes keyboard focus, shows the focus ring and says `Shift+F10 ContextMenu` through `aria-keyshortcuts`. Its ⋮ is the next stop in the Tab order, after anything in its cells. [New data](#new-data) keeps the focus where it is.
 
 With [`pressable-rows`](#rows-that-can-be-picked), each row has one native button in its first cell, named by the row's name and drawn behind what's in the cell, since a focusable table row isn't announced as something to press. Its focus ring goes round the whole row, it carries the menu's `aria-keyshortcuts`, and on the picked row it has `aria-current="true"`. A press anywhere on the row works, and each row is at least `--gw-target-min` tall. In forced colors the picked row takes a `Highlight` outline.
+
+A [`shrink`](#columns-that-give-way) cell that's cut off keeps its whole text in the cell, so it's read in full, and shows it as a tooltip to a pointer. A [folded](#columns-that-fold-on-a-phone) cell is read as part of the one it's under, its heading's name first. A [`groupExtra`](#grouping) is part of its heading button's name, so don't rely on a color alone to say what it means. With [`fill`](#filling-a-height) the rows scroll inside the table while the headings stay.
 
 | Attribute | Its words |
 | --- | --- |

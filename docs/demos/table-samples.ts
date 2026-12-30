@@ -296,7 +296,25 @@ const automations = {
     },
     { id: "last", header: "Last run", numeric: true },
     { id: "next", header: "Next run", numeric: true, foldInto: "last" },
-    { id: "owner", header: "Coordinator" },
+    {
+      id: "owner",
+      header: "Coordinator",
+      // How many of the group's rows are failing, beside its name
+      groupExtra: (rows, shown) => {
+        const failing = rows.filter((row) => row.state === "Failing").length;
+
+        if (failing === 0) return undefined;
+
+        const chip =
+          shown instanceof HTMLElement
+            ? shown
+            : h("gw-chip", { tone: "danger" });
+
+        chip.textContent = `${failing} failing`;
+
+        return chip;
+      },
+    },
   ] satisfies TableColumn[],
   page: (index: number): TableRow[] => (index > 0 ? [] : automationRows),
 };
