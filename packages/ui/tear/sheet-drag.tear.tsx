@@ -5,8 +5,10 @@
  * closes it, or asks once it's edited, a `gw-dialog` too; a drag that grows
  * it carries on into its content and back; a slider and a locked box are
  * left alone; `resize="none"` has one size; and a side sheet and a popover
- * that isn't a sheet have no bar. The touches are made in the page, so the
- * browser's own scrolling isn't part of it. `mise run test:browser` runs it.
+ * that isn't a sheet have no bar. A swipe a stalled page hears little of
+ * still counts whole, and a still finger never swipes. The touches are made in
+ * the page, so the browser's own scrolling isn't part of it.
+ * `mise run test:browser` runs it.
  *
  * @module
  */
@@ -29,7 +31,18 @@ type Act =
       readonly quick: boolean;
       /** Then how far it comes back, before letting go at rest. */
       readonly back?: number;
+      /** The touches a stalled page hears, rather than five even moves. */
+      readonly stall?: Stall;
     };
+
+/**
+ * One move late in the swipe; early moves then the lift, far off after a long
+ * gap; only the lift, of a finger or a mouse; a flick that rests before
+ * lifting; and a still finger whose `clientY` jumps as a keyboard scrolls the
+ * visual viewport.
+ */
+type Stall =
+  "one-move" | "early-moves" | "lift" | "mouse-lift" | "rested" | "jump";
 
 interface Snap {
   /** The sheet that's open, if one is. */
@@ -38,6 +51,8 @@ interface Snap {
   readonly height: number;
   readonly scroll: number;
   readonly bar: boolean;
+  /** Whether the last lift was kept from the browser, which may make it a tap. */
+  readonly held: boolean;
 }
 
 /** The snapshot before this step and the step, so a change shows in `check`. */
@@ -92,6 +107,11 @@ const page = browser<void, Act, string>({
         const now = performance.now();
 
         // With its own time, since tear holds the clock while this runs
+        const at = (event: Event, after: number) => {
+          Object.defineProperty(event, "timeStamp", { value: now + after });
+          target.dispatchEvent(event);
+        };
+
         const send = (type: string, y: number, after: number) => {
           const touch = new Touch({
             identifier: 1,
@@ -108,25 +128,75 @@ const page = browser<void, Act, string>({
             changedTouches: [touch],
           });
 
-          Object.defineProperty(event, "timeStamp", { value: now + after });
-          target.dispatchEvent(event);
+          at(event, after);
+          document.body.toggleAttribute("data-held", event.defaultPrevented);
         };
 
+        const click = (type: string, y: number, after: number) =>
+          at(
+            new PointerEvent(type, {
+              bubbles: true,
+              composed: true,
+              cancelable: true,
+              pointerId: 1,
+              pointerType: "mouse",
+              button: 0,
+              buttons: type === "pointerdown" ? 1 : 0,
+              clientX: x,
+              clientY: y,
+            }),
+            after,
+          );
+
+        if (action.stall === "mouse-lift") {
+          click("pointerdown", from, 0);
+          click("pointerup", from + action.by, 230);
+
+          return;
+        }
+
         send("touchstart", from, 0);
-        send("touchmove", began, 16);
 
-        for (let i = 1; i <= 4; i++) {
-          send("touchmove", began + (action.by * i) / 4, 16 + 16 * i);
+        if (action.stall === "one-move") {
+          send("touchmove", from + 400, 120);
+          send("touchend", from + action.by, 230);
+        } else if (action.stall === "early-moves") {
+          send("touchmove", from + 20, 16);
+          send("touchmove", from + 100, 60);
+          send("touchend", from + action.by, 230);
+        } else if (action.stall === "lift") {
+          send("touchend", from + action.by, 230);
+        } else if (action.stall === "rested") {
+          send("touchmove", from + 10, 4);
+          send("touchmove", from + action.by - 2, 20);
+          // Two pixels off, and soon enough that the whole flick looks quick
+          send("touchend", from + action.by, 150);
+        } else if (action.stall === "jump") {
+          const view = window.visualViewport;
+
+          Object.defineProperty(view, "offsetTop", {
+            configurable: true,
+            get: () => 175,
+          });
+          send("touchmove", from + 175, 60);
+          send("touchend", from + 175, 120);
+          Reflect.deleteProperty(view ?? {}, "offsetTop");
+        } else {
+          send("touchmove", began, 16);
+
+          for (let i = 1; i <= 4; i++) {
+            send("touchmove", began + (action.by * i) / 4, 16 + 16 * i);
+          }
+
+          const end = began + action.by + (action.back ?? 0);
+
+          if (action.back !== undefined) {
+            send("touchmove", end, 96);
+          }
+
+          // A finger that rested before lifting has no speed
+          send("touchend", end, action.quick ? 90 : 300);
         }
-
-        const end = began + action.by + (action.back ?? 0);
-
-        if (action.back !== undefined) {
-          send("touchmove", end, 96);
-        }
-
-        // A finger that rested before lifting has no speed
-        send("touchend", end, action.quick ? 90 : 300);
       }
     }, action);
   },
@@ -157,6 +227,7 @@ const page = browser<void, Act, string>({
           root?.querySelector('[part="body"]')?.scrollTop ?? 0,
         ),
         bar: root?.querySelector('[part="handle"]') !== null,
+        held: document.body.hasAttribute("data-held"),
       });
     }),
 });
@@ -206,6 +277,35 @@ export default test<Step, State, { ui: typeof page }>({
       ...[100, 500].map((back) =>
         step({ op: "drag", from: "rows", by: -600, quick: false, back }, 3),
       ),
+      ...(["bar", "rows"] as const).flatMap((from) =>
+        (["one-move", "early-moves", "lift"] as const).map((stall) =>
+          step({ op: "drag", from, by: 700, quick: false, stall }),
+        ),
+      ),
+      ...(["bar", "rows"] as const).map((from) =>
+        step({ op: "drag", from, by: 0, quick: false, stall: "jump" }),
+      ),
+      step({
+        op: "drag",
+        from: "bar",
+        by: 700,
+        quick: false,
+        stall: "mouse-lift",
+      }),
+      step(
+        { op: "drag", from: "bar", by: 91, quick: false, stall: "rested" },
+        3,
+      ),
+      step(
+        {
+          op: "drag",
+          from: "bar",
+          by: 259,
+          quick: false,
+          stall: "early-moves",
+        },
+        3,
+      ),
       ...(snap.id === "note" || snap.id === "dialog"
         ? [step({ op: "edit" }, 6)]
         : []),
@@ -254,11 +354,47 @@ export default test<Step, State, { ui: typeof page }>({
       return;
     }
 
+    if (last.stall === "jump") {
+      assert(
+        snap.id === prev.id &&
+          snap.height === prev.height &&
+          snap.scroll === prev.scroll,
+        "a-still-finger-never-swipes",
+        was,
+      );
+      assert(!snap.held, "a-still-finger-still-taps", was);
+
+      return;
+    }
+
+    // From half, 90px is nearer it than a quarter, unless it counts as quick
+    if (last.stall === "rested" && prev.id === "long" && prev.height === 422) {
+      assert(
+        snap.id === prev.id && snap.height === prev.height,
+        "a-rest-before-the-lift-isnt-quick",
+        was,
+      );
+
+      return;
+    }
+
+    // From half, 40px below the smallest closes it only as a quick swipe
+    if (last.by === 259 && prev.id === "long" && prev.height === 422) {
+      assert(snap.id === null, "a-far-lift-after-a-gap-is-quick", was);
+
+      return;
+    }
+
     // Far enough down to pass the smallest size from anywhere
     if (last.by === 700 && prev.scroll === 0) {
       assert(
         edited ? snap.id === prev.id && snap.asking : snap.id === null,
         "swipe-closes-or-asks",
+        was,
+      );
+      assert(
+        snap.held || last.stall === "mouse-lift",
+        "a-swipe-never-taps-underneath",
         was,
       );
 

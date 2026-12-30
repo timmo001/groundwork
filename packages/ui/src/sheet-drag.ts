@@ -131,6 +131,8 @@ interface Drag {
   readonly id: number;
   readonly x0: number;
   readonly y0: number;
+  /** Where and when the finger landed on the glass, to count travel from. */
+  readonly from: DragMove & { readonly x: number };
   readonly path: ReadonlyArray<Element>;
   /** Whether it moves the content too, not only the sheet: off for the bar. */
   readonly scrolls: boolean;
@@ -141,6 +143,7 @@ interface Drag {
   sizes?: Sizes;
   /** The height the finger asks for, which can be under the smallest. */
   pos: number;
+  /** Where the finger last was on the glass, as `moves` are. */
   lastY: number;
   scroll: number;
   /** Whether it has moved the content itself, so a flick carries on. */
@@ -157,6 +160,16 @@ const merge = 48;
 
 /** How far a finger moves before it's a drag. */
 const slop = 8;
+
+/**
+ * Where a finger is on the glass. A keyboard scrolls the visual viewport to
+ * the focused field, and `clientY` jumps with it under a still finger, which
+ * less the viewport's offset it doesn't. In CSS pixels at any zoom.
+ */
+const onGlass = (x: number, y: number) => ({
+  x: x - (window.visualViewport?.offsetLeft ?? 0),
+  y: y - (window.visualViewport?.offsetTop ?? 0),
+});
 
 const textFields =
   "textarea:not([readonly]), input:not([readonly], [type=button], [type=checkbox], [type=color], [type=file], [type=image], [type=radio], [type=range], [type=reset], [type=submit]), [contenteditable]:not([contenteditable=false])";
@@ -637,15 +650,20 @@ export class SheetDrag {
     this.#fling = requestAnimationFrame(frame);
   }
 
-  #release(drag: Drag, sizes: Sizes, at: number) {
+  #release(drag: Drag, sizes: Sizes, at: number, lifted: boolean) {
     const { min, max } = sizes;
     const last = drag.moves.at(-1);
 
-    // Toward closing, and nothing if the finger had stopped
+    // Toward closing. After 100ms with no move heard, only what it did since
+    // counts: next to nothing for a finger that rested, and the swipe's own
+    // speed for one that a stalled page heard no more of until it lifted
     const velocity =
-      last !== undefined && at - last.at < 100
-        ? dragSpeed(drag.moves, last)
-        : 0;
+      last === undefined
+        ? 0
+        : dragSpeed(
+            at - last.at < 100 ? drag.moves : [last],
+            lifted ? { at, y: drag.lastY } : last,
+          );
 
     const speed = this.#options.swipeSpeed ?? 500;
     const { pos } = drag;
@@ -815,25 +833,31 @@ export class SheetDrag {
         return;
     }
 
+    const from = { at: event.timeStamp, ...onGlass(x, y) };
+
     this.#drag = {
       kind,
       id,
       x0: x,
       y0: y,
+      from,
       path,
       scrolls: path.includes(this.#parts.body),
       state: "pending",
       start: 0,
       pos: 0,
-      lastY: y,
+      lastY: from.y,
       scroll: 0,
       scrolled: false,
       moves: [],
     };
   }
 
-  /** Starts following the finger from `y`. */
-  #take(drag: Drag, y: number, at: number) {
+  /**
+   * Starts following the finger, with the sheet where it is for a finger at
+   * `y` and its speed counted from `since`.
+   */
+  #take(drag: Drag, y: number, since: DragMove) {
     const { surface, body } = this.#parts;
     const start = this.#visible();
     const sizes = this.#sizes();
@@ -842,9 +866,8 @@ export class SheetDrag {
     drag.start = start;
     drag.pos = start;
     drag.state = "dragging";
-    // From here on, so it doesn't jump by the slack
     drag.lastY = y;
-    drag.moves = [{ at, y }];
+    drag.moves = [since];
     surface.toggleAttribute("data-sheet-dragging", true);
     surface.removeAttribute("data-sheet-settling");
     surface.style.height = `${Math.min(start, sizes.max)}px`;
@@ -853,12 +876,17 @@ export class SheetDrag {
     drag.scroll = body.scrollTop;
   }
 
-  /** Moves a drag on, and says whether the sheet has it. */
-  #move(x: number, y: number, at: number) {
+  /**
+   * Moves a drag on, and says whether the sheet has it. Where it `lifted`
+   * isn't one of its moves, which say when the finger last moved.
+   */
+  #move(clientX: number, clientY: number, at: number, lifted = false) {
     const drag = this.#drag;
     const { body } = this.#parts;
 
     if (drag === undefined || drag.state === "ignored") return false;
+
+    const { x, y } = onGlass(clientX, clientY);
 
     if (drag.state === "watching") {
       const down = y > drag.lastY;
@@ -869,7 +897,8 @@ export class SheetDrag {
       if (down && body.scrollTop <= 0) {
         // Ours from here, so the browser mustn't scroll it as well
         body.style.overflowY = "hidden";
-        this.#take(drag, y, at);
+        // From here on, as what came before scrolled the content
+        this.#take(drag, y, { at, y });
 
         return true;
       }
@@ -878,8 +907,8 @@ export class SheetDrag {
     }
 
     if (drag.state === "pending") {
-      const dx = x - drag.x0;
-      const dy = y - drag.y0;
+      const dx = x - drag.from.x;
+      const dy = y - drag.from.y;
 
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return false;
 
@@ -899,31 +928,45 @@ export class SheetDrag {
       }
 
       // Held back from scrolling at once, followed once it's plainly a drag
-      if (Math.abs(dy) >= slop) this.#take(drag, y, at);
+      if (Math.abs(dy) < slop) return true;
 
-      return true;
+      // Only the slack comes off: a stalled page's first move can be most of
+      // the swipe, so the rest of it is applied below
+      this.#take(drag, drag.from.y + slop * Math.sign(dy), drag.from);
     }
 
     const dy = drag.lastY - y;
 
     drag.lastY = y;
-    drag.moves = recentMoves(drag.moves, { at, y });
+
+    if (!lifted) drag.moves = recentMoves(drag.moves, { at, y });
 
     if (drag.sizes !== undefined) this.#apply(drag, drag.sizes, dy);
 
     return true;
   }
 
-  #end(at: number) {
+  /**
+   * Ends a drag, counting where it lifted if that was heard: a stalled page
+   * hears few moves before it, or none. Says whether the sheet had it.
+   */
+  #end(at: number, lift?: { clientX: number; clientY: number }) {
+    // Scrolling it only watched is the browser's, so the lift takes nothing
+    const lifted = lift !== undefined && this.#drag?.state !== "watching";
+
+    if (lifted) this.#move(lift.clientX, lift.clientY, at, true);
+
     const drag = this.#drag;
 
     this.#drag = undefined;
     this.#parts.body.style.removeProperty("overflow-y");
 
-    if (drag?.state !== "dragging" || drag.sizes === undefined) return;
+    if (drag?.state !== "dragging" || drag.sizes === undefined) return false;
 
     this.#swallowUntil = performance.now() + 400;
-    this.#release(drag, drag.sizes, at);
+    this.#release(drag, drag.sizes, at, lifted);
+
+    return true;
   }
 
   /** Lets a drag go without acting on it, back to where it rested. */
@@ -1039,13 +1082,20 @@ export class SheetDrag {
     };
 
     const end = (event: TouchEvent) => {
+      if (this.#drag?.kind !== "touch") return;
+
+      const touch = [...event.changedTouches].find(
+        (each) => each.identifier === this.#drag?.id,
+      );
+
+      // With no move heard the browser takes it for a tap, and once the sheet
+      // has closed that would press what's underneath
       if (
-        this.#drag?.kind === "touch" &&
-        [...event.changedTouches].some(
-          (touch) => touch.identifier === this.#drag?.id,
-        )
+        touch !== undefined &&
+        this.#end(event.timeStamp, touch) &&
+        event.cancelable
       ) {
-        this.#end(event.timeStamp);
+        event.preventDefault();
       }
     };
 
@@ -1170,7 +1220,7 @@ export class SheetDrag {
       else this.#move(event.clientX, event.clientY, event.timeStamp);
     });
     on("pointerup", (event) => {
-      if (mouse(event)) this.#end(event.timeStamp);
+      if (mouse(event)) this.#end(event.timeStamp, event);
     });
     // The browser taking a touch over to scroll also cancels its pointer
     on("pointercancel", (event) => {

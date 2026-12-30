@@ -64351,6 +64351,12 @@
                   "type": {
                     "text": "number"
                   }
+                },
+                {
+                  "name": "lifted",
+                  "type": {
+                    "text": "boolean"
+                  }
                 }
               ]
             },
@@ -64447,13 +64453,13 @@
                   }
                 },
                 {
-                  "name": "at",
+                  "name": "since",
                   "type": {
-                    "text": "number"
+                    "text": "DragMove"
                   }
                 }
               ],
-              "description": "Starts following the finger from `y`."
+              "description": "Starts following the finger, with the sheet where it is for a finger at\n`y` and its speed counted from `since`."
             },
             {
               "kind": "method",
@@ -64461,13 +64467,13 @@
               "privacy": "private",
               "parameters": [
                 {
-                  "name": "x",
+                  "name": "clientX",
                   "type": {
                     "text": "number"
                   }
                 },
                 {
-                  "name": "y",
+                  "name": "clientY",
                   "type": {
                     "text": "number"
                   }
@@ -64477,9 +64483,13 @@
                   "type": {
                     "text": "number"
                   }
+                },
+                {
+                  "name": "lifted",
+                  "default": "false"
                 }
               ],
-              "description": "Moves a drag on, and says whether the sheet has it."
+              "description": "Moves a drag on, and says whether the sheet has it. Where it `lifted`\nisn't one of its moves, which say when the finger last moved."
             },
             {
               "kind": "method",
@@ -64491,8 +64501,16 @@
                   "type": {
                     "text": "number"
                   }
+                },
+                {
+                  "name": "lift",
+                  "optional": true,
+                  "type": {
+                    "text": "{ clientX: number; clientY: number }"
+                  }
                 }
-              ]
+              ],
+              "description": "Ends a drag, counting where it lifted if that was heard: a stalled page\nhears few moves before it, or none. Says whether the sheet had it."
             },
             {
               "kind": "method",
