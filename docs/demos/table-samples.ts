@@ -719,7 +719,8 @@ const filtered = {
     {
       id: "trigger",
       header: "Trigger",
-      shrink: true,
+      // Gives way ahead of the name, which keeps most of itself
+      shrink: 2.5,
       foldInto: "name",
       cell: (row, shown) =>
         withFoldedChip(shown, String(row.trigger), imported(row)),

@@ -3,7 +3,9 @@
  * Chromium: the columns fold and come back, new rows arrive and the search
  * changes while a switch in a folding column has the focus. The same switch
  * keeps it, under the other column when folded, and each group's extra counts
- * the rows the search has left. It folds through `fold-below` rather than the
+ * the rows the search has left. A second table, too wide for its frame, keeps
+ * its weighted `shrink` columns giving in proportion, the one at its limit
+ * passing the rest on. It folds through `fold-below` rather than the
  * table's width: a fold from a resize, with the switch focused, hangs tear's
  * frame-stepped headless Chromium, which no browser drawing its own frames
  * does. `mise run test:browser` runs it.
@@ -23,6 +25,16 @@ type Act =
 interface Snap {
   /** The switch with the focus: its row, and which element it is. */
   readonly focused: { readonly row: string; readonly made: string } | null;
+  /**
+   * A second table, too wide for its frame: how far it still is, and what
+   * the columns weighted 1 and 3 and one at its limit have given up.
+   */
+  readonly shares: {
+    readonly over: number;
+    readonly one: number;
+    readonly three: number;
+    readonly limited: number;
+  };
   /** The rows the search leaves. */
   readonly shown: readonly string[];
   /** Switches not where the width says: folded when narrow, else not. */
@@ -83,7 +95,24 @@ const page = browser<void, Act, string>({
         String(row["note"]).includes(table.query),
       );
 
+      // Its columns but the last hold the same text, so that one's width is
+      // what each had before giving way
+      const weighed = document.querySelector("#shares");
+      const grid = weighed?.shadowRoot?.querySelector("table");
+
+      const widths = [
+        ...(weighed?.shadowRoot?.querySelectorAll("thead th") ?? []),
+      ].map((th) => th.getBoundingClientRect().width);
+
+      const [one = 0, three = 0, limited = 0, whole = 0] = widths;
+
       return JSON.stringify({
+        shares: {
+          over: (grid?.offsetWidth ?? 0) - (weighed?.clientWidth ?? 0),
+          one: whole - one,
+          three: whole - three,
+          limited,
+        },
         focused:
           toggle instanceof HTMLElement
             ? {
@@ -167,6 +196,17 @@ export default test<Step, State, { ui: typeof page }>({
       );
     }
 
+    // Once something has happened, and the table has had its frame to fit
+    if (act) {
+      const { over, one, three, limited } = snap.shares;
+
+      assert(
+        over <= 0 && limited > 40 && one > 0 && Math.abs(three - 3 * one) <= 4,
+        "shares-weighted",
+        `still ${over}px over, giving ${one}px at 1 and ${three}px at 3, the limited column ${limited}px`,
+      );
+    }
+
     const held = before?.focused;
 
     if (
@@ -237,4 +277,23 @@ export async function mount(root: HTMLElement) {
     failing: at % 4 === 0,
   }));
   root.append(table);
+
+  const shares = document.createElement("gw-table");
+  const long = "A value long enough to be cut off";
+
+  shares.id = "shares";
+  shares.label = "Shares";
+  shares.search = "never";
+  shares.style.width = "840px";
+  shares.columns = [
+    { id: "one", header: "One", shrink: true },
+    { id: "three", header: "Two", shrink: 3 },
+    // Weighed to give far more than it has, so the rest must take it up
+    { id: "limited", header: "Cut", shrink: 50 },
+    { id: "whole", header: "All" },
+  ];
+  shares.rows = [
+    { one: long, three: long, limited: "Somewhat long", whole: long },
+  ];
+  root.append(shares);
 }

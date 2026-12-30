@@ -56,7 +56,7 @@ table.rows = hosts;
 | `numeric`, `wide` | Lines the values up on the right; takes the room left over |
 | `sortable`, `searchable` | `false` leaves it out of sorting or the search |
 | `pinned`, `resizable` | Keeps it in view while scrolling sideways; `false` keeps it from being resized |
-| `shrink` | [Gives way](#columns-that-give-way) first when the table is wider than its frame |
+| `shrink` | [Gives way](#columns-that-give-way) first when the table is wider than its frame; `true`, or a number to weigh its share |
 | `foldInto` | Another column's id, which this one [folds under](#columns-that-fold-on-a-phone) on a phone |
 | `groupLabel` | Names a group from its value, when the rows are grouped by this column |
 | `groupExtra` | Adds something beside a [group's name](#grouping), such as a chip |
@@ -215,6 +215,16 @@ A column with `shrink: true` gives way first. When the table is wider than its f
 table.columns = [
   { id: "name", header: "Automation", wide: true, shrink: true },
   { id: "trigger", header: "Trigger", shrink: true },
+  // ...
+];
+```
+
+Columns that give way share what's needed evenly, each by how much it has to give. A number weighs a column's share, as `flex-shrink` does, with `true` as 1: a column with 3 gives up three times as much of its own room as one with 1. None goes under its heading's width, and what a column at that limit can't give, the others do. Zero, a negative or anything that isn't a number leaves a column as it is. Here the trigger gives way ahead of the name:
+
+```js
+table.columns = [
+  { id: "name", header: "Automation", wide: true, shrink: true },
+  { id: "trigger", header: "Trigger", shrink: 2.5 },
   // ...
 ];
 ```

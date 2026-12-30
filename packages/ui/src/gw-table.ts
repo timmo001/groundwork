@@ -101,8 +101,12 @@ export interface TableColumn<T = TableRow> {
    * narrows, as far as its heading, before a `wide` one wraps or the table
    * scrolls, and cuts its text off with an ellipsis. The whole text is still
    * read out, and is a tooltip where it's cut. A width someone set wins.
+   *
+   * A number is a weight, as `flex-shrink` is, with `true` as 1: a column
+   * with 3 gives up three times the share of one with 1. Zero, a negative or
+   * anything else leaves it as it is.
    */
-  readonly shrink?: boolean;
+  readonly shrink?: boolean | number;
   /**
    * Another column's id, which this one folds under when the table is
    * narrower than `fold-below`: its cell shows as a line under that one's,
@@ -330,6 +334,53 @@ const cutWithin = (line: Element) =>
     return [element.textContent.trim()];
   });
 
+/** A column's weight as it gives way: `true` is 1, and none is 0. */
+const shrinkWeight = ({ shrink }: TableColumn) => {
+  if (shrink === true) return 1;
+
+  // `Number.isFinite` is false for anything that isn't a number
+  return Number.isFinite(shrink) ? Math.max(0, Number(shrink)) : 0;
+};
+
+/** A column that gives way: what it can, and its weight. */
+interface Giving {
+  readonly id: string;
+  readonly give: number;
+  readonly weight: number;
+}
+
+/**
+ * How much each column loses of `cut` pixels, by what it can give times its
+ * weight. One that would pass what it has gives just that, and the others
+ * share the rest.
+ */
+const sharedCuts = (
+  columns: readonly Giving[],
+  cut: number,
+): ReadonlyMap<string, number> => {
+  const total = columns.reduce(
+    (sum, { give, weight }) => sum + give * weight,
+    0,
+  );
+
+  const share = ({ give, weight }: Giving) => (cut * give * weight) / total;
+
+  // Past what rounding would add, so all `true` shares out as it always has
+  const full = columns.filter((column) => share(column) - column.give > 0.001);
+
+  if (full.length === 0) {
+    return new Map(columns.map((column) => [column.id, share(column)]));
+  }
+
+  return new Map([
+    ...full.map(({ id, give }) => [id, give] as const),
+    ...sharedCuts(
+      columns.filter((column) => !full.includes(column)),
+      cut - full.reduce((sum, { give }) => sum + give, 0),
+    ),
+  ]);
+};
+
 const features = tableFeatures({
   coreReactivityFeature: storeReactivityBindings(),
   rowSortingFeature,
@@ -513,11 +564,12 @@ const atPlace = (
  * with `scroll-edges`. If the pinned columns leave too little room to scroll,
  * all columns scroll together until there's room again.
  *
- * A column with `shrink: true` gives way first: when the table is wider than
+ * A column with `shrink` gives way first: when the table is wider than
  * its frame, it narrows, as far as its heading, before a `wide` column wraps
  * or anything scrolls sideways, and cuts its text off with an ellipsis. The
  * whole text is still read out, and hovering a cut cell shows it. A width
- * someone set wins.
+ * someone set wins. `true` shares that out evenly, and a number weighs a
+ * column's share.
  *
  * A column with `foldInto` naming another folds under it when the table,
  * not the window, is narrower than `fold-below`, by default the width where
@@ -3425,7 +3477,7 @@ export class GwTable extends GwElement {
   }
 
   #shrinks() {
-    return this.columns.some((column) => column.shrink);
+    return this.columns.some((column) => shrinkWeight(column) > 0);
   }
 
   /** The column this one folds under, when the table is narrow enough. */
@@ -3468,15 +3520,26 @@ export class GwTable extends GwElement {
       : drawn;
   }
 
+  /**
+   * A column's weight as it gives way: its own, else the most of those folded
+   * under it.
+   */
+  #weightOf(column: TableColumn) {
+    const own = shrinkWeight(column);
+
+    if (own > 0 || !this.#folded) return own;
+
+    return Math.max(
+      0,
+      ...this.#drawn()
+        .filter((each) => this.#foldTarget(each) === column)
+        .map(shrinkWeight),
+    );
+  }
+
   /** Whether a column, or one folded under it, gives way. */
   #givesWay(column: TableColumn) {
-    return (
-      column.shrink === true ||
-      (this.#folded &&
-        this.#drawn().some(
-          (each) => each.shrink && this.#foldTarget(each) === column,
-        ))
-    );
+    return this.#weightOf(column) > 0;
   }
 
   /**
@@ -3625,20 +3688,21 @@ export class GwTable extends GwElement {
         id: column.id,
         natural,
         give: Math.max(0, natural - this.#minWidth(column)),
+        weight: this.#weightOf(column),
       };
     });
 
     const total = sizes.reduce((sum, { give }) => sum + give, 0);
     // A pixel more, as the widths measured are rounded
     const cut = over > 0 ? Math.min(over + 1, total) : 0;
+    const giving = sizes.filter(({ give }) => cut > 0 && give > 0);
+    const cuts = sharedCuts(giving, cut);
 
     this.#shrunk = Object.fromEntries(
-      sizes
-        .filter(({ give }) => cut > 0 && give > 0)
-        .map(({ id, natural, give }) => [
-          id,
-          Math.floor(natural - (cut * give) / total),
-        ]),
+      giving.map(({ id, natural }) => [
+        id,
+        Math.floor(natural - (cuts.get(id) ?? 0)),
+      ]),
     );
     this.#table.classList.remove("measuring");
     this.#sizeColumns();
