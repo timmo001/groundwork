@@ -30,6 +30,26 @@
       "action": "systemd.write *",
       "resource": "systemd_unit_stop run-p*.scope",
       "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "dot run --timeout * -- systemd-run --user --scope -q -p MemoryMax=?G mise run check*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "PLAYWRIGHT_SKIP_BROWSER_GC=1 dot run --timeout * -- systemd-run --user --scope -q -p MemoryMax=?G mise run check*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "dot run --timeout * -- systemd-run --user --scope -q -p MemoryMax=?G bash */groundwork-release/checks.sh *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "PLAYWRIGHT_SKIP_BROWSER_GC=1 dot run --timeout * -- systemd-run --user --scope -q -p MemoryMax=?G bash */groundwork-release/checks.sh *",
+      "effect": "allow"
     }
   ]
 }
