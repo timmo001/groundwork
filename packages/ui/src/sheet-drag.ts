@@ -1174,6 +1174,8 @@ export class SheetDrag {
     on("pointerdown", (event) => {
       if (event.pointerType === "touch" || event.button !== 0) return;
 
+      this.#swallowUntil = 0;
+
       const path = event.composedPath();
 
       const grip = path.includes(this.#grip)
@@ -1194,7 +1196,6 @@ export class SheetDrag {
         return;
       }
 
-      this.#swallowUntil = 0;
       this.#start(
         event,
         "mouse",

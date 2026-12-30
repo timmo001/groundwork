@@ -107,7 +107,7 @@ const closeIcon =
  * @cssprop --gw-dialog-scrollbar-thumb-hovered - A thumb's fill under the pointer. Defaults to `--gw-scrollbar-inner-thumb-hovered`.
  * @cssprop --gw-dialog-scrollbar-track - Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.
  *
- * @fires {CustomEvent<{ reason: CloseWay | "action", returnValue: string }>} before-close - Before a person closes it, with `reason`: `button` (the close button), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`, which `returnValue` then holds; `""` for the rest). Cancel it with `preventDefault()` to keep it open, or set `dirty` to have it ask or not. Not sent by `close()`, `open = false` or Discard, and doesn't bubble. Chrome on Android still closes it on a second Back in a row with nothing pressed between.
+ * @fires {CustomEvent<{ reason: CloseWay | "action", returnValue: string }>} before-close - Before a person closes it, with `reason`: `button` (the close button), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`, which `returnValue` then holds; `""` for the rest). Cancel it with `preventDefault()` to keep it open, or set `dirty` to have it ask or not. Not sent by `close()`, `open = false` or Discard, and doesn't bubble. Chrome on Android still closes it on a second Back in a row with nothing pressed between, or on the first if code opened it with no press.
  * @fires {Event} close - When it closes; `returnValue` holds the button's value.
  */
 export class GwDialog extends GwElement {
