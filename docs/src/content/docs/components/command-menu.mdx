@@ -145,7 +145,7 @@ It shows the menu's shortcut, `⌘ K` on Apple devices and `Ctrl K` elsewhere by
 
 ## Styling
 
-`--gw-command-menu-height` caps the menu's height (`70vh`) and `--gw-command-menu-sheet-list-height` the list's as a bottom sheet (`60vh`). The list is a [`gw-option-list`](/components/option-list), the `list` part, so its row heights work here too. The surface is the `dialog` part. In the `footer`, each key hint is the `hint` part, with its keys the `key` part.
+`--gw-command-menu-height` caps the menu's height (`70vh`) and `--gw-command-menu-sheet-list-height` the list's as a bottom sheet (`60vh`, or with `resize` set to `snap` or `free`, whatever the sheet's size leaves it). The list is a [`gw-option-list`](/components/option-list), the `list` part, so its row heights work here too. The surface is the `dialog` part. In the `footer`, each key hint is the `hint` part, with its keys the `key` part.
 
 The row is the `chips` part, in the list's `filters` slot, the `gw-row` inside it the `chips-row` part, and each chip the `chip` part. `--gw-command-menu-chip-scale` sizes the chips and their scroll buttons, as `--gw-button-scale` does (`0.8`), and `--gw-command-menu-chips-gap` spaces them (`--gw-space-2`).
 

@@ -82,7 +82,7 @@ export type { MenuItem } from "./menu.js";
  * @attr {boolean} no-handle - Hides the bottom sheet's bar; the heading still drags.
  * @attr {boolean} no-handle-tap - A press on the bar does nothing.
  * @attr {"anywhere"|"handle"} drag-from - Where a finger drags the bottom sheet from: `anywhere`, or the bar and heading only. Defaults to `anywhere`.
- * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
+ * @attr {string} handle-label - No effect on a menu, whose bar only shows that it drags and is hidden from screen readers.
  * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
  * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
  *
@@ -812,6 +812,8 @@ export class GwMenuButton extends GwElement {
     if (changed.has("actions")) {
       this.#menu.setActions(Array.isArray(this.actions) ? this.actions : []);
     }
+
+    this.#menu.layout();
   }
 }
 

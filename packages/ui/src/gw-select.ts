@@ -577,8 +577,8 @@ export class GwSelect extends LightElement {
         this.open = false;
       }
     } else if (this.open) {
-      // Also fits a sheet to options changed while it's open
-      this.#size();
+      // Also fits it to options changed while it's open
+      this.#position();
     }
 
     const options = Array.isArray(this.options) ? this.options : [];

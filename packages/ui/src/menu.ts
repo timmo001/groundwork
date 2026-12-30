@@ -616,6 +616,19 @@ export class Menu {
     }
   }
 
+  /** Fits an open menu to sheet options changed since it opened. */
+  layout() {
+    if (!this.open) return;
+
+    this.#watch(true);
+
+    const sheet = opensAsSheet(this.#hooks.sheet());
+
+    // A popup that stays one keeps the place it was given
+    if (sheet !== (this.popover.dataset.placement === "sheet")) this.#place();
+    else this.#size();
+  }
+
   // Follows the screen turning or resizing only while open
   #watch(open: boolean) {
     this.#unwatch?.();

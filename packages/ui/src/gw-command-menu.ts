@@ -140,7 +140,7 @@ export const groupChips = (
  * @cssprop --gw-command-menu-width - The widest it grows. Defaults to `36rem`.
  * @cssprop --gw-command-menu-height - The tallest it grows. Defaults to `70vh`.
  * @cssprop --gw-command-menu-list-height - The tallest the list grows. Defaults to `min(24rem, 56vh)`.
- * @cssprop --gw-command-menu-sheet-list-height - The tallest the list grows as a bottom sheet. Defaults to `60vh`.
+ * @cssprop --gw-command-menu-sheet-list-height - The tallest the list grows as a bottom sheet. Defaults to `60vh`, or with `resize` set to `snap` or `free`, to what the sheet's size leaves it.
  * @cssprop --gw-adaptive-sheet-width - The widest it grows as a bottom sheet, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - The largest the whole sheet grows, the list scrolling within it. Defaults to `90dvh`.
  * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
@@ -265,6 +265,11 @@ export class GwCommandMenu extends GwElement {
         ${sheetLayout}
         padding-block-end: env(safe-area-inset-bottom);
         --gw-option-list-height: var(--gw-command-menu-sheet-list-height, 60vh);
+      }
+
+      /* With sizes to set, the list fills the one it's at */
+      dialog[data-placement="sheet"][data-resizes] {
+        --gw-option-list-height: var(--gw-command-menu-sheet-list-height, none);
       }
 
       /* The list shrinks to the sheet's height and scrolls */
@@ -769,6 +774,7 @@ export class GwCommandMenu extends GwElement {
     this.#pickKey.textContent = this.pickKey;
     this.#closeKey.textContent = this.closeKey;
     dialog.setAttribute("aria-label", this.label);
+    dialog.toggleAttribute("data-resizes", this.resize !== "none");
 
     if (opening) {
       this.#place();

@@ -39,7 +39,8 @@ export const scrimStyles = css`
  * so an overlay seems not to close. A press that starts inside, such as
  * selecting text dragged out over the backdrop, never dismisses. A `click`
  * with no press before it, such as `element.click()`, still dismisses, and
- * one press never dismisses twice.
+ * one press never dismisses twice. Only the primary pointer counts, so a
+ * second finger never does.
  *
  * `Scrim` uses it, and so do `gw-dialog` and `gw-command-menu` on their
  * modal `<dialog>`, whose backdrop the browser hit-tests as the dialog
@@ -55,6 +56,9 @@ export const dismissOnPress = (layer: HTMLElement, dismiss: () => void) => {
   let pressing = false;
 
   layer.addEventListener("pointerdown", (event) => {
+    // A second finger, such as one touching down mid-drag, is no press
+    if (!event.isPrimary) return;
+
     pressing = true;
     pressed =
       event.target === layer && event.button === 0

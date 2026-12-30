@@ -233,6 +233,30 @@ test("Sheets keep clear of the status bar", async ({ page, context }) => {
   }
 });
 
+test("A second finger on the scrim while dragging leaves the sheet open", async ({ page, context }) => {
+  const cdp = await context.newCDPSession(page);
+
+  await setUp(page, cdp);
+  await show(page, "bottom");
+  await expect.poll(() => isOpen(page, "bottom")).toBe(true);
+
+  const bar = await boxOf(page.locator("#touch-bottom").locator("[part=handle] > span"));
+  const first = { id: 1, x: bar.x + bar.width / 2, y: bar.y + bar.height / 2 };
+  const moved = { ...first, y: first.y + 30 };
+
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: (typeof first)[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+
+  await send("touchStart", [first]);
+  await send("touchMove", [moved]);
+  await send("touchStart", [moved, { id: 2, ...outside.bottom }]);
+  // The second lifts first
+  await send("touchMove", [moved]);
+  await send("touchEnd", []);
+  await page.waitForTimeout(300);
+  expect(await isOpen(page, "bottom")).toBe(true);
+});
+
 test("A press on a bar hidden from screen readers never focuses it", async ({ page, context }) => {
   const cdp = await context.newCDPSession(page);
 

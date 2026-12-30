@@ -599,6 +599,9 @@ export class GwDatePicker extends LightElement {
       }
     }
 
+    // Also fits it to options changed while it's open
+    if (this.#popup.matches(":popover-open")) this.#position();
+
     // A new value shows its month, unless the page set the month alongside
     if ((changed.has("value") && !changed.has("month")) || this.month === "") {
       if (parseDay(this.value) !== undefined) {
