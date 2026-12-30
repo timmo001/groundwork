@@ -64241,6 +64241,16 @@
             },
             {
               "kind": "field",
+              "name": "#unfitted",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Set when a drag kept it from being fitted, to do once that ends."
+            },
+            {
+              "kind": "field",
               "name": "#fling",
               "privacy": "private",
               "type": {
@@ -64647,6 +64657,12 @@
               "name": "#cancel",
               "privacy": "private",
               "description": "Lets a drag go without acting on it, back to where it rested."
+            },
+            {
+              "kind": "method",
+              "name": "#catchUp",
+              "privacy": "private",
+              "description": "Fits what a drag held off, once it has ended."
             },
             {
               "kind": "method",

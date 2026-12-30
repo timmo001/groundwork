@@ -248,6 +248,9 @@ export class SheetDrag {
 
   #drag: Drag | undefined;
 
+  /** Set when a drag kept it from being fitted, to do once that ends. */
+  #unfitted = false;
+
   #fling = 0;
 
   #frame = 0;
@@ -285,6 +288,7 @@ export class SheetDrag {
     this.#opensAt = this.#options.openAt === "largest" ? "max" : "open";
     this.#stop = this.#opensAt;
     this.#share = undefined;
+    this.#unfitted = false;
     adoptStyles(surface, styles);
     surface.toggleAttribute("data-sheet-drag", true);
     surface.removeAttribute("data-sheet-settling");
@@ -323,6 +327,7 @@ export class SheetDrag {
     cancelAnimationFrame(this.#fling);
     cancelAnimationFrame(this.#frame);
     this.#drag = undefined;
+    this.#unfitted = false;
     body.style.removeProperty("overflow-y");
     surface.removeAttribute("data-sheet-dragging");
     surface.toggleAttribute("data-sheet-settling", true);
@@ -368,7 +373,11 @@ export class SheetDrag {
    * size it rests at. With `settle`, a move under way carries on.
    */
   layout(settle = false) {
-    if (this.#listening === undefined || this.#drag?.state === "dragging") {
+    if (this.#listening === undefined) return;
+
+    if (this.#drag?.state === "dragging") {
+      this.#unfitted = true;
+
       return;
     }
 
@@ -702,7 +711,8 @@ export class SheetDrag {
 
         // Refused, it goes back to where it was
         if (refused) {
-          const now = this.#sizes();
+          // What arrived mid-drag mustn't change which size it was at
+          const now = this.#unfitted ? sizes : this.#sizes();
 
           this.#settle(Math.min(Math.max(drag.start, now.min), now.max), now);
 
@@ -984,6 +994,7 @@ export class SheetDrag {
 
     this.#swallowUntil = performance.now() + 400;
     this.#release(drag, drag.sizes, at, lifted);
+    this.#catchUp();
 
     return true;
   }
@@ -1003,9 +1014,19 @@ export class SheetDrag {
 
     this.#swallowUntil = performance.now() + 400;
 
-    const sizes = this.#sizes();
+    // As above, the sizes from before anything arrived
+    const sizes = (this.#unfitted && drag.sizes) || this.#sizes();
 
     this.#settle(Math.min(Math.max(drag.start, sizes.min), sizes.max), sizes);
+    this.#catchUp();
+  }
+
+  /** Fits what a drag held off, once it has ended. */
+  #catchUp() {
+    if (!this.#unfitted) return;
+
+    this.#unfitted = false;
+    this.#refit();
   }
 
   /** A press on the bar steps through the sizes, for anyone who can't drag. */
