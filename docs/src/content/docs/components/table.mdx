@@ -56,7 +56,10 @@ table.rows = hosts;
 | `numeric`, `wide` | Lines the values up on the right; takes the room left over |
 | `sortable`, `searchable` | `false` leaves it out of sorting or the search |
 | `pinned`, `resizable` | Keeps it in view while scrolling sideways; `false` keeps it from being resized |
+| `shrink` | [Gives way](#columns-that-give-way) first when the table is wider than its frame |
+| `foldInto` | Another column's id, which this one [folds under](#columns-that-fold-on-a-phone) on a phone |
 | `groupLabel` | Names a group from its value, when the rows are grouped by this column |
+| `groupExtra` | Adds something beside a [group's name](#grouping), such as a chip |
 | `rowName` | Its value names each row for its [menu](#row-menus), instead of the first column's |
 
 With no rows, it says `empty-label` (`Nothing to show`).
@@ -216,7 +219,32 @@ table.columns = [
 ];
 ```
 
-The ellipsis cuts text and inline content. A cell that draws a box of its own, such as a flex row, is clipped instead, unless the box cuts its own text.
+The ellipsis cuts text and inline content. A cell that draws a box of its own, such as a flex row, is clipped instead, unless something in it cuts its own text, which gets the tooltip too, unless it or what's around it in the cell has a `title`. That's how text gives way beside something that stays, such as a name beside a chip, as in the [quick filters](#quick-filters) demo:
+
+```js
+{
+  id: "name",
+  header: "Automation",
+  wide: true,
+  shrink: true,
+  cell: (row) => {
+    const line = document.createElement("span");
+    const name = document.createElement("span");
+    const chip = document.createElement("gw-chip");
+
+    line.style.cssText = "display: flex; align-items: center; gap: 0.5rem";
+    name.style.cssText =
+      "overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0";
+    name.textContent = row.name;
+    chip.size = "small";
+    chip.textContent = "Imported";
+    chip.style.flex = "none";
+    line.append(name, chip);
+
+    return line;
+  },
+}
+```
 
 ## Columns that fold on a phone
 
@@ -236,6 +264,16 @@ table.columns = [
 ```
 
 The cells move rather than being drawn again, so a switch keeps its state and the focus as a phone turns. Folding comes before shrinking: a column also gives way when one folded under it has `shrink`. The second line is the `folded` part, sized and colored with `--gw-table-folded-size` and `--gw-table-folded-color`. A column folded under the one `group` names, or under one that folds itself, stays a column.
+
+A cell's own nodes can follow the fold, such as a chip that leaves a name's line for the start of the second one, so the name has the first to itself, as in the [quick filters](#quick-filters) demo on a phone. The table sets `--gw-table-if-folded` and `--gw-table-if-unfolded` for them: read either as a `display`, with what it is while unfolded as the fallback. Draw the chip in both cells, each inside a wrapper, and only one shows, with nothing drawn again:
+
+```js
+// In the name's cell
+wrapper.style.display = "var(--gw-table-if-unfolded, contents)";
+
+// In the trigger's cell, before its text
+wrapper.style.display = "var(--gw-table-if-folded, none)";
+```
 
 ## Scrolling in a frame
 
@@ -376,19 +414,19 @@ table.addEventListener("row-press", ({ detail: { value } }) => {
 });
 ```
 
-A press on anything in a row that does its own job isn't a press on the row: a link, button, field or label, the ⋮, a Groundwork control and anything that takes the focus. Nor is a drag that selects text, a right click, or a long press that opens the row's menu. Give a cell's own clickable element a `tabindex`, or call `preventDefault()` on its click, and the row leaves it alone too.
+A press on anything in a row that does its own job isn't a press on the row: a link, button, field or label, the ⋮, a Groundwork control and anything that takes the focus. Nor is a drag that selects text, a right click, or a long press that opens the row's menu, and a double click presses the row once. Give a cell's own clickable element a `tabindex`, or call `preventDefault()` on its click, and the row leaves it alone too.
 
 With the keyboard, one of the rows' buttons is in the Tab order: the picked row's, else the first. Up and Down move from row to row past the group headings, and Home and End go to the first and last, scrolling to rows out of view. Arrow keys in a field, or a control that uses them, stay there. Tab carries on into the row's own controls, and tabbing back returns to the row last focused. Enter or Space press the row, and on a row with a menu, the ContextMenu key and Shift+F10 open it, so it takes no second Tab stop.
 
 ## Keeping how it was left
 
-Give a table a `storage-key` to keep the sort, search, folded groups and column widths someone set in this browser, so it comes back as they left it. Only what they changed is kept, so the attributes still set the rest, and a new default reaches anyone who never changed it. Keys read `app:view:part`, as [View state](/design/interfaces/content#view-state) sets out.
+Give a table a `storage-key` to keep the sort, search, picked filters, folded groups and column widths someone set in this browser, so it comes back as they left it. Only what they changed is kept, so the attributes still set the rest, and a new default reaches anyone who never changed it. Keys read `app:view:part`, as [View state](/design/interfaces/content#view-state) sets out.
 
 ```html
 <gw-table label="Jobs" storage-key="upkeep:jobs:table"></gw-table>
 ```
 
-To keep them in the URL instead, such as a search someone would share, read them on `change`: `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`.
+To keep them in the URL instead, such as a search someone would share, read them on `change`: `sort`, `descending`, `query`, `filterValues`, `toggledGroups` and `columnWidths`.
 
 ```ts
 table.addEventListener("change", () => {
@@ -448,8 +486,10 @@ Pinning works with or without `scroll-edges`. As you scroll, a line marks the en
 | `toolbar`, `search` | The row with the search field and the `toolbar` slot, and the search field, a `gw-input` |
 | `table`, `header`, `sort`, `sort-icon` | The table, each heading cell, each heading's sort button and the sort arrow |
 | `row`, `cell`, `pinned-content`, `press` | Each row, each cell, a pinned cell's contents and a pressable row's button |
+| `folded` | A column folded under another, the second line in its cell. `--gw-table-folded-size` and `--gw-table-folded-color` set its text |
 | `group`, `group-toggle`, `group-chevron`, `group-label`, `group-count` | A group's heading row and its pieces; the count is a `gw-chip` |
-| `none`, `skeleton-row`, `skeleton` | The empty or no-match text, and the rows standing in for rows still to load |
+| `group-extra` | What `groupExtra` gave. `--gw-table-group-extra-scale` sizes a chip in it |
+| `none`, `none-clear`, `skeleton-row`, `skeleton` | The empty or no-match text, the button under it that clears the filters, and the rows standing in for rows still to load |
 | `scrollbar-thumb` | A `contained` table's scrollbar thumb |
 | `resize-handle`, `resize-line`, `resize-guide`, `resize-width` | The handles, each a [`gw-resize-handle`](/components/resize-handle), their lines, the line through the rows while resizing and its width |
 | `resize-menu`, `resize-wider`, `resize-narrower`, `resize-fit`, `resize-reset`, `resize-reset-all`, `resize-divider` | The menu a handle opens and its buttons |
@@ -484,7 +524,7 @@ A [`shrink`](#columns-that-give-way) cell that's cut off keeps its whole text in
 | `menu-label` | Each ⋮'s tooltip and the start of its name, and its column's hidden heading (`More actions`) |
 | `count-label`, `filtered-count-label` | With `filters`, the count (`{count} total`, `{shown} of {total}`), announced as it changes |
 | `clear-label`, `no-filter-match-label` | The buttons that clear the filters (`Clear filters`), and what it says when nothing matches them (`No rows match these filters`) |
-| `filters-label`, `close-label` | The filter bar's name, and its popover's close button (`Filters`, `Close`) |
+| `filters-label`, `filters-close-label` | The filter bar's name, and its popover's close button (`Filters`, `Close`) |
 
 ## API reference
 

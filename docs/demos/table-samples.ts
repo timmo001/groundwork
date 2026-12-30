@@ -384,9 +384,11 @@ const automations = {
       searchable: false,
       cell: (row, shown) => {
         const toggle =
-          shown instanceof HTMLElement ? shown : h("gw-switch", {});
+          shown instanceof HTMLElement
+            ? shown
+            : h("gw-switch", { "label-hidden": true });
 
-        toggle.setAttribute("aria-label", `${String(row.name)} on`);
+        toggle.setAttribute("label", `${String(row.name)} on`);
         toggle.toggleAttribute("checked", row.on === true);
 
         return toggle;
@@ -597,34 +599,86 @@ const listedRows = listed.map(
 /** The words of a cell's value, such as a row's state flags. */
 const words = (value: TableRow[string]) => String(value).split(" ");
 
-/** A cell's text with a chip after it, kept while the row stands. */
+/**
+ * A cell's text with a chip after it, kept while the row stands. The text is
+ * what a narrow column cuts off, so the chip stays. `display` says when the
+ * chip shows as a column folds.
+ */
 const withChip = (
   shown: Node | string | undefined,
   text: string,
   chip: string,
   tone: "success" | "warning",
+  display = "contents",
 ) => {
-  // Inline, so a column that gives way cuts it off with "…"
   const line =
     shown instanceof HTMLElement
       ? shown
-      : h("span", { style: "white-space: nowrap" });
+      : h("span", {
+          style: "display: flex; align-items: center; gap: 0.5rem",
+        });
 
   line.replaceChildren(
-    text,
+    h(
+      "span",
+      {
+        style:
+          "overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0",
+      },
+      text,
+    ),
     ...(chip === ""
       ? []
       : [
           h(
-            "gw-chip",
-            { tone, size: "small", style: "margin-inline-start: 0.75rem" },
-            chip,
+            "span",
+            { style: `display: ${display}` },
+            h("gw-chip", { tone, size: "small", style: "flex: none" }, chip),
           ),
         ]),
   );
 
   return line;
 };
+
+/**
+ * A folded line's text with a chip before it, the chip showing only while the
+ * column is folded.
+ */
+const withFoldedChip = (
+  shown: Node | string | undefined,
+  text: string,
+  chip: string,
+) => {
+  const line = shown instanceof HTMLElement ? shown : h("span", {});
+
+  line.replaceChildren(
+    ...(chip === ""
+      ? []
+      : [
+          h(
+            "span",
+            { style: "display: var(--gw-table-if-folded, none)" },
+            h(
+              "gw-chip",
+              {
+                tone: "warning",
+                size: "small",
+                style: "margin-inline-end: 0.125rem",
+              },
+              chip,
+            ),
+            " ",
+          ),
+        ]),
+    text,
+  );
+
+  return line;
+};
+
+const imported = (row: TableRow) =>
+  words(row.status).includes("imported") ? "Imported" : "";
 
 /** Automations with quick filters over them, grouped by coordinator. */
 const filtered = {
@@ -636,9 +690,11 @@ const filtered = {
       sortable: false,
       cell: (row, shown) => {
         const toggle =
-          shown instanceof HTMLElement ? shown : h("gw-switch", {});
+          shown instanceof HTMLElement
+            ? shown
+            : h("gw-switch", { "label-hidden": true });
 
-        toggle.setAttribute("aria-label", `${String(row.name)} on`);
+        toggle.setAttribute("label", `${String(row.name)} on`);
         toggle.toggleAttribute("checked", words(row.status).includes("on"));
 
         return toggle;
@@ -647,17 +703,27 @@ const filtered = {
     {
       id: "name",
       header: "Automation",
+      rowName: true,
       wide: true,
       shrink: true,
       cell: (row, shown) =>
         withChip(
           shown,
           String(row.name),
-          words(row.status).includes("imported") ? "Imported" : "",
+          imported(row),
           "warning",
+          // Folded, it goes on the trigger's line, so the name has this one
+          "var(--gw-table-if-unfolded, contents)",
         ),
     },
-    { id: "trigger", header: "Trigger", shrink: true, foldInto: "name" },
+    {
+      id: "trigger",
+      header: "Trigger",
+      shrink: true,
+      foldInto: "name",
+      cell: (row, shown) =>
+        withFoldedChip(shown, String(row.trigger), imported(row)),
+    },
     {
       id: "last",
       header: "Last run",
