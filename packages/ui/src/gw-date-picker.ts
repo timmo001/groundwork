@@ -154,6 +154,7 @@ const defaultFormat: Intl.DateTimeFormatOptions = {
  * @cssprop --gw-target-min - The least hit area of the trigger and the (i) button, reaching past their edges where they're smaller. The theme sets it, larger on a touch screen; `0px` turns it off.
  * @cssprop --gw-date-picker-backdrop - The backdrop behind the calendar as a bottom sheet. Defaults to `rgb(0 0 0 / 40%)`.
  * @cssprop --gw-date-picker-gap - The space between the trigger and the calendar, kept from the window's edges too. Defaults to `6px`.
+ * @cssprop --gw-date-picker-max-height - The tallest the calendar grows beside the trigger, whichever side it opens on, never past the room there. Unset, only the room caps it. A plain `max-height` or `min-height` on the popup gives way when it opens over, or is too tall for both sides. Not for the sheet.
  * @cssprop --gw-date-picker-position-area - Where the calendar opens beside the trigger, as a `position-area`, flipping when there's no room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - The largest the sheet grows, the calendar scrolling within it. Defaults to `90dvh`.

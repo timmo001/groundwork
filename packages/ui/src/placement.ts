@@ -21,11 +21,21 @@
  * anchor and the popup and kept from the window's edges, and
  * `--gw-<element>-position-area`, which side it opens on, such as
  * `block-end span-inline-start` to line it up with the anchor's end edge.
+ *
+ * `--gw-<element>-max-height` caps its height beside the anchor, on every
+ * side, never past the room there. A plain `max-height` or `min-height` on
+ * the popup gives way when it opens over, or is too tall for both sides, so
+ * cap it with the property.
  */
 export const besideLayout = (element: string, gap = 8) => `
   --gw-beside-gap: var(--gw-${element}-gap, ${gap}px);
   inset: auto;
   margin: var(--gw-beside-gap) 0;
+  --gw-beside-max-height: var(--gw-${element}-max-height, 100dvh);
+  max-height: min(
+    var(--gw-beside-max-height),
+    calc(100dvh - 2 * var(--gw-beside-gap))
+  );
   position-area: var(--gw-${element}-position-area, block-end span-inline-end);
   position-try-fallbacks:
     flip-inline,
@@ -60,7 +70,10 @@ export const besidePositionTry = `
       0px,
       (50dvh - anchor-size(height) / 2 + 1px - 100%) * 1000
     );
-    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+    max-height: min(
+      var(--gw-beside-max-height, 100dvh),
+      calc(100% - 2 * var(--gw-beside-gap, 8px))
+    );
   }
 
   @position-try --gw-beside-roomy {
@@ -68,11 +81,17 @@ export const besidePositionTry = `
       0px,
       (50dvh - anchor-size(height) / 2 - 16px - 100%) * 1000
     );
-    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+    max-height: min(
+      var(--gw-beside-max-height, 100dvh),
+      calc(100% - 2 * var(--gw-beside-gap, 8px))
+    );
   }
 
   @position-try --gw-beside-fit {
-    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+    max-height: min(
+      var(--gw-beside-max-height, 100dvh),
+      calc(100% - 2 * var(--gw-beside-gap, 8px))
+    );
   }
 `;
 

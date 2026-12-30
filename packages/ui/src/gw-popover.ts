@@ -115,6 +115,7 @@ const backIcon =
  * @cssprop --gw-discard-scale - Scales the Keep editing and Discard buttons, around 1 for medium. Defaults to `0.8`, small.
  * @cssprop --gw-popover-width - Its width beside a button, or its least width with `fit`. Defaults to `20rem`.
  * @cssprop --gw-popover-gap - The space between the button and it, kept from the window's edges too. Defaults to `8px`.
+ * @cssprop --gw-popover-max-height - The tallest it grows beside a button, whichever side it opens on, never past the room there. Unset, only the room caps it. A plain `max-height` or `min-height` on its `surface` part gives way when it opens over, or is too tall for both sides. Not for the sheet or the middle of the screen.
  * @cssprop --gw-popover-position-area - Where it opens beside the button, as a `position-area`, flipping to the side with more room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-popover-padding - The space inside it. Defaults to `--gw-space-4`.
  * @cssprop --gw-popover-background - The surface. Defaults to `--gw-color-surface-overlay`.

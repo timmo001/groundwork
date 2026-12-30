@@ -102,6 +102,7 @@ const chevronIcon =
  * @cssprop --gw-control-scale - Scales its height with the theme's density. The theme sets it.
  * @cssprop --gw-select-sheet-height - The tallest the list grows as a bottom sheet. Defaults to `none`: it fills the sheet.
  * @cssprop --gw-select-gap - The space between the trigger and the list, kept from the window's edges too. Defaults to `6px`.
+ * @cssprop --gw-select-max-height - The tallest the list grows beside the trigger, whichever side it opens on, never past the room there. Unset, only the room caps it. A plain `max-height` or `min-height` on the popup gives way when it opens over, or is too tall for both sides. Not for the sheet.
  * @cssprop --gw-select-position-area - Where the list opens beside the trigger, as a `position-area`, flipping when there's no room. Defaults to `block-end span-inline-end`, under it from its start edge.
  * @cssprop --gw-select-backdrop - The backdrop behind the sheet. Defaults to `rgb(0 0 0 / 40%)`.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.

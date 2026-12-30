@@ -1229,6 +1229,11 @@ ${String.raw({raw:e},...t)}
   --gw-beside-gap: var(--gw-${e}-gap, ${t}px);
   inset: auto;
   margin: var(--gw-beside-gap) 0;
+  --gw-beside-max-height: var(--gw-${e}-max-height, 100dvh);
+  max-height: min(
+    var(--gw-beside-max-height),
+    calc(100dvh - 2 * var(--gw-beside-gap))
+  );
   position-area: var(--gw-${e}-position-area, block-end span-inline-end);
   position-try-fallbacks:
     flip-inline,
@@ -1242,7 +1247,10 @@ ${String.raw({raw:e},...t)}
       0px,
       (50dvh - anchor-size(height) / 2 + 1px - 100%) * 1000
     );
-    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+    max-height: min(
+      var(--gw-beside-max-height, 100dvh),
+      calc(100% - 2 * var(--gw-beside-gap, 8px))
+    );
   }
 
   @position-try --gw-beside-roomy {
@@ -1250,11 +1258,17 @@ ${String.raw({raw:e},...t)}
       0px,
       (50dvh - anchor-size(height) / 2 - 16px - 100%) * 1000
     );
-    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+    max-height: min(
+      var(--gw-beside-max-height, 100dvh),
+      calc(100% - 2 * var(--gw-beside-gap, 8px))
+    );
   }
 
   @position-try --gw-beside-fit {
-    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+    max-height: min(
+      var(--gw-beside-max-height, 100dvh),
+      calc(100% - 2 * var(--gw-beside-gap, 8px))
+    );
   }
 `;var tS=R`
   ${Ao}

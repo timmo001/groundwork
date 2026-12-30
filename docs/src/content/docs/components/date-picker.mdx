@@ -207,7 +207,7 @@ calendar.querySelector("gw-button")?.addEventListener("click", () => {
 
 ## Styling
 
-The field uses the light DOM classes in [Restyling the fields](/components/inputs#restyling-the-fields). `--gw-field-scale` sizes the trigger and `--gw-date-picker-gap` sets the gap to the calendar (`6px`).
+The field uses the light DOM classes in [Restyling the fields](/components/inputs#restyling-the-fields). `--gw-field-scale` sizes the trigger and `--gw-date-picker-gap` sets the gap to the calendar (`6px`). `--gw-date-picker-max-height` caps the calendar beside the trigger; use it rather than a `max-height` or `min-height` on the popup, which gives way when it opens over or is too tall for both sides.
 
 Each day is the `day` part, also named `today`, `selected`, `marked`, `unmarked` and `outside` (in the months either side) where they apply, so `gw-calendar::part(day marked)` styles the marked days. The header is `header`, with `title`, `previous` and `next`, the table `grid` and each weekday heading `weekday`. `--gw-calendar-day-size` sizes each day (`2.5rem`, or `--gw-target-min` if larger, smaller on a phone so seven fit), `--gw-calendar-mark` colors the marked days' dot (the accent) and `--gw-calendar-dim-opacity` fades dimmed days (`0.45`).
 

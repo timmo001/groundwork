@@ -186,7 +186,7 @@ Use `live` for controls that apply at once. Move a slider and press Esc: there's
 | `close`, `back` | `--gw-popover-close-scale` (`0.8`, small) |
 | `discard-keep`, `discard-confirm` | `--gw-discard-scale` (`0.8`, small) |
 
-`--gw-popover-gap` sets the space beside the button (`8px`), and `--gw-popover-position-area` defaults to `block-end span-inline-end`. The other parts are `scrim`, `header`, `heading`, `body` and `footer`. The `discard` view holds `discard-question` and `discard-actions`, with the two buttons inside.
+`--gw-popover-gap` sets the space beside the button (`8px`), and `--gw-popover-position-area` defaults to `block-end span-inline-end`. `--gw-popover-max-height` caps its height beside the button, on either side; use it rather than a `max-height` or `min-height` on `surface`, which gives way when the popover opens over or is too tall for both sides. The other parts are `scrim`, `header`, `heading`, `body` and `footer`. The `discard` view holds `discard-question` and `discard-actions`, with the two buttons inside.
 
 `--gw-popover-padding` is the space inside the header, content and actions, so change it rather than padding the `surface`. A [`gw-option-list`](/components/option-list) placed straight in the popover lines its rows up with the heading by itself, with their highlight reaching into the padding. One nested inside your own element keeps the padding around it.
 
