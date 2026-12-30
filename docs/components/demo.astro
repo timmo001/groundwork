@@ -89,6 +89,11 @@ const { theme = "base", layout = "row", id } = Astro.props;
     min-block-size: 13.25rem;
   }
 
+  /* The bar on two lines and its list's eight rows, which script fills in */
+  #demo-filter-bar :global(gw-card:not(:defined)) {
+    min-block-size: 41.125rem;
+  }
+
   #demo-nav-list :global(gw-nav-list:not(:defined)) {
     min-block-size: 26rem;
   }
