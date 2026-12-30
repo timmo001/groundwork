@@ -40,7 +40,7 @@
     "effect": "^4.2.1"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.2.2",
+    "@effect/platform-node": "4.2.3",
     "@oxlint/plugins": "1.96.0",
     "@timmo001/oxlint-rules": "0.7.1",
     "@types/bun": "1.5.0",
