@@ -660,6 +660,18 @@
       "labels": 39
     },
     {
+      "repo": "timmo001/ha-card-feature-markdown",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 28
+    },
+    {
       "repo": "timmo001/ha-card-feature-state",
       "kind": "community",
       "discussions": false,
