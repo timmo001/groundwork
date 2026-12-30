@@ -20,7 +20,7 @@ description: Pick a day from a field or a calendar in the page, with shortcuts, 
   <gw-date-picker label="Due" placeholder="No due date"></gw-date-picker>
 </Demo>
 
-A field that shows the chosen day and opens a calendar under it to pick another. On a narrow or short screen the calendar is a [bottom sheet](/components/overlays#bottom-sheets-on-phones). The value is a `YYYY-MM-DD` day, carried in a form by a hidden input, and the field fires `change` when a new day is picked.
+A field that shows the chosen day and opens a calendar under it to pick another, or over it when it only fits there. Too tall for both, the calendar takes the side with more room and scrolls. On a narrow or short screen the calendar is a [bottom sheet](/components/overlays#bottom-sheets-on-phones). The value is a `YYYY-MM-DD` day, carried in a form by a hidden input, and the field fires `change` when a new day is picked.
 
 ```html
 <gw-date-picker label="Day" name="day" value="2026-11-11" max="2026-11-20" hint="Recordings end on the 20th"></gw-date-picker>

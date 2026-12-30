@@ -6,7 +6,8 @@
  * Keep editing or Discard once it asks. The focus never leaves it while it
  * shows and goes back to the button as it closes; a clean one closes at
  * once, one with edits asks first and a click outside leaves it be; a click
- * outside never reaches what's under it; and `close` fires once per close.
+ * outside never reaches what's under it; `close` fires once per close; and
+ * too tall for both sides of its button, it opens on the one with more room.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -24,7 +25,12 @@ type Act =
   /** Tabs from something inside that isn't a Tab stop, after every stop. */
   | { readonly op: "loose"; readonly key: string }
   | { readonly op: "part"; readonly part: string }
-  | { readonly op: "action"; readonly value: string };
+  | { readonly op: "action"; readonly value: string }
+  /**
+   * Opens it too tall for either side from its button moved to `top`, notes
+   * the side it took, and closes it again.
+   */
+  | { readonly op: "tall"; readonly top: number };
 
 interface Snap {
   readonly shown: boolean;
@@ -40,6 +46,8 @@ interface Snap {
   readonly returnValue: string;
   /** Clicks on the button under the spot a click outside lands on. */
   readonly behind: number;
+  /** The side of its button it last took when too tall for both. */
+  readonly side: string | null;
 }
 
 interface State {
@@ -58,6 +66,43 @@ const ui = browser<void, Act, string>({
     const quick = { timeout: 1000 };
 
     switch (action.op) {
+      case "tall": {
+        await page.evaluate(async (top) => {
+          const trigger = document.getElementById("trigger");
+          const popover = document.querySelector("gw-popover");
+          const surface = popover?.shadowRoot?.querySelector("[part=surface]");
+
+          if (trigger === null || popover === null || !surface) return;
+
+          const filler = document.createElement("div");
+          const home = trigger.style.top;
+
+          filler.style.height = "2000px";
+          popover.dataset.measuring = "";
+          popover.append(filler);
+          trigger.style.top = `${top}px`;
+          popover.show(trigger);
+          // Reading the offset lays it out, so the side is taken. Its scale
+          // grows from the edge it opens from, so its box wouldn't do
+          document.body.dataset.side =
+            surface instanceof HTMLElement &&
+            surface.offsetTop >= trigger.getBoundingClientRect().bottom
+              ? "under"
+              : "over";
+
+          const closed = new Promise((done) =>
+            popover.addEventListener("close", done, { once: true }),
+          );
+
+          popover.close();
+          await closed;
+          filler.remove();
+          trigger.style.top = home;
+          delete popover.dataset.measuring;
+        }, action.top);
+        break;
+      }
+
       case "trigger": {
         await page.mouse.click(60, 56);
         break;
@@ -132,6 +177,7 @@ const ui = browser<void, Act, string>({
         closes: Number(document.body.dataset.closes ?? "0"),
         returnValue: popover?.returnValue ?? "",
         behind: Number(document.body.dataset.behind ?? "0"),
+        side: document.body.dataset.side ?? null,
       });
     }),
 });
@@ -167,7 +213,13 @@ export default test<Step, State, { ui: typeof ui }>({
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
     if (snap?.shown !== true) {
-      return [step({ op: "trigger" }, 2), step({ op: "center" })];
+      return [
+        step({ op: "trigger" }, 2),
+        step({ op: "center" }),
+        // The window is 700 tall
+        step({ op: "tall", top: 40 }),
+        step({ op: "tall", top: 600 }),
+      ];
     }
 
     if (snap.asking) {
@@ -217,6 +269,16 @@ export default test<Step, State, { ui: typeof ui }>({
       "one-close-per-close",
       `${JSON.stringify(act)} fired close ${snap.closes - before.closes} times`,
     );
+
+    if (act.op === "tall") {
+      const roomier = act.top < 350 ? "under" : "over";
+
+      assert(
+        snap.side === roomier,
+        "tall-takes-roomier-side",
+        `from a button at ${act.top}px it opened ${snap.side}`,
+      );
+    }
 
     if (closed && w.state.anchored) {
       assert(
@@ -366,6 +428,9 @@ export async function mount(root: HTMLElement) {
       options='[{"value":"a","label":"Draft"}]'></gw-option-list>
   `;
   popover.addEventListener("close", () => {
+    // Opened only to see which side it takes
+    if (popover.dataset.measuring !== undefined) return;
+
     closes += 1;
     document.body.dataset.closes = String(closes);
   });

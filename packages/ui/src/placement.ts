@@ -12,8 +12,8 @@
  * The declarations that place a popup in the top layer, such as a
  * `popover`, beside its anchor with CSS anchor positioning: under it,
  * starting at its start edge, or flipped above it or to its end edge when
- * there's no room. When it fits on neither side, it stays under the anchor
- * and shrinks to the room there, scrolling within it, as
+ * there's no room. When it fits on neither side, it opens on the side with
+ * more room and shrinks to the room there, scrolling within it, as
  * `besidePositionTry` says. Set the anchor with `showPopover({ source })`,
  * or `anchor-name` on it and `position-anchor` on the popup.
  *
@@ -28,19 +28,49 @@ export const besideLayout = (element: string, gap = 8) => `
   margin: var(--gw-beside-gap) 0;
   position-area: var(--gw-${element}-position-area, block-end span-inline-end);
   position-try-fallbacks:
-    flip-block,
     flip-inline,
-    flip-block flip-inline,
-    --gw-beside-fit,
-    --gw-beside-fit flip-inline;
+    --gw-beside-roomier flip-block,
+    --gw-beside-roomy,
+    --gw-beside-roomier flip-block flip-inline,
+    --gw-beside-roomy flip-inline;
 `;
 
 /**
- * The `@position-try` rule `besideLayout` falls back to, which caps the
- * popup's height to the room on its side, less the gap at each end. Put it
+ * The `@position-try` rules `besideLayout` falls back to, which cap the
+ * popup's height to the room on its side, less the gap at each end. Put them
  * in the same stylesheet, at its top level.
+ *
+ * `--gw-beside-roomier` is for the side over the anchor, and only while it
+ * holds more than half the window left over by the anchor. `--gw-beside-roomy`
+ * is for the anchor's own side, under it, once the other is turned down, and
+ * only while it holds about half. There `100%` is the room, so their
+ * `min-height` is nothing on a side that holds enough and more than fits on a
+ * shorter one, which the browser then turns down. The popup stays as tall as
+ * its content, also when that shrinks while it's open. The 16px takes a
+ * scrollbar along the bottom, which `dvh` counts, and keeps a popup from going
+ * to and fro while the page scrolls past the middle.
+ *
+ * Chromium tries five fallbacks and no more, so these also do the flip over
+ * the anchor. `--gw-beside-fit` shrinks to whatever room a side has, for an
+ * app's own list.
  */
 export const besidePositionTry = `
+  @position-try --gw-beside-roomier {
+    min-height: max(
+      0px,
+      (50dvh - anchor-size(height) / 2 + 1px - 100%) * 1000
+    );
+    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+  }
+
+  @position-try --gw-beside-roomy {
+    min-height: max(
+      0px,
+      (50dvh - anchor-size(height) / 2 - 16px - 100%) * 1000
+    );
+    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+  }
+
   @position-try --gw-beside-fit {
     max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
   }

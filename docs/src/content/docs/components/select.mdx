@@ -33,7 +33,7 @@ description: Pick one or several options from a searchable list that opens as a 
   </gw-select>
 </Demo>
 
-Pick from a fixed set of choices, such as a theme or a room. The list opens under the select, growing from it, and is a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a narrow or short screen. A hidden input carries the value in a form, and the select fires `change`.
+Pick from a fixed set of choices, such as a theme or a room. The list opens under the select, growing from it, or over it when it only fits there. Too long for both, it takes the side with more room and scrolls. It's a [bottom sheet](/components/overlays#bottom-sheets-on-phones) on a narrow or short screen. A hidden input carries the value in a form, and the select fires `change`.
 
 ```html
 <gw-select label="Theme" name="theme" value="glazing">

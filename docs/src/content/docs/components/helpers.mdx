@@ -94,7 +94,7 @@ menu.addEventListener("keydown", (event) => {
 
 | Task | Helper |
 | --- | --- |
-| Fit a popup beside its button | `besideLayout` uses CSS anchor positioning to open below, flip above or align to the end edge. If neither side fits, the `@position-try` rule in `besidePositionTry` limits the height so content can scroll |
+| Fit a popup beside its button | `besideLayout` uses CSS anchor positioning to open below, flip above or align to the end edge. If neither side fits, the `@position-try` rules in `besidePositionTry` open it on the side with more room and limit the height so content can scroll |
 | Change the gap or side | Set `--gw-<element>-gap` or `--gw-<element>-position-area`. The example uses `--gw-menu-gap` and `--gw-menu-position-area` |
 | Switch to a [bottom sheet](/components/overlays#bottom-sheets-on-phones) | `opensAsSheet({ below, belowHeight })` checks for a viewport under 600px wide or 500px tall by default. Set either limit to `0` to turn it off. Put `sheetLayout` in a separate rule for the fixed popup |
 | [Swipe and size](/components/sheet#swiping-and-sizes) your own bottom sheet | `new SheetDrag(host, { surface, body, header, footer }, options, close)` adds the bar and follows drags. Call `attach()` once it shows as a bottom sheet, `stop()` as it closes and `detach()` when it takes another layout |

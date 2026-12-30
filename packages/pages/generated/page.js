@@ -1315,12 +1315,28 @@ ${String.raw({raw:e},...t)}
   margin: var(--gw-beside-gap) 0;
   position-area: var(--gw-${e}-position-area, block-end span-inline-end);
   position-try-fallbacks:
-    flip-block,
     flip-inline,
-    flip-block flip-inline,
-    --gw-beside-fit,
-    --gw-beside-fit flip-inline;
+    --gw-beside-roomier flip-block,
+    --gw-beside-roomy,
+    --gw-beside-roomier flip-block flip-inline,
+    --gw-beside-roomy flip-inline;
 `,Eh=`
+  @position-try --gw-beside-roomier {
+    min-height: max(
+      0px,
+      (50dvh - anchor-size(height) / 2 + 1px - 100%) * 1000
+    );
+    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+  }
+
+  @position-try --gw-beside-roomy {
+    min-height: max(
+      0px,
+      (50dvh - anchor-size(height) / 2 - 16px - 100%) * 1000
+    );
+    max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
+  }
+
   @position-try --gw-beside-fit {
     max-height: calc(100% - 2 * var(--gw-beside-gap, 8px));
   }
