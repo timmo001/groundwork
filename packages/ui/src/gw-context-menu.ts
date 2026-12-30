@@ -10,6 +10,7 @@ import { GwElement, css, h, setAttribute } from "./element.js";
 import { deepFocus, isMenuKey, typingTargets } from "./keys.js";
 import { LongPress, Menu, menuStyles, type MenuItem } from "./menu.js";
 import {
+  type SheetOpenAt,
   type SheetResize,
   sheetDefaults,
   sheetProperties,
@@ -72,6 +73,7 @@ const isElement = (node: EventTarget) => node instanceof Element;
  * @attr {boolean} disabled - Stops it opening, leaving the browser's own menu.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the menu is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the menu is a bottom sheet; `0` turns the height rule off. Defaults to `500`.
+ * @attr {"half"|"largest"} open-at - The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.
  * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
  * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
  * @attr {boolean} no-outside-close - A press outside does nothing, at a point too.
@@ -107,7 +109,7 @@ const isElement = (node: EventTarget) => node instanceof Element;
  * @cssprop --gw-context-menu-item-height - Each item's least height. Defaults to `2.5rem`.
  * @cssprop --gw-adaptive-sheet-width - The widest the menu grows as a bottom sheet, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - The largest the menu grows as a bottom sheet. Defaults to `90dvh`.
- * @cssprop --gw-adaptive-sheet-open-height - The height a longer menu opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height of its half size, which a longer menu opens at unless `open-at` is `largest`. Defaults to `50dvh`.
  * @cssprop --gw-adaptive-sheet-min-height - A bottom sheet's smallest size; `0` for none. Defaults to `25dvh`.
  * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
  * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
@@ -178,6 +180,8 @@ export class GwContextMenu extends GwElement {
   declare sheetBelowHeight: number;
   /** How a bottom sheet sizes. */
   declare resize: SheetResize;
+  /** The size a bottom sheet opens at. */
+  declare openAt: SheetOpenAt;
   /** A swipe springs back rather than closing it. */
   declare noSwipeClose: boolean;
   /** A press outside does nothing. */

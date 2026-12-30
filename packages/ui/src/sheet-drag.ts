@@ -26,6 +26,9 @@ import { type DragMove, dragSpeed, recentMoves } from "./swipe.js";
  */
 export type SheetResize = "snap" | "free" | "none";
 
+/** The size a bottom sheet opens at: `half` the screen, or its `largest`. */
+export type SheetOpenAt = "half" | "largest";
+
 /**
  * The options of a `SheetDrag`, read as they're needed, so an element with
  * these properties can pass itself.
@@ -33,6 +36,8 @@ export type SheetResize = "snap" | "free" | "none";
 export interface SheetDragOptions {
   /** Defaults to `snap`. */
   readonly resize?: SheetResize;
+  /** Read as it opens. Defaults to `half`. */
+  readonly openAt?: SheetOpenAt;
   /** A swipe resists and springs back rather than closing it. */
   readonly noSwipeClose?: boolean;
   /** Hides the bar; the header still drags. */
@@ -63,6 +68,7 @@ export interface SheetElementOptions extends Required<SheetDragOptions> {
 /** The `static properties` of an element's `SheetElementOptions`, to spread into its own. */
 export const sheetProperties = {
   resize: {},
+  openAt: { attribute: "open-at" },
   noSwipeClose: { type: "boolean", attribute: "no-swipe-close" },
   noOutsideClose: { type: "boolean", attribute: "no-outside-close" },
   noBackClose: { type: "boolean", attribute: "no-back-close" },
@@ -79,6 +85,7 @@ export const sheetDefaults = (
   resize: SheetResize = "snap",
 ): SheetElementOptions => ({
   resize,
+  openAt: "half",
   noSwipeClose: false,
   noOutsideClose: false,
   noBackClose: false,
@@ -233,6 +240,9 @@ export class SheetDrag {
 
   #stop: "min" | "open" | "max" = "open";
 
+  /** The size it opened at. */
+  #opensAt: "open" | "max" = "open";
+
   /** In `free`, the height it was left at, as a share of the screen. */
   #share: number | undefined;
 
@@ -272,7 +282,8 @@ export class SheetDrag {
 
     this.#listening = listening;
     this.#sized = true;
-    this.#stop = "open";
+    this.#opensAt = this.#options.openAt === "largest" ? "max" : "open";
+    this.#stop = this.#opensAt;
     this.#share = undefined;
     adoptStyles(surface, styles);
     surface.toggleAttribute("data-sheet-drag", true);
@@ -563,10 +574,18 @@ export class SheetDrag {
     surface.style.height = `${Math.round(height)}px`;
     surface.style.removeProperty("translate");
 
-    this.#stop = (["open", "max", "min"] as const).reduce((a, b) =>
-      Math.abs(sizes[b] - height) < Math.abs(sizes[a] - height) ? b : a,
+    // Equal sizes, such as short content's one, keep the one it opened at, so
+    // it stays there as the content grows
+    this.#stop = ([this.#opensAt, "open", "max", "min"] as const).reduce(
+      (a, b) =>
+        Math.abs(sizes[b] - height) < Math.abs(sizes[a] - height) ? b : a,
     );
-    this.#share = height / this.#viewport();
+    // With one size there's nowhere it was let go, so a `free` sheet that
+    // opened at its largest still takes it
+    this.#share =
+      this.#opensAt === "max" && sizes.min === sizes.max
+        ? undefined
+        : height / this.#viewport();
     this.#fill(height, sizes);
     this.#describe(height, sizes);
   }

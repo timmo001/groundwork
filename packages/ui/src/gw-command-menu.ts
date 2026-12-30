@@ -20,6 +20,7 @@ import { frecency, readPickHistory, recordPick } from "./rank.js";
 import { dismissOnPress, watchCloseRequests } from "./scrim.js";
 import {
   SheetDrag,
+  type SheetOpenAt,
   type SheetResize,
   sheetDefaults,
   sheetProperties,
@@ -103,6 +104,7 @@ export const groupChips = (
  * @attr {string} close-key - The name of the key that closes. Defaults to `Esc`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which it's a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which it's a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
+ * @attr {"half"|"largest"} open-at - The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way, as does `resize="none"`. Defaults to `half`.
  * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `none`: a search list cut short under a keyboard is no use.
  * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
  * @attr {boolean} no-outside-close - A press outside does nothing, at any size.
@@ -357,6 +359,8 @@ export class GwCommandMenu extends GwElement {
   declare sheetBelowHeight: number;
   /** How a bottom sheet sizes. */
   declare resize: SheetResize;
+  /** The size a bottom sheet opens at. */
+  declare openAt: SheetOpenAt;
   /** A swipe springs back rather than closing it. */
   declare noSwipeClose: boolean;
   /** A press outside does nothing. */

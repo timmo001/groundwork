@@ -5,7 +5,9 @@
  * closes it, or asks once it's edited, a `gw-dialog` too; a drag that grows
  * it carries on into its content and back; a slider and a locked box are
  * left alone; `resize="none"` has one size; and a side sheet and a popover
- * that isn't a sheet have no bar. A swipe a stalled page hears little of
+ * that isn't a sheet have no bar. With `open-at="largest"` a sheet opens at
+ * its largest, with half still a size, and one that opened short takes its
+ * largest as content arrives. A swipe a stalled page hears little of
  * still counts whole, and a still finger never swipes. The touches are made in
  * the page, so the browser's own scrolling isn't part of it.
  * `mise run test:browser` runs it.
@@ -15,13 +17,16 @@
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
-type Id = "long" | "note" | "fixed" | "side" | "dialog" | "anchored";
+type Id =
+  "long" | "note" | "fixed" | "side" | "dialog" | "anchored" | "tall" | "late";
 
 type From = "rows" | "bar" | "slider" | "lock";
 
 type Act =
   | { readonly op: "open"; readonly id: Id }
   | { readonly op: "edit" }
+  /** Rows arrive in the sheet that opened short. */
+  | { readonly op: "fill" }
   | {
       readonly op: "drag";
       readonly from: From;
@@ -64,6 +69,7 @@ interface State {
 
 // The sheet's sizes at this viewport: a quarter, half and 90%
 const smallest = 211;
+const half = 422;
 const largest = 760;
 
 const page = browser<void, Act, string>({
@@ -79,6 +85,10 @@ const page = browser<void, Act, string>({
       if (action.op === "open") {
         for (const sheet of sheets) sheet.close();
 
+        for (const row of document.querySelectorAll("[data-late]")) {
+          row.remove();
+        }
+
         sheets.find((sheet) => sheet.id === action.id)?.show();
 
         return;
@@ -88,7 +98,16 @@ const page = browser<void, Act, string>({
         each.shadowRoot?.querySelector(":popover-open, dialog[open]"),
       );
 
-      if (action.op === "edit") {
+      if (action.op === "fill") {
+        for (let i = 1; i <= 40; i++) {
+          const row = document.createElement("div");
+
+          row.dataset.late = "";
+          row.textContent = `Late row ${i}`;
+          row.style.cssText = "flex: none; height: 48px";
+          sheet?.append(row);
+        }
+      } else if (action.op === "edit") {
         sheet
           ?.querySelector("input")
           ?.dispatchEvent(new Event("input", { bubbles: true }));
@@ -259,15 +278,37 @@ export default test<Step, State, { ui: typeof page }>({
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
     const opens = (
-      ["long", "note", "fixed", "side", "dialog", "anchored"] as const
+      [
+        "long",
+        "note",
+        "fixed",
+        "side",
+        "dialog",
+        "anchored",
+        "tall",
+        "late",
+      ] as const
     ).map((id) => step({ op: "open", id }, id === "long" ? 3 : 1));
 
     if (snap?.id === undefined || snap.id === null || snap.asking) return opens;
+
+    // A small drag that springs back, then the rows
+    if (snap.id === "late") {
+      return [
+        step({ op: "drag", from: "bar", by: 20, quick: false }, 6),
+        step({ op: "fill" }, 6),
+        ...opens,
+      ];
+    }
 
     const froms: readonly From[] =
       snap.id === "long" ? ["rows", "bar", "slider", "lock"] : ["rows", "bar"];
 
     return [
+      // From its largest, down to half
+      ...(snap.id === "tall"
+        ? [step({ op: "drag", from: "bar", by: 330, quick: false }, 12)]
+        : []),
       ...froms.flatMap((from) =>
         [-600, -100, 60, 700].map((by) =>
           step({ op: "drag", from, by, quick: by === 60 || by === -100 }),
@@ -338,9 +379,29 @@ export default test<Step, State, { ui: typeof page }>({
       return;
     }
 
+    if (last?.op === "open" && last.id === "tall") {
+      assert(
+        snap.height === largest,
+        "open-at-largest-opens-at-its-largest",
+        `opened at ${snap.height}`,
+      );
+    }
+
+    if (last?.op === "fill" && snap.id === "late") {
+      assert(
+        snap.height === largest,
+        "late-content-takes-it-to-its-largest",
+        `${JSON.stringify(prev)} left ${JSON.stringify(snap)}`,
+      );
+    }
+
     if (last?.op !== "drag" || prev === null || prev.id === null) return;
 
     const was = `${JSON.stringify(last)} from ${JSON.stringify(prev)} left ${JSON.stringify(snap)}`;
+
+    if (prev.id === "tall" && prev.height === largest && last.by === 330) {
+      assert(snap.height === half, "half-is-still-a-size", was);
+    }
 
     if (last.from === "slider" || last.from === "lock") {
       assert(
@@ -487,6 +548,9 @@ export async function mount(root: HTMLElement) {
   make("note", field, ...rows()).setAttribute("ask-before-close", "");
   make("fixed", ...rows()).setAttribute("resize", "none");
   make("side", ...rows()).setAttribute("side", "start");
+  make("tall", ...rows()).setAttribute("open-at", "largest");
+  // Short until its rows arrive
+  make("late", box("rows", "Loading")).setAttribute("open-at", "largest");
 
   // A dialog asks once edited with nothing set, and a popover kept beside
   // the button or in the middle has no bar

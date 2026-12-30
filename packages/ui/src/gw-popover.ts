@@ -21,6 +21,7 @@ import { besideLayout, besidePositionTry } from "./placement.js";
 import { type CloseWay, Scrim } from "./scrim.js";
 import {
   SheetDrag,
+  type SheetOpenAt,
   type SheetResize,
   sheetDefaults,
   sheetProperties,
@@ -81,6 +82,7 @@ const backIcon =
  * @attr {string} discard-question - The question asked before closing with edits, for an app in another language. Defaults to `Discard your changes?`.
  * @attr {string} keep-label - The button that goes back to editing. Defaults to `Keep editing`.
  * @attr {string} discard-label - The button that throws the edits away. Defaults to `Discard`.
+ * @attr {"half"|"largest"} open-at - The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.
  * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
  * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
  * @attr {boolean} no-outside-close - A press outside does nothing, beside its button too.
@@ -126,7 +128,7 @@ const backIcon =
  * @cssprop --gw-popover-backdrop - The backdrop behind a centered popover or sheet. Defaults to `rgb(0 0 0 / 40%)`, or `15%` with `live`.
  * @cssprop --gw-adaptive-sheet-width - The widest it grows as a bottom sheet, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - Its largest height as a bottom sheet, its content scrolling past that. Defaults to `90dvh`.
- * @cssprop --gw-adaptive-sheet-open-height - The height longer content opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height of its half size, which longer content opens at unless `open-at` is `largest`. Defaults to `50dvh`.
  * @cssprop --gw-adaptive-sheet-min-height - Its smallest size, never cutting the header, footer and a row; `0` for none. Defaults to `25dvh`.
  * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
  * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
@@ -395,6 +397,8 @@ export class GwPopover extends GwElement {
   declare discardLabel: string;
   /** How a bottom sheet sizes. */
   declare resize: SheetResize;
+  /** The size a bottom sheet opens at. */
+  declare openAt: SheetOpenAt;
   /** A swipe springs back rather than closing it. */
   declare noSwipeClose: boolean;
   /** A press outside does nothing. */

@@ -19,6 +19,7 @@ import { Scrim } from "./scrim.js";
 import {
   closeHeld,
   SheetDrag,
+  type SheetOpenAt,
   type SheetResize,
   sheetDefaults,
   sheetProperties,
@@ -77,6 +78,7 @@ const chevronIcon =
  * @attr {"auto"|"always"|"never"} focus-search - Whether opening the list focuses its search field. `auto` does unless the device likely has no keyboard, such as a phone, so its on-screen keyboard only comes up when the field is tapped. Defaults to `auto`.
  * @attr {number} sheet-below - Overrides the viewport width in pixels below which the list is a bottom sheet; `0` turns the width rule off. Defaults to `600`.
  * @attr {number} sheet-below-height - Overrides the viewport height in pixels below which the list is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.
+ * @attr {"half"|"largest"} open-at - The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.
  * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
  * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
  * @attr {boolean} no-outside-close - A press outside does nothing, under the field too.
@@ -107,7 +109,7 @@ const chevronIcon =
  * @cssprop --gw-select-backdrop - The backdrop behind the sheet. Defaults to `rgb(0 0 0 / 40%)`.
  * @cssprop --gw-adaptive-sheet-width - The widest the sheet grows, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - The largest the whole sheet grows, the list scrolling within it. Defaults to `90dvh`.
- * @cssprop --gw-adaptive-sheet-open-height - The height a longer list opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height of its half size, which a longer list opens at unless `open-at` is `largest`. Defaults to `50dvh`.
  * @cssprop --gw-adaptive-sheet-min-height - A bottom sheet's smallest size; `0` for none. Defaults to `25dvh`.
  * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
  * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
@@ -192,6 +194,8 @@ export class GwSelect extends LightElement {
   declare doneLabel: string;
   /** How a bottom sheet sizes. */
   declare resize: SheetResize;
+  /** The size a bottom sheet opens at. */
+  declare openAt: SheetOpenAt;
   /** A swipe springs back rather than closing it. */
   declare noSwipeClose: boolean;
   /** A press outside does nothing. */

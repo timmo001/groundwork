@@ -109,7 +109,7 @@ With `side="auto"` it comes up from the bottom wherever popups open as [bottom s
 
 ## Swiping and sizes
 
-As a bottom sheet it opens at its content's height, or half the screen when the content is longer. A finger drags it from anywhere on it: a slow drag settles on the nearest of its smallest (25%), opening and largest (90%) sizes, and a quick one goes to the next in that direction. Dragging up grows it and then scrolls its content in the same drag, and pulling down from the top of the content brings it back. A quick swipe down at its smallest, or letting go 56px below it, closes it. Content that fits has one size.
+As a bottom sheet it opens at its content's height, or half the screen when the content is longer; `open-at="largest"` opens a longer one at its largest instead, with the smaller sizes a drag away. A finger drags it from anywhere on it: a slow drag settles on the nearest of its smallest (25%), half (50%) and largest (90%) sizes, and a quick one goes to the next in that direction. Dragging up grows it and then scrolls its content in the same drag, and pulling down from the top of the content brings it back. A quick swipe down at its smallest, or letting go 56px below it, closes it. Content that fits has one size.
 
 The bar drags it with a mouse too, as the heading does. A press on the bar steps through the sizes and never closes; with it focused, the arrow keys, Home and End do the same. Focusing a text field takes the sheet to its largest, so the phone's keyboard doesn't squash it.
 
@@ -155,9 +155,32 @@ Open these on a phone, or make the window narrow:
     <gw-input label="Title"></gw-input>
     <gw-textarea label="Note"></gw-textarea>
   </gw-sheet>
+  <gw-button variant="neutral" appearance="outlined" data-opens="swipe-tall">Opens tall</gw-button>
+  <gw-sheet id="swipe-tall" heading="Automations" wide-side="end" open-at="largest">
+    <gw-checkbox label="Wake up" checked></gw-checkbox>
+    <gw-checkbox label="Morning radio"></gw-checkbox>
+    <gw-checkbox label="Morning heating"></gw-checkbox>
+    <gw-checkbox label="Feed the cat" checked></gw-checkbox>
+    <gw-checkbox label="Leaving home" checked></gw-checkbox>
+    <gw-checkbox label="Arriving home" checked></gw-checkbox>
+    <gw-checkbox label="Charge the car"></gw-checkbox>
+    <gw-checkbox label="Evening lights"></gw-checkbox>
+    <gw-checkbox label="Close the blinds"></gw-checkbox>
+    <gw-checkbox label="Movie time"></gw-checkbox>
+    <gw-checkbox label="Quiet hours"></gw-checkbox>
+    <gw-checkbox label="Bedtime" checked></gw-checkbox>
+    <gw-checkbox label="Night lights"></gw-checkbox>
+    <gw-checkbox label="Water the plants"></gw-checkbox>
+    <gw-checkbox label="Bin day" checked></gw-checkbox>
+    <gw-checkbox label="Guest mode"></gw-checkbox>
+    <gw-checkbox label="Vacation mode"></gw-checkbox>
+    <gw-checkbox label="Leak alert" checked></gw-checkbox>
+    <gw-checkbox label="Low battery"></gw-checkbox>
+  </gw-sheet>
 </Demo>
 
 ```html
+<gw-sheet heading="Automations" open-at="largest">…</gw-sheet>
 <gw-sheet heading="Picture" resize="free" live>…</gw-sheet>
 <gw-sheet heading="Note" ask-before-close>
   <gw-input label="Title"></gw-input>
@@ -167,6 +190,7 @@ Open these on a phone, or make the window narrow:
 
 | Attribute | Default | What it does |
 | --- | --- | --- |
+| `open-at` | `half` | The size it opens at: `half` the screen, or its `largest`. Content that fits half has one size either way |
 | `resize` | `snap` | `snap`, `free` (stays where it's let go) or `none` (its content's height, up to the largest) |
 | `no-swipe-close` | off | A swipe resists and springs back |
 | `no-outside-close` | off | A press outside does nothing |

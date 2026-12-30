@@ -11157,6 +11157,14 @@
             },
             {
               "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
+            },
+            {
+              "kind": "field",
               "name": "noSwipeClose",
               "type": {
                 "text": "boolean"
@@ -11975,6 +11983,13 @@
             },
             {
               "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way, as does `resize=\"none\"`. Defaults to `half`.",
+              "name": "open-at"
+            },
+            {
+              "type": {
                 "text": "\"snap\"|\"free\"|\"none\""
               },
               "description": "How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `none`: a search list cut short under a keyboard is no use.",
@@ -12708,7 +12723,7 @@
               "name": "--gw-adaptive-sheet-height"
             },
             {
-              "description": "The height a longer menu opens at. Defaults to `50dvh`.",
+              "description": "The height of its half size, which a longer menu opens at unless `open-at` is `largest`. Defaults to `50dvh`.",
               "name": "--gw-adaptive-sheet-open-height"
             },
             {
@@ -12937,6 +12952,14 @@
                 "text": "SheetResize"
               },
               "description": "How a bottom sheet sizes."
+            },
+            {
+              "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
             },
             {
               "kind": "field",
@@ -13685,6 +13708,13 @@
               },
               "description": "Overrides the viewport height in pixels below which the menu is a bottom sheet; `0` turns the height rule off. Defaults to `500`.",
               "name": "sheet-below-height"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.",
+              "name": "open-at"
             },
             {
               "type": {
@@ -15852,6 +15882,14 @@
             },
             {
               "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
+            },
+            {
+              "kind": "field",
               "name": "noSwipeClose",
               "type": {
                 "text": "boolean"
@@ -16656,6 +16694,13 @@
               },
               "description": "Overrides the viewport height in pixels below which the calendar is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.",
               "name": "sheet-below-height"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way, as does `resize=\"none\"`. Defaults to `half`.",
+              "name": "open-at"
             },
             {
               "type": {
@@ -18069,7 +18114,7 @@
               "name": "--gw-adaptive-sheet-height"
             },
             {
-              "description": "The height longer content opens at. Defaults to `50dvh`.",
+              "description": "The height of its half size, which longer content opens at unless `open-at` is `largest`. Defaults to `50dvh`.",
               "name": "--gw-adaptive-sheet-open-height"
             },
             {
@@ -18287,6 +18332,14 @@
                 "text": "SheetResize"
               },
               "description": "How a bottom sheet sizes."
+            },
+            {
+              "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
             },
             {
               "kind": "field",
@@ -18915,6 +18968,13 @@
               },
               "description": "The button that throws the edits away. Defaults to `Discard`.",
               "name": "discard-label"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.",
+              "name": "open-at"
             },
             {
               "type": {
@@ -31041,7 +31101,7 @@
               "name": "--gw-adaptive-sheet-height"
             },
             {
-              "description": "The height a longer menu opens at. Defaults to `50dvh`.",
+              "description": "The height of its half size, which a longer menu opens at unless `open-at` is `largest`. Defaults to `50dvh`.",
               "name": "--gw-adaptive-sheet-open-height"
             },
             {
@@ -31393,6 +31453,14 @@
                 "text": "SheetResize"
               },
               "description": "How a bottom sheet sizes."
+            },
+            {
+              "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
             },
             {
               "kind": "field",
@@ -32036,6 +32104,13 @@
               },
               "description": "Overrides the viewport height in pixels below which the menu is a bottom sheet, such as a phone on its side; `0` turns the height rule off. Defaults to `500`.",
               "name": "sheet-below-height"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.",
+              "name": "open-at"
             },
             {
               "type": {
@@ -37948,7 +38023,7 @@
               "name": "--gw-adaptive-sheet-height"
             },
             {
-              "description": "The height longer content opens at. Defaults to `50dvh`.",
+              "description": "The height of its half size, which longer content opens at unless `open-at` is `largest`. Defaults to `50dvh`.",
               "name": "--gw-adaptive-sheet-open-height"
             },
             {
@@ -38201,6 +38276,14 @@
                 "text": "SheetResize"
               },
               "description": "How a bottom sheet sizes."
+            },
+            {
+              "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
             },
             {
               "kind": "field",
@@ -38947,6 +39030,13 @@
               },
               "description": "The button that throws the edits away. Defaults to `Discard`.",
               "name": "discard-label"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.",
+              "name": "open-at"
             },
             {
               "type": {
@@ -43253,7 +43343,7 @@
               "name": "--gw-adaptive-sheet-height"
             },
             {
-              "description": "The height a longer list opens at. Defaults to `50dvh`.",
+              "description": "The height of its half size, which a longer list opens at unless `open-at` is `largest`. Defaults to `50dvh`.",
               "name": "--gw-adaptive-sheet-open-height"
             },
             {
@@ -43538,6 +43628,14 @@
                 "text": "SheetResize"
               },
               "description": "How a bottom sheet sizes."
+            },
+            {
+              "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
             },
             {
               "kind": "field",
@@ -44266,6 +44364,13 @@
             },
             {
               "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.",
+              "name": "open-at"
+            },
+            {
+              "type": {
                 "text": "\"snap\"|\"free\"|\"none\""
               },
               "description": "How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.",
@@ -44974,7 +45079,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A panel of filters, settings or details that slides in from an edge of the\nscreen over the page, rather than taking a place in its layout. With\n`side=\"auto\"` it comes up from the bottom where popups open as bottom\nsheets, under 600px wide or 500px tall (`opensAsSheet`), so a phone on its\nside gets one too, and from the start edge, full height, everywhere else.\n`wide-side=\"end\"` brings it from the end edge there instead.\n\nIt's on the Popover API, in the top layer, and closes on Esc, a click\noutside or its close button, whose chevron points the way it leaves. A\nclear scrim covers the page while it's open, so a click outside only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends. Open it with `show()`, or\n`toggle()` from the button that opens it. Its content scrolls under a\nheader with the heading and an `actions` slot, such as a Clear button, and\nover an optional `footer` slot that stays at the bottom, such as a message\nfield or a Save button.\n\nAs a bottom sheet it opens at its content's height, or half the screen when\nthat's longer, and a finger drags it from anywhere between its smallest,\nopening and largest sizes, or swipes it closed. A bar at its top drags it\nwith a mouse too, and steps through the sizes on a press or the arrow keys.\nA drag leaves alone sideways moves, sliders, selected text, anything whose\n`touch-action` takes vertical drags, and anything inside `data-swipe-lock`.\n\nFor a second step in the same sheet, change its content inside `step()` and\nset `back`, which shows a Back button that fires `back`, at the start, with\nthe close button moved to the end. Escape and a click outside still close\nit all, while Android's back gesture steps back.",
+          "description": "A panel of filters, settings or details that slides in from an edge of the\nscreen over the page, rather than taking a place in its layout. With\n`side=\"auto\"` it comes up from the bottom where popups open as bottom\nsheets, under 600px wide or 500px tall (`opensAsSheet`), so a phone on its\nside gets one too, and from the start edge, full height, everywhere else.\n`wide-side=\"end\"` brings it from the end edge there instead.\n\nIt's on the Popover API, in the top layer, and closes on Esc, a click\noutside or its close button, whose chevron points the way it leaves. A\nclear scrim covers the page while it's open, so a click outside only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends. Open it with `show()`, or\n`toggle()` from the button that opens it. Its content scrolls under a\nheader with the heading and an `actions` slot, such as a Clear button, and\nover an optional `footer` slot that stays at the bottom, such as a message\nfield or a Save button.\n\nAs a bottom sheet it opens at its content's height, or half the screen when\nthat's longer, or its largest with `open-at=\"largest\"`, and a finger drags it\nfrom anywhere between its smallest, half and largest sizes, or swipes it\nclosed. A bar at its top drags it\nwith a mouse too, and steps through the sizes on a press or the arrow keys.\nA drag leaves alone sideways moves, sliders, selected text, anything whose\n`touch-action` takes vertical drags, and anything inside `data-swipe-lock`.\n\nFor a second step in the same sheet, change its content inside `step()` and\nset `back`, which shows a Back button that fires `back`, at the start, with\nthe close button moved to the end. Escape and a click outside still close\nit all, while Android's back gesture steps back.",
           "name": "GwSheet",
           "cssProperties": [
             {
@@ -44994,7 +45099,7 @@
               "name": "--gw-adaptive-sheet-height"
             },
             {
-              "description": "The height longer content opens at. Defaults to `50dvh`.",
+              "description": "The height of its half size, which longer content opens at unless `open-at` is `largest`. Defaults to `50dvh`.",
               "name": "--gw-adaptive-sheet-open-height"
             },
             {
@@ -45235,6 +45340,14 @@
                 "text": "SheetResize"
               },
               "description": "How a bottom sheet sizes."
+            },
+            {
+              "kind": "field",
+              "name": "openAt",
+              "type": {
+                "text": "SheetOpenAt"
+              },
+              "description": "The size a bottom sheet opens at."
             },
             {
               "kind": "field",
@@ -45945,6 +46058,13 @@
               },
               "description": "For controls that apply at once over something being watched, such as a camera's picture settings: the backdrop dims the page by 15% rather than 40%, so the change shows through, and `ask-before-close` never asks about their edits.",
               "name": "live"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.",
+              "name": "open-at"
             },
             {
               "type": {
@@ -63964,9 +64084,9 @@
           "kind": "variable",
           "name": "sheetProperties",
           "type": {
-            "text": "{\n  resize: {},\n  noSwipeClose: { type: \"boolean\", attribute: \"no-swipe-close\" },\n  noOutsideClose: { type: \"boolean\", attribute: \"no-outside-close\" },\n  noBackClose: { type: \"boolean\", attribute: \"no-back-close\" },\n  noHandle: { type: \"boolean\", attribute: \"no-handle\" },\n  noHandleTap: { type: \"boolean\", attribute: \"no-handle-tap\" },\n  dragFrom: { attribute: \"drag-from\" },\n  handleLabel: { attribute: \"handle-label\" },\n  swipeSpeed: { type: \"number\", attribute: \"swipe-speed\" },\n  closeDistance: { type: \"number\", attribute: \"close-distance\" },\n}"
+            "text": "{\n  resize: {},\n  openAt: { attribute: \"open-at\" },\n  noSwipeClose: { type: \"boolean\", attribute: \"no-swipe-close\" },\n  noOutsideClose: { type: \"boolean\", attribute: \"no-outside-close\" },\n  noBackClose: { type: \"boolean\", attribute: \"no-back-close\" },\n  noHandle: { type: \"boolean\", attribute: \"no-handle\" },\n  noHandleTap: { type: \"boolean\", attribute: \"no-handle-tap\" },\n  dragFrom: { attribute: \"drag-from\" },\n  handleLabel: { attribute: \"handle-label\" },\n  swipeSpeed: { type: \"number\", attribute: \"swipe-speed\" },\n  closeDistance: { type: \"number\", attribute: \"close-distance\" },\n}"
           },
-          "default": "{ resize: {}, noSwipeClose: { type: \"boolean\", attribute: \"no-swipe-close\" }, noOutsideClose: { type: \"boolean\", attribute: \"no-outside-close\" }, noBackClose: { type: \"boolean\", attribute: \"no-back-close\" }, noHandle: { type: \"boolean\", attribute: \"no-handle\" }, noHandleTap: { type: \"boolean\", attribute: \"no-handle-tap\" }, dragFrom: { attribute: \"drag-from\" }, handleLabel: { attribute: \"handle-label\" }, swipeSpeed: { type: \"number\", attribute: \"swipe-speed\" }, closeDistance: { type: \"number\", attribute: \"close-distance\" }, }",
+          "default": "{ resize: {}, openAt: { attribute: \"open-at\" }, noSwipeClose: { type: \"boolean\", attribute: \"no-swipe-close\" }, noOutsideClose: { type: \"boolean\", attribute: \"no-outside-close\" }, noBackClose: { type: \"boolean\", attribute: \"no-back-close\" }, noHandle: { type: \"boolean\", attribute: \"no-handle\" }, noHandleTap: { type: \"boolean\", attribute: \"no-handle-tap\" }, dragFrom: { attribute: \"drag-from\" }, handleLabel: { attribute: \"handle-label\" }, swipeSpeed: { type: \"number\", attribute: \"swipe-speed\" }, closeDistance: { type: \"number\", attribute: \"close-distance\" }, }",
           "description": "The `static properties` of an element's `SheetElementOptions`, to spread into its own."
         },
         {
@@ -64091,6 +64211,16 @@
                 "text": "\"min\" | \"open\" | \"max\""
               },
               "default": "\"open\""
+            },
+            {
+              "kind": "field",
+              "name": "#opensAt",
+              "privacy": "private",
+              "type": {
+                "text": "\"open\" | \"max\""
+              },
+              "default": "\"open\"",
+              "description": "The size it opened at."
             },
             {
               "kind": "field",

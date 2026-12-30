@@ -22,6 +22,7 @@ import { type CloseWay, Scrim } from "./scrim.js";
 import {
   closeHeld,
   SheetDrag,
+  type SheetOpenAt,
   type SheetResize,
   sheetDefaults,
   sheetProperties,
@@ -60,8 +61,9 @@ const backIcon =
  * field or a Save button.
  *
  * As a bottom sheet it opens at its content's height, or half the screen when
- * that's longer, and a finger drags it from anywhere between its smallest,
- * opening and largest sizes, or swipes it closed. A bar at its top drags it
+ * that's longer, or its largest with `open-at="largest"`, and a finger drags it
+ * from anywhere between its smallest, half and largest sizes, or swipes it
+ * closed. A bar at its top drags it
  * with a mouse too, and steps through the sizes on a press or the arrow keys.
  * A drag leaves alone sideways moves, sliders, selected text, anything whose
  * `touch-action` takes vertical drags, and anything inside `data-swipe-lock`.
@@ -83,6 +85,7 @@ const backIcon =
  * @attr {boolean} back - Shows a Back button at the start of the header, for a step beyond the first, and moves the close button to the end.
  * @attr {string} back-label - The Back button's name, for an app in another language. Defaults to `Back`.
  * @attr {boolean} live - For controls that apply at once over something being watched, such as a camera's picture settings: the backdrop dims the page by 15% rather than 40%, so the change shows through, and `ask-before-close` never asks about their edits.
+ * @attr {"half"|"largest"} open-at - The size a bottom sheet opens at: `half` the screen, or its `largest`, with the smaller ones still a drag away. Short content has one size, its own, either way. Defaults to `half`.
  * @attr {"snap"|"free"|"none"} resize - How a bottom sheet sizes: `snap` to its smallest, opening and largest sizes, `free` wherever it's let go, or `none` at its content's height, up to the largest. Defaults to `snap`.
  * @attr {boolean} no-swipe-close - A swipe resists and springs back rather than closing the bottom sheet.
  * @attr {boolean} no-outside-close - A press outside does nothing, at any size.
@@ -121,7 +124,7 @@ const backIcon =
  * @cssprop --gw-sheet-height - Its greatest height from the bottom. Defaults to `--gw-adaptive-sheet-height`.
  * @cssprop --gw-adaptive-sheet-width - The widest it grows as a bottom sheet, centered. Defaults to `40rem`.
  * @cssprop --gw-adaptive-sheet-height - Its largest height as a bottom sheet. Defaults to `90dvh`.
- * @cssprop --gw-adaptive-sheet-open-height - The height longer content opens at. Defaults to `50dvh`.
+ * @cssprop --gw-adaptive-sheet-open-height - The height of its half size, which longer content opens at unless `open-at` is `largest`. Defaults to `50dvh`.
  * @cssprop --gw-adaptive-sheet-min-height - Its smallest size, never cutting the header, footer and a row; `0` for none. Defaults to `25dvh`.
  * @cssprop --gw-adaptive-sheet-top-gap - The page always left showing above it, below the status bar. Defaults to `48px`.
  * @cssprop --gw-adaptive-sheet-handle-width - The bar's width. Defaults to `40px`.
@@ -367,6 +370,8 @@ export class GwSheet extends GwElement {
   declare live: boolean;
   /** How a bottom sheet sizes. */
   declare resize: SheetResize;
+  /** The size a bottom sheet opens at. */
+  declare openAt: SheetOpenAt;
   /** A swipe springs back rather than closing it. */
   declare noSwipeClose: boolean;
   /** A press outside does nothing. */
