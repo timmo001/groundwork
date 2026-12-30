@@ -3140,8 +3140,19 @@ export class GwTable extends GwElement {
           .join(" ") || null,
       );
 
-      if (into !== undefined) into.append(holder);
-      else if (holder.parentNode !== td) td.append(holder);
+      // `moveBefore` keeps the focus and any open popover, where the browser
+      // has it
+      const parent: HTMLElement & {
+        moveBefore?: (node: Node, child: Node | null) => void;
+      } = into ?? td;
+
+      if (into === undefined && holder.parentNode === td) continue;
+
+      if (parent.moveBefore && parent.isConnected && holder.isConnected) {
+        parent.moveBefore(holder, null);
+      } else {
+        parent.append(holder);
+      }
     }
 
     // A pressable row's button stays in the first cell
@@ -3156,8 +3167,7 @@ export class GwTable extends GwElement {
       if (targets[at] !== -1) td.remove();
     }
 
-    // Moving it drops the focus, so it goes back where it was. Not with
-    // `moveBefore`, which hangs headless Chromium under tear's frame control
+    // Where the browser couldn't move it without the focus dropping
     if (
       focused instanceof HTMLElement &&
       focused.isConnected &&
