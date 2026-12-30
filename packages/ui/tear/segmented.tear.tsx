@@ -1,12 +1,14 @@
 /**
  * A tear model test for `gw-segmented` in Chromium: clicking options, moving
- * with the arrow keys and Space, and the app setting `value` as a property or
- * an attribute. Exactly one option is ever checked and never a disabled one,
+ * with the arrow keys, Space and Enter, and the app setting `value` as a
+ * property or an attribute. Exactly one option is ever checked and never a disabled one,
  * the property, the attribute and the checked radio agree, an arrow moves to
  * the next option that can be picked with focus on it, and `change` fires
- * once per change a person makes and never when the app sets `value`. The
- * form around it carries `value` under `name`, nothing while its fieldset is
- * disabled, and resetting the form puts back the value it started with.
+ * once per change a person makes and never when the app sets `value`, and
+ * Space or Enter on the chosen option fires `pick` once. The form around it
+ * carries
+ * `value` under `name`, nothing while its fieldset is disabled, and resetting
+ * the form puts back the value it started with.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -36,6 +38,8 @@ interface Snap {
   readonly focused: string | null;
   /** How many `change` events have fired. */
   readonly changes: number;
+  /** How many `pick` events have fired. */
+  readonly picks: number;
   /** What the form's data holds for `view`. */
   readonly submitted: readonly string[];
   /** What it holds for `view` while the fieldset around it is disabled. */
@@ -44,10 +48,17 @@ interface Snap {
 
 /** What showed before the step, and whether a person made it. */
 interface State {
-  before: { value: string; focused: string | null; changes: number } | null;
+  before: {
+    value: string;
+    focused: string | null;
+    changes: number;
+    picks: number;
+  } | null;
   user: boolean;
   arrow: boolean;
   reset: boolean;
+  /** Whether it was Space or Enter. */
+  press: boolean;
 }
 
 export const options: Segment[] = [
@@ -132,6 +143,7 @@ const page = browser<void, Act, string>({
         attr: segmented?.getAttribute("value") ?? null,
         focused: active instanceof HTMLInputElement ? active.value : null,
         changes: Number(segmented?.dataset.changes ?? 0),
+        picks: Number(segmented?.dataset.picks ?? 0),
       });
     }),
 });
@@ -164,11 +176,18 @@ export default test<Step, State, { ui: typeof page }>({
   id: "segmented",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ before: null, user: false, arrow: false, reset: false }),
+  state: () => ({
+    before: null,
+    user: false,
+    arrow: false,
+    reset: false,
+    press: false,
+  }),
   choices: (): Choice<Step>[] => [
     ...options.map((_, index) => step({ op: "click", index }, 2)),
     ...arrows.map((key) => step({ op: "key", key }, 3)),
     step({ op: "key", key: " " }, 2),
+    step({ op: "key", key: "Enter" }, 2),
     step({ op: "reset" }),
     ...options
       .filter(({ value }) => !disabled.has(value))
@@ -183,10 +202,16 @@ export default test<Step, State, { ui: typeof page }>({
     w.state.before =
       snap === undefined
         ? null
-        : { value: snap.value, focused: snap.focused, changes: snap.changes };
+        : {
+            value: snap.value,
+            focused: snap.focused,
+            changes: snap.changes,
+            picks: snap.picks,
+          };
     w.state.user = ui.op === "click" || ui.op === "key";
     w.state.arrow = ui.op === "key" && arrows.includes(ui.key);
     w.state.reset = ui.op === "reset";
+    w.state.press = ui.op === "key" && (ui.key === " " || ui.key === "Enter");
     w.hosts.ui.send(ui);
   },
   reply(w) {
@@ -209,6 +234,17 @@ export default test<Step, State, { ui: typeof page }>({
         fired === 0,
         "no-change-on-set",
         `${fired} change events when the app set ${snap.value}`,
+      );
+    }
+
+    // With focus on the chosen option, or none yet, which takes it there
+    if (w.state.press && (before.focused ?? before.value) === before.value) {
+      const picks = snap.picks - before.picks;
+
+      assert(
+        picks === 1,
+        "key-picks-once",
+        `${picks} pick events for a key on the chosen ${before.value}`,
       );
     }
 
@@ -284,6 +320,10 @@ export async function mount(root: HTMLElement) {
   segmented.setAttribute("options", JSON.stringify(options));
   segmented.setAttribute("value", "day");
   segmented.dataset.changes = "0";
+  segmented.dataset.picks = "0";
+  segmented.addEventListener("pick", () => {
+    segmented.dataset.picks = String(Number(segmented.dataset.picks) + 1);
+  });
   segmented.addEventListener("change", () => {
     segmented.dataset.changes = String(Number(segmented.dataset.changes) + 1);
   });

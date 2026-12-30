@@ -480,6 +480,37 @@ export class GwSegmented extends GwElement {
     );
   }
 
+  // Space and Enter don't click a radio that's already checked in every
+  // browser, so they pick it here. One that isn't is left to the browser,
+  // whose click picks it
+  #pickByKey(input: HTMLInputElement, value: string) {
+    const modified = (event: KeyboardEvent) =>
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
+    // Space picks as it's let go, and only if it was pressed here
+    let spaced = false;
+
+    input.addEventListener("keydown", (event) => {
+      if (event.repeat || modified(event)) return;
+
+      if (event.key === " ") spaced = true;
+      // Not prevented, so it still does what Enter does around the control
+      else if (event.key === "Enter" && input.checked) this.#pick(value);
+    });
+
+    input.addEventListener("keyup", (event) => {
+      if (event.key !== " " || !spaced) return;
+
+      spaced = false;
+
+      if (!input.checked || modified(event)) return;
+
+      // Firefox would click it after this, and pick it twice
+      event.preventDefault();
+      this.#pick(value);
+    });
+  }
+
   /**
    * The radio for an option, to open a popover beside it: it covers the
    * option, and the focus can go back to it.
@@ -790,6 +821,7 @@ export class GwSegmented extends GwElement {
 
         input.addEventListener("change", () => this.#choose(option.value));
         input.addEventListener("click", () => this.#pick(option.value));
+        this.#pickByKey(input, option.value);
 
         const label = h(
           "label",

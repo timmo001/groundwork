@@ -42459,6 +42459,25 @@
             },
             {
               "kind": "method",
+              "name": "#pickByKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "input",
+                  "type": {
+                    "text": "HTMLInputElement"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "optionFor",
               "return": {
                 "type": {
