@@ -100,8 +100,7 @@ export const closeHeld = (
     noBackClose,
   }: Pick<SheetElementOptions, "noOutsideClose" | "noBackClose">,
   way: CloseWay,
-) =>
-  (way === "outside" && noOutsideClose) || (way === "back" && noBackClose);
+) => (way === "outside" && noOutsideClose) || (way === "back" && noBackClose);
 
 /** The elements of a popup a `SheetDrag` works on. */
 export interface SheetParts {
@@ -796,7 +795,8 @@ export class SheetDrag {
     if (path[0] === this.#parts.surface) {
       const box = this.#parts.surface.getBoundingClientRect();
 
-      if (x < box.left || x > box.right || y < box.top || y > box.bottom) return;
+      if (x < box.left || x > box.right || y < box.top || y > box.bottom)
+        return;
     }
 
     this.#drag = {

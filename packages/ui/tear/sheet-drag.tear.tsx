@@ -56,9 +56,9 @@ const page = browser<void, Act, string>({
   act: async (tab, action) => {
     await tab.evaluate((action) => {
       const sheets = [
-        ...document.querySelectorAll<
-          HTMLElementTagNameMap["gw-sheet" | "gw-dialog" | "gw-popover"]
-        >("gw-sheet, gw-dialog, gw-popover"),
+        ...document.querySelectorAll("gw-sheet"),
+        ...document.querySelectorAll("gw-dialog"),
+        ...document.querySelectorAll("gw-popover"),
       ];
 
       if (action.op === "open") {
@@ -229,7 +229,11 @@ export default test<Step, State, { ui: typeof page }>({
     if (snap === undefined) return;
 
     if (snap.id === "side" || snap.id === "anchored") {
-      assert(!snap.bar, "only-a-bottom-sheet-has-a-bar", `${snap.id} got a bar`);
+      assert(
+        !snap.bar,
+        "only-a-bottom-sheet-has-a-bar",
+        `${snap.id} got a bar`,
+      );
 
       return;
     }
