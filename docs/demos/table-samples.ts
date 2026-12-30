@@ -8,7 +8,15 @@
  *
  * @module
  */
-import { h, menuMoreIcon, on, type GwTable, type TableColumn, type TableRow } from "@timmo001/groundwork-ui";
+import {
+  h,
+  menuMoreIcon,
+  on,
+  type GwTable,
+  type TableColumn,
+  type TableFilter,
+  type TableRow,
+} from "@timmo001/groundwork-ui";
 import { Match } from "effect";
 
 /** How long a page takes to "load", so its skeleton rows show. */
@@ -135,12 +143,42 @@ const devices = {
 };
 
 const hostRows = [
-  { name: "desktop", state: "Online", cpu: 12.4, memory: 18.2, address: "10.0.0.10" },
-  { name: "laptop", state: "Updating", cpu: 64.1, memory: 9.8, address: "10.0.0.11" },
-  { name: "server", state: "Online", cpu: 31.7, memory: 41.5, address: "10.0.0.2" },
+  {
+    name: "desktop",
+    state: "Online",
+    cpu: 12.4,
+    memory: 18.2,
+    address: "10.0.0.10",
+  },
+  {
+    name: "laptop",
+    state: "Updating",
+    cpu: 64.1,
+    memory: 9.8,
+    address: "10.0.0.11",
+  },
+  {
+    name: "server",
+    state: "Online",
+    cpu: 31.7,
+    memory: 41.5,
+    address: "10.0.0.2",
+  },
   { name: "nas", state: "Online", cpu: 4.2, memory: 6.1, address: "10.0.0.3" },
-  { name: "printer", state: "Offline", cpu: 0, memory: 0.1, address: "10.0.0.40" },
-  { name: "garage-pi", state: "Online", cpu: 22.9, memory: 0.6, address: "10.0.0.51" },
+  {
+    name: "printer",
+    state: "Offline",
+    cpu: 0,
+    memory: 0.1,
+    address: "10.0.0.40",
+  },
+  {
+    name: "garage-pi",
+    state: "Online",
+    cpu: 22.9,
+    memory: 0.6,
+    address: "10.0.0.51",
+  },
 ];
 
 const stateTones = new Map([
@@ -156,7 +194,8 @@ const hosts = {
       id: "name",
       header: "Host",
       wide: true,
-      cell: (row) => h("a", { href: `#host-${String(row.name)}` }, String(row.name)),
+      cell: (row) =>
+        h("a", { href: `#host-${String(row.name)}` }, String(row.name)),
     },
     {
       id: "state",
@@ -164,7 +203,10 @@ const hosts = {
       cell: (row) =>
         h(
           "gw-chip",
-          { tone: stateTones.get(String(row.state)) ?? "neutral", size: "small" },
+          {
+            tone: stateTones.get(String(row.state)) ?? "neutral",
+            size: "small",
+          },
           String(row.state),
         ),
     },
@@ -266,13 +308,69 @@ const services = {
 };
 
 const automationRows = [
-  { name: "Daily summary", owner: "General", on: true, trigger: "At 07:00 · By hand", last: "48m ago", next: "in 10h", state: "" },
-  { name: "Decision check", owner: "General", on: true, trigger: "At 08:00, only on Monday · By hand", last: "36h ago", next: "in 5d", state: "" },
-  { name: "Docs drift", owner: "General", on: true, trigger: "At 09:00, only on Monday · By hand", last: "35h ago", next: "in 5d", state: "" },
-  { name: "timmo.dev: update with latest releases", owner: "General", on: false, trigger: "At 08:00, only on Saturday · Release published", last: "Never", next: "No next run", state: "" },
-  { name: "Branch drift", owner: "By repository", on: true, trigger: "GitHub push · By hand", last: "1h ago", next: "No next run", state: "" },
-  { name: "Security alerts", owner: "By repository", on: true, trigger: "At 04:00 · Dependabot alert · By hand", last: "16h ago", next: "in 7h", state: "Failing" },
-  { name: "Wiki filing", owner: "Upkeep", on: true, trigger: "At 10 minutes past the hour", last: "4m ago", next: "in 55m", state: "" },
+  {
+    name: "Daily summary",
+    owner: "General",
+    on: true,
+    trigger: "At 07:00 · By hand",
+    last: "48m ago",
+    next: "in 10h",
+    state: "",
+  },
+  {
+    name: "Decision check",
+    owner: "General",
+    on: true,
+    trigger: "At 08:00, only on Monday · By hand",
+    last: "36h ago",
+    next: "in 5d",
+    state: "",
+  },
+  {
+    name: "Docs drift",
+    owner: "General",
+    on: true,
+    trigger: "At 09:00, only on Monday · By hand",
+    last: "35h ago",
+    next: "in 5d",
+    state: "",
+  },
+  {
+    name: "timmo.dev: update with latest releases",
+    owner: "General",
+    on: false,
+    trigger: "At 08:00, only on Saturday · Release published",
+    last: "Never",
+    next: "No next run",
+    state: "",
+  },
+  {
+    name: "Branch drift",
+    owner: "By repository",
+    on: true,
+    trigger: "GitHub push · By hand",
+    last: "1h ago",
+    next: "No next run",
+    state: "",
+  },
+  {
+    name: "Security alerts",
+    owner: "By repository",
+    on: true,
+    trigger: "At 04:00 · Dependabot alert · By hand",
+    last: "16h ago",
+    next: "in 7h",
+    state: "Failing",
+  },
+  {
+    name: "Wiki filing",
+    owner: "Upkeep",
+    on: true,
+    trigger: "At 10 minutes past the hour",
+    last: "4m ago",
+    next: "in 55m",
+    state: "",
+  },
 ];
 
 /** Automations, with long triggers that give way and a switch on each. */
@@ -319,7 +417,296 @@ const automations = {
   page: (index: number): TableRow[] => (index > 0 ? [] : automationRows),
 };
 
+// name, coordinator, state flags, triggers, what they say, last run, result and next run
+const listed = [
+  [
+    "[HA] Hass removal status",
+    "General",
+    "on imported",
+    "hand",
+    "By hand",
+    "Never",
+    "",
+    "No next run",
+  ],
+  [
+    "Daily summary",
+    "General",
+    "on",
+    "schedule hand",
+    "At 07:00 · By hand",
+    "48m ago",
+    "ok",
+    "in 10h",
+  ],
+  [
+    "Decision check",
+    "General",
+    "on",
+    "schedule hand",
+    "At 08:00, only on Monday · By hand",
+    "36h ago",
+    "",
+    "in 5d",
+  ],
+  [
+    "Docs drift",
+    "General",
+    "on imported",
+    "schedule hand",
+    "At 09:00, only on Monday · By hand",
+    "35h ago",
+    "",
+    "in 5d",
+  ],
+  [
+    "GitHub activity",
+    "General",
+    "on",
+    "schedule hand",
+    "At 30 minutes past the hour · By hand",
+    "5d ago",
+    "ok",
+    "in 15m",
+  ],
+  [
+    "Update with latest releases",
+    "General",
+    "off imported",
+    "schedule event",
+    "At 08:00, only on Saturday · Release published",
+    "Never",
+    "",
+    "No next run",
+  ],
+  [
+    "Triage: find critical bugs",
+    "General",
+    "on imported",
+    "schedule hand",
+    "At 09:00, only on Friday · By hand",
+    "4d ago",
+    "",
+    "in 2d",
+  ],
+  [
+    "Sweep",
+    "Groundwork",
+    "on",
+    "schedule hand",
+    "At 10:00, only on Tuesday · By hand",
+    "10h ago",
+    "held",
+    "in 6d",
+  ],
+  [
+    "Labels",
+    "Groundwork",
+    "on",
+    "event",
+    "GitHub label · Repository inducted",
+    "6d ago",
+    "ok",
+    "No next run",
+  ],
+  [
+    "Sync",
+    "Groundwork",
+    "on",
+    "schedule",
+    "At 15 minutes past the hour, every hour",
+    "5d ago",
+    "ok",
+    "in 4h",
+  ],
+  [
+    "Find critical bugs",
+    "Home Assistant",
+    "on imported",
+    "schedule hand",
+    "At 09:00, only on Friday · By hand",
+    "4d ago",
+    "",
+    "in 2d",
+  ],
+  [
+    "Monthly release notes",
+    "Home Assistant",
+    "on imported",
+    "schedule hand",
+    "At 09:00, on day 1 of the month · By hand",
+    "Never",
+    "",
+    "in 2d",
+  ],
+  [
+    "Shepherd sweep",
+    "Upkeep",
+    "off",
+    "schedule hand",
+    "At 5 minutes past the hour · By hand",
+    "4h ago",
+    "ok",
+    "No next run",
+  ],
+  [
+    "Security alerts",
+    "Upkeep",
+    "on failing",
+    "schedule event hand",
+    "At 04:00 · Dependabot alert · By hand",
+    "16h ago",
+    "",
+    "in 7h",
+  ],
+  [
+    "Triage to fix proposal",
+    "By repository",
+    "off imported",
+    "schedule event",
+    "Every hour · Triage issue opened",
+    "Never",
+    "",
+    "No next run",
+  ],
+  [
+    "Branch drift",
+    "By repository",
+    "on",
+    "event hand",
+    "GitHub push · By hand",
+    "1h ago",
+    "ok",
+    "No next run",
+  ],
+] as const;
+
+const listedRows = listed.map(
+  ([name, owner, status, kinds, trigger, last, result, next]) => ({
+    name,
+    owner,
+    status,
+    kinds,
+    trigger,
+    last,
+    result,
+    next,
+  }),
+);
+
+/** The words of a cell's value, such as a row's state flags. */
+const words = (value: TableRow[string]) => String(value).split(" ");
+
+/** A cell's text with a chip after it, kept while the row stands. */
+const withChip = (
+  shown: Node | string | undefined,
+  text: string,
+  chip: string,
+  tone: "success" | "warning",
+) => {
+  // Inline, so a column that gives way cuts it off with "…"
+  const line =
+    shown instanceof HTMLElement
+      ? shown
+      : h("span", { style: "white-space: nowrap" });
+
+  line.replaceChildren(
+    text,
+    ...(chip === ""
+      ? []
+      : [
+          h(
+            "gw-chip",
+            { tone, size: "small", style: "margin-inline-start: 0.75rem" },
+            chip,
+          ),
+        ]),
+  );
+
+  return line;
+};
+
+/** Automations with quick filters over them, grouped by coordinator. */
+const filtered = {
+  columns: [
+    {
+      id: "status",
+      header: "On",
+      searchable: false,
+      sortable: false,
+      cell: (row, shown) => {
+        const toggle =
+          shown instanceof HTMLElement ? shown : h("gw-switch", {});
+
+        toggle.setAttribute("aria-label", `${String(row.name)} on`);
+        toggle.toggleAttribute("checked", words(row.status).includes("on"));
+
+        return toggle;
+      },
+    },
+    {
+      id: "name",
+      header: "Automation",
+      wide: true,
+      shrink: true,
+      cell: (row, shown) =>
+        withChip(
+          shown,
+          String(row.name),
+          words(row.status).includes("imported") ? "Imported" : "",
+          "warning",
+        ),
+    },
+    { id: "trigger", header: "Trigger", shrink: true, foldInto: "name" },
+    {
+      id: "last",
+      header: "Last run",
+      cell: (row, shown) =>
+        withChip(
+          shown,
+          String(row.last),
+          String(row.result),
+          row.result === "held" ? "warning" : "success",
+        ),
+    },
+    { id: "next", header: "Next run", foldInto: "last" },
+    { id: "owner", header: "Coordinator" },
+  ] satisfies TableColumn[],
+  filters: [
+    {
+      id: "owner",
+      label: "Coordinator",
+      as: "select",
+      allLabel: "Every coordinator",
+    },
+    {
+      id: "status",
+      label: "State",
+      choices: [
+        { value: "on", label: "On" },
+        { value: "off", label: "Off" },
+        { value: "imported", label: "Imported" },
+        { value: "failing", label: "Failing" },
+        { value: "parked", label: "Parked" },
+      ],
+      match: (row) => words(row.status),
+    },
+    {
+      id: "kinds",
+      label: "Trigger",
+      choices: [
+        { value: "schedule", label: "Schedule" },
+        { value: "event", label: "Event" },
+        { value: "hand", label: "By hand" },
+      ],
+      match: (row) => words(row.kinds),
+    },
+  ] satisfies TableFilter[],
+  page: (index: number): TableRow[] => (index > 0 ? [] : listedRows),
+};
+
 const samples = {
+  filtered,
   processes,
   runs,
   devices,
@@ -351,6 +738,8 @@ export const fillSampleTables = (
     let page = 0;
 
     table.columns = sample.columns;
+
+    if ("filters" in sample) table.filters = sample.filters;
     table.rows = sample.page(page);
     table.more = page + 1 < pages;
 

@@ -23622,6 +23622,20 @@
             },
             {
               "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "description": "Focuses the bar itself, such as after clearing it from outside."
+            },
+            {
+              "kind": "method",
               "name": "clear",
               "description": "Clears the search and every choice, as Clear filters does."
             },
@@ -51098,6 +51112,86 @@
               "name": "none"
             },
             {
+              "description": "With `filters`, the button under it that clears them, a `gw-button`.",
+              "name": "none-clear"
+            },
+            {
+              "description": "With `filters`, the filter bar. Its search field is the `search` part.",
+              "name": "filter-bar"
+            },
+            {
+              "description": "The bar's row with the search field, selects and toolbar controls.",
+              "name": "filter-find"
+            },
+            {
+              "description": "Each select.",
+              "name": "filter-select"
+            },
+            {
+              "description": "The narrow layout's Filters button.",
+              "name": "filters-button"
+            },
+            {
+              "description": "The popover with the selects.",
+              "name": "filters-popover"
+            },
+            {
+              "description": "The popover's surface.",
+              "name": "filters-surface"
+            },
+            {
+              "description": "The sets of buttons and segmented controls.",
+              "name": "filter-sets"
+            },
+            {
+              "description": "Each set.",
+              "name": "filter-set"
+            },
+            {
+              "description": "The row holding a set's choices.",
+              "name": "filter-row"
+            },
+            {
+              "description": "Each choice button.",
+              "name": "filter-choice"
+            },
+            {
+              "description": "A choice button that's on.",
+              "name": "filter-choice-on"
+            },
+            {
+              "description": "A choice's own button.",
+              "name": "filter-choice-button"
+            },
+            {
+              "description": "A choice button's count.",
+              "name": "filter-choice-count"
+            },
+            {
+              "description": "Each segmented control.",
+              "name": "filter-segmented"
+            },
+            {
+              "description": "A segmented control's track.",
+              "name": "filter-segmented-track"
+            },
+            {
+              "description": "A segmented control's option.",
+              "name": "filter-segmented-option"
+            },
+            {
+              "description": "The count with Clear filters.",
+              "name": "filter-count-row"
+            },
+            {
+              "description": "The count.",
+              "name": "filter-count"
+            },
+            {
+              "description": "The bar's Clear filters button.",
+              "name": "filter-clear"
+            },
+            {
               "description": "Each row standing in for the rows still to load, with `more`.",
               "name": "skeleton-row"
             },
@@ -51196,7 +51290,7 @@
           ],
           "slots": [
             {
-              "description": "Controls beside the search field, such as a Filters button.",
+              "description": "Controls beside the search field, such as a Filters button. With `filters`, in the filter bar.",
               "name": "toolbar"
             }
           ],
@@ -51208,7 +51302,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ label: {}, sort: { reflect: true }, descending: { type: \"boolean\", reflect: true }, query: {}, group: { reflect: true }, groupsCollapsed: { type: \"boolean\", attribute: \"groups-collapsed\" }, toggledGroups: { type: \"json\", attribute: \"toggled-groups\" }, contained: { type: \"boolean\", reflect: true }, fill: { type: \"boolean\", reflect: true }, storageKey: { attribute: \"storage-key\" }, search: {}, searchFrom: { type: \"number\", attribute: \"search-from\" }, searchLabel: { attribute: \"search-label\" }, rowKey: { attribute: \"row-key\" }, emptyLabel: { attribute: \"empty-label\" }, noMatchLabel: { attribute: \"no-match-label\" }, columns: { type: \"json\" }, rows: { type: \"json\" }, more: { type: \"boolean\", reflect: true }, moreRows: { type: \"number\", attribute: \"more-rows\" }, moreMargin: { type: \"number\", attribute: \"more-margin\" }, resizable: { type: \"boolean\", reflect: true }, columnWidths: { type: \"json\", attribute: \"column-widths\" }, scrollEdges: { type: \"boolean\", reflect: true, attribute: \"scroll-edges\" }, noScrollButtons: { type: \"boolean\", reflect: true, attribute: \"no-scroll-buttons\", }, scrollLeftLabel: { attribute: \"scroll-left-label\" }, scrollRightLabel: { attribute: \"scroll-right-label\" }, resizeLabel: { attribute: \"resize-label\" }, widerLabel: { attribute: \"wider-label\" }, narrowerLabel: { attribute: \"narrower-label\" }, fitLabel: { attribute: \"fit-label\" }, resetWidthLabel: { attribute: \"reset-width-label\" }, resetAllLabel: { attribute: \"reset-all-label\" }, menu: { type: \"json\" }, menuTrigger: { attribute: \"menu-trigger\", reflect: true }, menuLabel: { attribute: \"menu-label\" }, pressableRows: { type: \"boolean\", attribute: \"pressable-rows\" }, currentRow: { attribute: \"current-row\" }, foldBelow: { type: \"number\", attribute: \"fold-below\" }, }",
+              "default": "{ label: {}, sort: { reflect: true }, descending: { type: \"boolean\", reflect: true }, query: {}, filters: { type: \"json\" }, filterValues: { type: \"json\", attribute: \"filter-values\" }, countLabel: { attribute: \"count-label\" }, filteredCountLabel: { attribute: \"filtered-count-label\" }, clearLabel: { attribute: \"clear-label\" }, filtersLabel: { attribute: \"filters-label\" }, closeLabel: { attribute: \"close-label\" }, filtersNarrowBelow: { type: \"number\", attribute: \"filters-narrow-below\" }, noFilterMatchLabel: { attribute: \"no-filter-match-label\" }, group: { reflect: true }, groupsCollapsed: { type: \"boolean\", attribute: \"groups-collapsed\" }, toggledGroups: { type: \"json\", attribute: \"toggled-groups\" }, contained: { type: \"boolean\", reflect: true }, fill: { type: \"boolean\", reflect: true }, storageKey: { attribute: \"storage-key\" }, search: {}, searchFrom: { type: \"number\", attribute: \"search-from\" }, searchLabel: { attribute: \"search-label\" }, rowKey: { attribute: \"row-key\" }, emptyLabel: { attribute: \"empty-label\" }, noMatchLabel: { attribute: \"no-match-label\" }, columns: { type: \"json\" }, rows: { type: \"json\" }, more: { type: \"boolean\", reflect: true }, moreRows: { type: \"number\", attribute: \"more-rows\" }, moreMargin: { type: \"number\", attribute: \"more-margin\" }, resizable: { type: \"boolean\", reflect: true }, columnWidths: { type: \"json\", attribute: \"column-widths\" }, scrollEdges: { type: \"boolean\", reflect: true, attribute: \"scroll-edges\" }, noScrollButtons: { type: \"boolean\", reflect: true, attribute: \"no-scroll-buttons\", }, scrollLeftLabel: { attribute: \"scroll-left-label\" }, scrollRightLabel: { attribute: \"scroll-right-label\" }, resizeLabel: { attribute: \"resize-label\" }, widerLabel: { attribute: \"wider-label\" }, narrowerLabel: { attribute: \"narrower-label\" }, fitLabel: { attribute: \"fit-label\" }, resetWidthLabel: { attribute: \"reset-width-label\" }, resetAllLabel: { attribute: \"reset-all-label\" }, menu: { type: \"json\" }, menuTrigger: { attribute: \"menu-trigger\", reflect: true }, menuLabel: { attribute: \"menu-label\" }, pressableRows: { type: \"boolean\", attribute: \"pressable-rows\" }, currentRow: { attribute: \"current-row\" }, foldBelow: { type: \"number\", attribute: \"fold-below\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -51221,7 +51315,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, targetArea(\".more\"), css` :host { display: flex; flex-direction: column; gap: var(--gw-space-3); min-width: 0; } .toolbar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .toolbar[hidden] { display: none; } /* The search is a gw-input, a little smaller than a form's fields to sit in a toolbar */ .search { --gw-field-scale: var(--gw-table-search-scale, 0.9); flex: 1 1 var(--gw-table-search-width, 14rem); max-width: var(--gw-table-search-max-width, 24rem); } .search[hidden] { display: none; } .scroller { min-height: var(--gw-table-min-height, auto); overflow-x: auto; overscroll-behavior-x: contain; background: var(--gw-color-surface-raised); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([contained]) .scroller { max-height: var(--gw-table-max-height, 70vh); overflow-y: auto; } /* As tall as its rows, no taller than what its parent gives: the frame shrinks to it and the rows scroll. What else the frame holds keeps its height. In a parent with no height of its own, the screen's stops it growing with every row */ :host([contained][fill]) { min-height: 0; max-height: 100%; } :host([contained][fill]) .toolbar, :host([contained][fill]) .frame > :not(.scroller) { flex: none; } :host([contained][fill]) .frame { min-height: 0; } :host([contained][fill]) .scroller { min-height: var(--gw-table-min-height, 0); max-height: var(--gw-table-max-height, 100dvh); } /* A contained table draws its own scrollbar thumb over the rows, so the header and group headings run its whole width rather than stopping at a gutter. Its track starts under them, and it takes the same --gw-table-scrollbar-* hooks as the native one. Browsers without WebKit scrollbar styling keep their native thin one */ .frame { position: relative; display: flex; flex-direction: column; min-width: 0; } :host([contained]) .scroller::-webkit-scrollbar:vertical { width: 0; } .thumb { position: absolute; inset-inline-end: 2px; top: 0; z-index: 2; width: ${scrollbarValues.size}; touch-action: none; background: ${scrollbarValues.thumb}; border-radius: ${scrollbarValues.radius}; transition: background-color var(--gw-motion-normal) var(--gw-motion-easing); } .thumb:hover, .thumb.dragging { background: ${scrollbarValues.thumbHovered}; } .thumb[hidden] { display: none; } @supports not selector(::-webkit-scrollbar) { .thumb { display: none; } } @media (forced-colors: active) { .thumb { background: GrayText; } .thumb:hover, .thumb.dragging { background: CanvasText; } } /* The header stays in view as a contained table scrolls */ :host([contained]) thead th { position: sticky; top: 0; z-index: 1; } :host([contained]) thead th, .pinning th.pinned { background: linear-gradient( var(--gw-color-surface-lower, transparent), var(--gw-color-surface-lower, transparent) ), var(--gw-color-surface-raised); } /* Whatever a cell raises with a z-index stays in its own row, under the header and the pinned group headings */ tbody { isolation: isolate; /* Solid, so the rows read against one color, which contrast checkers can resolve */ background: var(--gw-color-surface-raised); } tbody tr:not(.group) { isolation: isolate; } /* Keep each handle in its heading's stacking context, under the pinned headings. The body already isolates each row from the group headings. */ .pinning th { isolation: isolate; } .pinning thead th.pinned, .pinning tbody td.pinned { position: sticky; inset-inline-start: var(--_gw-table-offset); z-index: 2; } .pinning tr:has(> td.pinned) { background: var(--gw-color-surface-raised); } .pinning td.pinned { background: inherit; } /* The picked row's fill is see-through, so a pinned cell needs the surface under it too */ .pinning tbody tr[data-current]:has(> td.pinned) { --_gw-table-current: var( --gw-table-current-background, var(--gw-color-fill-accent-quiet) ); background: linear-gradient(var(--_gw-table-current), var(--_gw-table-current)), var(--gw-color-surface-raised); } /* Fade only the cells that scroll past. A mask across the whole frame here would cut a stripe out of each group heading. */ :host([scroll-edges]:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::after { position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--gw-table-edge-fade, 2rem); content: \"\"; pointer-events: none; background: inherit; mask-image: linear-gradient(to right, #000, transparent); } :host([scroll-edges]:state(more-start):dir(rtl)) .pinning .pinned:not(:has(+ .pinned))::after { mask-image: linear-gradient(to left, #000, transparent); } :host(:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::before { position: absolute; inset-block: 0; inset-inline-end: 0; content: \"\"; pointer-events: none; border-inline-end: var(--gw-border-width) solid var(--gw-table-pinned-divider, var(--gw-color-border-normal)); } @media (forced-colors: active) { .pinning { --gw-table-pinned-divider: CanvasText; } } .pinning .scroller { --_gw-table-fade-start: 0px; scroll-padding-inline-start: var(--_gw-table-pinned); } /* A group spans the table. Keep its label and count in the viewport even when its cell is pinned vertically under the header. */ .pinning .group-toggle { position: sticky; inset-inline-start: 0; max-width: var(--_gw-table-view); padding-inline-end: max( var(--gw-space-3), var(--_gw-table-fade-end, 0px) ); } .pinning .group-toggle span { overflow: hidden; text-overflow: ellipsis; } /* A group's heading stays pinned under the header while its rows scroll past, and the next group's heading takes its place */ :host([contained]) tr.group td { position: sticky; top: var( --_gw-table-head, var(--gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px))) ); z-index: 1; } /* Separate borders belong to their cells, so a pinned header or group heading takes its border with it; collapsed ones stay put and let the rows show through */ table { width: 100%; border-spacing: 0; border-collapse: separate; font-size: var(--gw-font-size-s); } th, td { padding: var(--gw-space-2) var(--gw-space-3); text-align: start; vertical-align: middle; white-space: nowrap; border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } td.wide { width: 100%; white-space: normal; } /* For a moment, to read what each column takes with nothing wrapped */ table.measuring { width: min-content; } table.measuring td.wide { width: auto; white-space: nowrap; } table.measuring .folded-line { white-space: nowrap; } /* A column folded under another: a quieter line of its own, cut off where the column is narrower, with room for a control's focus ring */ .folded-line { --_gw-table-ring: calc(var(--gw-focus-width) + var(--gw-focus-offset)); display: block; padding: var(--_gw-table-ring); margin: calc(-1 * var(--_gw-table-ring)); overflow: hidden; font-size: var(--gw-table-folded-size, var(--gw-font-size-xs)); color: var(--gw-table-folded-color, var(--gw-color-text-secondary)); text-overflow: ellipsis; white-space: nowrap; } .folded-line.wide { white-space: normal; } .folded-line.figures { font-variant-numeric: tabular-nums; } tbody tr:not(.spacer, .skeleton):hover, tbody tr:not(.spacer, .skeleton)[data-menu-open] { background: var(--gw-color-fill-neutral-hovered); } /* A pressable row is at least a finger tall, with a button covering its first cell, behind what's in it, so text there still selects */ tbody tr[data-press] { cursor: pointer; } tbody tr[data-press] > td { height: var(--gw-target-min, auto); } /* Not while a control inside it is the one pressed */ tbody tr[data-press]:active:not( :has( :is( a, input, select, textarea, label, summary, button:not(.press), [tabindex], gw-button, gw-menu-button, gw-select, gw-segmented ):active ) ) { background: var(--gw-color-fill-neutral-pressed); } /* Over the hover fill too, so it stays as picked under the pointer */ tbody tr[data-current]:not(.spacer, .skeleton) { background: var( --gw-table-current-background, var(--gw-color-fill-accent-quiet) ); } /* A bar at its start, so it isn't told apart by color alone */ tbody tr[data-current] > td:first-child { box-shadow: inset var(--_gw-table-bar) 0 var(--gw-table-current-bar, var(--gw-color-accent)); } tbody { --_gw-table-bar: 0.1875rem; } tbody:dir(rtl) { --_gw-table-bar: -0.1875rem; } td:has(> .press) { position: relative; z-index: 0; } .press { position: absolute; inset: 0; z-index: -1; width: 100%; padding: 0; cursor: pointer; background: none; border: 0; outline: none; } /* Clear of a contained table's pinned headings as the keys reach it */ :host([contained]) .press { scroll-margin-top: calc( 2 * var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) ); } tbody tr:has(> td > .press:focus-visible:not([data-pointed])) { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* A row with a menu takes the focus, its ring inside the frame */ tbody tr[data-menu]:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } /* A pinned cell lies over its row's ring, so it draws its share */ .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned { box-shadow: inset 0 var(--gw-focus-width) var(--gw-color-focus), inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus); } .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned:first-child { box-shadow: inset var(--gw-focus-width) 0 var(--gw-color-focus), inset 0 var(--gw-focus-width) var(--gw-color-focus), inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus); } :host(:dir(rtl)) .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned:first-child { box-shadow: inset calc(-1 * var(--gw-focus-width)) 0 var(--gw-color-focus), inset 0 var(--gw-focus-width) var(--gw-color-focus), inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus); } /* The ⋮ column is only as wide as its button, which is shorter than a line of text's row, clear of a contained table's scrollbar thumb */ .menu-cell { width: 1px; padding-block: 0; padding-inline: var(--gw-space-1) var(--gw-space-2); } .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* The ⋮ for a row's menu holds its place on every such row, so nothing moves as it shows: on hover, on focus within and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline: auto; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } .more:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } :host([menu-trigger=\"always\"]) .more, tbody tr:is(:hover, :focus-within, [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } /* Only a row with a menu gives its long press up to it: the headings, groups and other rows still select text */ gw-context-menu, gw-context-menu > table { -webkit-touch-callout: inherit; -webkit-user-select: auto; user-select: auto; } tr[data-menu] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } } @media (forced-colors: active) { tbody tr[data-menu-open] { outline: var(--gw-border-width) solid CanvasText; outline-offset: calc(-1 * var(--gw-border-width)); } /* Forced colors drop fills and shadows, so the picked row takes an outline */ tbody tr[data-current] { outline: calc(2 * var(--gw-border-width)) solid Highlight; outline-offset: calc(-2 * var(--gw-border-width)); } /* A gradient is kept in forced colors, so it's dropped by name */ .pinning tbody tr[data-current]:has(> td.pinned) { background-image: none; } .pinning tr[data-current] > td.pinned { outline: calc(2 * var(--gw-border-width)) solid Highlight; outline-offset: calc(-2 * var(--gw-border-width)); } /* Forced colors drop the shadows, so a pinned cell takes an outline */ .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } } tr.spacer td { padding: 0; border: 0; } th { position: relative; height: var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); background: var(--gw-color-surface-lower, transparent); } /* A narrow column's heading is still wide enough to press */ th:has(> button) { min-width: var(--gw-target-min, 0px); } th button { display: inline-flex; gap: var(--gw-space-1); align-items: center; padding: 0; font: inherit; color: inherit; cursor: pointer; background: none; border: 0; --gw-icon-size: var(--gw-table-sort-icon-size, 0.875rem); } /* The whole heading cell is the sort button's hit area, which reaches --gw-target-min with the header's height without reaching into a neighbor or the first row */ th button::after { position: absolute; inset: 0; content: \"\"; } th button:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } th[aria-sort] button { color: var(--gw-color-text-primary); } .numeric { font-variant-numeric: tabular-nums; text-align: end; } th.numeric button { flex-direction: row-reverse; } /* A group's heading sits on the page's own surface, darker than the rows, so the groups read as sections */ tr.group td { padding: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: var(--gw-color-surface-default); border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); } tbody tr.group:hover { background: none; } .group-toggle { display: flex; gap: var(--gw-space-2); align-items: center; width: 100%; padding: var(--gw-space-3); font: inherit; color: inherit; text-align: start; cursor: pointer; background: none; border: 0; --gw-icon-size: 1.35em; } .group-toggle:hover { background: var(--gw-color-fill-neutral-hovered); } .group-toggle:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .group-toggle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .group-toggle .icon { color: var(--gw-color-accent); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .group-toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } .group-toggle > gw-chip { --gw-chip-scale: var(--gw-table-count-scale, 0.8); margin-inline-start: auto; } .group-extra { --gw-chip-scale: var(--gw-table-group-extra-scale, 0.8); font-size: var(--gw-font-size-s); font-weight: normal; color: var(--gw-color-text-secondary); } tr.skeleton gw-skeleton-text { --gw-skeleton-width: 70%; } tr.skeleton td.wide gw-skeleton-text { --gw-skeleton-width: 50%; } tr.skeleton td.numeric gw-skeleton-text { --gw-skeleton-width: 2.5rem; } .none { padding: var(--gw-space-8) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } /* With resizable, a header's text sits in a span, measured for the narrowest its column goes */ th .label { white-space: nowrap; } /* A heading ends before its handle starts, so even one aligned to the end, a number's, stays clear of it */ th:has(> .resize-handle) { padding-inline-end: max( var(--gw-space-3, 0px), var(--gw-table-resize-handle-size, 1.5rem) ); } /* A handle on each column's end edge, as wide as the least target WCAG 2.2 allows, over the heading's own sort hit area, its line at the column's edge */ .resize-handle { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 1; --gw-resize-handle-size: var(--gw-table-resize-handle-size, 1.5rem); --gw-resize-handle-line: var( --gw-table-resize-line, var(--gw-color-border-loud) ); --gw-resize-handle-line-active: var( --gw-table-resize-line-active, var(--gw-color-accent) ); } /* Every line grows into view as the pointer comes over the headings or the keyboard reaches them */ thead tr:is(:hover, :focus-within) .resize-handle { --gw-resize-handle-line-opacity: 1; --gw-resize-handle-line-scale: 1; } .frame:has(.resize-handle[dragging]), .frame:has(.resize-handle[dragging]) * { cursor: col-resize; } /* A line down through the rows at the edge being moved, with the width on it */ .guide { position: absolute; inset-block: 0; z-index: 3; width: 2px; pointer-events: none; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); translate: -1px 0; } .guide[hidden] { display: none; } .guide span { position: absolute; top: calc( var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) + var(--gw-space-2) ); left: 50%; padding: 0 var(--gw-space-2); font-size: var(--gw-font-size-xs); font-variant-numeric: tabular-nums; color: var(--gw-color-on-accent); white-space: nowrap; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); border-radius: var(--gw-radius-pill, 999px); translate: -50% 0; } @media (forced-colors: active) { .guide, .guide span { forced-color-adjust: none; color: HighlightText; background: Highlight; } } /* With scroll-edges, the frame draws the table's surface and border, so the scroller can fade its content at an edge without fading them */ :host([scroll-edges]) .frame { background: var(--gw-color-surface-raised); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .frame::after { position: absolute; inset: 0; z-index: 1; pointer-events: none; content: \"\"; border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .scroller { border-color: transparent; } :host([scroll-edges]:state(more-start)) { --_gw-table-fade-start: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(more-end)) { --_gw-table-fade-end: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(overflowing)) .scroller { --_gw-table-mask: transparent 0, #000 var(--_gw-table-fade-start, 0px), #000 calc(100% - var(--_gw-table-fade-end, 0px)), transparent 100%; mask-image: linear-gradient(to right, var(--_gw-table-mask)); } :host([scroll-edges]:state(overflowing):dir(rtl)) .scroller { mask-image: linear-gradient(to left, var(--_gw-table-mask)); } :host(:state(dragging)) thead, :host(:state(dragging)) thead * { cursor: grabbing; } /* A ‹ or › button over each end of the heading row */ .scroll-button { --gw-button-scale: var(--gw-table-scroll-button-scale, 0.8); position: absolute; z-index: 3; inset-block-start: calc( var( --_gw-table-head, var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) ) / 2 ); translate: 0 -50%; opacity: 1; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete; } /* Keep the buttons in the Tab order when the pointer leaves. */ .frame:not(:hover) .scroll-button:not(.keyboard-focus) { opacity: 0; } .scroll-button[hidden] { display: none; opacity: 0; } @starting-style { .scroll-button { opacity: 0; } } .scroll-start { inset-inline-start: calc( var(--_gw-table-pinned, 0px) + var(--gw-space-1) ); } .scroll-end { inset-inline-end: var(--gw-space-1); } :host(:not([scroll-edges])) .scroll-button, :host([no-scroll-buttons]) .scroll-button { display: none; } @media not ((hover: hover) and (pointer: fine)) { .scroll-button { display: none; } } /* Where the buttons show, they and the fade stand in for the sideways scrollbar. A contained table keeps Firefox's own scrollbar, which also scrolls it down */ @media (hover: hover) and (pointer: fine) { :host([scroll-edges]:not([no-scroll-buttons])) .scroller::-webkit-scrollbar:horizontal { height: 0; } @supports not selector(::-webkit-scrollbar) { :host([scroll-edges]:not([no-scroll-buttons], [contained])) .scroller { scrollbar-width: none; } } } `, ]",
+              "default": "[ base, targetArea(\".more\"), css` :host { display: flex; flex-direction: column; gap: var(--gw-space-3); min-width: 0; } .toolbar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .toolbar[hidden] { display: none; } /* The search is a gw-input, a little smaller than a form's fields to sit in a toolbar */ .search { --gw-field-scale: var(--gw-table-search-scale, 0.9); flex: 1 1 var(--gw-table-search-width, 14rem); max-width: var(--gw-table-search-max-width, 24rem); } .search[hidden] { display: none; } .scroller { min-height: var(--gw-table-min-height, auto); overflow-x: auto; overscroll-behavior-x: contain; background: var(--gw-color-surface-raised); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([contained]) .scroller { max-height: var(--gw-table-max-height, 70vh); overflow-y: auto; } /* As tall as its rows, no taller than what its parent gives: the frame shrinks to it and the rows scroll. What else the frame holds keeps its height. In a parent with no height of its own, the screen's stops it growing with every row */ :host([contained][fill]) { min-height: 0; max-height: 100%; } :host([contained][fill]) .toolbar, :host([contained][fill]) .frame > :not(.scroller) { flex: none; } :host([contained][fill]) .frame { min-height: 0; } :host([contained][fill]) .scroller { min-height: var(--gw-table-min-height, 0); max-height: var(--gw-table-max-height, 100dvh); } /* A contained table draws its own scrollbar thumb over the rows, so the header and group headings run its whole width rather than stopping at a gutter. Its track starts under them, and it takes the same --gw-table-scrollbar-* hooks as the native one. Browsers without WebKit scrollbar styling keep their native thin one */ .frame { position: relative; display: flex; flex-direction: column; min-width: 0; } :host([contained]) .scroller::-webkit-scrollbar:vertical { width: 0; } .thumb { position: absolute; inset-inline-end: 2px; top: 0; z-index: 2; width: ${scrollbarValues.size}; touch-action: none; background: ${scrollbarValues.thumb}; border-radius: ${scrollbarValues.radius}; transition: background-color var(--gw-motion-normal) var(--gw-motion-easing); } .thumb:hover, .thumb.dragging { background: ${scrollbarValues.thumbHovered}; } .thumb[hidden] { display: none; } @supports not selector(::-webkit-scrollbar) { .thumb { display: none; } } @media (forced-colors: active) { .thumb { background: GrayText; } .thumb:hover, .thumb.dragging { background: CanvasText; } } /* The header stays in view as a contained table scrolls */ :host([contained]) thead th { position: sticky; top: 0; z-index: 1; } :host([contained]) thead th, .pinning th.pinned { background: linear-gradient( var(--gw-color-surface-lower, transparent), var(--gw-color-surface-lower, transparent) ), var(--gw-color-surface-raised); } /* Whatever a cell raises with a z-index stays in its own row, under the header and the pinned group headings */ tbody { isolation: isolate; /* Solid, so the rows read against one color, which contrast checkers can resolve */ background: var(--gw-color-surface-raised); } tbody tr:not(.group) { isolation: isolate; } /* Keep each handle in its heading's stacking context, under the pinned headings. The body already isolates each row from the group headings. */ .pinning th { isolation: isolate; } .pinning thead th.pinned, .pinning tbody td.pinned { position: sticky; inset-inline-start: var(--_gw-table-offset); z-index: 2; } .pinning tr:has(> td.pinned) { background: var(--gw-color-surface-raised); } .pinning td.pinned { background: inherit; } /* The picked row's fill is see-through, so a pinned cell needs the surface under it too */ .pinning tbody tr[data-current]:has(> td.pinned) { --_gw-table-current: var( --gw-table-current-background, var(--gw-color-fill-accent-quiet) ); background: linear-gradient(var(--_gw-table-current), var(--_gw-table-current)), var(--gw-color-surface-raised); } /* Fade only the cells that scroll past. A mask across the whole frame here would cut a stripe out of each group heading. */ :host([scroll-edges]:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::after { position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--gw-table-edge-fade, 2rem); content: \"\"; pointer-events: none; background: inherit; mask-image: linear-gradient(to right, #000, transparent); } :host([scroll-edges]:state(more-start):dir(rtl)) .pinning .pinned:not(:has(+ .pinned))::after { mask-image: linear-gradient(to left, #000, transparent); } :host(:state(more-start)) .pinning .pinned:not(:has(+ .pinned))::before { position: absolute; inset-block: 0; inset-inline-end: 0; content: \"\"; pointer-events: none; border-inline-end: var(--gw-border-width) solid var(--gw-table-pinned-divider, var(--gw-color-border-normal)); } @media (forced-colors: active) { .pinning { --gw-table-pinned-divider: CanvasText; } } .pinning .scroller { --_gw-table-fade-start: 0px; scroll-padding-inline-start: var(--_gw-table-pinned); } /* A group spans the table. Keep its label and count in the viewport even when its cell is pinned vertically under the header. */ .pinning .group-toggle { position: sticky; inset-inline-start: 0; max-width: var(--_gw-table-view); padding-inline-end: max( var(--gw-space-3), var(--_gw-table-fade-end, 0px) ); } .pinning .group-toggle span { overflow: hidden; text-overflow: ellipsis; } /* A group's heading stays pinned under the header while its rows scroll past, and the next group's heading takes its place */ :host([contained]) tr.group td { position: sticky; top: var( --_gw-table-head, var(--gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px))) ); z-index: 1; } /* Separate borders belong to their cells, so a pinned header or group heading takes its border with it; collapsed ones stay put and let the rows show through */ table { width: 100%; border-spacing: 0; border-collapse: separate; font-size: var(--gw-font-size-s); } th, td { padding: var(--gw-space-2) var(--gw-space-3); text-align: start; vertical-align: middle; white-space: nowrap; border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } td.wide { width: 100%; white-space: normal; } /* For a moment, to read what each column takes with nothing wrapped */ table.measuring { width: min-content; } table.measuring td.wide { width: auto; white-space: nowrap; } table.measuring .folded-line { white-space: nowrap; } /* A column folded under another: a quieter line of its own, cut off where the column is narrower, with room for a control's focus ring */ .folded-line { --_gw-table-ring: calc(var(--gw-focus-width) + var(--gw-focus-offset)); display: block; padding: var(--_gw-table-ring); margin: calc(-1 * var(--_gw-table-ring)); overflow: hidden; font-size: var(--gw-table-folded-size, var(--gw-font-size-xs)); color: var(--gw-table-folded-color, var(--gw-color-text-secondary)); text-overflow: ellipsis; white-space: nowrap; } .folded-line.wide { white-space: normal; } .folded-line.figures { font-variant-numeric: tabular-nums; } tbody tr:not(.spacer, .skeleton):hover, tbody tr:not(.spacer, .skeleton)[data-menu-open] { background: var(--gw-color-fill-neutral-hovered); } /* A pressable row is at least a finger tall, with a button covering its first cell, behind what's in it, so text there still selects */ tbody tr[data-press] { cursor: pointer; } tbody tr[data-press] > td { height: var(--gw-target-min, auto); } /* Not while a control inside it is the one pressed */ tbody tr[data-press]:active:not( :has( :is( a, input, select, textarea, label, summary, button:not(.press), [tabindex], gw-button, gw-menu-button, gw-select, gw-segmented ):active ) ) { background: var(--gw-color-fill-neutral-pressed); } /* Over the hover fill too, so it stays as picked under the pointer */ tbody tr[data-current]:not(.spacer, .skeleton) { background: var( --gw-table-current-background, var(--gw-color-fill-accent-quiet) ); } /* A bar at its start, so it isn't told apart by color alone */ tbody tr[data-current] > td:first-child { box-shadow: inset var(--_gw-table-bar) 0 var(--gw-table-current-bar, var(--gw-color-accent)); } tbody { --_gw-table-bar: 0.1875rem; } tbody:dir(rtl) { --_gw-table-bar: -0.1875rem; } td:has(> .press) { position: relative; z-index: 0; } .press { position: absolute; inset: 0; z-index: -1; width: 100%; padding: 0; cursor: pointer; background: none; border: 0; outline: none; } /* Clear of a contained table's pinned headings as the keys reach it */ :host([contained]) .press { scroll-margin-top: calc( 2 * var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) ); } tbody tr:has(> td > .press:focus-visible:not([data-pointed])) { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* A row with a menu takes the focus, its ring inside the frame */ tbody tr[data-menu]:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } /* A pinned cell lies over its row's ring, so it draws its share */ .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned { box-shadow: inset 0 var(--gw-focus-width) var(--gw-color-focus), inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus); } .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned:first-child { box-shadow: inset var(--gw-focus-width) 0 var(--gw-color-focus), inset 0 var(--gw-focus-width) var(--gw-color-focus), inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus); } :host(:dir(rtl)) .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned:first-child { box-shadow: inset calc(-1 * var(--gw-focus-width)) 0 var(--gw-color-focus), inset 0 var(--gw-focus-width) var(--gw-color-focus), inset 0 calc(-1 * var(--gw-focus-width)) var(--gw-color-focus); } /* The ⋮ column is only as wide as its button, which is shorter than a line of text's row, clear of a contained table's scrollbar thumb */ .menu-cell { width: 1px; padding-block: 0; padding-inline: var(--gw-space-1) var(--gw-space-2); } .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* The ⋮ for a row's menu holds its place on every such row, so nothing moves as it shows: on hover, on focus within and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline: auto; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } .more:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } :host([menu-trigger=\"always\"]) .more, tbody tr:is(:hover, :focus-within, [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } /* Only a row with a menu gives its long press up to it: the headings, groups and other rows still select text */ gw-context-menu, gw-context-menu > table { -webkit-touch-callout: inherit; -webkit-user-select: auto; user-select: auto; } tr[data-menu] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } } @media (forced-colors: active) { tbody tr[data-menu-open] { outline: var(--gw-border-width) solid CanvasText; outline-offset: calc(-1 * var(--gw-border-width)); } /* Forced colors drop fills and shadows, so the picked row takes an outline */ tbody tr[data-current] { outline: calc(2 * var(--gw-border-width)) solid Highlight; outline-offset: calc(-2 * var(--gw-border-width)); } /* A gradient is kept in forced colors, so it's dropped by name */ .pinning tbody tr[data-current]:has(> td.pinned) { background-image: none; } .pinning tr[data-current] > td.pinned { outline: calc(2 * var(--gw-border-width)) solid Highlight; outline-offset: calc(-2 * var(--gw-border-width)); } /* Forced colors drop the shadows, so a pinned cell takes an outline */ .pinning tr:is( [data-menu]:focus-visible, :has(> td > .press:focus-visible:not([data-pointed])) ) > td.pinned { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } } tr.spacer td { padding: 0; border: 0; } th { position: relative; height: var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); background: var(--gw-color-surface-lower, transparent); } /* A narrow column's heading is still wide enough to press */ th:has(> button) { min-width: var(--gw-target-min, 0px); } th button { display: inline-flex; gap: var(--gw-space-1); align-items: center; padding: 0; font: inherit; color: inherit; cursor: pointer; background: none; border: 0; --gw-icon-size: var(--gw-table-sort-icon-size, 0.875rem); } /* The whole heading cell is the sort button's hit area, which reaches --gw-target-min with the header's height without reaching into a neighbor or the first row */ th button::after { position: absolute; inset: 0; content: \"\"; } th button:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } th[aria-sort] button { color: var(--gw-color-text-primary); } .numeric { font-variant-numeric: tabular-nums; text-align: end; } th.numeric button { flex-direction: row-reverse; } /* A group's heading sits on the page's own surface, darker than the rows, so the groups read as sections */ tr.group td { padding: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: var(--gw-color-surface-default); border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); } tbody tr.group:hover { background: none; } .group-toggle { display: flex; gap: var(--gw-space-2); align-items: center; width: 100%; padding: var(--gw-space-3); font: inherit; color: inherit; text-align: start; cursor: pointer; background: none; border: 0; --gw-icon-size: 1.35em; } .group-toggle:hover { background: var(--gw-color-fill-neutral-hovered); } .group-toggle:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .group-toggle:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .group-toggle .icon { color: var(--gw-color-accent); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .group-toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } .group-toggle > gw-chip { --gw-chip-scale: var(--gw-table-count-scale, 0.8); margin-inline-start: auto; } .group-extra { --gw-chip-scale: var(--gw-table-group-extra-scale, 0.8); font-size: var(--gw-font-size-s); font-weight: normal; color: var(--gw-color-text-secondary); } tr.skeleton gw-skeleton-text { --gw-skeleton-width: 70%; } tr.skeleton td.wide gw-skeleton-text { --gw-skeleton-width: 50%; } tr.skeleton td.numeric gw-skeleton-text { --gw-skeleton-width: 2.5rem; } .none { padding: var(--gw-space-8) var(--gw-space-4); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } .none > gw-button { --gw-button-scale: var(--gw-filter-bar-button-scale, 0.8); display: block; width: fit-content; margin: var(--gw-space-4) auto 0; } /* With resizable, a header's text sits in a span, measured for the narrowest its column goes */ th .label { white-space: nowrap; } /* A heading ends before its handle starts, so even one aligned to the end, a number's, stays clear of it */ th:has(> .resize-handle) { padding-inline-end: max( var(--gw-space-3, 0px), var(--gw-table-resize-handle-size, 1.5rem) ); } /* A handle on each column's end edge, as wide as the least target WCAG 2.2 allows, over the heading's own sort hit area, its line at the column's edge */ .resize-handle { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 1; --gw-resize-handle-size: var(--gw-table-resize-handle-size, 1.5rem); --gw-resize-handle-line: var( --gw-table-resize-line, var(--gw-color-border-loud) ); --gw-resize-handle-line-active: var( --gw-table-resize-line-active, var(--gw-color-accent) ); } /* Every line grows into view as the pointer comes over the headings or the keyboard reaches them */ thead tr:is(:hover, :focus-within) .resize-handle { --gw-resize-handle-line-opacity: 1; --gw-resize-handle-line-scale: 1; } .frame:has(.resize-handle[dragging]), .frame:has(.resize-handle[dragging]) * { cursor: col-resize; } /* A line down through the rows at the edge being moved, with the width on it */ .guide { position: absolute; inset-block: var(--_gw-table-above, 0px) 0; z-index: 3; width: 2px; pointer-events: none; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); translate: -1px 0; } .guide[hidden] { display: none; } .guide span { position: absolute; top: calc( var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) + var(--gw-space-2) ); left: 50%; padding: 0 var(--gw-space-2); font-size: var(--gw-font-size-xs); font-variant-numeric: tabular-nums; color: var(--gw-color-on-accent); white-space: nowrap; background: var(--gw-table-resize-line-active, var(--gw-color-accent)); border-radius: var(--gw-radius-pill, 999px); translate: -50% 0; } @media (forced-colors: active) { .guide, .guide span { forced-color-adjust: none; color: HighlightText; background: Highlight; } } /* With scroll-edges, the frame draws the table's surface and border, so the scroller can fade its content at an edge without fading them */ :host([scroll-edges]) .frame, .frame.barred { background: var(--gw-color-surface-raised); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .frame::after, .frame.barred::after { position: absolute; inset: 0; z-index: 1; pointer-events: none; content: \"\"; border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } :host([scroll-edges]) .scroller, .frame.barred .scroller { border-color: transparent; } /* With filters, the bar is above the rows inside the frame's border */ .frame.barred .scroller { border-block-start-width: 0; border-start-start-radius: 0; border-start-end-radius: 0; } :host([scroll-edges]:state(more-start)) { --_gw-table-fade-start: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(more-end)) { --_gw-table-fade-end: var(--gw-table-edge-fade, 2rem); } :host([scroll-edges]:state(overflowing)) .scroller { --_gw-table-mask: transparent 0, #000 var(--_gw-table-fade-start, 0px), #000 calc(100% - var(--_gw-table-fade-end, 0px)), transparent 100%; mask-image: linear-gradient(to right, var(--_gw-table-mask)); } :host([scroll-edges]:state(overflowing):dir(rtl)) .scroller { mask-image: linear-gradient(to left, var(--_gw-table-mask)); } :host(:state(dragging)) thead, :host(:state(dragging)) thead * { cursor: grabbing; } /* A ‹ or › button over each end of the heading row */ .scroll-button { --gw-button-scale: var(--gw-table-scroll-button-scale, 0.8); position: absolute; z-index: 3; inset-block-start: calc( var(--_gw-table-above, 0px) + var( --_gw-table-head, var( --gw-table-header-height, max(2.5rem, var(--gw-target-min, 0px)) ) ) / 2 ); translate: 0 -50%; opacity: 1; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete; } /* Keep the buttons in the Tab order when the pointer leaves. */ .frame:not(:hover) .scroll-button:not(.keyboard-focus) { opacity: 0; } .scroll-button[hidden] { display: none; opacity: 0; } @starting-style { .scroll-button { opacity: 0; } } .scroll-start { inset-inline-start: calc( var(--_gw-table-pinned, 0px) + var(--gw-space-1) ); } .scroll-end { inset-inline-end: var(--gw-space-1); } :host(:not([scroll-edges])) .scroll-button, :host([no-scroll-buttons]) .scroll-button { display: none; } @media not ((hover: hover) and (pointer: fine)) { .scroll-button { display: none; } } /* Where the buttons show, they and the fade stand in for the sideways scrollbar. A contained table keeps Firefox's own scrollbar, which also scrolls it down */ @media (hover: hover) and (pointer: fine) { :host([scroll-edges]:not([no-scroll-buttons])) .scroller::-webkit-scrollbar:horizontal { height: 0; } @supports not selector(::-webkit-scrollbar) { :host([scroll-edges]:not([no-scroll-buttons], [contained])) .scroller { scrollbar-width: none; } } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -51353,6 +51447,78 @@
                 "text": "string"
               },
               "default": "\"No rows match the search\""
+            },
+            {
+              "kind": "field",
+              "name": "filters",
+              "type": {
+                "text": "readonly TableFilter[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "filterValues",
+              "type": {
+                "text": "FilterBarValues"
+              },
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "countLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"{count} total\""
+            },
+            {
+              "kind": "field",
+              "name": "filteredCountLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"{shown} of {total}\""
+            },
+            {
+              "kind": "field",
+              "name": "clearLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Clear filters\""
+            },
+            {
+              "kind": "field",
+              "name": "filtersLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Filters\""
+            },
+            {
+              "kind": "field",
+              "name": "closeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Close\""
+            },
+            {
+              "kind": "field",
+              "name": "filtersNarrowBelow",
+              "type": {
+                "text": "number | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "noFilterMatchLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"No rows match these filters\""
             },
             {
               "kind": "field",
@@ -51569,11 +51735,59 @@
             },
             {
               "kind": "field",
+              "name": "#toolbarSlot",
+              "privacy": "private",
+              "readonly": true,
+              "description": "The page's controls, in the toolbar or, with filters, the filter bar."
+            },
+            {
+              "kind": "field",
               "name": "#toolbar",
               "privacy": "private",
               "type": {
                 "text": "HTMLDivElement"
               },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#filterBar",
+              "privacy": "private",
+              "type": {
+                "text": "GwFilterBar | undefined"
+              },
+              "description": "The quick filters' bar, made once there are filters."
+            },
+            {
+              "kind": "field",
+              "name": "#barSets",
+              "privacy": "private",
+              "type": {
+                "text": "readonly FilterBarSet[]"
+              },
+              "default": "[]",
+              "description": "The sets as the bar draws them, and what's picked of what's there."
+            },
+            {
+              "kind": "field",
+              "name": "#barValues",
+              "privacy": "private",
+              "type": {
+                "text": "FilterBarValues"
+              },
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "#noneText",
+              "privacy": "private",
+              "readonly": true,
+              "description": "What it says with filters and nothing matching, and the button under it."
+            },
+            {
+              "kind": "field",
+              "name": "#noneClear",
+              "privacy": "private",
               "readonly": true
             },
             {
@@ -51935,7 +52149,7 @@
               "name": "#sizes",
               "privacy": "private",
               "readonly": true,
-              "default": "new ResizeObserver(() => { this.#placePins(); // On the frame, so the scroll buttons over the heading row read it too this.#frame.style.setProperty( \"--_gw-table-head\", `${this.#head.getBoundingClientRect().height}px`, ); this.#placeThumb(); if (this.resizable) this.#labelHandles(); if (this.#shrinks() && this.#fitKey() !== this.#fitted) this.#bookFit(); // A frame later, as folding changes the sizes being watched if (this.#refold === 0 && this.#wantsFold() !== this.#folded) { this.#refold = requestAnimationFrame(() => { this.#refold = 0; this.requestUpdate(\"folded\"); }); } // A non-contained table inside a fold, or shifted by content above it, // needs a fresh scrollMargin even when the window didn't scroll if ( !this.contained && this.#shown.length > 0 && this.#reflow === 0 && (this.#bodyMargin === undefined || Math.abs(this.#bodyOffset() - this.#bodyMargin) > 1) ) { this.#reflow = requestAnimationFrame(() => { this.#reflow = 0; this.requestUpdate(\"window\"); }); } })",
+              "default": "new ResizeObserver(() => { // What the scroll buttons and the resize guide start below if (this.#filterBar) { this.#frame.style.setProperty( \"--_gw-table-above\", `${this.#filterBar.offsetHeight}px`, ); } this.#placePins(); // On the frame, so the scroll buttons over the heading row read it too this.#frame.style.setProperty( \"--_gw-table-head\", `${this.#head.getBoundingClientRect().height}px`, ); this.#placeThumb(); if (this.resizable) this.#labelHandles(); if (this.#shrinks() && this.#fitKey() !== this.#fitted) this.#bookFit(); // A frame later, as folding changes the sizes being watched if (this.#refold === 0 && this.#wantsFold() !== this.#folded) { this.#refold = requestAnimationFrame(() => { this.#refold = 0; this.requestUpdate(\"folded\"); }); } // A non-contained table inside a fold, or shifted by content above it, // needs a fresh scrollMargin even when the window didn't scroll if ( !this.contained && this.#shown.length > 0 && this.#reflow === 0 && (this.#bodyMargin === undefined || Math.abs(this.#bodyOffset() - this.#bodyMargin) > 1) ) { this.#reflow = requestAnimationFrame(() => { this.#reflow = 0; this.requestUpdate(\"window\"); }); } })",
               "description": "Keeps the header's height for what's pinned under it, and the thumb in\nstep with the frame's and the table's size."
             },
             {
@@ -52400,6 +52614,63 @@
               "name": "#process",
               "privacy": "private",
               "description": "Sorts, searches and groups the rows through TanStack Table."
+            },
+            {
+              "kind": "method",
+              "name": "#renderFilterBar",
+              "privacy": "private",
+              "description": "Draws the filter bar, or takes it away with the last filter."
+            },
+            {
+              "kind": "method",
+              "name": "#createFilterBar",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#onFilters",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "bar",
+                  "type": {
+                    "text": "GwFilterBar"
+                  }
+                }
+              ],
+              "description": "Takes on what the bar changed: the search, or a set's choices."
+            },
+            {
+              "kind": "method",
+              "name": "#focusOn",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "gone",
+                  "type": {
+                    "text": "Element"
+                  }
+                },
+                {
+                  "name": "from",
+                  "type": {
+                    "text": "Element"
+                  }
+                },
+                {
+                  "name": "rows",
+                  "type": {
+                    "text": "readonly HTMLTableRowElement[]"
+                  }
+                }
+              ],
+              "description": "Moves the focus on from a control whose row the filters took out: to the\nsame control in the row now in its place, or else to the bar."
+            },
+            {
+              "kind": "method",
+              "name": "#renderNone",
+              "privacy": "private",
+              "description": "Says why no row shows, with a button to clear what left them out."
             },
             {
               "kind": "method",
@@ -53246,7 +53517,7 @@
               "type": {
                 "text": "Event"
               },
-              "description": "When the sort, search, folded groups or column widths change. Read `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`."
+              "description": "When the sort, search, filters, folded groups or column widths change. Read `sort`, `descending`, `query`, `filterValues`, `toggledGroups` and `columnWidths`."
             },
             {
               "name": "menu-select",
@@ -53345,7 +53616,7 @@
               "type": {
                 "text": "string"
               },
-              "description": "Keeps the sort, search and folded groups someone set in `localStorage` under this key.",
+              "description": "Keeps the sort, search, filters, folded groups and widths someone set in `localStorage` under this key.",
               "name": "storage-key"
             },
             {
@@ -53371,6 +53642,62 @@
             },
             {
               "type": {
+                "text": "TableFilter[]"
+              },
+              "description": "Quick filters over the rows, drawn in a `gw-filter-bar` above the headings, which takes the search and the `toolbar` slot too. As JSON, without `match`, or a property.",
+              "name": "filters"
+            },
+            {
+              "type": {
+                "text": "Record<string, string[]>"
+              },
+              "description": "The picked choices, by set id, as JSON or a property. A row shows when it matches one in every set with a choice picked. Ones that are no longer choices are ignored.",
+              "name": "filter-values"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "With `filters`, the count while nothing is filtered, with `{count}` for the rows. Defaults to `{count} total`.",
+              "name": "count-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "With `filters`, the count while filtered, with `{shown}` and `{total}`. Defaults to `{shown} of {total}`.",
+              "name": "filtered-count-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "With `filters`, the buttons that clear the search and every choice. Defaults to `Clear filters`.",
+              "name": "clear-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The filter bar's accessible name, and its narrow layout's button for two or more selects. Defaults to `Filters`.",
+              "name": "filters-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The close button of the filter bar's popover. Defaults to `Close`.",
+              "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The filter bar's width, in CSS pixels, below which it takes its narrow layout; `0` turns it off. Defaults to `34rem`.",
+              "name": "filters-narrow-below"
+            },
+            {
+              "type": {
                 "text": "string"
               },
               "description": "The row property that identifies each row.",
@@ -53389,6 +53716,13 @@
               },
               "description": "What it says when the search matches nothing. Defaults to `No rows match the search`.",
               "name": "no-match-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What it says when nothing matches with a filter choice picked. Defaults to `No rows match these filters`.",
+              "name": "no-filter-match-label"
             },
             {
               "type": {
@@ -59087,6 +59421,19 @@
         },
         {
           "kind": "function",
+          "name": "listsOf",
+          "parameters": [
+            {
+              "name": "value",
+              "type": {
+                "text": "Json | undefined"
+              }
+            }
+          ],
+          "description": "The lists of text in a kept record, such as a table's filters by set id."
+        },
+        {
+          "kind": "function",
           "name": "sizesOf",
           "parameters": [
             {
@@ -59145,6 +59492,14 @@
           "name": "textsOf",
           "declaration": {
             "name": "textsOf",
+            "module": "src/kept.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "listsOf",
+          "declaration": {
+            "name": "listsOf",
             "module": "src/kept.ts"
           }
         },
@@ -64634,6 +64989,138 @@
           "declaration": {
             "name": "onSwipe",
             "module": "src/swipe.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/table-filters.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "takesOne",
+          "parameters": [
+            {
+              "name": "filter",
+              "type": {
+                "text": "TableFilter"
+              }
+            }
+          ],
+          "description": "Whether a set takes one choice at a time."
+        },
+        {
+          "kind": "function",
+          "name": "readFilter",
+          "return": {
+            "type": {
+              "text": "ReadFilter"
+            }
+          },
+          "parameters": [
+            {
+              "name": "filter",
+              "type": {
+                "text": "TableFilter"
+              }
+            },
+            {
+              "name": "rows",
+              "type": {
+                "text": "readonly TableRow[]"
+              }
+            },
+            {
+              "name": "valueOf",
+              "type": {
+                "text": "(row: TableRow) => TableValue"
+              }
+            },
+            {
+              "name": "picked",
+              "type": {
+                "text": "readonly string[]"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "splitRows",
+          "parameters": [
+            {
+              "name": "count",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "sets",
+              "type": {
+                "text": "readonly ReadFilter[]"
+              }
+            }
+          ],
+          "description": "The rows every set with a choice on leaves, and those only one set takes\nout, both by their place among the rows."
+        },
+        {
+          "kind": "function",
+          "name": "barSets",
+          "return": {
+            "type": {
+              "text": "readonly FilterBarSet[]"
+            }
+          },
+          "parameters": [
+            {
+              "name": "sets",
+              "type": {
+                "text": "readonly ReadFilter[]"
+              }
+            },
+            {
+              "name": "found",
+              "optional": true,
+              "type": {
+                "text": "{\n    readonly passing: readonly number[];\n    readonly nearly: readonly NearlyRow[];\n  }"
+              }
+            }
+          ],
+          "description": "The sets as the filter bar draws them. Each choice counts the rows it would\nshow, given the search and the other sets, so `passing` and `nearly` hold\nonly rows the search matches. Without them, no counts."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "takesOne",
+          "declaration": {
+            "name": "takesOne",
+            "module": "src/table-filters.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "readFilter",
+          "declaration": {
+            "name": "readFilter",
+            "module": "src/table-filters.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "splitRows",
+          "declaration": {
+            "name": "splitRows",
+            "module": "src/table-filters.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "barSets",
+          "declaration": {
+            "name": "barSets",
+            "module": "src/table-filters.ts"
           }
         }
       ]

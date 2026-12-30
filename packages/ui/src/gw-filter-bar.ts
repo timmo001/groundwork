@@ -622,6 +622,11 @@ export class GwFilterBar extends GwElement {
     this.narrowBelow = undefined;
   }
 
+  /** Focuses the bar itself, such as after clearing it from outside. */
+  override focus(options?: FocusOptions) {
+    this.#bar.focus(options);
+  }
+
   /** Clears the search and every choice, as Clear filters does. */
   clear() {
     if (!this.#isFiltered()) return;

@@ -39,10 +39,15 @@ import { GwElement, componentsLayer, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-chip.js";
 import type {} from "./gw-context-menu.js";
+import type {
+  FilterBarSet,
+  FilterBarValues,
+  GwFilterBar,
+} from "./gw-filter-bar.js";
 import type {} from "./gw-input.js";
 import type { ResizeMenuItem } from "./gw-resize-handle.js";
 import type {} from "./gw-skeleton.js";
-import { isText, keep, keptAt, sizesOf, textsOf } from "./kept.js";
+import { isText, keep, keptAt, listsOf, sizesOf, textsOf } from "./kept.js";
 import { deepFocus, arrowOwners, typingTargets } from "./keys.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout } from "./motion.js";
@@ -55,6 +60,7 @@ import {
 } from "./scroll-buttons.js";
 import { scrollbarValues } from "./scrollbars.js";
 import { base, createIcon, targetArea } from "./styles.js";
+import { barSets, readFilter, splitRows, takesOne } from "./table-filters.js";
 
 /** A value a cell holds, which sorting and search read. */
 export type TableValue = string | number | boolean | null | undefined;
@@ -129,6 +135,36 @@ export interface TableColumn<T = TableRow> {
  * The rows' own actions: the same items for every row, or a function giving
  * each row its own. A row given none has no menu.
  */
+/** A set of quick filters over a table's rows, drawn in its filter bar. */
+export interface TableFilter<T = TableRow> {
+  readonly id: string;
+  /** The set's name, for a screen reader, and the select's label. */
+  readonly label: string;
+  /**
+   * How it's drawn: buttons, any number on (the default), or a segmented
+   * control or a select, one at a time.
+   */
+  readonly as?: "buttons" | "segmented" | "select";
+  /**
+   * The words for no choice, in a select or first in a segmented control,
+   * such as `Every coordinator`. Defaults to `All`.
+   */
+  readonly allLabel?: string;
+  /**
+   * Its choices, in order. By default each value the rows match, sorted.
+   * One with an empty value is the choice of nothing, placed where it is.
+   */
+  readonly choices?: readonly {
+    readonly value: string;
+    readonly label: string;
+  }[];
+  /**
+   * The choices a row matches. By default the value of the column with this
+   * id, or the row's property of that name.
+   */
+  readonly match?: (row: T) => string | readonly string[];
+}
+
 export type TableRowMenu<T = TableRow> =
   readonly MenuItem[] | ((row: T) => readonly MenuItem[]);
 
@@ -175,8 +211,13 @@ const widestColumn = 1200;
 const handleParts =
   "line: resize-line, menu: resize-menu, item-increase: resize-wider, item-decrease: resize-narrower, item-fit: resize-fit, item-reset: resize-reset, item-reset-all: resize-reset-all, divider: resize-divider";
 
+/** The filter bar's parts, named as the table's. */
+const filterBarParts =
+  "search, bar: filter-bar, find: filter-find, select: filter-select, filters-button: filters-button, filters: filters-popover, filters-surface: filters-surface, sets: filter-sets, set: filter-set, row: filter-row, choice: filter-choice, choice-on: filter-choice-on, choice-button: filter-choice-button, choice-count: filter-choice-count, segmented: filter-segmented, segmented-track: filter-segmented-track, segmented-option: filter-segmented-option, count-row: filter-count-row, count: filter-count, clear: filter-clear";
+
 /** A table's view state as kept: only the parts someone has changed. */
 type Kept = {
+  readonly filterValues?: FilterBarValues;
   readonly sort?: string;
   readonly descending?: boolean;
   readonly query?: string;
@@ -491,13 +532,22 @@ const atPlace = (
  * @attr {string[]} toggled-groups - The groups, by value, toggled from how they start: folded away, or opened with `groups-collapsed`. As JSON or a property.
  * @attr {boolean} contained - Scrolls inside its own frame, up to `--gw-table-max-height`, rather than with the page.
  * @attr {boolean} fill - With `contained`, takes the height its parent gives, rather than `70vh`: the headings stay and the rows scroll, and with few rows the frame is as tall as they are. `--gw-table-max-height` still caps it.
- * @attr {string} storage-key - Keeps the sort, search and folded groups someone set in `localStorage` under this key.
+ * @attr {string} storage-key - Keeps the sort, search, filters, folded groups and widths someone set in `localStorage` under this key.
  * @attr {"auto"|"always"|"never"} search - Whether it has a search field; `auto` adds one from `search-from` rows. Defaults to `auto`.
  * @attr {number} search-from - How many rows `search="auto"` adds a search field from. Defaults to `8`.
  * @attr {string} search-label - The search field's name and placeholder. Defaults to `Search`.
+ * @attr {TableFilter[]} filters - Quick filters over the rows, drawn in a `gw-filter-bar` above the headings, which takes the search and the `toolbar` slot too. As JSON, without `match`, or a property.
+ * @attr {Record<string, string[]>} filter-values - The picked choices, by set id, as JSON or a property. A row shows when it matches one in every set with a choice picked. Ones that are no longer choices are ignored.
+ * @attr {string} count-label - With `filters`, the count while nothing is filtered, with `{count}` for the rows. Defaults to `{count} total`.
+ * @attr {string} filtered-count-label - With `filters`, the count while filtered, with `{shown}` and `{total}`. Defaults to `{shown} of {total}`.
+ * @attr {string} clear-label - With `filters`, the buttons that clear the search and every choice. Defaults to `Clear filters`.
+ * @attr {string} filters-label - The filter bar's accessible name, and its narrow layout's button for two or more selects. Defaults to `Filters`.
+ * @attr {string} close-label - The close button of the filter bar's popover. Defaults to `Close`.
+ * @attr {number} filters-narrow-below - The filter bar's width, in CSS pixels, below which it takes its narrow layout; `0` turns it off. Defaults to `34rem`.
  * @attr {string} row-key - The row property that identifies each row.
  * @attr {string} empty-label - What it says with no rows. Defaults to `Nothing to show`.
  * @attr {string} no-match-label - What it says when the search matches nothing. Defaults to `No rows match the search`.
+ * @attr {string} no-filter-match-label - What it says when nothing matches with a filter choice picked. Defaults to `No rows match these filters`.
  * @attr {boolean} more - There are more rows to load after these: skeleton rows follow the last, and `more` fires as they come into view.
  * @attr {number} more-rows - How many skeleton rows stand in for the rows still to load. Defaults to `3`.
  * @attr {number} more-margin - How many pixels before the skeleton rows come into view it fires `more`. Defaults to `400`.
@@ -520,7 +570,7 @@ const atPlace = (
  * @attr {string} current-row - The key of the picked row, which the page sets; the table never does by itself. Needs `row-key`.
  * @attr {number} fold-below - The table's width, in CSS pixels, below which columns with `foldInto` fold. Defaults to `600`; `0` never folds.
  *
- * @slot toolbar - Controls beside the search field, such as a Filters button.
+ * @slot toolbar - Controls beside the search field, such as a Filters button. With `filters`, in the filter bar.
  *
  * @csspart toolbar - The row with the search field and the `toolbar` slot.
  * @csspart search - The search field, a `gw-input`.
@@ -539,6 +589,26 @@ const atPlace = (
  * @csspart group-extra - What the grouped column's `groupExtra` gave, after the name. `--gw-table-group-extra-scale` sizes a chip in it.
  * @csspart group-count - The chip counting a group's rows, a `gw-chip`.
  * @csspart none - What it says with no rows, or none matching the search.
+ * @csspart none-clear - With `filters`, the button under it that clears them, a `gw-button`.
+ * @csspart filter-bar - With `filters`, the filter bar. Its search field is the `search` part.
+ * @csspart filter-find - The bar's row with the search field, selects and toolbar controls.
+ * @csspart filter-select - Each select.
+ * @csspart filters-button - The narrow layout's Filters button.
+ * @csspart filters-popover - The popover with the selects.
+ * @csspart filters-surface - The popover's surface.
+ * @csspart filter-sets - The sets of buttons and segmented controls.
+ * @csspart filter-set - Each set.
+ * @csspart filter-row - The row holding a set's choices.
+ * @csspart filter-choice - Each choice button.
+ * @csspart filter-choice-on - A choice button that's on.
+ * @csspart filter-choice-button - A choice's own button.
+ * @csspart filter-choice-count - A choice button's count.
+ * @csspart filter-segmented - Each segmented control.
+ * @csspart filter-segmented-track - A segmented control's track.
+ * @csspart filter-segmented-option - A segmented control's option.
+ * @csspart filter-count-row - The count with Clear filters.
+ * @csspart filter-count - The count.
+ * @csspart filter-clear - The bar's Clear filters button.
  * @csspart skeleton-row - Each row standing in for the rows still to load, with `more`.
  * @csspart skeleton - Each cell's skeleton in those rows, a `gw-skeleton-text`.
  * @csspart scrollbar-thumb - A `contained` table's scrollbar thumb, drawn over the rows so the header and group headings run its full width.
@@ -586,7 +656,7 @@ const atPlace = (
  * @cssprop --gw-table-pinned-divider - The line after the pinned columns while scrolled. Defaults to `--gw-color-border-normal`.
  * @cssprop --gw-table-scroll-button-scale - The scroll buttons' size, as `--gw-button-scale`. Defaults to `0.8`, 32px, to sit inside the heading row.
  *
- * @fires {Event} change - When the sort, search, folded groups or column widths change. Read `sort`, `descending`, `query`, `toggledGroups` and `columnWidths`.
+ * @fires {Event} change - When the sort, search, filters, folded groups or column widths change. Read `sort`, `descending`, `query`, `filterValues`, `toggledGroups` and `columnWidths`.
  * @fires {Event} more - When the skeleton rows that `more` adds come near view, once until the `rows` change. Load the next page then.
  * @fires {CustomEvent<{ value: string }>} row-press - When a row is pressed, with `pressable-rows`, with the row's key as `value`.
  * @fires {CustomEvent<{ value: string, item: string }>} menu-select - When an item in a row's menu is chosen, with the row's key as `value` and the item's value as `item`.
@@ -598,6 +668,15 @@ export class GwTable extends GwElement {
     sort: { reflect: true },
     descending: { type: "boolean", reflect: true },
     query: {},
+    filters: { type: "json" },
+    filterValues: { type: "json", attribute: "filter-values" },
+    countLabel: { attribute: "count-label" },
+    filteredCountLabel: { attribute: "filtered-count-label" },
+    clearLabel: { attribute: "clear-label" },
+    filtersLabel: { attribute: "filters-label" },
+    closeLabel: { attribute: "close-label" },
+    filtersNarrowBelow: { type: "number", attribute: "filters-narrow-below" },
+    noFilterMatchLabel: { attribute: "no-filter-match-label" },
     group: { reflect: true },
     groupsCollapsed: { type: "boolean", attribute: "groups-collapsed" },
     toggledGroups: { type: "json", attribute: "toggled-groups" },
@@ -1360,6 +1439,13 @@ export class GwTable extends GwElement {
         display: none;
       }
 
+      .none > gw-button {
+        --gw-button-scale: var(--gw-filter-bar-button-scale, 0.8);
+        display: block;
+        width: fit-content;
+        margin: var(--gw-space-4) auto 0;
+      }
+
       /* With resizable, a header's text sits in a span, measured for the
          narrowest its column goes */
       th .label {
@@ -1410,7 +1496,7 @@ export class GwTable extends GwElement {
          width on it */
       .guide {
         position: absolute;
-        inset-block: 0;
+        inset-block: var(--_gw-table-above, 0px) 0;
         z-index: 3;
         width: 2px;
         pointer-events: none;
@@ -1453,12 +1539,14 @@ export class GwTable extends GwElement {
 
       /* With scroll-edges, the frame draws the table's surface and border,
          so the scroller can fade its content at an edge without fading them */
-      :host([scroll-edges]) .frame {
+      :host([scroll-edges]) .frame,
+      .frame.barred {
         background: var(--gw-color-surface-raised);
         border-radius: var(--gw-radius-panel);
       }
 
-      :host([scroll-edges]) .frame::after {
+      :host([scroll-edges]) .frame::after,
+      .frame.barred::after {
         position: absolute;
         inset: 0;
         z-index: 1;
@@ -1468,8 +1556,16 @@ export class GwTable extends GwElement {
         border-radius: var(--gw-radius-panel);
       }
 
-      :host([scroll-edges]) .scroller {
+      :host([scroll-edges]) .scroller,
+      .frame.barred .scroller {
         border-color: transparent;
+      }
+
+      /* With filters, the bar is above the rows inside the frame's border */
+      .frame.barred .scroller {
+        border-block-start-width: 0;
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
       }
 
       :host([scroll-edges]:state(more-start)) {
@@ -1502,7 +1598,8 @@ export class GwTable extends GwElement {
         position: absolute;
         z-index: 3;
         inset-block-start: calc(
-          var(
+          var(--_gw-table-above, 0px) +
+            var(
               --_gw-table-head,
               var(
                 --gw-table-header-height,
@@ -1590,6 +1687,15 @@ export class GwTable extends GwElement {
   declare rowKey: string;
   declare emptyLabel: string;
   declare noMatchLabel: string;
+  declare filters: readonly TableFilter[];
+  declare filterValues: FilterBarValues;
+  declare countLabel: string;
+  declare filteredCountLabel: string;
+  declare clearLabel: string;
+  declare filtersLabel: string;
+  declare closeLabel: string;
+  declare filtersNarrowBelow: number | undefined;
+  declare noFilterMatchLabel: string;
   declare columns: readonly TableColumn[];
   declare rows: readonly TableRow[];
   declare more: boolean;
@@ -1634,12 +1740,31 @@ export class GwTable extends GwElement {
     icon: searchIcon,
   });
 
+  /** The page's controls, in the toolbar or, with filters, the filter bar. */
+  readonly #toolbarSlot = h("slot", { name: "toolbar" });
+
   readonly #toolbar: HTMLDivElement = h(
     "div",
     { class: "toolbar", part: "toolbar" },
     this.#search,
-    h("slot", { name: "toolbar" }),
+    this.#toolbarSlot,
   );
+
+  /** The quick filters' bar, made once there are filters. */
+  #filterBar: GwFilterBar | undefined;
+
+  /** The sets as the bar draws them, and what's picked of what's there. */
+  #barSets: readonly FilterBarSet[] = [];
+  #barValues: FilterBarValues = {};
+
+  /** What it says with filters and nothing matching, and the button under it. */
+  readonly #noneText = h("span");
+
+  readonly #noneClear = h("gw-button", {
+    part: "none-clear",
+    variant: "neutral",
+    appearance: "outlined",
+  });
 
   readonly #head = h("thead");
 
@@ -1807,6 +1932,14 @@ export class GwTable extends GwElement {
    * step with the frame's and the table's size.
    */
   readonly #sizes = new ResizeObserver(() => {
+    // What the scroll buttons and the resize guide start below
+    if (this.#filterBar) {
+      this.#frame.style.setProperty(
+        "--_gw-table-above",
+        `${this.#filterBar.offsetHeight}px`,
+      );
+    }
+
     this.#placePins();
     // On the frame, so the scroll buttons over the heading row read it too
     this.#frame.style.setProperty(
@@ -2012,6 +2145,15 @@ export class GwTable extends GwElement {
     this.sort = "";
     this.descending = false;
     this.query = "";
+    this.filters = [];
+    this.filterValues = {};
+    this.countLabel = "{count} total";
+    this.filteredCountLabel = "{shown} of {total}";
+    this.clearLabel = "Clear filters";
+    this.filtersLabel = "Filters";
+    this.closeLabel = "Close";
+    this.filtersNarrowBelow = undefined;
+    this.noFilterMatchLabel = "No rows match these filters";
     this.group = "";
     this.groupsCollapsed = false;
     this.toggledGroups = [];
@@ -2054,6 +2196,8 @@ export class GwTable extends GwElement {
     this.#sizes.observe(this.#head);
     this.#sizes.observe(this.#scroller);
     this.#sizes.observe(this.#table);
+
+    if (this.#filterBar) this.#sizes.observe(this.#filterBar);
 
     for (const head of this.#pinnedHeads) this.#sizes.observe(head);
 
@@ -2492,6 +2636,8 @@ export class GwTable extends GwElement {
 
     if (isText(query)) this.query = query;
 
+    this.filterValues = listsOf(kept.filterValues) ?? this.filterValues;
+
     this.toggledGroups = textsOf(toggledGroups) ?? this.toggledGroups;
     this.columnWidths = sizesOf(columnWidths) ?? this.columnWidths;
   }
@@ -2684,26 +2830,78 @@ export class GwTable extends GwElement {
       ),
     );
 
-    const table = constructTable({
-      features,
-      columns,
-      data: [...this.rows],
-      getRowId: (row, index) => this.#keyOf(row, index),
-      globalFilterFn: "includesString",
-      getColumnCanGlobalFilter: (column) =>
-        this.columns.find((entry) => entry.id === column.id)?.searchable !==
-        false,
-      enableSortingRemoval: false,
-      groupedColumnMode: false,
-      initialState: {
-        sorting:
-          this.sort === "" ? [] : [{ id: this.sort, desc: this.descending }],
-        globalFilter: this.query,
-        grouping: grouping === undefined ? [] : [grouping.id],
-      },
+    const sets = this.filters.map((filter) => {
+      const column = this.columns.find((each) => each.id === filter.id);
+
+      return readFilter(
+        filter,
+        this.rows,
+        (row) =>
+          column === undefined ? row[filter.id] : this.#valueOf(column, row),
+        this.filterValues[filter.id] ?? [],
+      );
     });
 
-    this.#matched = table.getFilteredRowModel().rows.length;
+    const { passing, nearly } = splitRows(this.rows.length, sets);
+
+    // Over the rows at these places, each still keyed by its place among all
+    const tableOf = (places: readonly number[]) =>
+      constructTable({
+        features,
+        columns,
+        data:
+          places.length === this.rows.length
+            ? [...this.rows]
+            : places.flatMap((place) => {
+                const row = this.rows[place];
+
+                return row === undefined ? [] : [row];
+              }),
+        getRowId: (row, index) => this.#keyOf(row, places[index] ?? index),
+        globalFilterFn: "includesString",
+        getColumnCanGlobalFilter: (column) =>
+          this.columns.find((entry) => entry.id === column.id)?.searchable !==
+          false,
+        enableSortingRemoval: false,
+        groupedColumnMode: false,
+        initialState: {
+          sorting:
+            this.sort === "" ? [] : [{ id: this.sort, desc: this.descending }],
+          globalFilter: this.query,
+          grouping: grouping === undefined ? [] : [grouping.id],
+        },
+      });
+
+    const table = tableOf(passing);
+    const found = table.getFilteredRowModel().rows;
+
+    this.#matched = found.length;
+
+    if (sets.length > 0) {
+      // The rows one set leaves out count towards it, if the search has them
+      const near =
+        this.query === "" || nearly.length === 0
+          ? nearly
+          : tableOf(nearly.map(({ row }) => row))
+              .getFilteredRowModel()
+              .rows.flatMap((row) => nearly[row.index] ?? []);
+
+      // Counts of the rows loaded so far would be wrong while there are more
+      this.#barSets = barSets(
+        sets,
+        this.more
+          ? undefined
+          : {
+              passing: found.flatMap((row) => passing[row.index] ?? []),
+              nearly: near,
+            },
+      );
+      this.#barValues = Object.fromEntries(
+        sets.flatMap(({ filter, on }) =>
+          on.size > 0 ? [[filter.id, [...on]]] : [],
+        ),
+      );
+    }
 
     // Each group's heading, then its rows unless it's folded away
     this.#shown = table.getRowModel().rows.flatMap((row): Shown[] => {
@@ -2758,6 +2956,165 @@ export class GwTable extends GwElement {
         shown.kind === "row" ? [[shown.key, index] as const] : [],
       ),
     );
+  }
+
+  /** Draws the filter bar, or takes it away with the last filter. */
+  #renderFilterBar() {
+    if (this.filters.length === 0) {
+      if (this.#filterBar === undefined) return;
+
+      this.#sizes.unobserve(this.#filterBar);
+      this.#filterBar.remove();
+      this.#filterBar = undefined;
+      this.#frame.classList.remove("barred");
+      this.#frame.style.removeProperty("--_gw-table-above");
+      this.#toolbar.append(this.#toolbarSlot);
+      this.#toolbar.hidden = false;
+
+      return;
+    }
+
+    const bar = this.#filterBar ?? this.#createFilterBar();
+
+    bar.sets = this.#barSets;
+    bar.values = this.#barValues;
+    bar.query = this.query;
+    bar.search = this.#search.hidden ? "none" : "always";
+    bar.searchLabel = this.searchLabel;
+    bar.shown = this.more ? undefined : this.#matched;
+    bar.total = this.more ? undefined : this.rows.length;
+    bar.countLabel = this.countLabel;
+    bar.filteredCountLabel = this.filteredCountLabel;
+    bar.clearLabel = this.clearLabel;
+    bar.filtersLabel = this.filtersLabel;
+    bar.closeLabel = this.closeLabel;
+    bar.narrowBelow = this.filtersNarrowBelow;
+  }
+
+  #createFilterBar() {
+    const bar = h(
+      "gw-filter-bar",
+      { exportparts: filterBarParts },
+      this.#toolbarSlot,
+    );
+
+    // The bar's own, not one from a control in the toolbar slot
+    bar.addEventListener("change", (event) => {
+      if (event.target !== bar) return;
+
+      event.stopPropagation();
+      this.#onFilters(bar);
+    });
+    this.#filterBar = bar;
+    this.#toolbar.hidden = true;
+    this.#frame.classList.add("barred");
+    this.#frame.prepend(bar);
+    this.#sizes.observe(bar);
+
+    return bar;
+  }
+
+  /** Takes on what the bar changed: the search, or a set's choices. */
+  #onFilters(bar: GwFilterBar) {
+    const { query, values } = bar;
+    let part: Kept = {};
+
+    if (query !== this.query) {
+      this.query = query;
+      part = { query };
+    }
+
+    if (values !== this.#barValues) {
+      // With nothing on and no search it was cleared, so nothing is kept
+      const cleared = query === "" && Object.keys(values).length === 0;
+
+      this.filterValues = cleared
+        ? {}
+        : Object.fromEntries(
+            this.filters.flatMap((filter) => {
+              const kept = this.filterValues[filter.id] ?? [];
+              const on = values[filter.id];
+
+              // A set not touched keeps what it had, and one that was keeps
+              // what's picked but not a choice for now
+              const next =
+                on === this.#barValues[filter.id]
+                  ? kept
+                  : takesOne(filter)
+                    ? (on ?? [])
+                    : [
+                        ...kept.filter(
+                          (value) =>
+                            !this.#barSets
+                              .find((set) => set.id === filter.id)
+                              ?.choices.some(
+                                (choice) => choice.value === value,
+                              ),
+                        ),
+                        ...(on ?? []),
+                      ];
+
+              return next.length > 0 ? [[filter.id, next]] : [];
+            }),
+          );
+      part = { ...part, filterValues: this.filterValues };
+    }
+
+    this.#change(part);
+  }
+
+  /**
+   * Moves the focus on from a control whose row the filters took out: to the
+   * same control in the row now in its place, or else to the bar.
+   */
+  #focusOn(gone: Element, from: Element, rows: readonly HTMLTableRowElement[]) {
+    const at = Number(from.getAttribute("data-index"));
+
+    const drawn = rows.filter((row) => row.dataset["key"]?.startsWith("row:"));
+
+    const row =
+      drawn.find((each) => Number(each.dataset["index"]) >= at) ?? drawn.at(-1);
+
+    const cell = gone.closest("td");
+
+    const own = ["press", "more"].find((name) => gone.classList.contains(name));
+
+    const target =
+      (cell &&
+        row?.cells[cell.cellIndex]?.querySelector(
+          own === undefined ? gone.localName : `button.${own}`,
+        )) ??
+      this.#pressOf(row) ??
+      (row?.hasAttribute("tabindex") ? row : null);
+
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+    else if (!this.#none.hidden && this.#noneClear.isConnected) {
+      this.#noneClear.focus({ preventScroll: true });
+    } else this.#filterBar?.focus({ preventScroll: true });
+  }
+
+  /** Says why no row shows, with a button to clear what left them out. */
+  #renderNone() {
+    const text =
+      this.rows.length === 0
+        ? this.emptyLabel
+        : Object.keys(this.#barValues).length > 0 && this.#filterBar
+          ? this.noFilterMatchLabel
+          : this.noMatchLabel;
+
+    if (!this.#filterBar || this.rows.length === 0) {
+      this.#none.textContent = text;
+
+      return;
+    }
+
+    // Only put there once, so the button keeps the focus
+    if (this.#noneClear.parentNode !== this.#none) {
+      this.#none.replaceChildren(this.#noneText, this.#noneClear);
+    }
+
+    this.#noneText.textContent = text;
+    this.#noneClear.textContent = this.clearLabel;
   }
 
   #toggleGroup(value: string) {
@@ -3686,6 +4043,18 @@ export class GwTable extends GwElement {
       if (target instanceof HTMLElement) target.focus({ preventScroll: true });
     }
 
+    if (
+      this.#filterBar &&
+      activeRow &&
+      active &&
+      !active.isConnected &&
+      !this.#indexOf.has(
+        activeRow.getAttribute("data-key")?.slice("row:".length) ?? "",
+      )
+    ) {
+      this.#focusOn(active, activeRow, rows);
+    }
+
     // Measured a frame later, once what's in the rows has drawn: measured at
     // once, a new row is short, and the frame's scroll clamps to fit it
     cancelAnimationFrame(this.#measuring);
@@ -3984,6 +4353,11 @@ export class GwTable extends GwElement {
       this.query = this.#search.value;
       this.#change({ query: this.query });
     });
+    this.#noneClear.addEventListener("click", () => {
+      // The button goes with what it cleared, so the bar takes the focus
+      this.#filterBar?.clear();
+      this.#filterBar?.focus({ preventScroll: true });
+    });
     this.#scroller.addEventListener("scroll", () => this.#placeThumb(), {
       passive: true,
     });
@@ -4064,9 +4438,15 @@ export class GwTable extends GwElement {
     // Rows sorted, searched, folded or arriving slide to their new places;
     // a change of columns or grouping redraws the table, and scrolling only
     // brings rows into view
-    const moved = ["rows", "sort", "descending", "query", "toggledGroups"].some(
-      (name) => changed.has(name),
-    );
+    const moved = [
+      "rows",
+      "sort",
+      "descending",
+      "query",
+      "filters",
+      "filterValues",
+      "toggledGroups",
+    ].some((name) => changed.has(name));
 
     const slide = moved
       ? measureLayout(this.#body, {
@@ -4080,6 +4460,8 @@ export class GwTable extends GwElement {
       "sort",
       "descending",
       "query",
+      "filters",
+      "filterValues",
       "group",
       "groupsCollapsed",
       "toggledGroups",
@@ -4115,7 +4497,12 @@ export class GwTable extends GwElement {
 
     if (changed.has("columns")) this.#warnColumns();
 
-    if (data.some((name) => changed.has(name))) {
+    // With filters, `more` also says whether the choices are counted
+    const process =
+      data.some((name) => changed.has(name)) ||
+      (changed.has("more") && this.filters.length > 0);
+
+    if (process) {
       this.#process();
       this.#revision++;
     }
@@ -4186,11 +4573,12 @@ export class GwTable extends GwElement {
       this.search === "never" ||
       (this.search !== "always" && this.rows.length < this.searchFrom);
 
+    this.#renderFilterBar();
+
     // Skeleton rows stand in for what's still to load, rather than saying
     // there's nothing
     this.#none.hidden = this.#matched > 0 || this.more;
-    this.#none.textContent =
-      this.rows.length === 0 ? this.emptyLabel : this.noMatchLabel;
+    this.#renderNone();
 
     // New skeleton rows with each page, rather than the old ones pushed down
     // past the rows that took their place, which reads as a layout shift

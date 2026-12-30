@@ -21,6 +21,18 @@ export const isText = (value: Json | undefined): value is string =>
 export const textsOf = (value: Json | undefined) =>
   Array.isArray(value) ? value.filter(isText) : undefined;
 
+/** The lists of text in a kept record, such as a table's filters by set id. */
+export const listsOf = (value: Json | undefined) =>
+  isRecord(value)
+    ? Object.fromEntries(
+        Object.entries(value).flatMap(([key, list]) => {
+          const texts = textsOf(list);
+
+          return texts === undefined ? [] : [[key, texts]];
+        }),
+      )
+    : undefined;
+
 /** Whether a kept value is a finite number, boxed as `isText` is. */
 const isNumber = (value: Json | undefined): value is number =>
   Object(value) instanceof Number && Number.isFinite(value);

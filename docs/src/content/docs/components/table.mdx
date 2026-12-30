@@ -134,9 +134,47 @@ const column = {
 };
 ```
 
+## Quick filters
+
+`filters` puts a [filter bar](/components/filter-bar) inside the table's border, over the headings, with the search, the choices and the count in it. The table does the matching and the counting: a row shows when it matches a picked choice in every set that has one, and each choice counts the rows it would show given the search and the other sets. A choice with none is greyed, unless it's on.
+
+<Demo id="table-quick-filters" layout="stack">
+  <gw-table label="Automations" row-key="name" group="owner" contained pressable-rows current-row="Daily summary" search="always" search-label="Search title or id" count-label="{count} automations" data-sample="filtered" style="--gw-table-max-height: 32rem" menu='[{"value":"run","label":"Run now"},{"value":"edit","label":"Edit"}]'></gw-table>
+</Demo>
+
+```ts
+table.filters = [
+  // A select, one at a time, of each coordinator the rows have
+  { id: "owner", label: "Coordinator", as: "select", allLabel: "Every coordinator" },
+  // Buttons, any number on, over what a row matches
+  {
+    id: "state",
+    label: "State",
+    choices: [
+      { value: "on", label: "On" },
+      { value: "failing", label: "Failing" },
+    ],
+    match: (row) => [row.on ? "on" : "off", row.failing ? "failing" : ""],
+  },
+];
+```
+
+Each set in `filters` has an `id` and a `label`, and may have:
+
+- `as`: `buttons` (the default), any number on, or `segmented` or `select`, one at a time.
+- `choices`: the `value` and `label` of each, in order. By default each value the rows match, sorted. One with an empty value is the choice of nothing, placed where you put it.
+- `match`: what a row matches, one value or several. By default the value of the column with the set's `id`, or the row's property of that name, so a set works for a column that's grouped, folded away or not drawn at all.
+- `allLabel`: the words for no choice in a select or a segmented control.
+
+`filter-values` holds what's picked, by set id, such as `{ "owner": ["Upkeep"] }`. Set it to start the table filtered, read it on `change`, and `storage-key` keeps it. A kept value that's no longer a choice is ignored until it is one again, or until the filters are cleared. Without `match`, `filters` can be written as JSON in the attribute.
+
+With anything filtered the count reads `3 of 91` beside Clear filters, and a set that leaves nothing shows a button under the message that clears the search and the choices. `count-label`, `filtered-count-label`, `clear-label` and `no-filter-match-label` set the words. With `more`, the choices and the total aren't counted, as the rows loaded so far would give wrong numbers.
+
+The `toolbar` slot moves into the bar. With `contained` the bar stays as the rows scroll; without, it scrolls away with the page. Under `34rem` of the bar's own width each set is a line of its own that scrolls sideways; `filters-narrow-below` changes that width. The bar's pieces are parts of the table, such as `::part(filter-choice-on)`, and it takes the filter bar's `--gw-filter-bar-*` properties.
+
 ## Toolbar and filters
 
-The `toolbar` slot sits beside the search field, for a page's own controls. A Filters button there can open a [popover](/components/popover) or [sheet](/components/sheet) of [filters](/components/filter), and the page shows only the rows they tick. Untick Offline here:
+The `toolbar` slot sits beside the search field, for a page's own controls. For a few choices someone flips often, [quick filters](#quick-filters) do the work. For long lists of them, a Filters button there can open a [popover](/components/popover) or [sheet](/components/sheet) of [filters](/components/filter), and the page shows only the rows they tick. Untick Offline here:
 
 <Demo id="table-filters" layout="stack">
   <gw-table label="Hosts" row-key="name" search="always" search-label="Search hosts" data-sample="hosts" data-filter="table-filter-state">
@@ -433,6 +471,8 @@ With [`pressable-rows`](#rows-that-can-be-picked), each row has one native butto
 
 A [`shrink`](#columns-that-give-way) cell that's cut off keeps its whole text in the cell, so it's read in full, and shows it as a tooltip to a pointer. A [folded](#columns-that-fold-on-a-phone) cell is read as part of the one it's under, its heading's name first. A [`groupExtra`](#grouping) is part of its heading button's name, so don't rely on a color alone to say what it means. With [`fill`](#filling-a-height) the rows scroll inside the table while the headings stay.
 
+[Quick filters](#quick-filters) are a [filter bar](/components/filter-bar#accessibility), which says what a screen reader hears and where the focus goes in it. A choice that's on says so with `aria-pressed`. When the filters take out the row that has the focus, such as after a switch in it is turned off, the same control in the row now in its place takes it, or the bar when no row is left.
+
 | Attribute | Its words |
 | --- | --- |
 | `label` | The table's name |
@@ -442,6 +482,9 @@ A [`shrink`](#columns-that-give-way) cell that's cut off keeps its whole text in
 | `resize-label` | Each handle, with `{column}` for its heading (`Resize {column}`) |
 | `wider-label`, `narrower-label`, `fit-label`, `reset-width-label`, `reset-all-label` | The resize menu's buttons |
 | `menu-label` | Each ⋮'s tooltip and the start of its name, and its column's hidden heading (`More actions`) |
+| `count-label`, `filtered-count-label` | With `filters`, the count (`{count} total`, `{shown} of {total}`), announced as it changes |
+| `clear-label`, `no-filter-match-label` | The buttons that clear the filters (`Clear filters`), and what it says when nothing matches them (`No rows match these filters`) |
+| `filters-label`, `close-label` | The filter bar's name, and its popover's close button (`Filters`, `Close`) |
 
 ## API reference
 
