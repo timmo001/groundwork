@@ -21,6 +21,8 @@ description: Narrow a list with checkboxes, counts and a search field, in a shee
 
 Stack filters in a [`gw-sheet`](/components/sheet) to narrow a list by state, where an item came from or both. Each header opens and closes its filter and counts the options showing. When the choice differs from the default, the count takes the accent color and a button clears the filter back to its default. Each option is a checkbox with an optional description and count.
 
+For the few choices people switch between often, use a [filter bar](/components/filter-bar): it keeps them in view over the list as buttons, a segmented control or a select, beside a search field. Use filters for long lists of options or ones with descriptions, and put their sheet's button in the bar's slot to have both.
+
 ```html
 <gw-button id="open-filters" variant="neutral" appearance="outlined" icon="M…">Filters</gw-button>
 <gw-sheet id="list-filters" heading="Filters" style="--gw-filter-inset: var(--gw-space-4)">

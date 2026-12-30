@@ -178,6 +178,7 @@ export default defineConfig(
                   "/components/sortable-list",
                   "/components/volume",
                   "/components/filter",
+                  "/components/filter-bar",
                   "/components/settings-controls",
                 ],
               },

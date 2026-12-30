@@ -123,6 +123,8 @@ export * from "./gw-facts.js";
 
 export * from "./gw-filter.js";
 
+export * from "./gw-filter-bar.js";
+
 export * from "./gw-fade-in.js";
 
 export * from "./gw-frame.js";

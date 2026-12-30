@@ -33,6 +33,7 @@ import "./gw-expansion.js";
 import "./gw-facts.js";
 import "./gw-fade-in.js";
 import "./gw-filter.js";
+import "./gw-filter-bar.js";
 import "./gw-frame.js";
 import "./gw-gauge.js";
 import "./gw-image-viewer.js";

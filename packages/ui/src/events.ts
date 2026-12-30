@@ -54,6 +54,9 @@ export interface GwEventMap {
     change: Event;
     toggle: Event;
   };
+  "gw-filter-bar": {
+    change: Event;
+  };
   "gw-image-viewer": {
     "gw-image-change": CustomEvent<{ index: number }>;
     close: Event;

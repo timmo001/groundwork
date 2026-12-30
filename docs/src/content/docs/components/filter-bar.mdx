@@ -1,0 +1,135 @@
+---
+title: Filter bar
+search:
+  keywords:
+    - gw-filter-bar
+    - quick filters
+    - search bar
+    - toggle buttons
+    - clear filters
+description: A list's quick filters in one bar, with search, toggles, selects and a count.
+---
+
+<Demo id="filter-bar" layout="stack">
+  <gw-card flush>
+    <gw-filter-bar data-sample="automations" search-label="Search automations" count-label="{count} automations" sets='[{"id":"coordinator","label":"Coordinator","as":"select","allLabel":"Every coordinator","choices":[{"value":"general","label":"General"},{"value":"docs","label":"Docs"},{"value":"home","label":"Home"}]},{"id":"state","label":"State","choices":[{"value":"on","label":"On"},{"value":"off","label":"Off"},{"value":"imported","label":"Imported"},{"value":"failing","label":"Failing"},{"value":"parked","label":"Parked"}]},{"id":"trigger","label":"Trigger","choices":[{"value":"schedule","label":"Schedule"},{"value":"event","label":"Event"},{"value":"hand","label":"By hand"}]}]'></gw-filter-bar>
+    <ul aria-label="Automations" style="margin: 0; padding: 0; list-style: none"></ul>
+  </gw-card>
+</Demo>
+
+The quick filters over a list, whatever the list is: a search field, sets of choices and a count, on one line where the bar has room for them. It only shows state and reports presses, so matching and counting are the page's. Put it over your own rows in a [`gw-card`](/components/card) with `flush`.
+
+```html
+<gw-card flush>
+  <gw-filter-bar id="filters" search-label="Search automations" count-label="{count} automations" sets='[
+    {"id":"coordinator","label":"Coordinator","as":"select","allLabel":"Every coordinator","choices":[
+      {"value":"general","label":"General","count":3},
+      {"value":"docs","label":"Docs","count":3}
+    ]},
+    {"id":"state","label":"State","choices":[
+      {"value":"on","label":"On","count":6},
+      {"value":"off","label":"Off","count":2},
+      {"value":"parked","label":"Parked","count":0}
+    ]}
+  ]' shown="8" total="8"></gw-filter-bar>
+  <!-- your rows -->
+</gw-card>
+```
+
+```ts
+import type { GwFilterBar } from "@timmo001/groundwork-ui";
+
+const bar = document.querySelector<GwFilterBar>("#filters")!;
+
+bar.addEventListener("change", (event) => {
+  // A control of your own in the slot fires change too
+  if (event.target !== bar) return;
+
+  const { values, query } = bar;
+  // Show what matches, then set bar.shown, bar.total and each choice's count
+});
+```
+
+`values` holds what's on by set id, such as `{ "state": ["off"] }`, and leaves out a set with nothing on. The bar fires one `change` for the search, a choice or a clear. `clear()` does what Clear filters does.
+
+## Sets
+
+Each set has an `id`, a `label` that names it for a screen reader, its `choices` and how it's drawn, `as`:
+
+| `as` | Draws | Picks |
+| --- | --- | --- |
+| `buttons` (the default) | A row of toggle buttons | Any number |
+| `segmented` | A [`gw-segmented`](/components/segmented-control) control | One |
+| `select` | A [`gw-select`](/components/select), labeled by `label` | One |
+
+A choice has a `value`, a `label` and an optional `count`, how many it would show. At `0` it's greyed and can't be pressed, unless it's on. A segmented control and a select start with the choice of nothing, worded by the set's `allLabel` (`All`). Give a choice an empty `value` to place it yourself, with its own count.
+
+<Demo id="filter-bar-kinds" layout="stack">
+  <gw-card flush>
+    <gw-filter-bar data-sample="work" sets='[{"id":"repository","label":"Repository","as":"select","allLabel":"Any repository","choices":[{"value":"frontend","label":"frontend"},{"value":"bridge","label":"bridge"},{"value":"site","label":"site"}]},{"id":"label","label":"Label","as":"select","allLabel":"Any label","choices":[{"value":"design","label":"Design"},{"value":"tests","label":"Tests"},{"value":"dashboards","label":"Dashboards"}]},{"id":"scope","label":"Scope","as":"segmented","choices":[{"value":"work","label":"Work"},{"value":"personal","label":"Personal"},{"value":"","label":"All"}]},{"id":"kind","label":"Kind","choices":[{"value":"pr","label":"PRs"},{"value":"issue","label":"Issues"},{"value":"notification","label":"Notifications"}]}]'>
+      <gw-button variant="neutral" appearance="plain" size="small" toggle>Newest first</gw-button>
+    </gw-filter-bar>
+    <ul aria-label="Work" style="margin: 0; padding: 0; list-style: none"></ul>
+  </gw-card>
+</Demo>
+
+```html
+<gw-filter-bar sets='[
+  {"id":"repository","label":"Repository","as":"select","allLabel":"Any repository","choices":[…]},
+  {"id":"label","label":"Label","as":"select","allLabel":"Any label","choices":[…]},
+  {"id":"scope","label":"Scope","as":"segmented","choices":[
+    {"value":"work","label":"Work","count":4},
+    {"value":"personal","label":"Personal","count":3},
+    {"value":"","label":"All","count":7}
+  ]},
+  {"id":"kind","label":"Kind","choices":[…]}
+]'>
+  <gw-button variant="neutral" appearance="plain" size="small" toggle>Newest first</gw-button>
+</gw-filter-bar>
+```
+
+The default slot holds the page's own controls, after the search and selects.
+
+## Narrow bars
+
+The bar goes by its own width, not the window's. Where one line doesn't fit, the search, selects and count go first and the sets under them. Below `34rem`, set with `narrow-below` in pixels:
+
+- Each set is a line of its own that scrolls sideways, with its edge faded.
+- One select sits beside the search. Two or more go behind a Filters button that counts the ones in use, and opens them in a [popover](/components/popover), a bottom sheet on a phone.
+- The count is one button, such as `3 of 91 ×`, that clears the filters.
+
+## Filter bar or filter
+
+Use the filter bar for the few choices people switch between often, which stay in view over the list. Use [`gw-filter`](/components/filter) in a [sheet](/components/sheet) for long lists of options, or ones with descriptions. A page can have both: put the sheet's Filters button in the bar's slot.
+
+## Styling
+
+| Property | What it sets | Default |
+| --- | --- | --- |
+| `--gw-filter-bar-padding` | The space inside the bar | `--gw-space-2 --gw-space-3` |
+| `--gw-filter-bar-gap`, `--gw-filter-bar-set-gap`, `--gw-filter-bar-choice-gap` | The gaps between controls, sets and a set's buttons | `--gw-space-2`, `--gw-space-5`, `--gw-space-1` |
+| `--gw-filter-bar-search-width`, `--gw-filter-bar-select-width` | The search field's width on one line, and each select's | `13rem`, `11rem` |
+| `--gw-filter-bar-field-scale`, `--gw-filter-bar-button-scale`, `--gw-filter-bar-segmented-scale` | The size of the fields, buttons and segmented controls | `0.8`, small |
+| `--gw-filter-bar-on-background`, `--gw-filter-bar-on-border-color`, `--gw-filter-bar-on-color` | A button that's on | The accent |
+| `--gw-filter-bar-border-color` | The line under the bar and between sets | `--gw-color-border-normal` |
+
+Each piece is a part: `search`, `select`, `set`, `choice`, `choice-on`, `segmented`, `count`, `clear` and the rest under [API reference](#api-reference). It's built from [`gw-input`](/components/input), `gw-select`, `gw-segmented`, `gw-button`, [`gw-row`](/components/layout) and `gw-popover`.
+
+## Accessibility and other languages
+
+Each set of buttons is a group named by its `label`, and each button says whether it's pressed. The count is announced politely once typing settles. A choice that drops to `0` while it has the focus stays focusable until you move on, and when a focused control goes, the focus moves to a neighbor or to the bar.
+
+| Attribute | What it names | Default |
+| --- | --- | --- |
+| `search-label` | The search field and its placeholder | Search |
+| `count-label` | The count, with `{count}` | `{count} total` |
+| `filtered-count-label` | The count while filtered, with `{shown}` and `{total}` | `{shown} of {total}` |
+| `clear-label` | The button that clears | Clear filters |
+| `filters-label` | The narrow Filters button and popover, and the bar | Filters |
+| `close-label` | The popover's close button | Close |
+
+Each set's `label` and `allLabel` are yours to translate too.
+
+## API reference
+
+<ElementApi tags={["gw-filter-bar"]} />
