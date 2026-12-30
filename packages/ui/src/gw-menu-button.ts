@@ -600,6 +600,11 @@ export class GwMenuButton extends GwElement {
     super.disconnectedCallback();
   }
 
+  /** Focuses its button, such as when a popover opened from one of its items closes. */
+  override focus(options?: FocusOptions) {
+    this.#trigger.focus(options);
+  }
+
   /** Closes the menu, leaving the focus where it is. */
   close() {
     this.#menu.close();

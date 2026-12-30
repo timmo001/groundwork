@@ -31430,6 +31430,20 @@
             },
             {
               "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "description": "Focuses its button, such as when a popover opened from one of its items closes."
+            },
+            {
+              "kind": "method",
               "name": "close",
               "description": "Closes the menu, leaving the focus where it is."
             },
