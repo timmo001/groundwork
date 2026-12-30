@@ -605,6 +605,12 @@ export class GwFilterBar extends GwElement {
 
   #frame = 0;
 
+  /** The slotted elements whose sizes are watched. */
+  #watched: readonly Element[] = [];
+
+  /** The layout inputs the last fit was for. */
+  #fitted = "";
+
   constructor() {
     super();
     this.sets = [];
@@ -718,10 +724,15 @@ export class GwFilterBar extends GwElement {
     });
     this.#clear.addEventListener("click", () => this.clear());
     this.#slot.addEventListener("slotchange", () => {
-      for (const element of this.#slotted()) {
-        this.#resize.observe(element);
+      const slotted = this.#slotted();
+
+      for (const element of this.#watched) {
+        if (!slotted.includes(element)) this.#resize.unobserve(element);
       }
 
+      for (const element of slotted) this.#resize.observe(element);
+
+      this.#watched = slotted;
       this.requestUpdate("slot");
     });
     // A choice kept focusable at 0 is disabled once the focus leaves it
@@ -899,9 +910,10 @@ export class GwFilterBar extends GwElement {
       }),
     );
 
-    for (const value of view.buttons.keys()) {
+    for (const [value, button] of view.buttons) {
       if (!set.choices.some((choice) => choice.value === value)) {
         view.buttons.delete(value);
+        this.#resize.unobserve(button);
       }
     }
   }
@@ -972,8 +984,19 @@ export class GwFilterBar extends GwElement {
   #renderSets() {
     const sets = Array.isArray(this.sets) ? this.sets : [];
     const views = sets.map((set) => this.#view(set));
+    const gone = new Set(this.#views.values());
 
     this.#views = new Map(views.map((view) => [view.key, view]));
+
+    for (const view of views) gone.delete(view);
+
+    for (const view of gone) {
+      if (view.segmented) this.#resize.unobserve(view.segmented);
+
+      for (const button of view.buttons.values()) {
+        this.#resize.unobserve(button);
+      }
+    }
 
     sets.forEach((set, index) => {
       const view = views[index];
@@ -1071,6 +1094,47 @@ export class GwFilterBar extends GwElement {
     return text;
   }
 
+  /**
+   * What can change which layout fits, as a string: the sets and their words,
+   * and what sits beside them. Picking a choice changes none of it, so a fit,
+   * which forces a layout, is left out. The size watch sees the rest, such as
+   * fonts.
+   */
+  #layoutInputs() {
+    const sets = Array.isArray(this.sets) ? this.sets : [];
+    const total = String(this.total ?? "").length;
+
+    // Filtering changes the count's width only where its unfiltered words are
+    // longer than the filtered ones and Clear filters, which it keeps room for
+    const long =
+      this.countLabel.length >
+      this.filteredCountLabel.length + total + this.clearLabel.length;
+
+    return JSON.stringify([
+      this.search,
+      this.narrowBelow,
+      this.countLabel,
+      this.filteredCountLabel,
+      this.clearLabel,
+      total,
+      this.#count.hidden,
+      long && this.#isFiltered(),
+      sets.map((set) => {
+        const view = this.#views.get(`${set.as ?? "buttons"} ${set.id}`);
+
+        return [
+          view?.key,
+          set.allLabel,
+          set.choices.map((choice: FilterBarChoice) => [
+            choice.value,
+            choice.label,
+            choice.count === undefined ? 0 : view?.digits.get(choice.value),
+          ]),
+        ];
+      }),
+    ]);
+  }
+
   /** Takes the layout the bar's own width has room for. */
   #fit() {
     const width = this.#ruler.clientWidth;
@@ -1135,6 +1199,12 @@ export class GwFilterBar extends GwElement {
     }
 
     this.#said = text;
+
+    const inputs = this.#layoutInputs();
+
+    if (inputs === this.#fitted && !changed.has("slot")) return;
+
+    this.#fitted = inputs;
 
     // After the controls' own updates, which this one has queued
     queueMicrotask(() => this.#fit());

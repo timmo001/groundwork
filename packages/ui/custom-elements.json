@@ -23621,6 +23621,26 @@
               "default": "0"
             },
             {
+              "kind": "field",
+              "name": "#watched",
+              "privacy": "private",
+              "type": {
+                "text": "readonly Element[]"
+              },
+              "default": "[]",
+              "description": "The slotted elements whose sizes are watched."
+            },
+            {
+              "kind": "field",
+              "name": "#fitted",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "The layout inputs the last fit was for."
+            },
+            {
               "kind": "method",
               "name": "focus",
               "parameters": [
@@ -23876,6 +23896,12 @@
               "kind": "method",
               "name": "#renderCount",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#layoutInputs",
+              "privacy": "private",
+              "description": "What can change which layout fits, as a string: the sets and their words,\nand what sits beside them. Picking a choice changes none of it, so a fit,\nwhich forces a layout, is left out. The size watch sees the rest, such as\nfonts."
             },
             {
               "kind": "method",
