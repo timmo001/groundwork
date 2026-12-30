@@ -7,6 +7,23 @@
 import { css, h } from "./element.js";
 import { deepActive } from "./focus-trap.js";
 import type {} from "./gw-button.js";
+import type { CloseWay } from "./scrim.js";
+
+/**
+ * Sends `before-close` from `host` for a close a person asked for, and says
+ * whether the page let it happen. It doesn't bubble, so one from an overlay
+ * inside another component never reaches an outer listener.
+ */
+export const sendBeforeClose = (
+  host: HTMLElement,
+  detail: {
+    readonly reason: CloseWay | "action";
+    readonly returnValue?: string;
+  },
+) =>
+  host.dispatchEvent(
+    new CustomEvent("before-close", { cancelable: true, detail }),
+  );
 
 /**
  * The discard view's styles, for any surface that uses `Dismissal`. While it

@@ -11,11 +11,11 @@ import {
   sheetLayout,
   watchSheetRule,
 } from "./adaptive.js";
-import { Dismissal, dismissalStyles } from "./dismiss.js";
+import { Dismissal, dismissalStyles, sendBeforeClose } from "./dismiss.js";
 import { GwElement, css, h } from "./element.js";
 import { escapeTaken } from "./escape.js";
 import type {} from "./gw-button.js";
-import { dismissOnPress, watchCloseRequests } from "./scrim.js";
+import { type CloseWay, dismissOnPress, watchCloseRequests } from "./scrim.js";
 import { deepActive } from "./focus-trap.js";
 import { returnTo } from "./overflow.js";
 import {
@@ -107,6 +107,7 @@ const closeIcon =
  * @cssprop --gw-dialog-scrollbar-thumb-hovered - A thumb's fill under the pointer. Defaults to `--gw-scrollbar-inner-thumb-hovered`.
  * @cssprop --gw-dialog-scrollbar-track - Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.
  *
+ * @fires {CustomEvent<{ reason: CloseWay | "action", returnValue: string }>} before-close - Before a person closes it, with `reason`: `button` (the close button), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`, which `returnValue` then holds; `""` for the rest). Cancel it with `preventDefault()` to keep it open, or set `dirty` to have it ask or not. Not sent by `close()`, `open = false` or Discard, and doesn't bubble. Chrome on Android still closes it on a second Back in a row with nothing pressed between.
  * @fires {Event} close - When it closes; `returnValue` holds the button's value.
  */
 export class GwDialog extends GwElement {
@@ -356,7 +357,7 @@ export class GwDialog extends GwElement {
       footer: this.#footer,
     },
     this,
-    () => this.#dismissal.request(),
+    () => this.#request("swipe"),
   );
 
   // Stops watching the screen for a switch between sheet and modal
@@ -400,11 +401,42 @@ export class GwDialog extends GwElement {
     else if (this.#dialog.open) this.#sheet.attach();
   };
 
+  // A person closing it, or an Esc or Back while it asks, which goes back to
+  // editing. False when `before-close` refused
+  #request(reason: CloseWay) {
+    if (!this.#dismissal.asking) {
+      if (!sendBeforeClose(this, { reason, returnValue: "" })) return false;
+
+      // The listener may have closed it itself
+      if (!this.open) return true;
+    }
+
+    this.#dismissal.request();
+
+    return true;
+  }
+
+  // A press on the backdrop: with changes, nothing happens
+  #dismissOutside() {
+    if (this.noOutsideClose || this.#dismissal.asking) return;
+
+    if (!sendBeforeClose(this, { reason: "outside", returnValue: "" })) return;
+
+    if (this.open && !this.#dismissal.dirty) this.close();
+  }
+
   readonly #onAction = (event: Event) => {
     const target = event.target;
 
-    if (target instanceof HTMLElement && target.hasAttribute("value")) {
-      this.close(target.getAttribute("value") ?? "");
+    if (!(target instanceof HTMLElement) || !target.hasAttribute("value")) {
+      return;
+    }
+
+    const returnValue = target.getAttribute("value") ?? "";
+
+    // Not if the listener closed it itself, with a value of its own
+    if (sendBeforeClose(this, { reason: "action", returnValue }) && this.open) {
+      this.close(returnValue);
     }
   };
 
@@ -426,33 +458,28 @@ export class GwDialog extends GwElement {
   };
 
   // After two Escs in a row with nothing else pressed, the browser closes it
-  // whatever `cancel` says, so with changes, asking about them or
-  // `no-back-close`, Esc is taken at the key instead. Something open inside
-  // still gets it first
+  // whatever `cancel` says, so Esc is always taken at the key instead.
+  // Something open inside still gets it first
   readonly #onKeydown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
-
-    const { asking, dirty } = this.#dismissal;
-
-    if (!dirty && !asking && !this.noBackClose) return;
 
     if (escapeTaken(event, this.#dialog)) return;
 
     event.preventDefault();
     event.stopPropagation();
 
-    if (asking || !this.noBackClose) this.#dismissal.request();
+    if (this.#dismissal.asking || !this.noBackClose) this.#request("back");
   };
 
-  // Esc and the close button close it at once while nothing has changed,
-  // and ask first once something has
+  // Back, the shell's included, comes as `cancel`: it closes it at once while
+  // nothing has changed, and asks first once something has
   readonly #onCancel = (event: Event) => {
     // Nor is a `cancel` from inside, such as a file picker's
     if (event.target !== this.#dialog) return;
 
     event.preventDefault();
 
-    if (this.#dismissal.asking || !this.noBackClose) this.#dismissal.request();
+    if (this.#dismissal.asking || !this.noBackClose) this.#request("back");
   };
 
   protected override create(root: ShadowRoot) {
@@ -461,11 +488,9 @@ export class GwDialog extends GwElement {
     this.#dialog.addEventListener("keydown", this.#onKeydown);
     // A press on the backdrop closes it too, but only while nothing has
     // changed, so a stray tap never throws work away
-    dismissOnPress(this.#dialog, () => {
-      if (!this.#dismissal.dirty && !this.noOutsideClose) this.close();
-    });
+    dismissOnPress(this.#dialog, () => this.#dismissOutside());
     this.#closeButton.addEventListener("click", () => {
-      this.#dismissal.request();
+      this.#request("button");
     });
     this.#header.append(this.#heading, this.#closeButton);
     this.#footer.addEventListener("click", this.#onAction);

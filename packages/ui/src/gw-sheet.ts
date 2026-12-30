@@ -10,7 +10,7 @@ import {
   opensAsSheet,
   sheetQuery,
 } from "./adaptive.js";
-import { Dismissal, dismissalStyles } from "./dismiss.js";
+import { Dismissal, dismissalStyles, sendBeforeClose } from "./dismiss.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { escapeTaken } from "./escape.js";
 import { deepActive, trapTab } from "./focus-trap.js";
@@ -93,7 +93,7 @@ const backIcon =
  * @attr {string} handle-label - The bar's name, for an app in another language. Defaults to `Size`.
  * @attr {number} swipe-speed - How fast, in pixels a second, a release counts as a quick swipe. Defaults to `500`.
  * @attr {number} close-distance - How far, in pixels, below its smallest size a slow drag closes it, never more than half that size. Defaults to `56`.
- * @attr {boolean} ask-before-close - After an `input` or `change` in its content, a person closing it is asked whether to discard. `close()` still closes at once.
+ * @attr {boolean} ask-before-close - After an `input` or `change` in its content, a person closing it, or `toggle()`, asks whether to discard. `close()` still closes at once.
  * @attr {string} discard-question - The question, for an app in another language. Defaults to `Discard your changes?`.
  * @attr {string} keep-label - The button that goes back to editing. Defaults to `Keep editing`.
  * @attr {string} discard-label - The button that closes without saving. Defaults to `Discard`.
@@ -136,6 +136,7 @@ const backIcon =
  * @cssprop --gw-sheet-shadow - The shadow. Defaults to `--gw-shadow-l`.
  * @cssprop --gw-sheet-backdrop - The backdrop over the page. Defaults to `rgb(0 0 0 / 40%)`, or `15%` with `live`.
  *
+ * @fires {CustomEvent<{ reason: CloseWay }>} before-close - Before a person closes it, with `reason`: `button` (the close button or `toggle()`), `outside`, `back` (Esc or Back) or `swipe`. Cancel it with `preventDefault()` to keep it open, or set `dirty` to have `ask-before-close` ask or not. Not sent by `close()` or Discard, and doesn't bubble.
  * @fires {Event} close - When it closes.
  * @fires {Event} back - When Back is pressed, to show the step before.
  */
@@ -546,15 +547,25 @@ export class GwSheet extends GwElement {
     this.#surface.hidePopover();
   }
 
-  // A person closing it, which the options can hold back
+  // A person closing it, which the options and `before-close` can hold back.
+  // False when the page refused
   #dismiss(way: CloseWay) {
     const { asking } = this.#dismissal;
 
     // While it asks, Back still goes back to editing
-    if (closeHeld(this, way) && !(way === "back" && asking)) return;
+    if (closeHeld(this, way) && !(way === "back" && asking)) return true;
+
+    if (!asking) {
+      if (!sendBeforeClose(this, { reason: way })) return false;
+
+      // The listener may have closed it itself
+      if (!this.open) return true;
+    }
 
     if (this.askBeforeClose || asking) this.#dismissal.request();
     else this.close();
+
+    return true;
   }
 
   #setDismissal() {
@@ -566,9 +577,13 @@ export class GwSheet extends GwElement {
     );
   }
 
-  /** Opens it, or closes it if it's open, as the button that opens it would. */
+  /**
+   * Opens it, or closes it if it's open, as the button that opens it would,
+   * sending `before-close` and, with `ask-before-close`, asking first when
+   * there are changes.
+   */
   toggle() {
-    if (this.open) this.close();
+    if (this.open) this.#dismiss("button");
     else this.show();
   }
 

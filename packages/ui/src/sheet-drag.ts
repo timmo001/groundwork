@@ -184,7 +184,8 @@ const contentOf = (element: Element) =>
  * another layout, and `stop()` as it closes. While attached, `host` has
  * `--gw-sheet-body-height`, the height its content has to fill. A swipe that
  * closes calls `close`, which either closes it, calling `stop()`, or keeps it
- * open, such as to ask about edits. With the surface's `data-view` set to
+ * open, such as to ask about edits, or returns `false` to refuse, which puts it
+ * back where the drag started. With the surface's `data-view` set to
  * `discard`, as `Dismissal` does, it takes its content's height.
  */
 export class SheetDrag {
@@ -194,7 +195,7 @@ export class SheetDrag {
 
   readonly #options: SheetDragOptions;
 
-  readonly #close: (way: "swipe") => void;
+  readonly #close: (way: "swipe") => boolean | void;
 
   readonly #grip = h(
     "div",
@@ -234,7 +235,7 @@ export class SheetDrag {
     host: HTMLElement,
     parts: SheetParts,
     options: SheetDragOptions,
-    close: (way: "swipe") => void,
+    close: (way: "swipe") => boolean | void,
   ) {
     this.#host = host;
     this.#parts = parts;
@@ -657,10 +658,19 @@ export class SheetDrag {
             min - pos >= Math.min(this.#options.closeDistance ?? 56, min / 2)));
 
       if (closes) {
-        this.#close("swipe");
+        const refused = this.#close("swipe") === false;
 
         // Asking about edits, it keeps the size it had, to go back to
         if (this.#listening === undefined || this.#asking) return;
+
+        // Refused, it goes back to where it was
+        if (refused) {
+          const now = this.#sizes();
+
+          this.#settle(Math.min(Math.max(drag.start, now.min), now.max), now);
+
+          return;
+        }
       }
 
       this.#settle(min, sizes);

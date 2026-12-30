@@ -10,7 +10,7 @@ import {
   opensAsSheet,
   sheetLayout,
 } from "./adaptive.js";
-import { Dismissal, dismissalStyles } from "./dismiss.js";
+import { Dismissal, dismissalStyles, sendBeforeClose } from "./dismiss.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { escapeTaken } from "./escape.js";
 import { tabbables, trapTab } from "./focus-trap.js";
@@ -18,7 +18,7 @@ import { hideEmptyFooter } from "./footer-slot.js";
 import type {} from "./gw-button.js";
 import { type StepDirection, slideStep } from "./motion.js";
 import { besideLayout, besidePositionTry } from "./placement.js";
-import { Scrim } from "./scrim.js";
+import { type CloseWay, Scrim } from "./scrim.js";
 import {
   SheetDrag,
   type SheetResize,
@@ -48,7 +48,8 @@ const backIcon =
  * outside. A clear scrim covers the page while it's open, so that click only
  * closes it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,
  * wrapping at the ends, so it's a modal dialog to the keyboard too. Open it
- * with `show(anchor)`, or `toggle(anchor)` from a key that also closes it. It
+ * with `show(anchor)`, or `toggle(anchor)` from a key that also closes it,
+ * asking first when it's dirty. It
  * focuses the close button, or the first element in its content with
  * `autofocus`, such as a field it's opened to fill in. Put buttons in the
  * `actions` slot: a click on one with a `value` closes it with that value,
@@ -138,6 +139,7 @@ const backIcon =
  * @cssprop --gw-popover-scrollbar-thumb-hovered - A thumb's fill under the pointer. Defaults to `--gw-scrollbar-inner-thumb-hovered`.
  * @cssprop --gw-popover-scrollbar-track - Its scrollbars' track. Defaults to `--gw-scrollbar-inner-track`, clear.
  *
+ * @fires {CustomEvent<{ reason: CloseWay | "action", returnValue: string }>} before-close - Before a person closes it, with `reason`: `button` (the close button or `toggle()`), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`, which `returnValue` then holds; `""` for the rest). Cancel it with `preventDefault()` to keep it open, or set `dirty` to have it ask or not. Not sent by `close()` or Discard, and doesn't bubble.
  * @fires {Event} close - When it closes; `returnValue` holds the button's value.
  * @fires {Event} back - When Back is pressed, to show the step before.
  */
@@ -488,7 +490,7 @@ export class GwPopover extends GwElement {
       footer: this.#footer,
     },
     this,
-    () => this.#dismissal.request(),
+    () => this.#request("swipe"),
   );
 
   readonly #dismissal = new Dismissal(
@@ -500,13 +502,15 @@ export class GwPopover extends GwElement {
 
   // A click outside closes it at once, unless there are changes: then it
   // does nothing. So does the back gesture, unless there's a step to go back
+  // or the question shows, which it takes back to editing
   readonly #scrim = new Scrim(
     () => {
-      if (!this.noOutsideClose) this.#dismissOutside();
+      if (!this.noOutsideClose) this.#dismissOutside("outside");
     },
     () => {
-      if (this.back && !this.#dismissal.asking) this.#goBack();
-      else if (!this.noBackClose) this.#dismissOutside();
+      if (this.#dismissal.asking) this.#dismissal.keep();
+      else if (this.back) this.#goBack();
+      else if (!this.noBackClose) this.#dismissOutside("back");
     },
   );
 
@@ -593,7 +597,7 @@ export class GwPopover extends GwElement {
    * so the button needs no toggle of its own.
    */
   toggle(anchor?: Element) {
-    if (this.open) this.#dismissal.request();
+    if (this.open) this.#request("button");
     else this.show(anchor);
   }
 
@@ -633,8 +637,28 @@ export class GwPopover extends GwElement {
     );
   }
 
-  #dismissOutside() {
-    if (!this.#dismissal.dirty) this.close();
+  // A person closing it, or an Esc while it asks, which goes back to editing.
+  // False when `before-close` refused
+  #request(reason: CloseWay) {
+    if (!this.#dismissal.asking) {
+      if (!sendBeforeClose(this, { reason, returnValue: "" })) return false;
+
+      // The listener may have closed it itself
+      if (!this.open) return true;
+    }
+
+    this.#dismissal.request();
+
+    return true;
+  }
+
+  // A press outside, or Back: with changes, nothing happens
+  #dismissOutside(reason: "outside" | "back") {
+    if (this.#dismissal.asking) return;
+
+    if (!sendBeforeClose(this, { reason, returnValue: "" })) return;
+
+    if (this.open && !this.#dismissal.dirty) this.close();
   }
 
   #goBack() {
@@ -657,7 +681,7 @@ export class GwPopover extends GwElement {
     event.stopPropagation();
 
     // While it asks, Esc still goes back to editing
-    if (this.#dismissal.asking || !this.noBackClose) this.#dismissal.request();
+    if (this.#dismissal.asking || !this.noBackClose) this.#request("back");
   };
 
   #placementFor(anchor: Element | undefined) {
@@ -740,8 +764,15 @@ export class GwPopover extends GwElement {
   readonly #onAction = (event: Event) => {
     const target = event.target;
 
-    if (target instanceof HTMLElement && target.hasAttribute("value")) {
-      this.close(target.getAttribute("value") ?? "");
+    if (!(target instanceof HTMLElement) || !target.hasAttribute("value")) {
+      return;
+    }
+
+    const returnValue = target.getAttribute("value") ?? "";
+
+    // Not if the listener closed it itself, with a value of its own
+    if (sendBeforeClose(this, { reason: "action", returnValue }) && this.open) {
+      this.close(returnValue);
     }
   };
 
@@ -757,7 +788,7 @@ export class GwPopover extends GwElement {
     this.#popover.addEventListener("toggle", this.#onToggle);
     this.#popover.addEventListener("keydown", this.#onKeydown);
     this.#closeButton.addEventListener("click", () => {
-      this.#dismissal.request();
+      this.#request("button");
     });
     this.#header.append(this.#closeButton);
     this.#backButton.addEventListener("click", () => this.#goBack());

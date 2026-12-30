@@ -661,6 +661,25 @@
       "path": "src/dismiss.ts",
       "declarations": [
         {
+          "kind": "function",
+          "name": "sendBeforeClose",
+          "parameters": [
+            {
+              "name": "host",
+              "type": {
+                "text": "HTMLElement"
+              }
+            },
+            {
+              "name": "detail",
+              "type": {
+                "text": "{\n    readonly reason: CloseWay | \"action\";\n    readonly returnValue?: string;\n  }"
+              }
+            }
+          ],
+          "description": "Sends `before-close` from `host` for a close a person asked for, and says\nwhether the page let it happen. It doesn't bubble, so one from an overlay\ninside another component never reaches an outer listener."
+        },
+        {
           "kind": "variable",
           "name": "dismissalStyles",
           "default": "css` .discard { display: none; } [data-view=\"discard\"] > :not(.discard) { display: none; } [data-view=\"discard\"] > .discard { display: block; } .discard p { margin: 0; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } .discard footer { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); justify-content: flex-end; margin-block-start: var(--gw-space-4); padding: 0; } .discard gw-button { --gw-button-scale: var(--gw-discard-scale, 0.8); } `",
@@ -837,6 +856,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "sendBeforeClose",
+          "declaration": {
+            "name": "sendBeforeClose",
+            "module": "src/dismiss.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "dismissalStyles",
@@ -18393,7 +18420,7 @@
                 "text": "SheetDrag"
               },
               "readonly": true,
-              "default": "new SheetDrag( this, { surface: this.#dialog, body: this.#body, header: this.#header, footer: this.#footer, }, this, () => this.#dismissal.request(), )"
+              "default": "new SheetDrag( this, { surface: this.#dialog, body: this.#body, header: this.#header, footer: this.#footer, }, this, () => this.#request(\"swipe\"), )"
             },
             {
               "kind": "field",
@@ -18442,6 +18469,24 @@
               "name": "#place",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#request",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reason",
+                  "type": {
+                    "text": "CloseWay"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#dismissOutside",
+              "privacy": "private"
             },
             {
               "kind": "field",
@@ -18792,6 +18837,13 @@
             }
           ],
           "events": [
+            {
+              "type": {
+                "text": "CustomEvent<{ reason: CloseWay | \"action\", returnValue: string }>"
+              },
+              "description": "Before a person closes it, with `reason`: `button` (the close button), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`, which `returnValue` then holds; `\"\"` for the rest). Cancel it with `preventDefault()` to keep it open, or set `dirty` to have it ask or not. Not sent by `close()`, `open = false` or Discard, and doesn't bubble. Chrome on Android still closes it on a second Back in a row with nothing pressed between.",
+              "name": "before-close"
+            },
             {
               "type": {
                 "text": "Event"
@@ -37836,7 +37888,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A confirmation, rename or small form that opens next to the button that\nasked for it, rather than as a dialog in the middle of the screen. On a\nnarrow or short screen, under 600px wide or 500px tall, it's a bottom\nsheet. Opened without a button, such as after a save, it sits in the\nmiddle like a dialog.\n\nIt's on the Popover API, in the top layer, and closes on Esc or a click\noutside. A clear scrim covers the page while it's open, so that click only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends, so it's a modal dialog to the keyboard too. Open it\nwith `show(anchor)`, or `toggle(anchor)` from a key that also closes it. It\nfocuses the close button, or the first element in its content with\n`autofocus`, such as a field it's opened to fill in. Put buttons in the\n`actions` slot: a click on one with a `value` closes it with that value,\nand fires `close`.\n`confirm` makes it an `alertdialog`, for a question that needs an answer.\n\nFor a second step in the same popover, change its content inside `step()`\nand set `back`, which shows a Back button that fires `back`. Escape and a\nclick outside still close it all, while Android's back gesture steps back.\n\nAs a bottom sheet it opens at its content's height, or half the screen when\nthat's longer, and a finger drags it from anywhere between its smallest,\nopening and largest sizes, or swipes it closed, asking first as the close\nbutton does once there are changes. A bar at its top drags it with a mouse\ntoo, and steps through the sizes on a press or the arrow keys.",
+          "description": "A confirmation, rename or small form that opens next to the button that\nasked for it, rather than as a dialog in the middle of the screen. On a\nnarrow or short screen, under 600px wide or 500px tall, it's a bottom\nsheet. Opened without a button, such as after a save, it sits in the\nmiddle like a dialog.\n\nIt's on the Popover API, in the top layer, and closes on Esc or a click\noutside. A clear scrim covers the page while it's open, so that click only\ncloses it, and nothing beneath reacts; Tab and Shift+Tab stay inside it,\nwrapping at the ends, so it's a modal dialog to the keyboard too. Open it\nwith `show(anchor)`, or `toggle(anchor)` from a key that also closes it,\nasking first when it's dirty. It\nfocuses the close button, or the first element in its content with\n`autofocus`, such as a field it's opened to fill in. Put buttons in the\n`actions` slot: a click on one with a `value` closes it with that value,\nand fires `close`.\n`confirm` makes it an `alertdialog`, for a question that needs an answer.\n\nFor a second step in the same popover, change its content inside `step()`\nand set `back`, which shows a Back button that fires `back`. Escape and a\nclick outside still close it all, while Android's back gesture steps back.\n\nAs a bottom sheet it opens at its content's height, or half the screen when\nthat's longer, and a finger drags it from anywhere between its smallest,\nopening and largest sizes, or swipes it closed, asking first as the close\nbutton does once there are changes. A bar at its top drags it with a mouse\ntoo, and steps through the sizes on a press or the arrow keys.",
           "name": "GwPopover",
           "cssProperties": [
             {
@@ -38293,7 +38345,7 @@
                 "text": "SheetDrag"
               },
               "readonly": true,
-              "default": "new SheetDrag( this, { surface: this.#popover, body: this.#body, header: this.#header, footer: this.#footer, }, this, () => this.#dismissal.request(), )"
+              "default": "new SheetDrag( this, { surface: this.#popover, body: this.#body, header: this.#header, footer: this.#footer, }, this, () => this.#request(\"swipe\"), )"
             },
             {
               "kind": "field",
@@ -38307,7 +38359,7 @@
               "name": "#scrim",
               "privacy": "private",
               "readonly": true,
-              "default": "new Scrim( () => { if (!this.noOutsideClose) this.#dismissOutside(); }, () => { if (this.back && !this.#dismissal.asking) this.#goBack(); else if (!this.noBackClose) this.#dismissOutside(); }, )"
+              "default": "new Scrim( () => { if (!this.noOutsideClose) this.#dismissOutside(\"outside\"); }, () => { if (this.#dismissal.asking) this.#dismissal.keep(); else if (this.back) this.#goBack(); else if (!this.noBackClose) this.#dismissOutside(\"back\"); }, )"
             },
             {
               "kind": "field",
@@ -38400,8 +38452,29 @@
             },
             {
               "kind": "method",
+              "name": "#request",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reason",
+                  "type": {
+                    "text": "CloseWay"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "#dismissOutside",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "reason",
+                  "type": {
+                    "text": "\"outside\" | \"back\""
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -38782,6 +38855,13 @@
                 "text": "Event"
               },
               "description": "When Back is pressed, to show the step before."
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ reason: CloseWay | \"action\", returnValue: string }>"
+              },
+              "description": "Before a person closes it, with `reason`: `button` (the close button or `toggle()`), `outside`, `back` (Esc or Back), `swipe` or `action` (a button with a `value`, which `returnValue` then holds; `\"\"` for the rest). Cancel it with `preventDefault()` to keep it open, or set `dirty` to have it ask or not. Not sent by `close()` or Discard, and doesn't bubble.",
+              "name": "before-close"
             },
             {
               "type": {
@@ -45413,7 +45493,7 @@
             {
               "kind": "method",
               "name": "toggle",
-              "description": "Opens it, or closes it if it's open, as the button that opens it would."
+              "description": "Opens it, or closes it if it's open, as the button that opens it would,\nsending `before-close` and, with `ask-before-close`, asking first when\nthere are changes."
             },
             {
               "kind": "method",
@@ -45797,6 +45877,13 @@
             },
             {
               "type": {
+                "text": "CustomEvent<{ reason: CloseWay }>"
+              },
+              "description": "Before a person closes it, with `reason`: `button` (the close button or `toggle()`), `outside`, `back` (Esc or Back) or `swipe`. Cancel it with `preventDefault()` to keep it open, or set `dirty` to have `ask-before-close` ask or not. Not sent by `close()` or Discard, and doesn't bubble.",
+              "name": "before-close"
+            },
+            {
+              "type": {
                 "text": "Event"
               },
               "description": "When it closes.",
@@ -45941,7 +46028,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "After an `input` or `change` in its content, a person closing it is asked whether to discard. `close()` still closes at once.",
+              "description": "After an `input` or `change` in its content, a person closing it, or `toggle()`, asks whether to discard. `close()` still closes at once.",
               "name": "ask-before-close"
             },
             {
@@ -63930,7 +64017,7 @@
         },
         {
           "kind": "class",
-          "description": "A bottom sheet that's swiped closed and dragged between sizes. Call\n`attach()` once it's shown as a bottom sheet, `detach()` when it takes\nanother layout, and `stop()` as it closes. While attached, `host` has\n`--gw-sheet-body-height`, the height its content has to fill. A swipe that\ncloses calls `close`, which either closes it, calling `stop()`, or keeps it\nopen, such as to ask about edits. With the surface's `data-view` set to\n`discard`, as `Dismissal` does, it takes its content's height.",
+          "description": "A bottom sheet that's swiped closed and dragged between sizes. Call\n`attach()` once it's shown as a bottom sheet, `detach()` when it takes\nanother layout, and `stop()` as it closes. While attached, `host` has\n`--gw-sheet-body-height`, the height its content has to fill. A swipe that\ncloses calls `close`, which either closes it, calling `stop()`, or keeps it\nopen, such as to ask about edits, or returns `false` to refuse, which puts it\nback where the drag started. With the surface's `data-view` set to\n`discard`, as `Dismissal` does, it takes its content's height.",
           "name": "SheetDrag",
           "members": [
             {
@@ -63968,7 +64055,7 @@
               "name": "#close",
               "privacy": "private",
               "type": {
-                "text": "(way: \"swipe\") => void"
+                "text": "(way: \"swipe\") => boolean | void"
               },
               "readonly": true,
               "default": "close"
