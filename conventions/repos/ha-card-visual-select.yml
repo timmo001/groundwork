@@ -1,0 +1,9 @@
+---
+repo: timmo001/ha-card-visual-select
+kind: personal
+skip:
+  docs-site: The Marketplace shows its README
+  agent-surface: Home Assistant cards, with no CLI
+renovate:
+  - GitHub Actions
+  - JavaScript

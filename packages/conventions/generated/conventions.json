@@ -711,6 +711,18 @@
       "labels": 39
     },
     {
+      "repo": "timmo001/ha-card-visual-select",
+      "kind": "personal",
+      "discussions": false,
+      "sets": [
+        "type",
+        "status",
+        "resolution"
+      ],
+      "areas": [],
+      "labels": 28
+    },
+    {
       "repo": "timmo001/ha-dashboard-collections",
       "kind": "community",
       "discussions": false,
