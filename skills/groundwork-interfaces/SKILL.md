@@ -52,13 +52,14 @@ A panel, its popup and its bar widget follow "Interface rules in a panel" and "O
 - **Touch targets (4).** Controls are at least `look.controlHeight` across.
 - **Every press answers at once (5).** An action that runs a command shows `pending` on its `PanelButton` or `PanelRow` until the service reports the new state. A value that can be undone changes straight away.
 - **One press, one thing (6).** A row's trailing button does only its own thing.
-- **Keys (7).** The keyboard cursor reaches every control, headings that fold included, through `FilterablePanel`'s model. Each setting's entry is `adjustable: true`, and Left and Right change it through `adjustRequested`, switches included. Esc clears the filter, then closes. `KeyList` lists the keys.
+- **Keys (7).** The keyboard cursor reaches every control, headings that fold included, through `FilterablePanel`'s model. Each setting's entry is `adjustable: true`, and Left and Right change it through `adjustRequested`, switches included. Buttons, headings and settings are `navigation: true` in the model, or they filter out as someone types. Esc clears the filter, then closes. `KeyList` lists the keys.
+- **Hover.** The cursor follows the pointer only when it really moves, never when a row slides under a still pointer as a section folds. `PanelRow` and `SettingRow` do it by themselves. Headings, header buttons and custom rows wired by hand go through `FilterablePanel`'s `hoverKey` or `pointerMovedTo`, never a tracker of the panel's own. `PanelButton`'s `hovered` gives no point to pass them, so take it from a `HoverHandler`, as `SettingRow` does.
 - **Overlays (9).** `ConfirmDialog` before what can't be undone, and `PanelToolTip` for a name on hover.
 - **Motion (10).** Durations go through `Style.duration(ms)`, and a resize never animates.
 - **Context menus (13).** A row with actions of its own opens them on Menu and Shift+F10 through `menuRequested`, and on right-click, which the panel adds itself as `PanelRow` has none.
 - **Look.** Every `ToggleSwitch` has `rounded: true`, and Omarchy's other controls take the radii the page gives, as they can be square otherwise. States use `StatusColors` and secondary text `look.muted`, with no color hard-coded.
 
-Items 1 and 3 hold in spirit: what the panel is opened for comes first, in the fewest rows. Draw the panel with Groundwork's `mise run look:panel`, sending Left and Right to each setting with `--keys`, and look at the picture.
+Items 1 and 3 hold in spirit: what the panel is opened for comes first, in the fewest rows. Draw the panel with Groundwork's `mise run look:panel`, sending Left and Right to each setting with `--keys`, and look at the picture. It needs a machine with Omarchy and Quickshell; without one, report the panel as not seen.
 
 ## Reporting
 
