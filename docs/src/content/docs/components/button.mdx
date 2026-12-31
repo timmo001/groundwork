@@ -12,6 +12,8 @@ search:
     - waitFor
     - on()
     - followLink
+    - wrap
+    - description
 description: A button for an action, a toggle or a link, with a way to show progress and the result where it was pressed.
 ---
 
@@ -204,6 +206,28 @@ Where space is short, `labels="hide"` shows only the icon, and `labels="auto"` d
 </gw-row>
 ```
 
+## Choices that wrap
+
+A button keeps its text on one line. Where the words must be read whole before pressing, such as a few answers to a question, set `wrap`: the button fills its container, the text wraps onto as many lines as it needs, and a long word or command breaks rather than overflowing. It's aligned to the start, with the rounded corners of a control, an icon or swatch beside the first line and a count or dot at the end. Stack several as neutral outlined buttons, which take a quieter stroke here.
+
+`description` adds a smaller line under the text, and the `description` slot takes one with markup. It shows only with `wrap`.
+
+<Demo id="button-wrap" layout="stack">
+  <gw-button wrap variant="neutral" appearance="outlined">Keep both copies, and rename the one from this device so it's easy to tell apart</gw-button>
+  <gw-button wrap variant="neutral" appearance="outlined" description="The other copy goes to the trash for 30 days.">Replace the file on the server with this one</gw-button>
+  <gw-button wrap variant="neutral" appearance="outlined">Move it to <code>~/Documents/archive/reports/quarterly</code> instead</gw-button>
+</Demo>
+
+```html
+<gw-button wrap variant="neutral" appearance="outlined">Keep both copies, and rename the one from this device so it's easy to tell apart</gw-button>
+<gw-button wrap variant="neutral" appearance="outlined" description="The other copy goes to the trash for 30 days.">Replace the file on the server with this one</gw-button>
+<gw-button wrap variant="neutral" appearance="outlined">Move it to <code>~/Documents/archive/reports/quarterly</code> instead</gw-button>
+```
+
+Don't use it in a toolbar or a dialog's footer, where buttons sit side by side and short words are enough. With `labels="hide"`, or `auto` on a narrow screen, a button with an icon is the usual square one, with no description.
+
+The text is the button's name and the description is its accessible description, so they aren't read as one run of words. A [slotted link](#links) is its own control: its name stays its text, and the description is only read after it.
+
 ## Links
 
 An `href` link lives in the button's shadow root, so it isn't in the page's HTML. When the link has to be there, such as for `rel="me"`, a `target`, crawlers or `aria-current="page"`, put a plain `<a>` inside instead. The button styles it, a click anywhere on the pill follows it, and `aria-current` on it gets a current style:
@@ -354,7 +378,7 @@ for (const button of [restart, snapshot]) {
 
 ## Styling
 
-Style the inner element with `::part(button)`, its text with `::part(text)` and the loading ring with `::part(ring)`. The `icon` and `swatch` parts are the icon and color dot. On an action button, `button` is the `gw-button` and `error` the message under it.
+Style the inner element with `::part(button)`, its text with `::part(text)`, the line under it with `::part(description)` and the loading ring with `::part(ring)`. The `icon` and `swatch` parts are the icon and color dot. On an action button, `button` is the `gw-button` and `error` the message under it.
 
 | Property | What it sets |
 | --- | --- |
@@ -396,6 +420,8 @@ Enter or Space presses a button, and Enter follows a link. A `title` on the elem
 | `pending` | Pulses while it waits and still takes presses |
 | `toggle` | Makes it a toggle button, announced as pressed or not |
 | `pressed` | Whether a toggle button is on |
+| `wrap` | Fills its container and [wraps its text](#choices-that-wrap) |
+| `description` | A line under the text, only with `wrap` |
 
 Every attribute, slot, part, CSS property and event, from each element's docs.
 

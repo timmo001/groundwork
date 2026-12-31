@@ -42,6 +42,13 @@ import {
  * takes presses. `waitFor(promise)` sets it until every press it counted
  * has answered. Under reduced motion it's a steady dim.
  *
+ * With `wrap`, for choices whose words must be read whole, it fills its
+ * container and the text wraps onto as many lines as it needs, aligned to
+ * the start, with the rounded corners of a control rather than a pill. A
+ * `description` goes on a line of its own under the text, as the button's
+ * accessible description. It shows only with `wrap`. An icon-only button
+ * stays square, with no description.
+ *
  * @element gw-button
  * @summary A pill button, or a link that looks like one.
  *
@@ -64,14 +71,18 @@ import {
  * @attr {boolean} dot - A dot in the badge's place, for something new with no number.
  * @attr {"neutral"|"accent"|"info"|"success"|"warning"|"danger"|"important"} badge-tone - The badge or dot's color. Defaults to `accent`, which swaps with the text color on an `accent` button.
  * @attr {string} badge-label - What the badge or dot means, such as `3 suggestions`, read after the button's name. Without it the count is read, and a dot says nothing.
+ * @attr {boolean} wrap - Fills its container and wraps the text onto as many lines as it needs.
+ * @attr {string} description - A line under the text, only with `wrap`. A slotted link's name stays its text, and the description is read after it.
  *
  * @slot - The text, or an `<a>` holding it, in place of `href`.
  * @slot icon - An icon before the text, in place of `icon`.
+ * @slot description - The line under the text with markup, in place of `description`. Only with `wrap`.
  *
  * @csspart button - The native button or link, or the pill around a slotted link.
  * @csspart icon - The icon `icon` sets.
  * @csspart swatch - The color dot `swatch` shows.
  * @csspart text - The text around the default slot.
+ * @csspart description - The line under the text, with `wrap`.
  * @csspart badge - The count `badge` shows.
  * @csspart dot - The dot `dot` shows.
  * @csspart ring - The spinning ring while `loading`.
@@ -104,6 +115,8 @@ export class GwButton extends GwElement {
     dot: { type: "boolean", reflect: true },
     badgeTone: { attribute: "badge-tone" },
     badgeLabel: { attribute: "badge-label" },
+    wrap: { type: "boolean", reflect: true },
+    description: {},
   } as const;
 
   /** Focusing the element focuses its native button, such as from a dialog opening. */
@@ -453,6 +466,7 @@ export class GwButton extends GwElement {
 
       .lead > *,
       .text,
+      .description,
       .ring,
       .badge,
       .dot {
@@ -500,7 +514,9 @@ export class GwButton extends GwElement {
       }
 
       :host([loading]) .lead > :not(.ring),
-      :host([loading]) .button:not(.has-icon) > :is(.text, .badge, .dot) {
+      :host([loading])
+        .button:not(.has-icon)
+        > :is(.text, .description, .badge, .dot) {
         opacity: 0;
         transition-delay: var(--gw-motion-delay, 500ms);
       }
@@ -545,6 +561,143 @@ export class GwButton extends GwElement {
         clip-path: inset(50%);
         white-space: nowrap;
       }
+
+      .description {
+        display: none;
+      }
+
+      /* wrap, unless the button is a square icon: a block that fills its
+         container, laid out in a grid so the icon and badge sit beside the
+         text's first line and the description under the text */
+      :host(:state(wrapping)) {
+        display: block;
+        inline-size: 100%;
+        min-inline-size: 0;
+      }
+
+      :host(:state(wrapping)) .button {
+        --gw-button-line: calc(var(--gw-font-size-s) * var(--gw-size) * 1.35);
+
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) fit-content(40%);
+        align-content: center;
+        justify-content: normal;
+        gap: 0;
+        width: 100%;
+        padding-block: calc(var(--gw-space-2) * var(--gw-size));
+        line-height: 1.35;
+        text-align: start;
+        text-transform: none;
+        letter-spacing: normal;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        /* A pill's ends would cut into several lines of text */
+        border-radius: min(var(--gw-radius-control), var(--gw-radius-panel));
+      }
+
+      /* The usual press would move a wide button's edges a long way */
+      :host(:state(wrapping)) .button:active {
+        scale: 0.99;
+      }
+
+      /* Several stacked neutral strokes are heavy */
+      :host(
+          :where(
+              :state(wrapping):not([disabled])
+            )[variant="neutral"][appearance="outlined"]
+        )
+        .button {
+        border-color: var(--gw-color-border-quiet);
+      }
+
+      :host(:state(wrapping)) .lead {
+        grid-area: 1 / 1;
+        align-self: start;
+        align-content: center;
+        block-size: var(--gw-button-line);
+        margin-inline-end: calc(var(--gw-space-2) * var(--gw-size));
+      }
+
+      :host(:state(wrapping)) .text {
+        grid-area: 1 / 2;
+        min-width: 0;
+      }
+
+      :host(:state(wrapping)) .description:not([hidden]) {
+        display: block;
+        grid-area: 2 / 2;
+        min-width: 0;
+        font-size: calc(var(--gw-font-size-xs) * var(--gw-size));
+        font-weight: var(--gw-font-weight-regular);
+        color: var(--gw-description-ink, currentColor);
+      }
+
+      /* Secondary text where there's no fill, and the text's own color on
+         a fill or when disabled */
+      :host(
+          :state(wrapping):is(
+              [appearance="outlined"],
+              [appearance="plain"]
+            ):not([disabled])
+        )
+        .button {
+        --gw-description-ink: var(--gw-color-text-secondary);
+      }
+
+      /* A tint under it takes secondary text below 4.5:1 */
+      :host(
+          :state(wrapping):is(
+              [appearance="outlined"],
+              [appearance="plain"]
+            ):not([disabled])
+        )
+        .button:is(:hover, :active, .current),
+      :host(:state(wrapping)[appearance="filled"]:not([disabled]))
+        .button:is(:active, .current),
+      :host(
+          :state(wrapping)[toggle][pressed]:not(
+              [appearance="accent"],
+              [disabled]
+            )
+        )
+        .button {
+        --gw-description-ink: var(--gw-color-text-strong);
+      }
+
+      @media (forced-colors: active) {
+        :host(:state(wrapping)) .description:not([hidden]) {
+          color: inherit;
+        }
+      }
+
+      :host(:state(wrapping)) ::slotted(code) {
+        font-family: var(--gw-font-mono);
+      }
+
+      :host(:state(wrapping)) :is(.badge, .dot) {
+        grid-area: 1 / 3;
+        align-self: start;
+        justify-self: end;
+        margin-inline-start: calc(var(--gw-space-2) * var(--gw-size));
+      }
+
+      /* Centered on the first line. A long count is cut off before it takes
+         the text's room */
+      :host(:state(wrapping)) .badge {
+        justify-content: safe center;
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        margin-block-start: calc(
+          (var(--gw-button-line) - 1.25rem * var(--gw-scale)) / 2
+        );
+      }
+
+      :host(:state(wrapping)) .dot {
+        margin-block-start: calc(
+          (var(--gw-button-line) - 0.5rem * var(--gw-scale)) / 2
+        );
+      }
     `,
   ];
 
@@ -580,6 +733,13 @@ export class GwButton extends GwElement {
   declare badgeTone: Tone;
   /** What the badge or dot means, read after the button's name. */
   declare badgeLabel: string;
+  /** Fills its container and wraps the text onto as many lines as it needs. */
+  declare wrap: boolean;
+  /** A line under the text, only with `wrap`. The `description` slot wins over it. */
+  declare description: string;
+
+  // For `:state(wrapping)`: `wrap`, unless the button is a square icon
+  readonly #internals = this.attachInternals();
 
   readonly #icon = createIcon("", { part: "icon" });
 
@@ -613,6 +773,15 @@ export class GwButton extends GwElement {
     this.#said,
   );
 
+  // Its own text is the `description` attribute, which slotted markup replaces
+  readonly #describedSlot = h("slot", { name: "description" });
+
+  readonly #description: HTMLSpanElement = h(
+    "span",
+    { class: "description", part: "description", id: "description" },
+    this.#describedSlot,
+  );
+
   readonly #badge = h("span", {
     class: "badge",
     part: "badge",
@@ -640,6 +809,18 @@ export class GwButton extends GwElement {
     },
   );
 
+  /** The host's text, without what a slotted description says. */
+  #words(): string {
+    return Array.from(this.childNodes, (node) =>
+      node.nodeType === Node.COMMENT_NODE ||
+      (node instanceof Element && node.slot === "description")
+        ? ""
+        : node.textContent,
+    )
+      .join("")
+      .trim();
+  }
+
   /** A plain `<a>` the page put inside, which the button wraps instead of `href`. */
   #link(): HTMLAnchorElement | null {
     return this.querySelector(":scope > a:not([slot])");
@@ -666,6 +847,8 @@ export class GwButton extends GwElement {
     this.dot = false;
     this.badgeTone = "accent";
     this.badgeLabel = "";
+    this.wrap = false;
+    this.description = "";
 
     // Registered first, so it runs before any listener an app adds
     this.addEventListener("click", (event) => {
@@ -742,6 +925,10 @@ export class GwButton extends GwElement {
       this.requestUpdate("href");
     });
 
+    this.#describedSlot.addEventListener("slotchange", () => {
+      this.requestUpdate("description");
+    });
+
     new MutationObserver(() => {
       this.requestUpdate("href");
     }).observe(this, {
@@ -792,6 +979,7 @@ export class GwButton extends GwElement {
     this.#control.append(
       this.#lead,
       this.#text,
+      this.#description,
       this.#badge,
       this.#dot,
       this.#over,
@@ -825,12 +1013,34 @@ export class GwButton extends GwElement {
       this.querySelector("[slot='icon']") !== null;
 
     this.#narrow.follow(this.labels === "auto" ? this.labelsBelow : "");
-    control.classList.toggle("has-icon", hasIcon);
-    control.classList.toggle(
-      "compact",
+
+    const compact =
       this.labels === "hide" ||
-        (this.labels === "auto" && this.#narrow.matches),
-    );
+      (this.labels === "auto" && this.#narrow.matches);
+
+    control.classList.toggle("has-icon", hasIcon);
+    control.classList.toggle("compact", compact);
+
+    // A square icon button has no room for wrapped text
+    const wrapping = this.wrap && !(compact && hasIcon);
+
+    if (wrapping) this.#internals.states.add("wrapping");
+    else this.#internals.states.delete("wrapping");
+
+    // A framework clears it by setting `undefined`
+    const description = this.description || "";
+
+    const described =
+      wrapping &&
+      (description !== "" ||
+        this.querySelector(":scope > [slot='description']") !== null);
+
+    if (this.#describedSlot.textContent !== description) {
+      this.#describedSlot.textContent = description;
+    }
+
+    this.#description.hidden = !described;
+
     control.classList.toggle(
       "current",
       link !== null &&
@@ -845,9 +1055,7 @@ export class GwButton extends GwElement {
       control,
       "title",
       this.getAttribute("title") ??
-        (hasIcon && this.labels !== "show"
-          ? this.textContent.trim() || null
-          : null),
+        (hasIcon && this.labels !== "show" ? this.#words() || null : null),
     );
     setAttribute(control, "aria-busy", this.loading ? "true" : null);
 
@@ -883,6 +1091,18 @@ export class GwButton extends GwElement {
         this.label ? this.label + this.#said.textContent : null,
       );
     }
+
+    // The description describes the control, hidden from its content so it
+    // isn't run into the name. A slotted link names itself, and the
+    // description is read after it instead
+    const split = described && !(control instanceof HTMLSpanElement);
+
+    setAttribute(this.#description, "aria-hidden", split ? "true" : null);
+    setAttribute(
+      control,
+      "aria-describedby",
+      split ? this.#description.id : null,
+    );
 
     // The app's own `aria-disabled` leaves it focusable and clickable, so it
     // can say why. `disabled` wins over it
