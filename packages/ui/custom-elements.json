@@ -64332,6 +64332,13 @@
               "readonly": true
             },
             {
+              "kind": "field",
+              "name": "#growing",
+              "privacy": "private",
+              "description": "The move to another height under way, if there is one.",
+              "readonly": true
+            },
+            {
               "kind": "method",
               "name": "#follow",
               "privacy": "private",

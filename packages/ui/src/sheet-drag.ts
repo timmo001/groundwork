@@ -282,8 +282,8 @@ export class SheetDrag {
   attach() {
     if (this.#listening !== undefined) {
       // A new `openAt` often comes with new content, which can be a frame
-      // behind, so it's measured then
-      if (this.#wanted !== this.#opensAt) this.#refit();
+      // behind, so it's measured then. Measuring now would end a move under way
+      if (this.#wanted !== this.#opensAt || this.#growing) this.#refit();
       else this.layout(true);
 
       return;
@@ -420,6 +420,10 @@ export class SheetDrag {
       return;
     }
 
+    // How far a move under way has got, for it to turn from there
+    const from =
+      settle && this.#growing ? getComputedStyle(surface).height : undefined;
+
     const moves = this.#follow();
     const sizes = this.#sizes();
 
@@ -431,7 +435,14 @@ export class SheetDrag {
           )
         : sizes[this.#stop];
 
-    if (moves) {
+    // Measuring ended the move, so it's put back where it got to
+    if (from !== undefined) {
+      surface.removeAttribute("data-sheet-settling");
+      surface.style.height = from;
+      surface.getBoundingClientRect();
+    }
+
+    if (moves || from !== undefined) {
       surface.toggleAttribute("data-sheet-settling", !reducedMotion());
     } else if (!settle) surface.removeAttribute("data-sheet-settling");
 
@@ -455,6 +466,17 @@ export class SheetDrag {
     return (
       active !== null && this.#contains(active) && active.matches(textFields)
     );
+  }
+
+  /** The move to another height under way, if there is one. */
+  get #growing() {
+    return this.#parts.surface
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSTransition &&
+          animation.transitionProperty === "height",
+      );
   }
 
   /** Takes up an `openAt` changed since, and says whether to move for it. */
@@ -625,6 +647,9 @@ export class SheetDrag {
   ) {
     const { surface } = this.#parts;
 
+    const taken = by !== "none" && this.#opensAt !== this.#wanted;
+    const was = sizes[this.#stop];
+
     // Where a person puts it outranks an `openAt` not yet taken up
     if (by !== "none") this.#opensAt = this.#wanted;
 
@@ -642,7 +667,10 @@ export class SheetDrag {
     );
 
     if (by === "person" && (this.#options.resize ?? "snap") === "snap") {
-      this.#following = this.#stop === this.#opensAt;
+      // Left at the size it was at, it follows or not as before
+      if (taken || sizes[this.#stop] !== was) {
+        this.#following = this.#stop === this.#opensAt;
+      }
     }
     // Any other move is the person setting a size, or a text field taking it
     // from the size it opened at, unless one size leaves nowhere to go
@@ -1143,25 +1171,25 @@ export class SheetDrag {
     this.#settle(target, sizes);
   }
 
-  // Fits the sheet again on the next frame, after any move under way
+  // Fits the sheet again on the next frame, after any move under way, unless
+  // it has a new `openAt` to turn to
   #refit() {
     cancelAnimationFrame(this.#frame);
     this.#frame = requestAnimationFrame(() => {
-      const growing = this.#parts.surface
-        .getAnimations()
-        .find(
-          (animation) =>
-            animation instanceof CSSTransition &&
-            animation.transitionProperty === "height",
-        );
+      const growing = this.#growing;
 
       // Measuring would cut the move short
-      if (growing === undefined) this.layout(true);
-      else
+      if (
+        growing === undefined ||
+        (this.#following && this.#wanted !== this.#opensAt)
+      ) {
+        this.layout(true);
+      } else {
         growing.finished.then(
           () => this.#refit(),
           () => undefined,
         );
+      }
     });
   }
 
