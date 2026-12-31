@@ -113,7 +113,7 @@ As a bottom sheet it opens at its content's height, or half the screen when the 
 
 The bar drags it with a mouse too, as the heading does. A press on the bar steps through the sizes and never closes; with it focused, the arrow keys, Home and End do the same. Focusing a text field takes the sheet to its largest, so the phone's keyboard doesn't squash it.
 
-Change `open-at` while it's open, such as with new content, and a sheet still at the size it opened at moves to the new one. One that was dragged, sized with the bar or its keys, or taken to its largest by a text field stays where it is. With `resize="free"`, any size set by hand stays.
+Change `open-at` while it's open, such as with new content, and a sheet still at the size it opened at moves to the new one. One that was dragged, sized with the bar or its keys, or taken to its largest by a text field stays where it is. A change to `half` while a text field in it has the focus leaves its size alone too, so there's room to type, unless the same update removes that field. With `resize="free"`, any size set by hand stays.
 
 A drag leaves alone sideways moves, a second finger, selected text, sliders, anything whose `touch-action` takes vertical drags (such as [`gw-sortable`](/components/sortable)'s handles and [`gw-image-viewer`](/components/image-viewer)'s picture) and anything inside `data-swipe-lock`. Put `data-swipe-lock` on your own element that follows a finger without setting `touch-action`.
 
