@@ -36,7 +36,10 @@ export type SheetOpenAt = "half" | "largest";
 export interface SheetDragOptions {
   /** Defaults to `snap`. */
   readonly resize?: SheetResize;
-  /** Read as it opens. Defaults to `half`. */
+  /**
+   * The size it opens at. Changed while it's open, a sheet still at the size
+   * it opened at moves to the new one. Defaults to `half`.
+   */
   readonly openAt?: SheetOpenAt;
   /** A swipe resists and springs back rather than closing it. */
   readonly noSwipeClose?: boolean;
@@ -240,8 +243,11 @@ export class SheetDrag {
 
   #stop: "min" | "open" | "max" = "open";
 
-  /** The size it opened at. */
+  /** The size it opens at, as `openAt` was last taken up. */
   #opensAt: "open" | "max" = "open";
+
+  /** Whether it's still at the size it opened at, so it moves with `openAt`. */
+  #following = true;
 
   /** In `free`, the height it was left at, as a share of the screen. */
   #share: number | undefined;
@@ -275,7 +281,10 @@ export class SheetDrag {
    */
   attach() {
     if (this.#listening !== undefined) {
-      this.layout(true);
+      // A new `openAt` often comes with new content, which can be a frame
+      // behind, so it's measured then
+      if (this.#wanted !== this.#opensAt) this.#refit();
+      else this.layout(true);
 
       return;
     }
@@ -285,7 +294,8 @@ export class SheetDrag {
 
     this.#listening = listening;
     this.#sized = true;
-    this.#opensAt = this.#options.openAt === "largest" ? "max" : "open";
+    this.#opensAt = this.#wanted;
+    this.#following = true;
     this.#stop = this.#opensAt;
     this.#share = undefined;
     this.#unfitted = false;
@@ -300,14 +310,9 @@ export class SheetDrag {
     this.#grip.inert = false;
     this.#listen(listening.signal);
 
-    const active = deepActive();
-
-    if (
-      active !== null &&
-      this.#contains(active) &&
-      active.matches(textFields)
-    ) {
+    if (this.#typing) {
       this.#stop = "max";
+      this.#following = this.#opensAt === "max";
     }
 
     this.layout();
@@ -415,6 +420,7 @@ export class SheetDrag {
       return;
     }
 
+    const moves = this.#follow();
     const sizes = this.#sizes();
 
     const height =
@@ -425,7 +431,9 @@ export class SheetDrag {
           )
         : sizes[this.#stop];
 
-    if (!settle) surface.removeAttribute("data-sheet-settling");
+    if (moves) {
+      surface.toggleAttribute("data-sheet-settling", !reducedMotion());
+    } else if (!settle) surface.removeAttribute("data-sheet-settling");
 
     surface.style.height = `${Math.round(height)}px`;
     this.#fill(height, sizes);
@@ -434,6 +442,38 @@ export class SheetDrag {
 
   get #asking() {
     return this.#parts.surface.dataset.view === "discard";
+  }
+
+  /** The size `openAt` names now. */
+  get #wanted() {
+    return this.#options.openAt === "largest" ? "max" : "open";
+  }
+
+  get #typing() {
+    const active = deepActive();
+
+    return (
+      active !== null && this.#contains(active) && active.matches(textFields)
+    );
+  }
+
+  /** Takes up an `openAt` changed since, and says whether to move for it. */
+  #follow() {
+    const opensAt = this.#wanted;
+
+    if (opensAt === this.#opensAt) return false;
+
+    this.#opensAt = opensAt;
+
+    // Half would squash a sheet being typed in, so that stays where it is
+    if (opensAt === "open" && this.#typing) this.#following = false;
+
+    if (!this.#following) return false;
+
+    this.#stop = opensAt;
+    this.#share = undefined;
+
+    return true;
   }
 
   #contains(node: Node) {
@@ -573,9 +613,20 @@ export class SheetDrag {
     grip.setAttribute("aria-valuetext", `${share(height)}%`);
   }
 
-  /** Rests at `height`, moving there with the motion tokens. */
-  #settle(height: number, sizes = this.#sizes()) {
+  /**
+   * Rests at `height`, moving there with the motion tokens. `by` is who put it
+   * there: with `none`, a drag let go without acting, which leaves whether it
+   * moves with `openAt` as it was.
+   */
+  #settle(
+    height: number,
+    sizes = this.#sizes(),
+    by: "person" | "typing" | "none" = "person",
+  ) {
     const { surface } = this.#parts;
+
+    // Where a person puts it outranks an `openAt` not yet taken up
+    if (by !== "none") this.#opensAt = this.#wanted;
 
     surface.removeAttribute("data-sheet-dragging");
     surface.toggleAttribute("data-sheet-settling", !reducedMotion());
@@ -589,6 +640,16 @@ export class SheetDrag {
       (a, b) =>
         Math.abs(sizes[b] - height) < Math.abs(sizes[a] - height) ? b : a,
     );
+
+    if (by === "person" && (this.#options.resize ?? "snap") === "snap") {
+      this.#following = this.#stop === this.#opensAt;
+    }
+    // Any other move is the person setting a size, or a text field taking it
+    // from the size it opened at, unless one size leaves nowhere to go
+    else if (by !== "none" && sizes.min !== sizes.max) {
+      this.#following &&= by === "typing" && this.#opensAt === "max";
+    }
+
     // With one size there's nowhere it was let go, so a `free` sheet that
     // opened at its largest still takes it
     this.#share =
@@ -714,7 +775,7 @@ export class SheetDrag {
           // What arrived mid-drag mustn't change which size it was at
           const now = this.#unfitted ? sizes : this.#sizes();
 
-          this.#settle(Math.min(Math.max(drag.start, now.min), now.max), now);
+          this.#settle(this.#rested(drag, now), now, "none");
 
           return;
         }
@@ -1017,8 +1078,16 @@ export class SheetDrag {
     // As above, the sizes from before anything arrived
     const sizes = (this.#unfitted && drag.sizes) || this.#sizes();
 
-    this.#settle(Math.min(Math.max(drag.start, sizes.min), sizes.max), sizes);
+    this.#settle(this.#rested(drag, sizes), sizes, "none");
     this.#catchUp();
+  }
+
+  // Where it rested before a drag: a `snap` sheet's size, though the drag
+  // may have caught it part way there
+  #rested(drag: Drag, sizes: Sizes) {
+    return (this.#options.resize ?? "snap") === "snap"
+      ? sizes[this.#stop]
+      : Math.min(Math.max(drag.start, sizes.min), sizes.max);
   }
 
   /** Fits what a drag held off, once it has ended. */
@@ -1300,7 +1369,7 @@ export class SheetDrag {
       ) {
         const sizes = this.#sizes();
 
-        this.#settle(sizes.max, sizes);
+        this.#settle(sizes.max, sizes, "typing");
       }
     };
 

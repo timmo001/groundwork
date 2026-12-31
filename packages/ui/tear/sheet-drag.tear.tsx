@@ -7,7 +7,8 @@
  * left alone; `resize="none"` has one size; and a side sheet and a popover
  * that isn't a sheet have no bar. With `open-at="largest"` a sheet opens at
  * its largest, with half still a size, and one that opened short takes its
- * largest as content arrives. A swipe a stalled page hears little of
+ * largest as content arrives. Changing `open-at` moves an open sheet that's
+ * still where it opened, and no other. A swipe a stalled page hears little of
  * still counts whole, and a still finger never swipes. The touches are made in
  * the page, so the browser's own scrolling isn't part of it.
  * `mise run test:browser` runs it.
@@ -27,6 +28,12 @@ type Act =
   | { readonly op: "edit" }
   /** Rows arrive in the sheet that opened short. */
   | { readonly op: "fill" }
+  /** `open-at` changes while it's open, with rows arriving in the same tick. */
+  | {
+      readonly op: "open-at";
+      readonly value: "half" | "largest";
+      readonly fill?: boolean;
+    }
   | {
       readonly op: "drag";
       readonly from: From;
@@ -65,6 +72,10 @@ interface State {
   prev: Snap | null;
   last: Act | null;
   edited: boolean;
+  /** The size the open sheet opens at, as `open-at` has it now. */
+  opens: number;
+  /** Whether a drag has left it at that size, or none has moved it. */
+  following: boolean;
 }
 
 // The sheet's sizes at this viewport: a quarter, half and 90%
@@ -89,6 +100,13 @@ const page = browser<void, Act, string>({
           row.remove();
         }
 
+        // Back to what each started with
+        document.getElementById("long")?.removeAttribute("open-at");
+
+        for (const id of ["tall", "late"]) {
+          document.getElementById(id)?.setAttribute("open-at", "largest");
+        }
+
         sheets.find((sheet) => sheet.id === action.id)?.show();
 
         return;
@@ -98,7 +116,11 @@ const page = browser<void, Act, string>({
         each.shadowRoot?.querySelector(":popover-open, dialog[open]"),
       );
 
-      if (action.op === "fill") {
+      if (action.op === "open-at") {
+        sheet?.setAttribute("open-at", action.value);
+      }
+
+      if (action.op === "fill" || (action.op === "open-at" && action.fill)) {
         for (let i = 1; i <= 40; i++) {
           const row = document.createElement("div");
 
@@ -111,7 +133,7 @@ const page = browser<void, Act, string>({
         sheet
           ?.querySelector("input")
           ?.dispatchEvent(new Event("input", { bubbles: true }));
-      } else {
+      } else if (action.op === "drag") {
         const target =
           action.from === "bar"
             ? sheet?.shadowRoot?.querySelector('[part="header"]')
@@ -273,7 +295,13 @@ export default test<Step, State, { ui: typeof page }>({
   id: "sheet-drag",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ prev: null, last: null, edited: false }),
+  state: () => ({
+    prev: null,
+    last: null,
+    edited: false,
+    opens: half,
+    following: true,
+  }),
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
@@ -297,6 +325,7 @@ export default test<Step, State, { ui: typeof page }>({
       return [
         step({ op: "drag", from: "bar", by: 20, quick: false }, 6),
         step({ op: "fill" }, 6),
+        step({ op: "open-at", value: "half", fill: true }, 6),
         ...opens,
       ];
     }
@@ -305,6 +334,11 @@ export default test<Step, State, { ui: typeof page }>({
       snap.id === "long" ? ["rows", "bar", "slider", "lock"] : ["rows", "bar"];
 
     return [
+      ...(snap.id === "long" || snap.id === "tall"
+        ? (["half", "largest"] as const).map((value) =>
+            step({ op: "open-at", value }, 4),
+          )
+        : []),
       // From its largest, down to half
       ...(snap.id === "tall"
         ? [step({ op: "drag", from: "bar", by: 330, quick: false }, 12)]
@@ -354,10 +388,25 @@ export default test<Step, State, { ui: typeof page }>({
     ];
   },
   act(w, { ui }) {
-    w.state.prev = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+    const now = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+
+    // A drag that moved it decides whether it's still where it opened
+    if (w.state.last?.op === "drag" && now?.height !== w.state.prev?.height) {
+      w.state.following = now?.height === w.state.opens;
+    }
+
+    w.state.prev = now;
     w.state.last = ui;
 
-    if (ui.op === "open") w.state.edited = false;
+    if (ui.op === "open") {
+      w.state.edited = false;
+      w.state.opens = ui.id === "tall" || ui.id === "late" ? largest : half;
+      w.state.following = true;
+    }
+
+    if (ui.op === "open-at") {
+      w.state.opens = ui.value === "half" ? half : largest;
+    }
 
     if (ui.op === "edit") w.state.edited = true;
 
@@ -387,10 +436,20 @@ export default test<Step, State, { ui: typeof page }>({
       );
     }
 
+    if (last?.op === "open-at" && prev !== null) {
+      const { following, opens } = w.state;
+
+      assert(
+        snap.height === (following ? opens : prev.height),
+        "open-at-moves-a-sheet-left-where-it-opened",
+        `${JSON.stringify(last)} from ${JSON.stringify(prev)} left ${JSON.stringify(snap)}`,
+      );
+    }
+
     if (last?.op === "fill" && snap.id === "late") {
       assert(
-        snap.height === largest,
-        "late-content-takes-it-to-its-largest",
+        snap.height === w.state.opens,
+        "late-content-takes-it-to-its-opening-size",
         `${JSON.stringify(prev)} left ${JSON.stringify(snap)}`,
       );
     }

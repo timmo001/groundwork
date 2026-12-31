@@ -64220,7 +64220,17 @@
                 "text": "\"open\" | \"max\""
               },
               "default": "\"open\"",
-              "description": "The size it opened at."
+              "description": "The size it opens at, as `openAt` was last taken up."
+            },
+            {
+              "kind": "field",
+              "name": "#following",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true",
+              "description": "Whether it's still at the size it opened at, so it moves with `openAt`."
             },
             {
               "kind": "field",
@@ -64307,6 +64317,25 @@
               "name": "#asking",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#wanted",
+              "privacy": "private",
+              "description": "The size `openAt` names now.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#typing",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "description": "Takes up an `openAt` changed since, and says whether to move for it."
             },
             {
               "kind": "method",
@@ -64420,9 +64449,16 @@
                 {
                   "name": "sizes",
                   "default": "this.#sizes()"
+                },
+                {
+                  "name": "by",
+                  "default": "\"person\"",
+                  "type": {
+                    "text": "\"person\" | \"typing\" | \"none\""
+                  }
                 }
               ],
-              "description": "Rests at `height`, moving there with the motion tokens."
+              "description": "Rests at `height`, moving there with the motion tokens. `by` is who put it\nthere: with `none`, a drag let go without acting, which leaves whether it\nmoves with `openAt` as it was."
             },
             {
               "kind": "method",
@@ -64657,6 +64693,25 @@
               "name": "#cancel",
               "privacy": "private",
               "description": "Lets a drag go without acting on it, back to where it rested."
+            },
+            {
+              "kind": "method",
+              "name": "#rested",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "drag",
+                  "type": {
+                    "text": "Drag"
+                  }
+                },
+                {
+                  "name": "sizes",
+                  "type": {
+                    "text": "Sizes"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
