@@ -17,13 +17,13 @@
       "dependencies": {
         "@astrojs/cloudflare": "14.4.11",
         "@fontsource-variable/albert-sans": "6.0.0",
-        "@fontsource-variable/geist": "6.0.1",
-        "@fontsource-variable/geist-mono": "6.0.1",
-        "@fontsource-variable/inter": "6.0.1",
-        "@fontsource-variable/jetbrains-mono": "6.0.1",
-        "@fontsource-variable/mona-sans": "6.0.1",
-        "@fontsource-variable/noto-sans": "6.0.1",
-        "@fontsource/ibm-plex-sans": "6.0.1",
+        "@fontsource-variable/geist": "6.0.2",
+        "@fontsource-variable/geist-mono": "6.0.2",
+        "@fontsource-variable/inter": "6.0.2",
+        "@fontsource-variable/jetbrains-mono": "6.0.2",
+        "@fontsource-variable/mona-sans": "6.0.2",
+        "@fontsource-variable/noto-sans": "6.0.2",
+        "@fontsource/ibm-plex-sans": "6.0.2",
         "@timmo001/docs-kit": "workspace:*",
         "@timmo001/groundwork-conventions": "workspace:*",
         "@timmo001/groundwork-demo": "workspace:*",
@@ -356,8 +356,8 @@
       "name": "android-app",
       "dependencies": {
         "@effect/platform-node": "4.2.3",
-        "@fontsource-variable/geist-mono": "6.0.1",
-        "@fontsource-variable/mona-sans": "6.0.1",
+        "@fontsource-variable/geist-mono": "6.0.2",
+        "@fontsource-variable/mona-sans": "6.0.2",
         "@timmo001/groundwork-demo": "workspace:*",
         "@timmo001/groundwork-mobile": "workspace:*",
         "@timmo001/groundwork-pwa": "workspace:*",
@@ -400,8 +400,8 @@
     "templates/desktop-app": {
       "name": "desktop-app",
       "dependencies": {
-        "@fontsource-variable/geist-mono": "6.0.1",
-        "@fontsource-variable/mona-sans": "6.0.1",
+        "@fontsource-variable/geist-mono": "6.0.2",
+        "@fontsource-variable/mona-sans": "6.0.2",
         "@timmo001/groundwork-demo": "workspace:*",
         "@timmo001/groundwork-desktop": "workspace:*",
         "@timmo001/groundwork-tokens": "workspace:*",
@@ -421,8 +421,8 @@
     "templates/pwa-app": {
       "name": "pwa-app",
       "dependencies": {
-        "@fontsource-variable/geist-mono": "6.0.1",
-        "@fontsource-variable/mona-sans": "6.0.1",
+        "@fontsource-variable/geist-mono": "6.0.2",
+        "@fontsource-variable/mona-sans": "6.0.2",
         "@timmo001/groundwork-demo": "workspace:*",
         "@timmo001/groundwork-pwa": "workspace:*",
         "@timmo001/groundwork-tokens": "workspace:*",
@@ -758,19 +758,19 @@
 
     "@fontsource-variable/albert-sans": ["@fontsource-variable/albert-sans@6.0.0", "", {}, "sha512-vgSEzYoWpuS/nIAvLFtW6VkDR7fVt17Muj1ERedRkNHkuM1i0ISIR0/9ae4si3vx6Bl2o5aSWSg6Z9KY6mJIMw=="],
 
-    "@fontsource-variable/geist": ["@fontsource-variable/geist@6.0.1", "", {}, "sha512-4/ativG71vj54y7bqfHT6PvSzTmKAIQSg8h9ESi0PeSIdCzwrlrcGW/H9P3yE9UkJ3V1ef6U5XSqrZyKzYzgYw=="],
+    "@fontsource-variable/geist": ["@fontsource-variable/geist@6.0.2", "", {}, "sha512-3yIXCMJPy8zaLUpfw8CryHR5iM+QsVJ56BkYwpU603p3d/9m8IigayEo14uWswYzgs13+pZ3Z22BHyWCj/AdXA=="],
 
-    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.1", "", {}, "sha512-Co7agl6kVwqt2vxr8w+FNJ00PeGAwctARJOR4zEVJfQwRxIl88ZZ65CmnUhDABkdnWKF3JLh1hLUYXQCiBc8JA=="],
+    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.2", "", {}, "sha512-RP9ishAvx0A6oybL9Xw+r/BmeQH7uxGfstap9KNO9UkXc4Ces+yRRoO8vW+GgFl3juKSOE0rqUGarwi07ymJPw=="],
 
-    "@fontsource-variable/inter": ["@fontsource-variable/inter@6.0.1", "", {}, "sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw=="],
+    "@fontsource-variable/inter": ["@fontsource-variable/inter@6.0.2", "", {}, "sha512-uAlj+iKhhJb1UCISBoaEvsUrZXHK/ku2MP63EB9jTkODXic6Huob0PSAkXhWLuGEN7Ug5lpjDtGF/T56ku3tNA=="],
 
-    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.1", "", {}, "sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg=="],
+    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.2", "", {}, "sha512-ZtMKYw/1Ls+hGmccjoLraPvM+sYCSMZx5A57ULC6aQJ+ppp1QWZGbas/7rz6a9FOJb6f/FvQBf3rKf/N90eWxw=="],
 
-    "@fontsource-variable/mona-sans": ["@fontsource-variable/mona-sans@6.0.1", "", {}, "sha512-hYYj+Dg5VX/gN7OEiTF6c8zpXCpZwbE3GyNQmvFQLCklv4TkeqW7G29jyZ1vS9cE8f39Ff1Wt5U4RhCCerQkug=="],
+    "@fontsource-variable/mona-sans": ["@fontsource-variable/mona-sans@6.0.2", "", {}, "sha512-iD+XPh1CySBaxuqArBGPP43kgBZfYVz3vlVSuoff9+98ea6mx9kHQpF846uDFchHHdPiMeKaBBnE67P+gNa0EQ=="],
 
-    "@fontsource-variable/noto-sans": ["@fontsource-variable/noto-sans@6.0.1", "", {}, "sha512-zl/s0uTGqGF5ghyVh0wxO8ERn2qj5i0DM8dJ4+G4ciSMFQm9V07HaqdXyvz3wsl+13D3yTeDycVtX1janVz2Ng=="],
+    "@fontsource-variable/noto-sans": ["@fontsource-variable/noto-sans@6.0.2", "", {}, "sha512-MLlo/LXKnlUVDOhN57LSoEbbNXLuiLaKSxmdTymy9tU1nWnD5l9T1jqvpcaY9NPzaerJdcOtoFCLbhKctEUKPw=="],
 
-    "@fontsource/ibm-plex-sans": ["@fontsource/ibm-plex-sans@6.0.1", "", {}, "sha512-wTPzf1m8ZlElMjLSAC3MC7pG/uc08PmPVh7GOzvPD7JnzCbquYXCs+UBBN5eFHd603awNg5doO+W9ketYUh6pQ=="],
+    "@fontsource/ibm-plex-sans": ["@fontsource/ibm-plex-sans@6.0.2", "", {}, "sha512-7s9OscetDjRxhxnKYTVwxU0tWCOy0vIY+NJITU1eKiPfGSNL/LXChlNDi4woQwtAVj8JH7Rl8B1ZAAWP96csNA=="],
 
     "@github/catalyst": ["@github/catalyst@1.9.0", "", {}, "sha512-rc9OK2+SSG4M6Oyc32JppumH/CsGq74wO3Vz0Xa01DCofJH4smbiFCq48FCXhPIZerFUc262/B1Q40JrDMDOEA=="],
 

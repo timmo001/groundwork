@@ -11,8 +11,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@fontsource-variable/geist-mono": "6.0.1",
-    "@fontsource-variable/mona-sans": "6.0.1",
+    "@fontsource-variable/geist-mono": "6.0.2",
+    "@fontsource-variable/mona-sans": "6.0.2",
     "@timmo001/groundwork-demo": "workspace:*",
     "@timmo001/groundwork-pwa": "workspace:*",
     "@timmo001/groundwork-tokens": "workspace:*",
