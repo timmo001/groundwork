@@ -96,7 +96,7 @@ Here `menu-below="9999"` shows the menu button even in a wide window. A bar with
 </gw-app-bar>
 ```
 
-The menu closes on Esc, a click outside or picking a link. `toggleMenu()` opens or closes it from code. Listen for `toggle` and read `menuOpen` (the `menu-open` attribute) to tell which.
+The menu closes on Esc, Back, a click outside or picking a link. Back needs `CloseWatcher`, such as in Chromium on Android, or Groundwork's Android shell. With another overlay over the menu, such as a popover opened beside it, Esc and Back close that one first. `toggleMenu()` opens or closes the menu from code. Listen for `toggle` and read `menuOpen` (the `menu-open` attribute) to tell which.
 
 ## Folding actions
 
@@ -213,7 +213,7 @@ A `size` sets `--gw-content-width` for its element. To pick any other width, set
 | --- | --- |
 | `menu-label` | The menu button's accessible name (`Menu`) |
 
-The button says whether the menu is open through `aria-expanded`. Tab moves through the links and Esc closes the menu and returns focus to its button. `--gw-target-min` keeps the button's hit area large enough on touch screens. Give icon links text even with `labels="hide"`. In forced colors a `gw-button` link marked as current takes the system's highlight colors.
+The button says whether the menu is open through `aria-expanded`. Tab moves through the links, and Esc or Back closes the menu and returns focus to its button. `--gw-target-min` keeps the button's hit area large enough on touch screens. Give icon links text even with `labels="hide"`. In forced colors a `gw-button` link marked as current takes the system's highlight colors.
 
 ## API reference
 

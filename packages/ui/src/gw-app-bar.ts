@@ -13,6 +13,7 @@ import {
   moreIcon as moreDots,
   setFolded,
 } from "./overflow.js";
+import { BackWatch, isNewestLayer, watchLayer } from "./scrim.js";
 import {
   base,
   contentWidths,
@@ -175,9 +176,11 @@ const leastWidths = (elements: ReadonlySet<Element>) =>
  *
  * `overlay` lays it over the top of the page rather than taking room, for a
  * page that opens with a hero. Below `menu-below`, 600px wide by default,
- * the nav moves into a menu opened from a button, which closes on Esc, a
+ * the nav moves into a menu opened from a button, which closes on Esc, Back
+ * (where the browser has `CloseWatcher`, or in Groundwork's Android shell), a
  * click outside or a link. A clear scrim covers the page while it's open, so
- * that click only closes it, and nothing beneath reacts. Raise `menu-below`
+ * that click only closes it, and nothing beneath reacts. With another overlay
+ * over it, that one closes first. Raise `menu-below`
  * when the nav and actions need more room.
  * With no nav links there's no menu button, so a bar of only a brand and
  * actions keeps its layout at every width.
@@ -637,6 +640,7 @@ export class GwAppBar extends GwElement {
     document.addEventListener("pointerdown", this.#onOutside, true);
     document.fonts.addEventListener("loadingdone", this.#refit);
     void document.fonts.ready.then(this.#refit);
+    this.#watchMenu();
     this.fit();
 
     if (document.readyState === "loading") {
@@ -666,6 +670,7 @@ export class GwAppBar extends GwElement {
     this.#holder = undefined;
     this.#fold([], undefined);
     this.#folded = [];
+    this.#watchMenu();
     super.disconnectedCallback();
   }
 
@@ -674,7 +679,41 @@ export class GwAppBar extends GwElement {
     if (open === this.menuOpen) return;
 
     this.menuOpen = open;
+    // Before `toggle`, so an overlay its listener opens is over the menu
+    this.#watchMenu();
     this.dispatchEvent(new Event("toggle"));
+  }
+
+  /** Whether the nav menu shows, so a close can be for it. */
+  get #menuShown() {
+    return this.isConnected && this.menuOpen && this.collapsed;
+  }
+
+  readonly #back = new BackWatch(() => this.#menuShown);
+
+  #menuWatched = false;
+
+  /** Takes Back and the shell's close request while the nav menu shows. */
+  #watchMenu() {
+    if (this.#menuShown === this.#menuWatched) return;
+
+    this.#menuWatched = this.#menuShown;
+
+    if (!this.#menuWatched) {
+      this.#back.stop();
+
+      return;
+    }
+
+    this.#back.start();
+    watchLayer(
+      this,
+      () => this.#menuShown,
+      () => {
+        this.toggleMenu(false);
+        this.#menu.focus();
+      },
+    );
   }
 
   /** The actions that may fold, other than the menu they'd fold into. */
@@ -1022,17 +1061,20 @@ export class GwAppBar extends GwElement {
       return;
     }
 
+    // One over the menu, such as a popover opened beside it, takes it first
+    if (this.#menuShown && !isNewestLayer(this)) return;
+
     if (event.currentTarget === this) {
       // It closes a dialog or popover open in the bar first, not the menu
       if (escapeTaken(event, this)) return;
-
-      // From inside the bar, closing the menu is all it does
-      event.preventDefault();
     } else if (event.composedPath().includes(this)) {
       // Left to something in the bar on its way here
       return;
     }
 
+    // Closing the menu is all this press does, so the browser makes no close
+    // request of it, which would close what's under the menu too
+    event.preventDefault();
     this.toggleMenu(false);
     this.#menu.focus();
   };
@@ -1140,6 +1182,8 @@ export class GwAppBar extends GwElement {
     setIconPath(this.#menuIcon, this.menuOpen ? closeIcon : menuIcon);
     this.#more.setAttribute("label", this.moreLabel);
     this.#more.setAttribute("icon", this.moreIcon);
+
+    if (changed.has("menuOpen") || changed.has("collapsed")) this.#watchMenu();
 
     if (changed.has("revealAfter") && this.isConnected) this.#watch();
 

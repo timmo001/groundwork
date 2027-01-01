@@ -119,18 +119,16 @@ declare global {
 /** An open overlay's layer, and what a close request does to it. */
 interface CloseRequest {
   readonly layer: Element;
+  readonly open: () => boolean;
   readonly close: () => void;
 }
 
-/** The overlays `watchCloseRequests` was given, the newest last. */
+/** The overlays `watchLayer` was given, the newest last. */
 let closeRequests: readonly CloseRequest[] = [];
 
 /** Drops the overlays that have closed or left the page since. */
 const openRequests = () =>
-  closeRequests.filter(
-    ({ layer }) =>
-      layer.isConnected && layer.matches(":popover-open, dialog[open]"),
-  );
+  closeRequests.filter(({ layer, open }) => layer.isConnected && open());
 
 // Set from when a close request reaches an overlay until the next task.
 // Chromium groups watchers made with no press of the user's and closes them one
@@ -186,6 +184,27 @@ const onCloseRequest = (event: Event) => {
 };
 
 /**
+ * Puts `layer` on top of the overlays a close request goes to, while `open`
+ * says it's open. For a layer that's no popover or dialog, such as the app
+ * bar's nav menu; the rest use `watchCloseRequests`.
+ */
+export const watchLayer = (
+  layer: Element,
+  open: () => boolean,
+  close: () => void,
+) => {
+  closeRequests = [
+    ...openRequests().filter((request) => request.layer !== layer),
+    { layer, open, close },
+  ];
+  window.addEventListener("gw-close-request", onCloseRequest);
+};
+
+/** Whether `layer` is the newest open overlay, the one a close is for. */
+export const isNewestLayer = (layer: Element) =>
+  openRequests().at(-1)?.layer === layer;
+
+/**
  * Calls `close` for a `gw-close-request` event on `window` while `layer`, a
  * popover or a dialog, is open and the newest overlay watched, and cancels
  * the event so its sender knows an overlay took it. Groundwork's Android
@@ -196,16 +215,58 @@ const onCloseRequest = (event: Event) => {
  * `Scrim` uses it, and so do `gw-dialog` and `gw-command-menu`.
  */
 export const watchCloseRequests = (layer: Element, close: () => void) => {
-  closeRequests = [
-    ...openRequests().filter((request) => request.layer !== layer),
-    { layer, close },
-  ];
-  window.addEventListener("gw-close-request", onCloseRequest);
+  watchLayer(layer, () => layer.matches(":popover-open, dialog[open]"), close);
 
   if (layer.localName === "dialog") {
     layer.addEventListener("cancel", onDialogCancel, true);
   }
 };
+
+/**
+ * Hears the browser's close request, such as the back gesture on Android,
+ * while `open` says its overlay is, and gives it to the newest overlay.
+ */
+export class BackWatch {
+  readonly #open: () => boolean;
+
+  #watcher: CloseRequests | undefined;
+
+  constructor(open: () => boolean) {
+    this.#open = open;
+  }
+
+  start() {
+    const Watcher = window.CloseWatcher;
+
+    if (Watcher === undefined) return;
+
+    this.#watcher?.destroy();
+
+    const watcher = new Watcher();
+
+    watcher.addEventListener("close", () => {
+      if (this.#watcher !== watcher) return;
+
+      this.#watcher = undefined;
+
+      // For the next back gesture, in case it stays open, such as to ask about
+      // changes. Made before the request, so an overlay opened by it, such as
+      // a page's own question, is newer and takes that gesture. `stop()`
+      // destroys this one if it closes
+      if (this.#open()) this.start();
+
+      // Chromium groups watchers made with no press of the user's, so an Esc
+      // for something inside the overlay reaches this one too
+      if (!escapeLeftInside()) passBack();
+    });
+    this.#watcher = watcher;
+  }
+
+  stop() {
+    this.#watcher?.destroy();
+    this.#watcher = undefined;
+  }
+}
 
 /**
  * Chromium makes everything outside the full-screen element inert, top layer
@@ -260,7 +321,7 @@ export class Scrim {
 
   readonly #closeRequest: () => void;
 
-  #watcher: CloseRequests | undefined;
+  readonly #back = new BackWatch(() => this.element.matches(":popover-open"));
 
   constructor(
     dismiss: (way: "outside" | "back") => void,
@@ -282,43 +343,15 @@ export class Scrim {
     adoptStyles(this.element, scrimStyles);
     warnOutsideFullscreen(this.element);
     this.element.showPopover();
-    this.#watch();
+    // The back gesture closes the overlay, as it would a native one, rather
+    // than leaving the page
+    this.#back.start();
     watchCloseRequests(this.element, this.#closeRequest);
   }
 
   hide() {
-    this.#watcher?.destroy();
-    this.#watcher = undefined;
+    this.#back.stop();
 
     if (this.element.matches(":popover-open")) this.element.hidePopover();
-  }
-
-  // The back gesture closes the overlay, as it would a native one, rather
-  // than leaving the page
-  #watch() {
-    const Watcher = window.CloseWatcher;
-
-    if (Watcher === undefined) return;
-
-    this.#watcher?.destroy();
-
-    const watcher = new Watcher();
-
-    watcher.addEventListener("close", () => {
-      if (this.#watcher !== watcher) return;
-
-      this.#watcher = undefined;
-
-      // For the next back gesture, in case it stays open, such as to ask about
-      // changes. Made before the request, so an overlay opened by it, such as
-      // a page's own question, is newer and takes that gesture. `hide()`
-      // destroys this one if it closes
-      if (this.element.matches(":popover-open")) this.#watch();
-
-      // Chromium groups watchers made with no press of the user's, so an Esc
-      // for something inside the overlay reaches this one too
-      if (!escapeLeftInside()) passBack();
-    });
-    this.#watcher = watcher;
   }
 }

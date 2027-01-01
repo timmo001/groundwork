@@ -349,9 +349,6 @@ export default test<Step, State, { ui: typeof page }>({
 
     const items = isSort(top) && around ? [] : itemsIn(top, snap?.moves ?? []);
 
-    // Back isn't offered over the app bar's nav menu, which doesn't take it
-    const back = !top.endsWith(":nav");
-
     // The nav menu is weighted up, as it takes a few steps to get anything over
     const weight = (layer: string) =>
       layer.endsWith(":nav") || top.endsWith(":nav") ? 5 : sends(layer) ? 3 : 2;
@@ -367,7 +364,8 @@ export default test<Step, State, { ui: typeof page }>({
         step({ op: "pick", menu: top, item, by: "key" }, 2),
       ]),
       step({ op: "escape", times: 1 }, 5),
-      ...(back ? [step({ op: "watcher" }, 4), step({ op: "shell" }, 4)] : []),
+      step({ op: "watcher" }, 4),
+      step({ op: "shell" }, 4),
       step({ op: "outside", top, at: "clear" }, 3),
       step({ op: "outside", top, at: "beneath" }, 4),
       ...(top !== "" && !top.endsWith(":nav")
@@ -455,19 +453,13 @@ export default test<Step, State, { ui: typeof page }>({
     const said = `${way} should leave [${stack.join(", ")}] open`;
 
     // Held until the fix is agreed: over the app bar's nav menu, a tap outside
-    // an overlay around it, and Esc with the focus lost to the page, close two
-    const nav = stack.find((layer) => layer.endsWith(":nav"));
-
+    // an overlay around it closes two
     if (
       way === "outside" &&
       closed.endsWith(":nav") &&
       stack.some((layer) => !snap.open.includes(layer))
     ) {
       knownBug("nav-tap-closes-two", { issue: "overlay-stack-1" });
-    }
-
-    if (way === "watcher" && nav !== undefined && !snap.open.includes(nav)) {
-      knownBug("nav-esc-closes-two", { issue: "overlay-stack-2" });
     }
 
     assert(snap.missed === "", "pressed", snap.missed);
@@ -486,11 +478,11 @@ export default test<Step, State, { ui: typeof page }>({
       `${said}, and send close from [${closes.join(", ")}], not [${snap.closes.join(", ")}]`,
     );
 
-    // The docs promise the nav menu's button the focus only after Esc, and
+    // The docs promise the nav menu's button the focus after Esc and Back, and
     // what a menu's item opens holds it instead of the menu's button
     if (
       closed !== "" &&
-      !(closed.endsWith(":nav") && way !== "escape") &&
+      !(closed.endsWith(":nav") && (way === "outside" || way === "pick")) &&
       !top.startsWith(`${closed}/`)
     ) {
       assert(

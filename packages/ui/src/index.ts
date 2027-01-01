@@ -55,7 +55,14 @@ export * from "./scroll-buttons.js";
 
 export * from "./drag-scroll.js";
 
-export * from "./scrim.js";
+// Named, as the rest of scrim.ts is for other components
+export {
+  type CloseWay,
+  dismissOnPress,
+  Scrim,
+  scrimStyles,
+  watchCloseRequests,
+} from "./scrim.js";
 
 export * from "./focus-trap.js";
 

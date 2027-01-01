@@ -3296,7 +3296,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A site or app header pinned to the top of the page, with a brand, nav\nlinks and actions, full width with its content kept to the content width,\nor to the standard width `size` picks, matching `gw-page`'s. It's transparent at first, then gets a blurred surface and a bottom border\nonce the page scrolls, or once the element\n`reveal-after` names scrolls out of view, such as a hero. With\n`reveal-after` the brand stays hidden, taking no room, until then, so a\nlarge logo in the hero hands over to the small one in the bar. The nav\nslides over as it opens.\n\n`overlay` lays it over the top of the page rather than taking room, for a\npage that opens with a hero. Below `menu-below`, 600px wide by default,\nthe nav moves into a menu opened from a button, which closes on Esc, a\nclick outside or a link. A clear scrim covers the page while it's open, so\nthat click only closes it, and nothing beneath reacts. Raise `menu-below`\nwhen the nav and actions need more room.\nWith no nav links there's no menu button, so a bar of only a brand and\nactions keeps its layout at every width.\n\nActions marked `data-overflow` fold into a menu when the row can't hold\neverything, so it stays one row with nothing clipped: one at a time, the\nlast first, only as many as needed. The brand gives way before any does, so\ngive it a `min-inline-size` to keep more of it. They go into `overflowMenu`,\na `gw-menu-button` of yours, or without one, a More button after the\nactions. It fits again by itself; call `fit()` when something changes size\nwith nothing to show for it.",
+          "description": "A site or app header pinned to the top of the page, with a brand, nav\nlinks and actions, full width with its content kept to the content width,\nor to the standard width `size` picks, matching `gw-page`'s. It's transparent at first, then gets a blurred surface and a bottom border\nonce the page scrolls, or once the element\n`reveal-after` names scrolls out of view, such as a hero. With\n`reveal-after` the brand stays hidden, taking no room, until then, so a\nlarge logo in the hero hands over to the small one in the bar. The nav\nslides over as it opens.\n\n`overlay` lays it over the top of the page rather than taking room, for a\npage that opens with a hero. Below `menu-below`, 600px wide by default,\nthe nav moves into a menu opened from a button, which closes on Esc, Back\n(where the browser has `CloseWatcher`, or in Groundwork's Android shell), a\nclick outside or a link. A clear scrim covers the page while it's open, so\nthat click only closes it, and nothing beneath reacts. With another overlay\nover it, that one closes first. Raise `menu-below`\nwhen the nav and actions need more room.\nWith no nav links there's no menu button, so a bar of only a brand and\nactions keeps its layout at every width.\n\nActions marked `data-overflow` fold into a menu when the row can't hold\neverything, so it stays one row with nothing clipped: one at a time, the\nlast first, only as many as needed. The brand gives way before any does, so\ngive it a `min-inline-size` to keep more of it. They go into `overflowMenu`,\na `gw-menu-button` of yours, or without one, a More button after the\nactions. It fits again by itself; call `fit()` when something changes size\nwith nothing to show for it.",
           "name": "GwAppBar",
           "cssProperties": [
             {
@@ -3688,6 +3688,35 @@
                 }
               ],
               "description": "Opens or closes the nav menu on narrow screens."
+            },
+            {
+              "kind": "field",
+              "name": "#menuShown",
+              "privacy": "private",
+              "description": "Whether the nav menu shows, so a close can be for it.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#back",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new BackWatch(() => this.#menuShown)"
+            },
+            {
+              "kind": "field",
+              "name": "#menuWatched",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "method",
+              "name": "#watchMenu",
+              "privacy": "private",
+              "description": "Takes Back and the shell's close request while the nav menu shows."
             },
             {
               "kind": "method",
@@ -61679,10 +61708,42 @@
         },
         {
           "kind": "js",
-          "name": "*",
+          "name": "CloseWay",
           "declaration": {
-            "name": "*",
-            "module": "src/scrim.js"
+            "name": "CloseWay",
+            "module": "./scrim.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "dismissOnPress",
+          "declaration": {
+            "name": "dismissOnPress",
+            "module": "./scrim.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Scrim",
+          "declaration": {
+            "name": "Scrim",
+            "module": "./scrim.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "scrimStyles",
+          "declaration": {
+            "name": "scrimStyles",
+            "module": "./scrim.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "watchCloseRequests",
+          "declaration": {
+            "name": "watchCloseRequests",
+            "module": "./scrim.js"
           }
         },
         {
@@ -66554,6 +66615,44 @@
         },
         {
           "kind": "function",
+          "name": "watchLayer",
+          "parameters": [
+            {
+              "name": "layer",
+              "type": {
+                "text": "Element"
+              }
+            },
+            {
+              "name": "open",
+              "type": {
+                "text": "() => boolean"
+              }
+            },
+            {
+              "name": "close",
+              "type": {
+                "text": "() => void"
+              }
+            }
+          ],
+          "description": "Puts `layer` on top of the overlays a close request goes to, while `open`\nsays it's open. For a layer that's no popover or dialog, such as the app\nbar's nav menu; the rest use `watchCloseRequests`."
+        },
+        {
+          "kind": "function",
+          "name": "isNewestLayer",
+          "parameters": [
+            {
+              "name": "layer",
+              "type": {
+                "text": "Element"
+              }
+            }
+          ],
+          "description": "Whether `layer` is the newest open overlay, the one a close is for."
+        },
+        {
+          "kind": "function",
           "name": "watchCloseRequests",
           "parameters": [
             {
@@ -66570,6 +66669,39 @@
             }
           ],
           "description": "Calls `close` for a `gw-close-request` event on `window` while `layer`, a\npopover or a dialog, is open and the newest overlay watched, and cancels\nthe event so its sender knows an overlay took it. Groundwork's Android\nshell sends it for the back gesture before going back a page, since in\nan app the gesture never reaches the page's `CloseWatcher`s. Call it once\nthe layer is open; it stops once the layer closes or leaves the page.\nThe browser's close requests go to these too, one overlay for each.\n`Scrim` uses it, and so do `gw-dialog` and `gw-command-menu`."
+        },
+        {
+          "kind": "class",
+          "description": "Hears the browser's close request, such as the back gesture on Android,\nwhile `open` says its overlay is, and gives it to the newest overlay.",
+          "name": "BackWatch",
+          "members": [
+            {
+              "kind": "field",
+              "name": "#open",
+              "privacy": "private",
+              "type": {
+                "text": "() => boolean"
+              },
+              "readonly": true,
+              "default": "open"
+            },
+            {
+              "kind": "field",
+              "name": "#watcher",
+              "privacy": "private",
+              "type": {
+                "text": "CloseRequests | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "start"
+            },
+            {
+              "kind": "method",
+              "name": "stop"
+            }
+          ]
         },
         {
           "kind": "class",
@@ -66593,11 +66725,10 @@
             },
             {
               "kind": "field",
-              "name": "#watcher",
+              "name": "#back",
               "privacy": "private",
-              "type": {
-                "text": "CloseRequests | undefined"
-              }
+              "readonly": true,
+              "default": "new BackWatch(() => this.element.matches(\":popover-open\"))"
             },
             {
               "kind": "method",
@@ -66607,11 +66738,6 @@
             {
               "kind": "method",
               "name": "hide"
-            },
-            {
-              "kind": "method",
-              "name": "#watch",
-              "privacy": "private"
             }
           ]
         }
@@ -66635,9 +66761,33 @@
         },
         {
           "kind": "js",
+          "name": "watchLayer",
+          "declaration": {
+            "name": "watchLayer",
+            "module": "src/scrim.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "isNewestLayer",
+          "declaration": {
+            "name": "isNewestLayer",
+            "module": "src/scrim.ts"
+          }
+        },
+        {
+          "kind": "js",
           "name": "watchCloseRequests",
           "declaration": {
             "name": "watchCloseRequests",
+            "module": "src/scrim.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "BackWatch",
+          "declaration": {
+            "name": "BackWatch",
             "module": "src/scrim.ts"
           }
         },
