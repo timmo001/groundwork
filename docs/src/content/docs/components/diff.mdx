@@ -66,6 +66,8 @@ diff.texts = async ({ path, oldPath }) => ({
 });
 ```
 
+With a function, nothing knows how long a file is until it's fetched, so each file also offers more lines after its last change.
+
 ## Columns and wrapping
 
 `view` starts as `auto`: two columns when the component is at least `split-width` pixels wide (1000), else one. The toolbar switches between them, and isn't offered below 640 pixels, where two don't fit. Long lines wrap unless `lines` is `scroll`. The reader's choice wins over both, and `storage-key` keeps it. The toolbar also copies the patch.

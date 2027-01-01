@@ -19818,6 +19818,70 @@
             },
             {
               "kind": "method",
+              "name": "#parse",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "chunk",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "contents",
+                  "optional": true,
+                  "type": {
+                    "text": "LibraryBothContents"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#knownText",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "file",
+                  "type": {
+                    "text": "DiffFile"
+                  }
+                }
+              ],
+              "description": "A file's texts as the library takes them, when the app gave them whole."
+            },
+            {
+              "kind": "method",
+              "name": "#contents",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "LibraryBothContents"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "file",
+                  "type": {
+                    "text": "DiffFile"
+                  }
+                },
+                {
+                  "name": "text",
+                  "type": {
+                    "text": "DiffText"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "#addFile",
               "privacy": "private",
               "parameters": [

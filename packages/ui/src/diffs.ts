@@ -65,10 +65,12 @@ export interface LibraryOptions {
   readonly unsafeCSS: string;
   readonly onLineSelectionEnd: (range: LibraryRange | null) => void;
   readonly renderAnnotation: (annotation: LibraryAnnotation) => HTMLElement;
-  readonly loadDiffFiles?: () => Promise<{
-    oldFile: LibraryContents;
-    newFile: LibraryContents;
-  }>;
+  readonly loadDiffFiles?: () => Promise<LibraryBothContents>;
+}
+
+export interface LibraryBothContents {
+  oldFile: LibraryContents;
+  newFile: LibraryContents;
 }
 
 export interface LibraryContents {
@@ -119,6 +121,8 @@ export interface Diffs<
       cacheKey: string;
       isGitDiff: boolean;
       throwOnError: boolean;
+      oldFile?: LibraryContents;
+      newFile?: LibraryContents;
     },
   ): File | undefined;
   registerCustomCSSVariableTheme(
@@ -161,7 +165,11 @@ export interface ParsedFile {
 /** One scroll container's worth of files, drawn only near the screen. */
 export interface Scroller {
   /** Reads a file's part of the patch, and throws when it can't be read. */
-  readonly parse: (chunk: string, cacheKey: string) => ParsedFile | undefined;
+  readonly parse: (
+    chunk: string,
+    cacheKey: string,
+    contents?: LibraryBothContents,
+  ) => ParsedFile | undefined;
   readonly close: () => void;
 }
 
@@ -195,11 +203,12 @@ const viewer = <
     virtualizer.setup(root);
 
     return {
-      parse: (chunk, cacheKey) => {
+      parse: (chunk, cacheKey, contents) => {
         const file = diffs.processFile(chunk, {
           cacheKey,
           isGitDiff: chunk.startsWith("diff --git "),
           throwOnError: true,
+          ...contents,
         });
 
         if (file === undefined) return undefined;
