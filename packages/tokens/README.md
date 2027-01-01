@@ -153,5 +153,29 @@ A TUI or CLI keeps the version seen in a file with `readSeenVersion` and
 `keepSeenVersion` never moves it back, so two copies starting at once can't
 undo each other.
 
+A demo framed on a docs landing page's stage, `<DemoStage>` in
+`@timmo001/docs-kit`, shares each change with the other frames through the
+`stage` export. `joinStage` returns nothing anywhere else:
+
+```ts
+import { joinStage } from "@timmo001/groundwork-tokens/stage";
+
+const stage = joinStage<Change>({
+  // Make the change. Return the control it belongs to, to ring it briefly
+  apply: (change, { at, replay }) => controlFor(change),
+  // The first thing to press
+  first: () => playButton(),
+});
+
+stage?.name; // "phone"
+stage?.start; // count made-up readings from this, so frames agree
+stage?.ready(); // once drawn
+stage?.changed(change, "Playing Greensleeves, from the phone.", at);
+stage?.leave();
+```
+
+The [landing pages page](https://groundwork.timmo.dev/workflow/landing-pages)
+says what a demo has to do on a stage.
+
 The themes, their roles and contrast targets are documented at
 [groundwork.timmo.dev/design/themes](https://groundwork.timmo.dev/design/themes).

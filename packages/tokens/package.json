@@ -12,6 +12,7 @@
     "./changelog-seen": "./src/changelog-seen.ts",
     "./choices": "./src/choices.ts",
     "./page": "./src/page.ts",
+    "./stage": "./src/stage.ts",
     "./webmcp": "./src/webmcp.ts",
     "./omarchy-current": "./src/omarchy-current.ts",
     "./desktop-themes": "./src/desktop-themes.ts",
