@@ -95,7 +95,14 @@ export const demosFolder = (from: string) =>
 export const sha = (data: string | Uint8Array) =>
   new Bun.CryptoHasher("sha256").update(data).digest("hex").slice(0, 12);
 
-const watched = async (root: string, patterns: readonly string[]) => {
+/** Git's own files, what recording writes and what's installed. */
+const unwatched = new Set([".git", ".out", "node_modules"]);
+
+const watched = async (
+  root: string,
+  patterns: readonly string[],
+  manifest: string,
+) => {
   const files = new Set<string>();
 
   for (const pattern of patterns) {
@@ -114,10 +121,12 @@ const watched = async (root: string, patterns: readonly string[]) => {
       dot: true,
       onlyFiles: true,
     })) {
-      if (file.split("/").includes("node_modules")) continue;
+      if (file.split("/").some((part) => unwatched.has(part))) continue;
 
-      files.add(file);
       found++;
+
+      // Recording writes the manifest, so it would never be up to date.
+      if (join(root, file) !== manifest) files.add(file);
     }
 
     if (found === 0) throw new Error(`watch: nothing matches ${pattern}`);
@@ -138,6 +147,7 @@ const watched = async (root: string, patterns: readonly string[]) => {
 /** The hashes of the demo file, its sound and what it watches. */
 export const inputHashes = async (
   root: string,
+  file: string,
   text: string,
   demo: Demo,
 ): Promise<DemoEntry["hash"]> => {
@@ -154,7 +164,9 @@ export const inputHashes = async (
   }
 
   if (demo.watch.length > 0) {
-    hash = { ...hash, watch: await watched(root, demo.watch) };
+    const manifest = resolve(dirname(file), "manifest.json");
+
+    hash = { ...hash, watch: await watched(root, demo.watch, manifest) };
   }
 
   return hash;
@@ -213,7 +225,7 @@ export const outOfDate = async (folder: string) => {
       if (entry === undefined) {
         reasons.push("it isn't in the manifest, so no clip was made");
       } else {
-        const now = await inputHashes(repositoryRoot(file), text, demo);
+        const now = await inputHashes(repositoryRoot(file), file, text, demo);
 
         if (now.demo !== entry.hash.demo) {
           reasons.push("the demo file changed");
