@@ -188,7 +188,9 @@ export class GwSplitLayout extends GwElement {
       .layout {
         position: relative;
         display: grid;
-        grid-template-columns: var(--list-size, 32rem) auto minmax(0, 1fr);
+        grid-template-columns:
+          minmax(0, var(--list-size, 32rem)) auto
+          minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
         block-size: 100%;
       }
@@ -228,7 +230,10 @@ export class GwSplitLayout extends GwElement {
       /* One above the other, with the line lying flat between them */
       .stacked:not(.single) {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: var(--list-size, 50%) auto minmax(0, 1fr);
+        grid-template-rows: minmax(0, var(--list-size, 50%)) auto minmax(
+            0,
+            1fr
+          );
       }
 
       .stacked:not(.single) > .list {
@@ -246,15 +251,21 @@ export class GwSplitLayout extends GwElement {
       }
 
       .stacked > .handle {
-        inset-block: calc(
-            var(--list-size, 50%) - var(--gw-resize-handle-size, 1.5rem) / 2
+        inset-block: clamp(
+            0px,
+            var(--list-size, 50%) - var(--gw-resize-handle-size, 1.5rem) / 2,
+            100% - var(--gw-resize-handle-size, 1.5rem)
           )
           auto;
         inset-inline: 0;
       }
 
       .stacked > .switcher {
-        inset-block-start: var(--list-size, 50%);
+        inset-block-start: clamp(
+          var(--switch-reach),
+          var(--list-size, 50%),
+          100% - var(--switch-reach)
+        );
         inset-inline-start: 50%;
       }
 
@@ -300,12 +311,15 @@ export class GwSplitLayout extends GwElement {
         padding: var(--gw-space-4);
       }
 
-      /* Over the line, without a column of its own */
+      /* Over the line, without a column of its own, and with the switch never
+         past the frame's edge, which would widen the page */
       .handle {
         position: absolute;
         inset-block: 0;
-        inset-inline-start: calc(
-          var(--list-size, 32rem) - var(--gw-resize-handle-size, 1.5rem) / 2
+        inset-inline-start: clamp(
+          0px,
+          var(--list-size, 32rem) - var(--gw-resize-handle-size, 1.5rem) / 2,
+          100% - var(--gw-resize-handle-size, 1.5rem)
         );
         z-index: 2;
       }
@@ -313,9 +327,15 @@ export class GwSplitLayout extends GwElement {
       /* A point on the line, with the button centered on it from either
          direction of text */
       .switcher {
+        --switch-reach: calc(max(3rem, var(--gw-target-min, 0px)) / 2);
+
         position: absolute;
         inset-block-start: 50%;
-        inset-inline-start: var(--list-size, 32rem);
+        inset-inline-start: clamp(
+          var(--switch-reach),
+          var(--list-size, 32rem),
+          100% - var(--switch-reach)
+        );
         display: flex;
         align-items: center;
         justify-content: center;
