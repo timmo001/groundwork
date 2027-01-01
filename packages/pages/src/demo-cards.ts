@@ -72,7 +72,7 @@ export const highlightRing = `<div class="mark"><div></div></div>`;
 
 export const pointerArrow = `<svg width="56" height="56" viewBox="0 0 28 28"><path d="M5 2.5v20l5.2-4.9 3.3 7.6 4-1.7-3.3-7.5h7.3z" fill="#fff" stroke="#10131a" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 
-export const pressRing = `<svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="50" fill="rgb(255 255 255 / 0.22)" stroke="#fff" stroke-width="5"/></svg>`;
+export const pressRing = `<svg width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" fill="rgb(255 255 255 / 0.1)" stroke="rgb(255 255 255 / 0.75)" stroke-width="3"/></svg>`;
 
 /** The `@font-face` rules for the theme's fonts, from the project's own packages. */
 const fontFaces = async (families: readonly string[], project: string) => {

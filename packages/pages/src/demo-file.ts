@@ -41,6 +41,8 @@ const Step = Schema.Struct({
       by: Schema.Tuple([Schema.Number, Schema.Number]),
     }),
   ),
+  /** Keys pressed with no cap shown, such as one that only moves the focus. */
+  quietKeys: Schema.optionalKey(Schema.Array(Schema.String)),
   keys: Schema.optionalKey(Schema.Array(Schema.String)),
   highlight: Schema.optionalKey(Schema.String),
   wait: Schema.optionalKey(Schema.String),
