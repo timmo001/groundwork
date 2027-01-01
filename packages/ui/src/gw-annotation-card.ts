@@ -22,6 +22,9 @@ const thumbsOutline =
 // The gap kept between the mark and what covers the page
 const margin = 12;
 
+// About how tall it is beside the mark, in rem
+const tall = 16;
+
 const styles = css`
   :host {
     display: contents;
@@ -176,10 +179,17 @@ export class GwAnnotationCard extends GwElement {
         --gw-button-scale: var(--gw-annotation-card-button-scale, 1);
       }
 
-      /* A gap at the mark's side too, where it isn't a sheet */
+      /* Clear of a badge centred on the edge it opens beside, where it
+         isn't a sheet */
       @media (min-width: 600px) and (min-height: 500px) {
+        gw-popover[data-beside] {
+          --gw-popover-gap: calc(
+            var(--gw-annotation-mark-size, 1.75rem) / 2 + var(--gw-space-2)
+          );
+        }
+
         gw-popover[data-beside]::part(surface) {
-          margin-inline: var(--gw-space-2);
+          margin-inline: var(--gw-popover-gap);
         }
       }
     `,
@@ -253,6 +263,8 @@ export class GwAnnotationCard extends GwElement {
 
   #anchor: Element | undefined;
 
+  #back: HTMLElement | undefined;
+
   #cropUrl = "";
 
   #covering: AbortController | undefined;
@@ -285,9 +297,13 @@ export class GwAnnotationCard extends GwElement {
     return this.#popover.open === true;
   }
 
-  /** Opens it for `comment`, beside `anchor`, its mark, or in the middle. */
-  async show(anchor?: Element) {
+  /**
+   * Opens it for `comment`, beside `anchor`, its mark or what's marked, or
+   * in the middle. Closing it focuses `back`, when that isn't the anchor.
+   */
+  async show(anchor?: Element, back?: HTMLElement) {
     this.#anchor = anchor;
+    this.#back = back;
     await this.updateComplete;
     await this.#field.updateComplete;
 
@@ -340,6 +356,7 @@ export class GwAnnotationCard extends GwElement {
       // Its own `close` stays inside
       event.stopPropagation();
       this.#uncover();
+      this.#back?.focus();
       this.#emit("annotation-close");
     });
   }
@@ -412,8 +429,8 @@ export class GwAnnotationCard extends GwElement {
     this.dispatchEvent(event);
   }
 
-  // The side of the mark with room for it: the end first, then the start,
-  // then under it
+  // The side with room for it: the end first, then the start, then under or
+  // over, and over the middle of what's too big to leave any
   #side(anchor: Element) {
     const own = getComputedStyle(this)
       .getPropertyValue("--gw-annotation-card-position-area")
@@ -438,12 +455,19 @@ export class GwAnnotationCard extends GwElement {
 
     if (left) return "left span-bottom";
 
-    // Under it, or over it where there's more room, spanning what it needs
+    const height = tall * rem;
+    const under = document.documentElement.clientHeight - rect.bottom >= height;
+
+    if (!under && rect.top < height) return "center";
+
+    const side = under ? "bottom" : "top";
+
+    // Spanning what it needs
     if (document.documentElement.clientWidth - rect.left >= need) {
-      return "bottom span-right";
+      return `${side} span-right`;
     }
 
-    return rect.right >= need ? "bottom span-left" : "bottom span-all";
+    return rect.right >= need ? `${side} span-left` : `${side} span-all`;
   }
 
   get #surface() {
