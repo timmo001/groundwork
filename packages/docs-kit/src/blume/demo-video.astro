@@ -165,7 +165,10 @@ const transcript = Astro.slots.has("default");
 
   /* As wide as the column, unless that would make it too tall for the window */
   gw-video {
-    --gw-video-max-height: var(--gw-demo-video-max-height, min(70svh, 40rem));
+    --gw-video-max-height: calc(
+      var(--gw-demo-video-max-height, min(70svh, 40rem)) -
+        var(--_gw-demo-video-row, 0px)
+    );
     --_gw-demo-video-size: min(
       100%,
       var(--gw-video-max-height) * var(--_gw-demo-video-ratio) + 2 *
@@ -173,6 +176,15 @@ const transcript = Astro.slots.has("default");
     );
 
     display: block;
+  }
+
+  /* A loop's row for Pause under the video, as tall as gw-video draws it */
+  gw-video[autoplay] {
+    --_gw-demo-video-row: calc(
+      2rem * var(--gw-control-scale, 1) + 2 *
+        max(var(--gw-space-1), (var(--gw-target-min, 0px) - 2rem) / 2) +
+        var(--gw-border-width)
+    );
   }
 
   .gw-demo-video[data-tall] gw-video {
@@ -197,7 +209,7 @@ const transcript = Astro.slots.has("default");
     max-inline-size: none;
     max-block-size: none;
     aspect-ratio: var(--_gw-demo-video-ratio);
-    padding: 0;
+    padding: 0 0 var(--_gw-demo-video-row, 0px);
     border: var(--gw-border-width) solid transparent;
   }
 

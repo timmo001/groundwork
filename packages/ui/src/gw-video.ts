@@ -202,8 +202,9 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * seconds and Up and Down change the volume.
  *
  * With `autoplay` it's a silent loop that starts alone: always muted, playing
- * while at least half of it is on screen, with a Pause button over its corner.
- * A pause by the person stays. With less motion or data saver on, or when the
+ * while at least half of it is on screen, with a Pause button under it, in the
+ * bar, so nothing covers the browser's own controls. The bar keeps its room
+ * from the start. A pause by the person stays. With less motion or data saver on, or when the
  * browser refuses, it waits on its poster with the play button, and follows a
  * change of either setting. It leaves other videos playing, and they leave it
  * playing while it's silent.
@@ -245,7 +246,8 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * @csspart video - The `<video>`, and the frame held over it while its address is renewed.
  * @csspart cover - The play button over the video before it's played.
  * @csspart play-icon - The icon on it.
- * @csspart pause - The Pause button over a video that has `autoplay`, a `gw-button`, which reads Play while it's paused.
+ * @csspart pause - The Pause button of a video that has `autoplay`, a `gw-button`, which reads Play while it's paused.
+ * @csspart pause-bar - Its place under the video, at the start of the bar. It's a `bar` too.
  * @csspart spinner - The spinner, a `gw-spinner`.
  * @csspart error - The failure, over the video's box.
  * @csspart error-message - Its text.
@@ -344,24 +346,6 @@ export class GwVideo extends GwElement {
         pointer-events: none;
       }
 
-      .toggle {
-        --gw-button-scale: var(--gw-video-tools-scale, 0.8);
-
-        position: absolute;
-        inset-block-start: var(--gw-space-2);
-        inset-inline-end: var(--gw-space-2);
-        z-index: 1;
-      }
-
-      /* Solid, since it sits over the picture */
-      .toggle::part(button) {
-        background: var(--gw-color-surface-default);
-      }
-
-      .toggle:hover::part(button) {
-        background: var(--gw-color-surface-lower);
-      }
-
       /* Inside, since the frame clips what reaches past its edge */
       .stage :focus-visible {
         outline-offset: calc(-1 * var(--gw-focus-width));
@@ -434,7 +418,8 @@ export class GwVideo extends GwElement {
         margin: 0;
       }
 
-      .bar {
+      .bar,
+      .pause-bar {
         --_gw-video-tools-reach: calc(
           var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8)
         );
@@ -477,8 +462,49 @@ export class GwVideo extends GwElement {
         color: var(--gw-color-text-secondary);
       }
 
-      .bar gw-button {
+      .bar gw-button,
+      .toggle {
         --gw-button-scale: var(--gw-video-tools-scale, 0.8);
+      }
+
+      /* With autoplay, Pause is under the video, off the browser's own controls:
+         first for Tab, and beside the bar when there is one */
+      .frame.alone {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+
+      .alone .stage {
+        grid-area: 1 / 1 / 2 / -1;
+        inline-size: 100%;
+      }
+
+      .pause-bar {
+        grid-area: 2 / 1;
+        justify-content: flex-start;
+      }
+
+      .pause-bar:has(~ .bar:not([hidden])) {
+        padding-inline-end: 0;
+      }
+
+      .pause-bar:has(~ .bar[hidden]) {
+        grid-column: 1 / -1;
+      }
+
+      .alone .bar {
+        grid-area: 2 / 2;
+      }
+
+      /* No line box around the button, so the row is the same height everywhere */
+      .toggle {
+        display: flex;
+      }
+
+      /* Keeps its room, so nothing moves when the loop starts. Not \`hidden\`,
+         which takes the room too */
+      .toggle[data-waiting] {
+        visibility: hidden;
       }
 
       :host([size="medium"]) {
@@ -490,7 +516,6 @@ export class GwVideo extends GwElement {
       canvas[hidden],
       .cover[hidden],
       .wait[hidden],
-      .toggle[hidden],
       gw-spinner[hidden] {
         display: none;
       }
@@ -628,6 +653,9 @@ export class GwVideo extends GwElement {
 
   /** The Pause button, there only with `autoplay`. */
   #toggle: HTMLElementTagNameMap["gw-button"] | undefined;
+
+  /** Its row under the video. */
+  #pauseBar: HTMLDivElement | undefined;
 
   /** Watches what decides whether it plays by itself, with `autoplay`. */
   #watching: AbortController | undefined;
@@ -1045,8 +1073,11 @@ export class GwVideo extends GwElement {
 
   /** The Pause button shows once it has started, and reads Play while paused. */
   #showToggle() {
+    this.#frame.classList.toggle("alone", this.autoplay);
+
     if (!this.autoplay) {
-      this.#toggle?.remove();
+      this.#pauseBar?.remove();
+      this.#pauseBar = undefined;
       this.#toggle = undefined;
 
       return;
@@ -1057,22 +1088,30 @@ export class GwVideo extends GwElement {
         part: "pause",
         class: "toggle",
         variant: "neutral",
-        appearance: "outlined",
+        appearance: "plain",
         labels: "hide",
-        hidden: true,
+        "data-waiting": true,
       });
       this.#toggle.addEventListener("click", () => {
         this.#onToggle();
       });
-      // First, so it's the first thing Tab reaches
-      this.#stage.prepend(this.#toggle);
+      this.#pauseBar = h(
+        "div",
+        { class: "pause-bar", part: "bar pause-bar" },
+        this.#toggle,
+      );
+      // Ahead of the video, so it's the first thing Tab reaches
+      this.#frame.prepend(this.#pauseBar);
     }
 
     const paused = this.#video.paused;
     const action = paused ? this.playLabel : this.pauseLabel;
     const name = this.label || this.name;
 
-    this.#toggle.hidden = !this.#clip.asked || this.#failed;
+    this.#toggle.toggleAttribute(
+      "data-waiting",
+      !this.#clip.asked || this.#failed,
+    );
     this.#toggle.setAttribute("icon", paused ? playIcon : pauseIcon);
     this.#toggle.textContent = name === "" ? action : `${action}: ${name}`;
   }
