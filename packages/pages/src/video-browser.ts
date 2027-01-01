@@ -78,26 +78,30 @@ export const launchVideoBrowser = async (
   explicitExecutablePath?: string,
   purpose = "video rendering",
   extra: readonly string[] = [],
+  /** `keepSignals` leaves Ctrl+C to the caller, which cleans up more. */
+  { keepSignals = false }: { readonly keepSignals?: boolean } = {},
 ): Promise<Browser> => {
   const { chromium } = await import("playwright-core");
   const systemPath = findSystemChromium(explicitExecutablePath);
 
-  const args = [
-    "--font-render-hinting=none",
-    "--autoplay-policy=no-user-gesture-required",
-    ...extra,
-  ];
+  const options = {
+    headless: true,
+    args: [
+      "--font-render-hinting=none",
+      "--autoplay-policy=no-user-gesture-required",
+      ...extra,
+    ],
+    handleSIGINT: !keepSignals,
+    handleSIGTERM: !keepSignals,
+    handleSIGHUP: !keepSignals,
+  };
 
   if (systemPath !== undefined) {
-    return chromium.launch({
-      executablePath: systemPath,
-      headless: true,
-      args,
-    });
+    return chromium.launch({ ...options, executablePath: systemPath });
   }
 
   try {
-    return await chromium.launch({ headless: true, args });
+    return await chromium.launch(options);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
 

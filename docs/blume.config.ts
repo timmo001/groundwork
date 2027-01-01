@@ -303,6 +303,7 @@ export default defineConfig(
               "/workflow/sync",
               "/workflow/deploying",
               "/workflow/app-demos",
+              "/workflow/demo-videos",
               {
                 label: "Conventions",
                 root: "/workflow/conventions",

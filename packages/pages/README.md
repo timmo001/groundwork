@@ -58,6 +58,18 @@ bunx @timmo001/groundwork-pages preview page.html      # a 1200x630 link preview
   display; set `CHROMIUM_PATH` or run `bunx playwright-core install chromium`
   where there isn't one.
 
+## Demo videos
+
+A captioned video of an app's web page, recorded from a short file of steps:
+
+```sh
+bunx @timmo001/groundwork-pages demo new example
+bunx @timmo001/groundwork-pages demo docs/demos/example.demo.yml --base https://example.com/demos/
+bunx @timmo001/groundwork-pages demo check
+```
+
+It needs Chromium, ffmpeg, Vulkan and Bloodshot 0.1.2. The manifest it writes holds the props of docs-kit's `<DemoVideo>`, with its schema at `@timmo001/groundwork-pages/demo`. See [Demo videos](https://groundwork.timmo.dev/workflow/demo-videos).
+
 ## In code
 
 ```ts

@@ -56,6 +56,9 @@ const usage = `Usage:
   groundwork-pages video cut <take-dir> [options]
   groundwork-pages video check <page.html> [-o dir] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
   groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
+  groundwork-pages demo <docs/demos/slug.demo.yml> [--base <address>]
+  groundwork-pages demo check [folder]
+  groundwork-pages demo new <slug>
 
 Link options set the page's link preview (Open Graph and Twitter tags, from
 its title and description): --url <address> where it's published, --image
@@ -67,7 +70,9 @@ draws the 1200x630 card to use as that image; it needs Chromium.
 Video sizes: 1920x1080 (landscape, 16:9, the default), 1080x1350 (portrait,
 4:5) and 1080x1920 (vertical, 9:16), by name or as <width>x<height>.
 Video needs Bun on PATH, Chromium and ffmpeg. Run "video perform --help" for
-performed walkthrough options (Linux/Hyprland, gpu-screen-recorder, auto-editor).`;
+performed walkthrough options (Linux/Hyprland, gpu-screen-recorder, auto-editor).
+"demo" makes a captioned video of a web page from a file; it needs Chromium,
+ffmpeg, Vulkan and Bloodshot, and --base sets where its files will be served.`;
 
 const videoPerformUsage = `Usage:
   groundwork-pages video perform <shot-list.json|yaml> [-o dir] [options]
@@ -361,6 +366,7 @@ const { positionals, values } = parseArgs({
     monitor: { type: "string" },
     region: { type: "string" },
     audio: { type: "string" },
+    base: { type: "string" },
     keys: { type: "string" },
     prompt: { type: "string" },
     duration: { type: "string" },
@@ -726,20 +732,12 @@ if (
 } else if (command === "video") {
   await runVideo(first, second);
 } else if (command === "demo") {
-  // Not in the usage yet: videos on Bloodshot, still being built.
-  if (first === undefined || second === undefined || !values.out) {
-    fail(usage);
-  } else {
-    const { makeDemo } = await import("./demo.ts");
+  const { runDemo } = await import("./demo-cli.ts");
 
-    const made = await makeDemo({
-      file: first,
-      build: second,
-      out: values.out,
-      music: values.audio,
-    });
-
-    console.log(JSON.stringify(made, null, 2));
+  try {
+    await runDemo(positionals.slice(1), values.base);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
   }
 } else if (command === "new") {
   await newPage(first, second);

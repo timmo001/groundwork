@@ -1,0 +1,179 @@
+---
+title: Demo videos
+description: Record a captioned video of an app's web page from a short file, with one command.
+search:
+  keywords:
+    - screencast
+    - demo.yml
+    - DemoVideo
+    - captions
+    - Bloodshot
+---
+
+`groundwork-pages demo` records an app's web page from a file that says what to press, and makes a video with a title card, captions, the pointer and key caps. The app's real controls are pressed in a headless browser, so the clip is made again after a change rather than recorded again by hand.
+
+## Video or live demo [#when]
+
+- A [live demo](/workflow/app-demos) lets people try the app. Use it where the app runs well in a frame and there's room to explore.
+- A demo video shows one path through the app in under a minute. Use it in a README, a release, a store listing, on a phone, or where a first visitor needs to see what the app does before trying it.
+
+Only web pages are recorded so far.
+
+## The demo file [#demo-file]
+
+A demo is `docs/demos/<slug>.demo.yml` in the project's own repository. The slug is lowercase letters, digits and hyphens, as it names the files. Start one with comments in place:
+
+```sh
+bunx @timmo001/groundwork-pages demo new example
+```
+
+```yaml
+title: Example app
+source: web
+tagline: One line on what it does
+site:
+  build: bun run demo:build
+  dir: docs/public/embeds/demo
+steps:
+  - id: mute
+    caption: Mute a speaker from the browser
+    do:
+      - go: "#/audio"
+      - press: 'role=button[name="Mute desk speakers"]'
+    hold: 1
+end:
+  - example.com
+```
+
+| Field           | Needed | What it says                                                                                                               |
+| --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `title`         | yes    | The name on the title card, and the video's name                                                                           |
+| `source`        | yes    | `web`                                                                                                                      |
+| `steps`         | yes    | What happens, in order                                                                                                     |
+| `site`          | yes    | `dir`: the built site's folder, from the repository's root. `build`: the command that makes it, run there first when given |
+| `tagline`       | no     | The line under the title                                                                                                   |
+| `note`          | no     | A smaller line under that, such as "Made-up data"                                                                          |
+| `end`           | no     | Up to three lines on the end card. Left out, there's no end card                                                           |
+| `url`           | no     | The page it opens. Defaults to `/`                                                                                         |
+| `theme`, `mode` | no     | The video's own [theme](/design/themes). Defaults to `base` and `dark`                                                     |
+| `views`         | no     | [Views](#views). Left out, one view, `wide`, of the whole page at 1280x800                                                 |
+| `sound`         | no     | A [sound](#sound) file, from the repository's root. Left out, the clip is silent                                           |
+| `poster`        | no     | The step whose end is the poster. Defaults to the first                                                                    |
+| `watch`         | no     | Files, folders or globs, from the repository's root. When they change, the clip is out of date                             |
+
+An unknown field is an error that names it.
+
+### Views [#views]
+
+A view is one window on the page.
+
+| Field      | What it says                                                             |
+| ---------- | ------------------------------------------------------------------------ |
+| `viewport` | Its size, such as `1280x800`. Needed                                     |
+| `touch`    | A phone or tablet: taps with a ring, and no pointer                      |
+| `url`      | Its own page                                                             |
+| `frame`    | The one element to show, in place of the whole page                      |
+| `css`      | CSS added while recording                                                |
+| `hide`     | Elements to leave out, as a list of selectors                            |
+| `label`    | A few words beside the picture. It needs room, so it suits a narrow view |
+| `before`   | Actions done before recording, written as in `do`                        |
+
+### Steps [#steps]
+
+`id` and `do` are needed.
+
+| Field       | What it says                                                                          |
+| ----------- | ------------------------------------------------------------------------------------- |
+| `do`        | [Actions](#actions), in the order they happen. It can be empty                        |
+| `view`      | The view it happens in. Defaults to the step before's, or the first                   |
+| `caption`   | The line under the picture. A step without one keeps the last                         |
+| `highlight` | A target ringed for a second or two before the actions                                |
+| `hold`      | How long to stay after, in seconds. Defaults to 1. It's the only time written by hand |
+
+### Actions [#actions]
+
+| Action                                                 | What it does                                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `press: <target>`                                      | Moves the pointer there and clicks, or taps in a touch view                               |
+| `go: <address>`                                        | Opens an address in the site, such as `#/audio`                                           |
+| `type: { in: <target>, text: <words> }`                | Types into a field at a readable pace                                                     |
+| `keys: [ArrowRight]`                                   | Presses keys, each shown as a key cap. `keys: { press: [Tab], show: false }` shows none   |
+| `drag: { on: <target>, by: [x, y], from: [0.5, 0.5] }` | Drags from a point in the target, as fractions of its size. `from` defaults to its middle |
+| `scroll: { on: <target>, by: 400 }`                    | Scrolls smoothly, down by a number or by `[x, y]`. Without `on`, the page                 |
+| `wait: <target>`                                       | Waits until it shows. Every action already waits for its own target                       |
+
+A target is a [Playwright selector](https://playwright.dev/docs/locators). Prefer the role and name a person would use, such as `role=button[name="Save"]`, as it breaks least. It has to match one element.
+
+## Make it [#command]
+
+```sh
+bunx @timmo001/groundwork-pages demo docs/demos/example.demo.yml --base https://example.com/demos/
+```
+
+It writes to `docs/demos/.out/`, which stays out of Git:
+
+- `example-<hash>.mp4`, the clip, 1920x1080.
+- `example-<hash>.vtt`, its captions, timed from when each step really happened.
+- `example-<hash>.webp`, the poster.
+- `example-sheet.png`, a contact sheet to look at.
+
+The hash is of the three files' contents, so a clip is never overwritten.
+
+The command fails, naming the step, when text would be too small to read, a caption overlaps or runs off the picture, a picture is blank or flashes, or the file is over 10 MB. When a wait gives up, it says what it was waiting for and leaves a picture of the page in `.out/`. The page can't reach anything outside its own site, and what it tried to reach is listed.
+
+### What it needs [#needs]
+
+- Bun, and Chromium or Chrome.
+- ffmpeg.
+- [Bloodshot](https://github.com/anomalyco/bloodshot) 0.1.2 exactly, such as with `mise use github:anomalyco/bloodshot@0.1.2`.
+- A graphics card with a Vulkan driver, or a software one such as `vulkan-swrast`.
+
+Nothing is downloaded for you: the command says what's missing.
+
+### Sound [#sound]
+
+`sound` is music that suits the app, never a voice. It's looped or cut to the clip's length, faded in and out, and mixed quietly under it, around -24 LUFS with no peak over -3 dB, which is checked in the finished file. It never plays by itself on a page. Its license has to allow publishing it in a video.
+
+## Publish it [#publish]
+
+1. Make the clip.
+2. Look at the contact sheet and the clip, and show them to whoever approves them.
+3. Upload the `.mp4`, `.vtt` and `.webp` to the address in `--base`, under the same names.
+4. Commit `docs/demos/manifest.json`.
+
+Keep that order. Until the files are up, the manifest points at nothing, so it mustn't reach the default branch before them. The command uploads nothing.
+
+The host has to:
+
+- Let other sites read the files (CORS).
+- Answer range requests, so a player can seek.
+- Serve `.vtt` as `text/vtt`.
+- Never overwrite a name.
+
+## Show it [#show]
+
+`docs/demos/manifest.json` holds each demo's props for docs-kit's `<DemoVideo>` under their own names: `src`, `poster`, `captions`, `width`, `height`, `title` and `crossorigin`. A page spreads them. Its `transcript` is the captions as a Markdown list, which goes inside.
+
+```mdx
+import demos from "../../../demos/manifest.json";
+
+<DemoVideo {...demos.demos.example}>
+
+- Mute a speaker from the browser
+
+</DemoVideo>
+```
+
+It also has the clip's `length` in seconds, its `size` in bytes, when it was `made`, and a `hash` of the demo file, its sound and what it watches. To read it elsewhere, take its schema from the package:
+
+```ts
+import { decodeDemoManifest } from "@timmo001/groundwork-pages/demo";
+```
+
+## Find what's out of date [#check]
+
+```sh
+bunx @timmo001/groundwork-pages demo check
+```
+
+It names each clip whose demo file, sound or watched files changed since it was made, and each demo file with no clip, without recording anything. It exits with an error when there's one. A change that `watch` doesn't cover isn't seen.

@@ -8,11 +8,52 @@
  */
 import type { Card } from "./demo-cards.ts";
 import { rate, stage, type Built, type Clip } from "./demo-project.ts";
+import type { Take } from "./demo-record.ts";
 
 /** The smallest text, in the finished picture's pixels. */
 export const leastText = 18;
+
+/** The smallest of the page's own text in the footage. */
+export const leastPageText = 12;
+
 const longest = 120;
 export const mostBytes = 10_000_000;
+
+/** A clip or card's id, as the demo file's author knows it. */
+const named = (id: string) => {
+  const [kind, name] = id.split(".");
+  const step = `step "${name}"`;
+
+  switch (kind) {
+    case "caption":
+      return name === undefined ? id : `${step}: its caption`;
+    case "key":
+      return `${step}: a key cap`;
+    case "highlight":
+      return name === undefined ? id : `${step}: its highlight`;
+    case "press":
+      return name === undefined ? "the press ring" : `${step}: a press ring`;
+    case "label":
+      return name === undefined ? id : `view "${name}": its label`;
+    case "title":
+      return "the title card (title, tagline and note)";
+    case "end":
+      return "the end card (title and end)";
+    default:
+      return id;
+  }
+};
+
+export const checkTakes = (takes: readonly Take[]): string[] =>
+  takes.flatMap((take) =>
+    take.steps.flatMap(({ id, smallest }) =>
+      smallest === undefined || smallest.size >= leastPageText
+        ? []
+        : [
+            `step "${id}": "${smallest.text}" on the page is ${smallest.size.toFixed(1)}px in the finished picture, under ${leastPageText}px; make the view's viewport smaller, or enlarge it with the view's css`,
+          ],
+    ),
+  );
 
 export interface Report {
   readonly problems: readonly string[];
@@ -44,7 +85,7 @@ export const checkProject = (built: Built, cards: Iterable<Card>): Report => {
 
   for (const card of cards) {
     for (const text of card.cut) {
-      problems.push(`${card.id}: "${text}" doesn't fit`);
+      problems.push(`${named(card.id)}: "${text}" doesn't fit`);
     }
   }
 
@@ -53,14 +94,14 @@ export const checkProject = (built: Built, cards: Iterable<Card>): Report => {
 
     if (left < 0 || top < 0 || right > stage.width || bottom > stage.height) {
       problems.push(
-        `${clip.id}: leaves the picture (${left},${top} to ${right},${bottom})`,
+        `${named(clip.id)}: leaves the picture (${left},${top} to ${right},${bottom})`,
       );
     }
   }
 
   for (const [id, size] of built.textSizes) {
     if (size < leastText) {
-      problems.push(`${id}: ${size}px text, under ${leastText}px`);
+      problems.push(`${named(id)}: ${size}px text, under ${leastText}px`);
     }
   }
 
@@ -79,7 +120,9 @@ export const checkProject = (built: Built, cards: Iterable<Card>): Report => {
       const b = reach(other);
 
       if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) {
-        problems.push(`${one.id} and ${other.id} are on top of each other`);
+        problems.push(
+          `${named(one.id)} and ${named(other.id)} are on top of each other`,
+        );
       }
     }
   }

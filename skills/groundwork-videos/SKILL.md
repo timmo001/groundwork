@@ -25,6 +25,8 @@ Stay with still screenshots, a table or a `gw-compare` page (`groundwork-pages`)
 
 ## 2. Capture the real thing
 
+For a tour of an app's web page (a captioned video with a title card, for its docs or a release), don't capture by hand: write `docs/demos/<slug>.demo.yml` (`groundwork-pages demo new <slug>`) and run `groundwork-pages demo <file> --base <address>`. It records, renders, checks and writes the manifest; follow [Demo videos](https://groundwork.timmo.dev/workflow/demo-videos), and commit the manifest only after the files are uploaded. The rest of this skill is for clips that explain a change.
+
 - Make it from a real case: the real page or element, captured the same way on both sides, with the numbers and events read from the capture (the 44 px a paragraph moved, the `dismiss` events a click fired), never estimated.
 - Size or crop the app or page before recording (browser zoom or text size) and keep that scale fixed. Do not rely on animated zoom inside the video.
 - Play the recording in a `gw-video-clip` seeked from `renderAt(t)`, inside an A/B. Draw the cursor, the keys, the highlight and the caption over it with the video elements, not into the recording. For terminal runs, record with `termctrl` and export without its branded footer, with `--font-family` set to an installed monospace font (otherwise the text can render blank).
@@ -50,7 +52,7 @@ bunx @timmo001/groundwork-pages video perform ./shots.yaml -o ./take --region 12
 bunx @timmo001/groundwork-pages video render ./take/page.html -o ./take/out.mp4
 ```
 
-  On Linux/Hyprland, `video perform` records one steady-frame-rate take with `gpu-screen-recorder` (cursor hidden), logs pointer positions from Hyprland and clicks, scrolls and keys from `/dev/input/event*` (no root; `--keys shortcuts` is the default, so plain typing and password fields are never logged), cuts still stretches and silence with `auto-editor` (ignoring the Hyprland bar clock), maps the events onto the cut, scaffolds `page.html` (flat for `technical`, `frame` for `release`) and runs `video check` for a contact sheet before rendering.
+On Linux/Hyprland, `video perform` records one steady-frame-rate take with `gpu-screen-recorder` (cursor hidden), logs pointer positions from Hyprland and clicks, scrolls and keys from `/dev/input/event*` (no root; `--keys shortcuts` is the default, so plain typing and password fields are never logged), cuts still stretches and silence with `auto-editor` (ignoring the Hyprland bar clock), maps the events onto the cut, scaffolds `page.html` (flat for `technical`, `frame` for `release`) and runs `video check` for a contact sheet before rendering.
 
 - `<gw-video-stage duration="...">` exposes `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame hooks. Draw state as a function of `t`, with `window.gwVideo.tween` and `ease` along the motion token curves. Render user or benchmark data with `textContent`, never raw HTML.
 - Always run `video check` and look at `contact-sheet.png` before encoding. The sheet is titled with the video's name and length and shows each key frame with its time and moment name, so it can be shared as frames from that video. Fix overflow, clipping (including text an `overflow: hidden` container cuts off), overlaps, floor font size, axis collisions or blank frames first.

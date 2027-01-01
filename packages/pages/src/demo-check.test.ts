@@ -36,6 +36,8 @@ const built = (
   },
   roles: new Map(clips.map(([each, role]) => [each.id, role])),
   textSizes: new Map(textSizes),
+  captions: [],
+  ends: new Map(),
 });
 
 const card = (cut: readonly string[]): Card => ({
@@ -111,7 +113,7 @@ describe("checkProject", () => {
 
     expect(report).toEqual({
       problems: [
-        'caption.one: "Drag the li" doesn\'t fit',
+        'step "one": its caption: "Drag the li" doesn\'t fit',
         "long: 12px text, under 18px",
       ],
       warnings: ["121 s is over 120 s"],

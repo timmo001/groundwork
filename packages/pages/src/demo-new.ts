@@ -1,0 +1,87 @@
+/**
+ * `groundwork-pages demo new`: a demo file to start from, with comments.
+ *
+ * @module
+ */
+import { join, resolve } from "node:path";
+
+import { slugOf } from "./demo-outputs.ts";
+
+export const demoTemplate = `# A demo video of a web page. Make it with:
+#   groundwork-pages demo docs/demos/<this file> --base <address>
+# Every field: https://groundwork.timmo.dev/workflow/demo-videos
+
+title: Example app
+source: web
+tagline: One line on what it does
+# note: Made-up data
+
+site:
+  # Run from the repository's root first. Leave out if dir is already built.
+  build: bun run demo:build
+  # The built site, from the repository's root.
+  dir: dist
+
+# The page it opens.
+# url: /
+
+# Left out, there's one view, wide, of the whole page at 1280x800.
+views:
+  wide:
+    viewport: 1280x800
+  phone:
+    viewport: 390x780
+    touch: true
+
+steps:
+  # Each step is a caption and what happens under it, in order.
+  - id: open
+    caption: Open an order to see what's in it
+    do:
+      # A target is a Playwright selector. A role and name break least.
+      - press: 'role=button[name="Juniper Books"]'
+    hold: 1.5
+
+  # - id: search
+  #   caption: Find one by typing
+  #   do:
+  #     - go: "#/search"
+  #     - type: { in: 'role=textbox[name="Search"]', text: sourdough }
+  #     - keys: [ArrowDown, Enter]
+  #     - wait: role=heading[name="Sourdough"]
+
+  - id: phone
+    view: phone
+    caption: The same on a phone
+    do:
+      - press: 'role=button[name="Meadow School"]'
+    hold: 1.5
+
+# Up to three lines on the end card.
+end:
+  - example.com
+
+# Music that suits the app, never a voice, licensed for publishing.
+# sound: docs/demos/sound.flac
+
+# The step whose end is the poster. Left out, the first.
+# poster: open
+
+# When these change, "demo check" says the clip is out of date.
+# watch:
+#   - src
+`;
+
+export const newDemo = async (slug: string) => {
+  const path = resolve(join("docs", "demos", `${slug}.demo.yml`));
+
+  slugOf(path);
+
+  if (await Bun.file(path).exists()) {
+    throw new Error(`${path} is already there`);
+  }
+
+  await Bun.write(path, demoTemplate);
+
+  return path;
+};

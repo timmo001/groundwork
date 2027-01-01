@@ -1,0 +1,56 @@
+# A made-up bakery's orders. From the repository's root:
+#   bun packages/pages/src/cli.ts demo packages/pages/examples/bakery/bakery.demo.yml
+
+title: Bakery orders
+source: web
+tagline: Today's orders, side by side
+note: Made-up data
+
+site:
+  build: bun build packages/pages/examples/bakery/index.html --outdir packages/pages/examples/bakery/dist --minify
+  dir: packages/pages/examples/bakery/dist
+
+views:
+  wide:
+    viewport: 1280x720
+  phone:
+    viewport: 390x780
+    touch: true
+    label: Phone
+
+steps:
+  - id: pick
+    caption: Pick an order to see what's in it
+    highlight: text=Juniper Books
+    do:
+      - press: 'role=button[name=/Juniper Books/]'
+    hold: 1.5
+
+  - id: width
+    caption: Drag the handle to give the list more room
+    do:
+      - drag: { on: role=separator, by: [180, 0], from: [0.5, 0.2] }
+      - drag: { on: role=separator, by: [-270, 0], from: [0.5, 0.2] }
+
+  - id: keys
+    caption: Or move it with the arrow keys
+    do:
+      - keys: [ArrowRight, ArrowRight, ArrowRight]
+
+  - id: phone
+    view: phone
+    caption: On a phone it's two pages
+    do:
+      - press: 'role=button[name=/Meadow School/]'
+    hold: 1.5
+
+  - id: back
+    caption: And back to the list
+    do:
+      - press: role=button[name="Back"]
+    hold: 1.5
+
+end:
+  - example.com
+
+poster: pick
