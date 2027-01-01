@@ -158,7 +158,8 @@ export class GwInput extends LightElement {
     if (this.#textarea.offsetWidth === this.#width) return;
 
     this.#width = this.#textarea.offsetWidth;
-    this.#fit();
+    // A frame later, so a box around it that's watched hears of it in order
+    requestAnimationFrame(() => this.#fit());
   });
 
   readonly #optional = h("span", { class: "gw-optional", hidden: true });

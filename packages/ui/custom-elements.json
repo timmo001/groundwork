@@ -31445,7 +31445,7 @@
               "name": "#reflow",
               "privacy": "private",
               "readonly": true,
-              "default": "new ResizeObserver(() => { if (this.#textarea.offsetWidth === this.#width) return; this.#width = this.#textarea.offsetWidth; this.#fit(); })"
+              "default": "new ResizeObserver(() => { if (this.#textarea.offsetWidth === this.#width) return; this.#width = this.#textarea.offsetWidth; // A frame later, so a box around it that's watched hears of it in order requestAnimationFrame(() => this.#fit()); })"
             },
             {
               "kind": "field",
