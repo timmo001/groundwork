@@ -172,6 +172,7 @@ export default defineConfig(
                 items: [
                   "/components/input",
                   "/components/select",
+                  "/components/choice-group",
                   "/components/date-picker",
                   "/components/option-list",
                   "/components/suggestions",

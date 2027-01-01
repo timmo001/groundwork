@@ -19,6 +19,11 @@ export interface GwEventMap {
     month: CustomEvent<{ month: string }>;
     change: Event;
   };
+  "gw-choice-group": {
+    change: Event;
+    pick: CustomEvent<{ value: string }>;
+    "gw-image-open": CustomEvent<{ images: readonly GwImage[], index: number }>;
+  };
   "gw-code": {
     change: Event;
   };

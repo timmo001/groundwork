@@ -92,6 +92,8 @@ export * from "./gw-checkbox.js";
 
 export * from "./gw-chip.js";
 
+export * from "./gw-choice-group.js";
+
 export * from "./gw-code.js";
 
 export * from "./gw-command-button.js";

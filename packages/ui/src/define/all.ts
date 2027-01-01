@@ -13,6 +13,7 @@ import "./gw-calendar.js";
 import "./gw-card.js";
 import "./gw-checkbox.js";
 import "./gw-chip.js";
+import "./gw-choice-group.js";
 import "./gw-code.js";
 import "./gw-command-button.js";
 import "./gw-command-menu.js";

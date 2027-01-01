@@ -1,0 +1,170 @@
+---
+title: Choice group
+search:
+  keywords:
+    - gw-choice-group
+    - radio group
+    - checkbox group
+    - picture choices
+    - image choices
+    - recommended option
+description: One or several answers from choices with descriptions and pictures, as native radios or checkboxes.
+---
+
+<Demo id="choice-group" layout="stack">
+  <gw-choice-group
+    label="Which cake?"
+    value="lemon"
+    options='[{"value":"lemon","label":"Lemon drizzle","description":"Sharp icing, serves eight","picture":{"src":"/pictures/cake-lemon.svg","alt":"A yellow iced cake with a slice of lemon on top"},"recommended":true},{"value":"chocolate","label":"Chocolate fudge","description":"Three cherries on top","picture":{"src":"/pictures/cake-chocolate.svg","alt":"A dark chocolate cake with three cherries"}},{"value":"carrot","label":"Carrot and walnut","description":"Cream cheese filling","picture":{"src":"/pictures/cake-carrot.svg","alt":"A square slice of layered carrot cake"}}]'
+  ></gw-choice-group>
+  <gw-image-viewer></gw-image-viewer>
+</Demo>
+
+Use `gw-choice-group` when the choices need more than a word or two: a line of description, a picture, or both. Pick one with radios, or several with `multiple` and checkboxes. For a few short options in a row, use a [segmented control](/components/segmented-control), and for a long list to search, a [select](/components/select).
+
+```html
+<gw-choice-group
+  label="Which cake?"
+  name="cake"
+  value="lemon"
+  options='[
+  {"value":"lemon","label":"Lemon drizzle","description":"Sharp icing, serves eight",
+   "picture":{"src":"/pictures/cake-lemon.svg","alt":"A yellow iced cake"},
+   "recommended":true},
+  {"value":"chocolate","label":"Chocolate fudge","description":"Three cherries on top",
+   "picture":{"src":"/pictures/cake-chocolate.svg","alt":"A chocolate cake"}}
+]'
+></gw-choice-group>
+<gw-image-viewer></gw-image-viewer>
+```
+
+| Attribute            | Values                                                                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`              | The group's name, shown above it. `label-hidden` keeps it for assistive technology only                                                             |
+| `options`            | JSON: `[{ "value", "label", "description", "picture", "recommended", "disabled", "reason" }]`, or set the property. `picture` is `{ "src", "alt" }` |
+| `value`              | The picked choice                                                                                                                                   |
+| `multiple`, `values` | Picks several, as checkboxes. `values` is the picked ones                                                                                           |
+| `name`               | The form field name                                                                                                                                 |
+| `hint`, `error`      | A line under the choices. An error marks them invalid and is announced                                                                              |
+| `disabled`           | Disables every choice                                                                                                                               |
+| `size`               | `xs` to `xl`, `medium` by default                                                                                                                   |
+
+Read `value`, or `values` with `multiple`, on `change`. `pick` fires on every press on a choice, the picked one included, with its `value` in `detail`.
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+on(choices, "change", () => order(choices.value));
+```
+
+## Pick several, recommend one, disable one
+
+`recommended` adds a chip at the end of the label's row, and never picks the choice. `recommended-label` changes its word. A disabled choice shows its `reason` and is never sent with a form.
+
+<Demo id="choice-group-multiple" layout="stack">
+  <gw-choice-group
+    label="Anything with it?"
+    multiple
+    values='["sliced","bag"]'
+    hint="Pick as many as you like"
+    options='[{"value":"sliced","label":"Sliced"},{"value":"bag","label":"Paper bag"},{"value":"butter","label":"Salted butter","recommended":true},{"value":"tag","label":"Gift tag","disabled":true,"reason":"Not for orders picked up today"}]'
+  ></gw-choice-group>
+</Demo>
+
+```html
+<gw-choice-group
+  label="Anything with it?"
+  multiple
+  values='["sliced","bag"]'
+  hint="Pick as many as you like"
+  options='[
+  {"value":"sliced","label":"Sliced"},
+  {"value":"bag","label":"Paper bag"},
+  {"value":"butter","label":"Salted butter","recommended":true},
+  {"value":"tag","label":"Gift tag","disabled":true,
+   "reason":"Not for orders picked up today"}
+]'
+></gw-choice-group>
+```
+
+## Pictures
+
+Pressing anywhere on a choice picks it, except on its picture. The picture is a button of its own, named `Open picture:` and the choice's label (`open-picture-label` changes the words), and it fires `gw-image-open` with every picture in the group and the pressed one's place. Hand both to a [`gw-image-viewer`](/components/image-viewer) to open it large and step between them.
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+on(choices, "gw-image-open", ({ detail }) => viewer.show(detail.images, detail.index));
+```
+
+Pictured choices sit side by side while each has `--gw-choice-group-picture-min` (`12rem`), and stack otherwise. Choices without pictures are always a stacked list, and one among pictured choices takes a whole row. Each picture's room is `--gw-choice-group-picture-ratio` (`16 / 9`) from the start, so nothing moves as pictures load, and the whole picture shows inside it. One that fails shows its alternative text, and pressing it picks the choice.
+
+## In a narrow space
+
+Where the component itself is narrower than `picture-inside-below` (`256`, in pixels), such as in a narrow side pane, the group lists only words and every pictured choice gets a button that shows its picture under its description. It's named `Show picture:` and the choice's label (`show-picture-label` changes the words). Showing a picture doesn't pick its choice, and picking doesn't show it. What's picked, what's shown and where the keyboard is all hold as the width crosses the line. A 320px phone's page is wider than this, so its pictures stay large. Set `0` to keep them large everywhere.
+
+<Demo id="choice-group-narrow" layout="stack">
+  <div style="inline-size: 12.5rem; min-inline-size: 11rem; max-inline-size: 100%; padding: var(--gw-space-1); overflow: hidden; resize: horizontal; border: 1px dashed var(--gw-color-border-normal); border-radius: var(--gw-radius-panel)">
+    <gw-choice-group
+      label="Which cake?"
+      value="lemon"
+      options='[{"value":"lemon","label":"Lemon drizzle","description":"Sharp icing, serves eight","picture":{"src":"/pictures/cake-lemon.svg","alt":"A yellow iced cake with a slice of lemon on top"}},{"value":"chocolate","label":"Chocolate fudge","description":"Three cherries on top","picture":{"src":"/pictures/cake-chocolate.svg","alt":"A dark chocolate cake with three cherries"}}]'
+    ></gw-choice-group>
+  </div>
+  <gw-image-viewer></gw-image-viewer>
+</Demo>
+
+## Your own detail
+
+Put more under a choice's description with the `detail-` slot for its value. A link or control in it does only its own job, and pressing the rest of it picks the choice.
+
+<Demo id="choice-group-detail" layout="stack">
+  <gw-choice-group
+    label="Which loaf?"
+    options='[{"value":"white","label":"White tin loaf","description":"Soft crumb, cuts well for toast"},{"value":"sourdough","label":"Country sourdough","description":"Chewy crust, proved overnight"}]'
+  >
+    <gw-chip slot="detail-sourdough" size="small">
+      Baked Fridays
+    </gw-chip>
+  </gw-choice-group>
+</Demo>
+
+```html
+<gw-choice-group
+  label="Which loaf?"
+  options='[
+  {"value":"white","label":"White tin loaf"},
+  {"value":"sourdough","label":"Country sourdough"}
+]'
+>
+  <gw-chip slot="detail-sourdough" size="small">Baked Fridays</gw-chip>
+</gw-choice-group>
+```
+
+## In a form
+
+The group is a form control: it submits what's picked under `name`, once for each value with `multiple`. A form's reset puts back what it first showed with, and a disabled fieldset around it disables it and leaves it out.
+
+```html
+<form>
+  <gw-choice-group label="Which cake?" name="cake" options="[…]"></gw-choice-group>
+  <gw-button type="submit">Add to basket</gw-button>
+</form>
+```
+
+## Keyboard
+
+Native radios and checkboxes do the picking. Tab reaches a single-answer group's radios once, and arrow keys move between them and pick. Each checkbox is its own Tab stop, and Space ticks it. A picture's button, and the one that shows a folded picture, are Tab stops of their own, and Enter or Space presses them.
+
+## Styling
+
+| Property or part                                                            | Styles                                             |
+| --------------------------------------------------------------------------- | -------------------------------------------------- |
+| `--gw-choice-group-scale`                                                   | The size, around 1 for medium                      |
+| `--gw-choice-group-picture-min`                                             | The least width of a pictured choice               |
+| `--gw-choice-group-picture-ratio`                                           | The shape of a picture's room                      |
+| `choice`, `control`, `option-label`, `description`, `reason`, `recommended` | Each choice and what's in it                       |
+| `picture`, `picture-toggle`                                                 | Its picture and the button that shows a folded one |
+| `group`, `label`, `hint`, `error`                                           | The group and its lines                            |
+
+<ElementApi tags={["gw-choice-group"]} />
