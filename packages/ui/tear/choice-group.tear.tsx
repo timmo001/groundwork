@@ -203,7 +203,7 @@ export default test<Step, State, { ui: typeof page }>({
       assert(
         same([...snap.checked[group]].sort(), [...values].sort()),
         "value-agrees",
-        `${group}: checked ${snap.checked[group]}, value ${values}`,
+        `${group}: checked ${snap.checked[group].join()}, value ${values.join()}`,
       );
       assert(
         same(
@@ -211,7 +211,7 @@ export default test<Step, State, { ui: typeof page }>({
           values.filter((value) => value !== "plain"),
         ),
         "form-agrees",
-        `${group}: sends ${snap.sent[group]} with ${values} picked`,
+        `${group}: sends ${snap.sent[group].join()} with ${values.join()} picked`,
       );
     }
   },
