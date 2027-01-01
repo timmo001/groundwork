@@ -425,6 +425,8 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     : listed;
 
   await writeEntry(folder, slug, entry);
+  // Only a failed run keeps its parts, to look into.
+  await rm(parts, { recursive: true, force: true });
   timed("check and write");
 
   return {
