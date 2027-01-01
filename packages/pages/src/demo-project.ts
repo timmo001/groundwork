@@ -1,0 +1,427 @@
+/**
+ * Lays the recordings and the drawn cards out as one Bloodshot project: the
+ * title, each recording in a flat panel with its caption below, the pointer,
+ * key caps and highlight at the times the recorder noted, and the end card.
+ *
+ * @module
+ */
+import type { Card } from "./demo-cards.ts";
+import type { Demo } from "./demo-file.ts";
+import type { Box, Point, Take } from "./demo-record.ts";
+
+export const stage = { width: 1920, height: 1080 };
+export const rate = 30;
+
+/** The footage and its panel sit above this; captions sit below it. */
+const band = 920;
+const pad = 20;
+
+const seconds = (value: number) => Math.round(value * rate);
+
+const even = (value: number) => Math.round(value / 2) * 2;
+
+export interface Key {
+  readonly at: number;
+  readonly value: number;
+  readonly ease?: "linear" | "bezier" | "hold";
+  readonly bezier?: readonly [number, number, number, number];
+}
+
+export interface Clip {
+  readonly id: string;
+  readonly src: string;
+  readonly track: number;
+  readonly at: number;
+  readonly in: number;
+  readonly duration: number;
+  readonly rect?: readonly [number, number, number, number];
+  readonly fade_in?: number;
+  readonly fade_out?: number;
+  readonly gain_db?: number;
+  readonly transform?: {
+    readonly tx?: readonly Key[];
+    readonly ty?: readonly Key[];
+    readonly scale_x?: readonly Key[];
+    readonly scale_y?: readonly Key[];
+    readonly opacity?: readonly Key[];
+  };
+  readonly effects?: readonly Frame[];
+}
+
+/** A rounded corner and border round a clip. */
+export interface Frame {
+  readonly type: "frame";
+  readonly radius: number;
+  readonly border_width: number;
+  readonly border_color: string;
+}
+
+export interface Solid {
+  readonly type: "solid";
+  readonly color: string;
+  readonly radius?: number;
+}
+
+/** A clip's source: a file's path, or a flat shape. */
+export type Source = string | Solid;
+
+export interface Project {
+  readonly version: 1;
+  readonly size: readonly [number, number];
+  readonly rate: string;
+  readonly media: Record<string, Source>;
+  readonly clips: readonly Clip[];
+  readonly markers: Record<string, number>;
+}
+
+/** What each clip is, for the checks that Bloodshot doesn't make. */
+export type Role = "caption" | "keys" | "highlight" | "pointer" | "other";
+
+export interface Built {
+  readonly project: Project;
+  readonly roles: ReadonlyMap<string, Role>;
+  /** Text sizes on the finished picture, per clip. */
+  readonly textSizes: ReadonlyMap<string, number>;
+}
+
+/** The path the pointer took, one key per picture it moved in. */
+const path = (points: readonly Point[], frames: number) => {
+  const tx: Key[] = [];
+  const ty: Key[] = [];
+  const [first, ...rest] = points;
+
+  if (first === undefined) return { tx, ty };
+
+  let from = first;
+  let next = 0;
+
+  for (let frame = 0; frame < frames; frame++) {
+    const t = frame / rate;
+
+    for (
+      let point = rest[next];
+      point !== undefined && point.t <= t;
+      point = rest[++next]
+    ) {
+      from = point;
+    }
+
+    const to = rest[next] ?? from;
+
+    const p =
+      to.t === from.t
+        ? 0
+        : Math.max(0, Math.min(1, (t - from.t) / (to.t - from.t)));
+
+    // Between two notes far apart the pointer was still.
+    const still = to.t - from.t > 0.1;
+    const x = still ? from.x : from.x + (to.x - from.x) * p;
+    const y = still ? from.y : from.y + (to.y - from.y) * p;
+
+    for (const [keys, value] of [
+      [tx, Math.round(x - first.x)],
+      [ty, Math.round(y - first.y)],
+    ] as const) {
+      const last = keys.at(-1);
+
+      if (last?.value === value) continue;
+
+      // Hold where it was until the picture before it moves.
+      if (last !== undefined && last.at < frame - 1) {
+        keys.push({ at: frame - 1, value: last.value });
+      }
+
+      keys.push({ at: frame, value });
+    }
+  }
+
+  return { tx, ty };
+};
+
+export const buildProject = (
+  demo: Demo,
+  takes: readonly Take[],
+  cards: ReadonlyMap<string, Card>,
+  colors: { readonly background: string; readonly border: string },
+  music?: string,
+): Built => {
+  const media: Record<string, Source> = {};
+  const clips: Clip[] = [];
+  const roles = new Map<string, Role>();
+  const textSizes = new Map<string, number>();
+  const markers: Record<string, number> = {};
+
+  const add = (
+    source: Source,
+    clip: Omit<Clip, "src" | "in">,
+    role: Role = "other",
+  ) => {
+    media[clip.id] = source;
+    clips.push({ ...clip, src: clip.id, in: 0 });
+    roles.set(clip.id, role);
+  };
+
+  const card = (name: string) => {
+    const found = cards.get(name);
+
+    if (found === undefined) throw new Error(`No card was drawn for ${name}`);
+
+    return found;
+  };
+
+  /** Places a card at its own size, so it's never scaled up. */
+  const place = (
+    id: string,
+    name: string,
+    x: number,
+    y: number,
+    clip: Pick<Clip, "track" | "at" | "duration"> & Partial<Clip>,
+    role: Role = "other",
+  ) => {
+    const { file, width, height, textSize } = card(name);
+
+    add(file, { ...clip, id, rect: [even(x), even(y), width, height] }, role);
+
+    if (textSize !== undefined) textSizes.set(id, textSize);
+  };
+
+  const titleFrames = seconds(2.6);
+
+  markers["title"] = 0;
+  // The first picture is the poster wherever the file is shared, so the title
+  // doesn't fade in.
+  place("title", "title", 0, 0, {
+    track: 3,
+    at: 0,
+    duration: titleFrames,
+    fade_out: 8,
+  });
+
+  let start = titleFrames;
+
+  for (const take of takes) {
+    const frames = Math.floor(take.duration * rate);
+    const x = even((stage.width - take.width) / 2);
+    const y = even((band - take.height) / 2);
+    const fade = { fade_in: 8, fade_out: 8 };
+    const span = { at: start, duration: frames };
+
+    add(
+      { type: "solid", color: take.background, radius: 24 },
+      {
+        id: `${take.view}.panel`,
+        track: 1,
+        ...span,
+        ...fade,
+        rect: [x - pad, y - pad, take.width + pad * 2, take.height + pad * 2],
+        effects: [
+          {
+            type: "frame",
+            radius: 24,
+            border_width: 2,
+            border_color: colors.border,
+          },
+        ],
+      },
+    );
+    add(take.video, {
+      id: `${take.view}.shot`,
+      track: 2,
+      ...span,
+      ...fade,
+      rect: [x, y, take.width, take.height],
+    });
+
+    const label = cards.get(`label.${take.view}`);
+
+    if (label !== undefined) {
+      place(`${take.view}.label`, label.id, x - pad - label.width - 40, y, {
+        track: 3,
+        ...span,
+        ...fade,
+      });
+    }
+
+    const at = (t: number) => start + Math.min(frames - 1, seconds(t));
+
+    take.steps.forEach((mark, index) => {
+      const next = take.steps[index + 1];
+      const from = index === 0 ? start : at(mark.start);
+      const until = next === undefined ? start + frames : at(next.start);
+      const caption = card(`caption.${mark.id}`);
+      const below = band + (stage.height - band - caption.height) / 2;
+      const keys = [...new Set(mark.keys.map((press) => press.key))];
+
+      // With key caps beside it, the caption and the widest of them are
+      // centered as one row.
+      const widest = Math.max(
+        0,
+        ...keys.map((key) => card(`key.${key}`).width),
+      );
+
+      const row = caption.width + (widest === 0 ? 0 : widest + 32);
+      const left = (stage.width - row) / 2;
+
+      markers[mark.id] = from;
+      place(
+        `caption.${mark.id}`,
+        caption.id,
+        left,
+        below,
+        {
+          track: 3,
+          at: from,
+          duration: until - from,
+          fade_in: 6,
+          fade_out: 6,
+        },
+        "caption",
+      );
+
+      mark.keys.forEach((press, count) => {
+        const key = card(`key.${press.key}`);
+        const down = at(press.t);
+        const after = mark.keys[count + 1];
+
+        const up =
+          after === undefined
+            ? Math.min(until, down + seconds(1.2))
+            : at(after.t);
+
+        if (up <= down) return;
+
+        place(
+          `key.${mark.id}.${count}`,
+          key.id,
+          left + caption.width + 32,
+          band + (stage.height - band - key.height) / 2,
+          {
+            track: 4,
+            at: down,
+            duration: up - down,
+            // A small dip as it goes down.
+            transform: {
+              ty: [
+                { at: 0, value: 5 },
+                { at: Math.min(4, up - down - 1) || 1, value: 0 },
+              ],
+            },
+          },
+          "keys",
+        );
+      });
+
+      if (mark.highlight !== undefined) {
+        const ring = card(`highlight.${mark.id}`);
+        const box: Box = mark.highlight;
+        const shown = at(mark.start + 0.6);
+
+        place(
+          `highlight.${mark.id}`,
+          ring.id,
+          x + box.x + box.width / 2 - ring.width / 2,
+          y + box.y + box.height / 2 - ring.height / 2,
+          {
+            track: 5,
+            at: shown,
+            duration: Math.min(until - shown, seconds(1.6)),
+            fade_in: 6,
+            fade_out: 9,
+          },
+          "highlight",
+        );
+      }
+
+      mark.presses.forEach((press, count) => {
+        const ring = card("press");
+        const down = at(press.t);
+        const duration = Math.min(seconds(0.4), start + frames - down);
+
+        place(
+          `press.${mark.id}.${count}`,
+          ring.id,
+          x + press.x - ring.width / 2,
+          y + press.y - ring.height / 2,
+          {
+            track: 6,
+            at: down,
+            duration,
+            fade_out: Math.min(8, duration),
+            transform: {
+              scale_x: [
+                { at: 0, value: 0.4 },
+                { at: duration - 1, value: 1 },
+              ],
+              scale_y: [
+                { at: 0, value: 0.4 },
+                { at: duration - 1, value: 1 },
+              ],
+            },
+          },
+        );
+      });
+    });
+
+    const first = take.pointer[0];
+
+    if (!take.touch && first !== undefined) {
+      // The arrow's tip is at 5, 2.5 of its 28 unit box, drawn 56 pixels wide.
+      place(
+        `${take.view}.pointer`,
+        "pointer",
+        x + first.x - 10,
+        y + first.y - 5,
+        {
+          track: 7,
+          ...span,
+          ...fade,
+          transform: path(take.pointer, frames),
+        },
+        "pointer",
+      );
+    }
+
+    start += frames;
+  }
+
+  const endFrames = seconds(3);
+
+  markers["end"] = start;
+  place("end", "end", 0, 0, {
+    track: 3,
+    at: start,
+    duration: endFrames,
+    fade_in: 8,
+  });
+
+  const total = start + endFrames;
+
+  add(
+    { type: "solid", color: colors.background },
+    { id: "background", track: 0, at: 0, duration: total },
+  );
+
+  if (music !== undefined) {
+    add(music, {
+      id: "music",
+      track: 20,
+      at: 0,
+      duration: total,
+      gain_db: 5.5,
+      fade_out: 30,
+    });
+  }
+
+  return {
+    project: {
+      version: 1,
+      size: [stage.width, stage.height],
+      rate: String(rate),
+      media,
+      clips,
+      markers,
+    },
+    roles,
+    textSizes,
+  };
+};
