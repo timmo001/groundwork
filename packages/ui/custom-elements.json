@@ -13155,6 +13155,15 @@
             },
             {
               "kind": "field",
+              "name": "#closing",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              },
+              "description": "The target let go of, while its `close` is going out."
+            },
+            {
+              "kind": "field",
               "name": "#at",
               "privacy": "private",
               "type": {
@@ -13257,7 +13266,7 @@
               "kind": "method",
               "name": "#closed",
               "privacy": "private",
-              "description": "Lets go of the target and fires `close`, once per menu that was open."
+              "description": "Lets go of the target and fires `close`, once per opening."
             },
             {
               "kind": "method",

@@ -204,6 +204,9 @@ export class GwContextMenu extends GwElement {
   /** What the open menu is for. */
   #target: Element | undefined;
 
+  /** The target let go of, while its `close` is going out. */
+  #closing: Element | undefined;
+
   /** Where it opens: a point, or an element it sits under. */
   #at: ContextMenuPoint | Element | undefined;
 
@@ -283,7 +286,7 @@ export class GwContextMenu extends GwElement {
 
   /** What the open menu is for, or `undefined` while it's closed. */
   get target() {
-    return this.#target;
+    return this.#target ?? this.#closing;
   }
 
   /** Whether the menu is open. */
@@ -312,7 +315,7 @@ export class GwContextMenu extends GwElement {
     this.#menu.close();
   }
 
-  /** Lets go of the target and fires `close`, once per menu that was open. */
+  /** Lets go of the target and fires `close`, once per opening. */
   #closed() {
     window.removeEventListener("scroll", this.#onScroll, true);
 
@@ -321,6 +324,10 @@ export class GwContextMenu extends GwElement {
     if (target === undefined) return;
 
     target.removeAttribute("data-menu-open");
+    // Let go first, so a listener can show it again, and `target` still reads
+    // as this one until they're done
+    this.#target = undefined;
+    this.#closing = target;
     this.dispatchEvent(
       new CustomEvent("close", {
         detail: { target },
@@ -328,11 +335,20 @@ export class GwContextMenu extends GwElement {
         composed: true,
       }),
     );
-    this.#target = undefined;
+    this.#closing = undefined;
   }
 
   /** Fires `open` and says whether there's a menu to show for `target`. */
   #ask(target: Element) {
+    // A menu shown again before its `toggle` came, as from a `select`
+    // listener, has its `close` still to send, ahead of the new `open`
+    if (!this.#menu.open) {
+      this.#closed();
+
+      // A `close` listener showed it, so that one stands
+      if (this.#target !== undefined) return false;
+    }
+
     const event = new CustomEvent("open", {
       detail: { target },
       bubbles: true,
