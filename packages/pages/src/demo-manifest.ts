@@ -1,8 +1,8 @@
 /**
  * The shape of `docs/demos/manifest.json`, which `groundwork-pages demo`
  * writes and a page reads. Each demo holds the props of docs-kit's
- * `<DemoVideo>` under their own names, so a page spreads it. This module needs
- * only Effect, so a docs site can import it.
+ * `<DemoVideo>` under their own names, and `<DemoVideo demo="slug" />` reads
+ * them from here. This module needs only Effect, so a docs site can import it.
  *
  * @module
  */
