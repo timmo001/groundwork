@@ -85,8 +85,12 @@ const paint = (value: string) => {
 
 type Paint = NonNullable<ReturnType<typeof paint>>;
 
+// Opaque, as a see-through tile would leave its letters on nothing
 const drawn = ({ from, chroma }: Paint, lightness: number) =>
-  `oklch(from ${from} ${lightness} min(c, ${chroma}) h)`;
+  `oklch(from ${from} ${lightness} min(c, ${chroma}) h / 1)`;
+
+// A color as given, but opaque
+const solid = (color: string) => `color(from ${color} srgb r g b / 1)`;
 
 /**
  * A small square beside a name: its logo, else its icon, else two letters
@@ -103,7 +107,7 @@ const drawn = ({ from, chroma }: Paint, lightness: number) =>
  * @attr {string} logo - An image's URL, for light themes, and dark ones without `logo-dark`.
  * @attr {string} logo-dark - An image's URL for dark themes.
  * @attr {string} icon - SVG path data on a 24 by 24 box, in place of the letters.
- * @attr {"blue"|"teal"|"green"|"purple"|"slate"|string} color - A mark color or any CSS color. An icon draws a CSS color exactly as given; the letters' tile draws it at its own lightness. From the name by default.
+ * @attr {"blue"|"teal"|"green"|"purple"|"slate"|string} color - A mark color or any CSS color. An icon draws a CSS color as given and the letters' tile at its own lightness, both opaque. From the name by default.
  * @attr {string} color-dark - The color for dark themes. `color` by default.
  * @attr {string} label - Names the mark for screen readers, which skip it without one.
  * @attr {"small"|"medium"|"large"} size - 16px for a dense row, 20px for a list item and 28px for a heading. Defaults to `medium`.
@@ -315,8 +319,8 @@ export class GwMark extends GwElement {
     // An app's own color is drawn as given on an icon, which has no tile
     const [first, second] = this.icon
       ? [
-          light.own ?? drawn(light, markIconLightness.light),
-          dark.own ?? drawn(dark, markIconLightness.dark),
+          light.own ? solid(light.own) : drawn(light, markIconLightness.light),
+          dark.own ? solid(dark.own) : drawn(dark, markIconLightness.dark),
         ]
       : [drawn(light, markLightness), drawn(dark, markLightness)];
 
