@@ -55,6 +55,9 @@ const roomy = 96;
 /** The viewer's own zoom keys, which don't start a comment over its picture. */
 const viewerZoomKeys = "zZ+=-_0";
 
+const composed = <Detail>(name: string, detail: Detail) =>
+  new CustomEvent<Detail>(name, { detail, bubbles: true, composed: true });
+
 const markLabels = [
   ["comment-label", "label"],
   ["draft-label", "draft-label"],
@@ -269,6 +272,7 @@ const clamp = (value: number, from: number, to: number) =>
  * @fires {CustomEvent<{ id: string }>} annotation-open - A mark was pressed.
  * @fires {CustomEvent<{ id: string, box: import("./annotation.js").Box }>} annotation-box - A comment's box was moved or resized.
  * @fires {Event} annotation-load - The picture showing was read, so `picture` says which it is.
+ * @fires {CustomEvent<{ index: number }>} gw-image-show - A comment on another of a viewer's pictures was asked for.
  */
 export class GwAnnotationPicture extends GwElement {
   static override properties = {
@@ -449,13 +453,7 @@ export class GwAnnotationPicture extends GwElement {
       this.addEventListener("annotation-load", done);
     });
 
-    this.dispatchEvent(
-      new CustomEvent("gw-image-show", {
-        detail: { index },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    this.#emit("gw-image-show", { index });
     await loaded;
     await this.updateComplete;
   }
@@ -1144,7 +1142,11 @@ export class GwAnnotationPicture extends GwElement {
   }
 
   // A handle, or the mark that is its box's corner
-  #draggable(element: HTMLElement, how: () => Corner | undefined, own?: string) {
+  #draggable(
+    element: HTMLElement,
+    how: () => Corner | undefined,
+    own?: string,
+  ) {
     element.addEventListener("pointerdown", (event) => {
       this.#dragged = false;
 
@@ -1152,7 +1154,8 @@ export class GwAnnotationPicture extends GwElement {
 
       event.stopPropagation();
 
-      const id = own ?? (this.#pending === undefined ? this.#active : undefined);
+      const id =
+        own ?? (this.#pending === undefined ? this.#active : undefined);
       const comment = this.comments.find((each) => each.id === id);
       const from = comment === undefined ? this.#pending : comment.target.box;
       const way = how();
@@ -1376,7 +1379,8 @@ export class GwAnnotationPicture extends GwElement {
       .composedPath()
       .find(
         (target) =>
-          target instanceof Element && target.localName === "gw-annotation-mark",
+          target instanceof Element &&
+          target.localName === "gw-annotation-mark",
       );
 
     const id = [...this.#marks].find(([, each]) => each === mark)?.[0];
@@ -1436,10 +1440,8 @@ export class GwAnnotationPicture extends GwElement {
     event.preventDefault();
   };
 
-  #emit(name: string, detail: unknown) {
-    this.dispatchEvent(
-      new CustomEvent(name, { detail, bubbles: true, composed: true }),
-    );
+  #emit<Detail>(name: string, detail: Detail) {
+    this.dispatchEvent(composed(name, detail));
   }
 }
 

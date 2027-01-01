@@ -27,7 +27,9 @@ const versions = [screen(["Sourdough", "Rye", "Buns"]), screen(["Rye", "Sourdoug
 
 // The demo's own part, rather than the viewer's
 const own = <Tag extends keyof HTMLElementTagNameMap>(root: HTMLElement, tag: Tag) =>
-  root.querySelector<HTMLElementTagNameMap[Tag]>(`:scope > ${tag}`);
+  Array.from(root.children).find(
+    (child): child is HTMLElementTagNameMap[Tag] => child.localName === tag,
+  );
 
 const fill = (root: HTMLElement) => {
   const picture = own(root, "gw-annotation-picture");
