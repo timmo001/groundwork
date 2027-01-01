@@ -53,7 +53,8 @@ export interface Frame {
   readonly type: "frame";
   readonly radius: number;
   readonly border_width: number;
-  readonly border_color: string;
+  /** Red, green, blue and alpha, each from 0 to 1. */
+  readonly border: readonly number[];
 }
 
 export interface Solid {
@@ -219,7 +220,19 @@ export const buildProject = (
             type: "frame",
             radius: 24,
             border_width: 2,
-            border_color: colors.border,
+            // Bloodshot takes the border in linear light.
+            border: [
+              ...[1, 3, 5].map((from) => {
+                const value =
+                  Number.parseInt(colors.border.slice(from, from + 2), 16) /
+                  255;
+
+                return value <= 0.04045
+                  ? value / 12.92
+                  : ((value + 0.055) / 1.055) ** 2.4;
+              }),
+              1,
+            ],
           },
         ],
       },
@@ -236,7 +249,7 @@ export const buildProject = (
 
     if (label !== undefined) {
       place(`${take.view}.label`, label.id, x - pad - label.width - 40, y, {
-        track: 3,
+        track: 8,
         ...span,
         ...fade,
       });
@@ -250,17 +263,8 @@ export const buildProject = (
       const until = next === undefined ? start + frames : at(next.start);
       const caption = card(`caption.${mark.id}`);
       const below = band + (stage.height - band - caption.height) / 2;
-      const keys = [...new Set(mark.keys.map((press) => press.key))];
-
-      // With key caps beside it, the caption and the widest of them are
-      // centered as one row.
-      const widest = Math.max(
-        0,
-        ...keys.map((key) => card(`key.${key}`).width),
-      );
-
-      const row = caption.width + (widest === 0 ? 0 : widest + 32);
-      const left = (stage.width - row) / 2;
+      // The caption stays in the middle, with the key caps beside it.
+      const left = (stage.width - caption.width) / 2;
 
       markers[mark.id] = from;
       place(
@@ -314,7 +318,15 @@ export const buildProject = (
       if (mark.highlight !== undefined) {
         const ring = card(`highlight.${mark.id}`);
         const box: Box = mark.highlight;
-        const shown = at(mark.start + 0.6);
+        const shown = at(mark.start + 0.3);
+        // A press may move what it's around, so the box goes as it's pressed.
+        const pressed = mark.presses[0];
+
+        const gone = Math.min(
+          until,
+          shown + seconds(1.8),
+          pressed === undefined ? until : at(pressed.t),
+        );
 
         place(
           `highlight.${mark.id}`,
@@ -324,9 +336,9 @@ export const buildProject = (
           {
             track: 5,
             at: shown,
-            duration: Math.min(until - shown, seconds(1.6)),
+            duration: gone - shown,
             fade_in: 6,
-            fade_out: 9,
+            fade_out: 6,
           },
           "highlight",
         );
