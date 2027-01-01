@@ -749,6 +749,16 @@
             },
             {
               "kind": "field",
+              "name": "#within",
+              "privacy": "private",
+              "type": {
+                "text": "() => readonly Element[]"
+              },
+              "readonly": true,
+              "default": "within"
+            },
+            {
+              "kind": "field",
               "name": "#keep",
               "privacy": "private",
               "readonly": true
@@ -50162,6 +50172,1443 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-split-layout.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A list beside its detail, such as messages and the one picked, or\nsettings' sections and the one shown. It fills its container, so give that\na height, such as a page below an app bar, a dialog or a `gw-sheet`; in a\nbottom sheet it fills the sheet by itself. For an app's frame, with a main\narea that always shows between panes, use `gw-dock-layout`, and for a\ncolumn beside a scrolling page, `gw-side-layout`.\n\nA `gw-resize-handle` between the panes sets the list's width, which never\nsnaps shut. With `stacked`, the list is above the detail and the handle\nsets its height, and `switchable` gives people a button to change between\nthe two. `storage-key` keeps what they chose. Below `below` one pane shows\nat a time, the one `page` names, and changing it travels; with\n`narrow=\"stack\"` both show, one after the other. With `list-alone`, the\nlist takes the whole frame on a wide screen until `page` is `detail`. A\npane out of sight keeps its content and its scroll, and can't be reached.\n\nGoing to the detail moves the focus into it, to its `autofocus` element if\nit has one, and coming back restores the list's scroll and the focus to\nwhat opened it. Esc in the detail goes back, as `back()` does for the app's\nown Back button, and `ask-before-back` asks first when the detail holds\nedits. Addresses and history stay the app's.",
+          "name": "GwSplitLayout",
+          "cssProperties": [
+            {
+              "description": "The line between the panes. Defaults to `--gw-color-border-quiet`.",
+              "name": "--gw-split-layout-border-color"
+            },
+            {
+              "description": "The list's default width, where `list-width` isn't set. Defaults to `32rem`.",
+              "name": "--gw-split-layout-list-width"
+            },
+            {
+              "description": "The list's least width, where `list-min` isn't set. Defaults to `20rem`.",
+              "name": "--gw-split-layout-list-min"
+            },
+            {
+              "description": "The list's most width, where `list-max` isn't set. Defaults to `48rem`.",
+              "name": "--gw-split-layout-list-max"
+            },
+            {
+              "description": "The detail's least width, where `detail-min` isn't set. Defaults to `24rem`.",
+              "name": "--gw-split-layout-detail-min"
+            },
+            {
+              "description": "The stacked list's default height, where `list-height` isn't set. Defaults to `50%`.",
+              "name": "--gw-split-layout-list-height"
+            },
+            {
+              "description": "The stacked list's least height, where `list-min-height` isn't set. Defaults to `10rem`.",
+              "name": "--gw-split-layout-list-min-height"
+            },
+            {
+              "description": "The stacked list's most height, where `list-max-height` isn't set. Defaults to `100%`.",
+              "name": "--gw-split-layout-list-max-height"
+            },
+            {
+              "description": "The stacked detail's least height, where `detail-min-height` isn't set. Defaults to `10rem`.",
+              "name": "--gw-split-layout-detail-min-height"
+            },
+            {
+              "description": "Scales the discard view's buttons. Defaults to `0.8`, small.",
+              "name": "--gw-discard-scale"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The frame holding the panes.",
+              "name": "layout"
+            },
+            {
+              "description": "The list's pane, which scrolls.",
+              "name": "list"
+            },
+            {
+              "description": "The line between the panes.",
+              "name": "line"
+            },
+            {
+              "description": "The detail's pane, which scrolls.",
+              "name": "detail"
+            },
+            {
+              "description": "The `gw-resize-handle`, which takes its `--gw-resize-handle-*` properties.",
+              "name": "handle"
+            },
+            {
+              "description": "The button that changes `stacked`, a `gw-button`.",
+              "name": "switch"
+            },
+            {
+              "description": "The view that asks before discarding, in the detail's place.",
+              "name": "discard"
+            },
+            {
+              "description": "Its question.",
+              "name": "discard-question"
+            },
+            {
+              "description": "Its buttons' row.",
+              "name": "discard-actions"
+            },
+            {
+              "description": "The button that goes back to editing.",
+              "name": "discard-keep"
+            },
+            {
+              "description": "The button that discards.",
+              "name": "discard-confirm"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The list.",
+              "name": "list"
+            },
+            {
+              "description": "The detail of what's picked in it, with the app's own Back button.",
+              "name": "detail"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ page: { reflect: true }, listAlone: { type: \"boolean\", attribute: \"list-alone\", reflect: true }, stacked: { type: \"boolean\", reflect: true }, switchable: { type: \"boolean\" }, size: { type: \"number\" }, below: {}, narrow: {}, listWidth: { attribute: \"list-width\" }, listMin: { attribute: \"list-min\" }, listMax: { attribute: \"list-max\" }, detailMin: { attribute: \"detail-min\" }, listHeight: { attribute: \"list-height\" }, listMinHeight: { attribute: \"list-min-height\" }, listMaxHeight: { attribute: \"list-max-height\" }, detailMinHeight: { attribute: \"detail-min-height\" }, storageKey: { attribute: \"storage-key\" }, askBeforeBack: { type: \"boolean\", attribute: \"ask-before-back\" }, discardQuestion: { attribute: \"discard-question\" }, keepLabel: { attribute: \"keep-label\" }, discardLabel: { attribute: \"discard-label\" }, noTransition: { type: \"boolean\", attribute: \"no-transition\" }, listLabel: { attribute: \"list-label\" }, detailLabel: { attribute: \"detail-label\" }, stackLabel: { attribute: \"stack-label\" }, sideBySideLabel: { attribute: \"side-by-side-label\" }, increaseLabel: { attribute: \"increase-label\" }, decreaseLabel: { attribute: \"decrease-label\" }, tallerLabel: { attribute: \"taller-label\" }, shorterLabel: { attribute: \"shorter-label\" }, resetLabel: { attribute: \"reset-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, dismissalStyles, css` :host { display: block; block-size: var(--gw-sheet-body-height, 100%); min-block-size: 0; min-inline-size: 0; } :host([flowing]) { block-size: auto; } /* Not clipped: WebKit then can't press the handle's menu */ .layout { position: relative; display: grid; grid-template-columns: var(--list-size, 32rem) auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); block-size: 100%; } .pane { grid-row: 1; box-sizing: border-box; min-inline-size: 0; min-block-size: 0; overflow: auto; overscroll-behavior: contain; } .list { grid-column: 1; } .line { grid-row: 1; grid-column: 2; inline-size: max(var(--gw-border-width, 1px), 1px); background: var( --gw-split-layout-border-color, var(--gw-color-border-quiet) ); } .line[hidden], .switcher[hidden] { display: none; } .detail { grid-column: 3; } /* One above the other, with the line lying flat between them */ .stacked:not(.single) { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--list-size, 50%) auto minmax(0, 1fr); } .stacked:not(.single) > .list { grid-area: 1 / 1; } .stacked:not(.single) > .line { grid-area: 2 / 1; inline-size: auto; block-size: max(var(--gw-border-width, 1px), 1px); } .stacked:not(.single) > .detail { grid-area: 3 / 1; } .stacked > .handle { inset-block: calc( var(--list-size, 50%) - var(--gw-resize-handle-size, 1.5rem) / 2 ) auto; inset-inline: 0; } .stacked > .switcher { inset-block-start: var(--list-size, 50%); inset-inline-start: 50%; } .single { grid-template-columns: minmax(0, 1fr); } .single > .pane { grid-column: 1; } /* Out of sight rather than gone, so what's in it keeps its size and every scroll position */ .single > .pane[inert] { position: absolute; inset: 0; visibility: hidden; opacity: 0; pointer-events: none; } /* Each at its own height, for whatever is around this to scroll */ .layout.flow { display: block; block-size: auto; } .flow > .pane { overflow: visible; } .flow > .line { inline-size: auto; block-size: max(var(--gw-border-width, 1px), 1px); } .pane:focus-visible { outline: var(--gw-focus-width, 2px) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width, 2px)); } .detail > .discard { padding: var(--gw-space-4); } /* Over the line, without a column of its own */ .handle { position: absolute; inset-block: 0; inset-inline-start: calc( var(--list-size, 32rem) - var(--gw-resize-handle-size, 1.5rem) / 2 ); z-index: 2; } /* A point on the line, with the button centered on it from either direction of text */ .switcher { position: absolute; inset-block-start: 50%; inset-inline-start: var(--list-size, 32rem); display: flex; align-items: center; justify-content: center; inline-size: 0; block-size: 0; z-index: 3; } .switcher > gw-button { flex: none; } .switcher > gw-button::part(button) { background: var(--gw-color-surface-default); } /* A drag keeps its cursor over the whole frame, selects nothing, and an iframe in a pane can't take the pointer from it */ .layout:has(> .handle[dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; } .stacked:has(> .handle[dragging]) { cursor: row-resize; } .layout:has(> .handle[dragging]) > .pane { pointer-events: none; } .probe { position: absolute; block-size: 0; visibility: hidden; pointer-events: none; } @media (forced-colors: active) { .line { forced-color-adjust: none; background: CanvasText; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "page",
+              "type": {
+                "text": "SplitPage"
+              },
+              "description": "The pane that shows where only one does: `list` or `detail`.",
+              "default": "\"list\""
+            },
+            {
+              "kind": "field",
+              "name": "listAlone",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "On a wide screen, the list takes the whole frame until `page` is `detail`.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "stacked",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The list is above the detail rather than beside it.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "switchable",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Gives people a button and a menu entry that change `stacked`.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "The list's width in pixels, or its height with `stacked`; unset for the default.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "below",
+              "type": {
+                "text": "string"
+              },
+              "description": "Where the layout is narrow, as a CSS length; `\"\"` for `60rem`, `0` never.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "narrow",
+              "type": {
+                "text": "\"page\" | \"stack\""
+              },
+              "description": "What a narrow layout does: one pane at a time, or both stacked.",
+              "default": "\"page\""
+            },
+            {
+              "kind": "field",
+              "name": "listWidth",
+              "type": {
+                "text": "string"
+              },
+              "description": "The list's default width, as a CSS length, or `\"\"` for `--gw-split-layout-list-width`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "listMin",
+              "type": {
+                "text": "string"
+              },
+              "description": "The list's least width, as a CSS length, or `\"\"` for `--gw-split-layout-list-min`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "listMax",
+              "type": {
+                "text": "string"
+              },
+              "description": "The list's most width, as a CSS length, or `\"\"` for `--gw-split-layout-list-max`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "detailMin",
+              "type": {
+                "text": "string"
+              },
+              "description": "The detail's least width, as a CSS length, or `\"\"` for `--gw-split-layout-detail-min`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "listHeight",
+              "type": {
+                "text": "string"
+              },
+              "description": "The stacked list's default height, or `\"\"` for `--gw-split-layout-list-height`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "listMinHeight",
+              "type": {
+                "text": "string"
+              },
+              "description": "The stacked list's least height, or `\"\"` for `--gw-split-layout-list-min-height`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "listMaxHeight",
+              "type": {
+                "text": "string"
+              },
+              "description": "The stacked list's most height, or `\"\"` for `--gw-split-layout-list-max-height`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "detailMinHeight",
+              "type": {
+                "text": "string"
+              },
+              "description": "The stacked detail's least height, or `\"\"` for `--gw-split-layout-detail-min-height`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "storageKey",
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps what someone chose under this key.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "askBeforeBack",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Going back from a detail with edits asks whether to discard them.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "discardQuestion",
+              "type": {
+                "text": "string"
+              },
+              "description": "The question `ask-before-back` asks, for an app in another language.",
+              "default": "\"Discard your changes?\""
+            },
+            {
+              "kind": "field",
+              "name": "keepLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "Its button that goes back to editing.",
+              "default": "\"Keep editing\""
+            },
+            {
+              "kind": "field",
+              "name": "discardLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "Its button that goes back without saving.",
+              "default": "\"Discard\""
+            },
+            {
+              "kind": "field",
+              "name": "noTransition",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Changing page on a narrow screen doesn't travel.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "listLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The list pane's accessible name and its handle's.",
+              "default": "\"List\""
+            },
+            {
+              "kind": "field",
+              "name": "detailLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The detail pane's accessible name.",
+              "default": "\"Details\""
+            },
+            {
+              "kind": "field",
+              "name": "stackLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The switch's name while the panes are side by side.",
+              "default": "\"Stack\""
+            },
+            {
+              "kind": "field",
+              "name": "sideBySideLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The switch's name while they're stacked.",
+              "default": "\"Side by side\""
+            },
+            {
+              "kind": "field",
+              "name": "increaseLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The handle's Wider entry, for an app in another language.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "decreaseLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The handle's Narrower entry, for an app in another language.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "tallerLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The handle's Taller entry, for an app in another language.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "shorterLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The handle's Shorter entry, for an app in another language.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "resetLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's Reset size entry, for an app in another language.",
+              "default": "\"Reset size\""
+            },
+            {
+              "kind": "field",
+              "name": "#listSlot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#detailSlot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#list",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#line",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#detail",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#handle",
+              "privacy": "private",
+              "type": {
+                "text": "GwResizeHandle"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#switch",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#switcher",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#probe",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#layout",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#dismissal",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Dismissal( this.#detail, this.#detail, () => this.#leave(), undefined, () => this.#detailSlot.assignedElements({ flatten: true }), )"
+            },
+            {
+              "kind": "field",
+              "name": "#resizes",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver(() => { this.#measure(); this.#size(); })"
+            },
+            {
+              "kind": "field",
+              "name": "#name",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#query",
+              "privacy": "private",
+              "type": {
+                "text": "MediaQueryList | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#view",
+              "privacy": "private",
+              "type": {
+                "text": "View | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#said",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "What `toggle` last said."
+            },
+            {
+              "kind": "field",
+              "name": "#limits",
+              "privacy": "private",
+              "type": {
+                "text": "object"
+              },
+              "default": "{ size: 512, min: 320, max: 768, detail: 384 }",
+              "description": "In pixels along the split: the list's default and limits, and the detail's least."
+            },
+            {
+              "kind": "field",
+              "name": "#room",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The frame's size along the split."
+            },
+            {
+              "kind": "field",
+              "name": "#chosen",
+              "privacy": "private",
+              "type": {
+                "text": "Chosen"
+              },
+              "default": "{}",
+              "description": "The sizes in use, and the one the handle is passing through."
+            },
+            {
+              "kind": "field",
+              "name": "#passing",
+              "privacy": "private",
+              "type": {
+                "text": "number | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#sized",
+              "privacy": "private",
+              "type": {
+                "text": "number | undefined"
+              },
+              "description": "The `size` last matched to `#chosen`, to tell one the app set."
+            },
+            {
+              "kind": "field",
+              "name": "#opener",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement[]"
+              },
+              "default": "[]",
+              "description": "What was last used in the list, to give the focus back to, innermost first."
+            },
+            {
+              "kind": "field",
+              "name": "#scrolled",
+              "privacy": "private",
+              "type": {
+                "text": "{ readonly top: number; readonly left: number } | undefined"
+              },
+              "description": "Where the list and its pane were scrolled as the detail was gone to."
+            },
+            {
+              "kind": "field",
+              "name": "#asked",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether `back()` asked for the change coming, so the focus follows."
+            },
+            {
+              "kind": "field",
+              "name": "#travelling",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The view transitions still running that this one is named for."
+            },
+            {
+              "kind": "field",
+              "name": "paged",
+              "description": "Whether one pane shows at a time, because the layout is narrow.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "flowing",
+              "description": "Whether a narrow layout shows both panes, one after the other.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "dirty",
+              "description": "Whether the detail holds edits, which `ask-before-back` asks about."
+            },
+            {
+              "kind": "method",
+              "name": "back",
+              "description": "Goes back to the list, unless the app cancels `back`, as for its own Back\nbutton. With `ask-before-back` and edits in the detail, it asks first."
+            },
+            {
+              "kind": "method",
+              "name": "resetSize",
+              "description": "Puts the list back to its default width, or height with `stacked`, forgetting the one kept."
+            },
+            {
+              "kind": "method",
+              "name": "#leave",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onBreakpoint",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#side",
+              "privacy": "private",
+              "description": "The dimension the handle sets.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#px",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "length",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A CSS length in pixels along the split, measured in the frame so `%` works too."
+            },
+            {
+              "kind": "method",
+              "name": "#measure",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#clamp",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "size",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#size",
+              "privacy": "private",
+              "description": "Draws the list at its size, giving way to the detail's least down to its\nown, and sharing evenly a frame too small for both."
+            },
+            {
+              "kind": "method",
+              "name": "#settle",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "size",
+                  "type": {
+                    "text": "number | undefined"
+                  }
+                }
+              ],
+              "description": "Takes a size someone settled on, or `undefined` for the default, and keeps it."
+            },
+            {
+              "kind": "method",
+              "name": "#restore",
+              "privacy": "private",
+              "description": "Puts back what was kept under `storage-key`."
+            },
+            {
+              "kind": "method",
+              "name": "#flip",
+              "privacy": "private",
+              "description": "The switch, pressed by someone."
+            },
+            {
+              "kind": "method",
+              "name": "#holds",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#noteOpener",
+              "privacy": "private",
+              "readonly": true,
+              "description": "Notes what was used in the list, since a press focuses nothing in Safari."
+            },
+            {
+              "kind": "method",
+              "name": "#noteScroll",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#focusPane",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ],
+              "description": "Focuses a pane itself, which stays focusable while it holds the focus."
+            },
+            {
+              "kind": "method",
+              "name": "#focusDetail",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#focusList",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#sync",
+              "privacy": "private",
+              "description": "Shows what `page`, `list-alone` and the screen's width say, and moves the focus and scroll with it."
+            },
+            {
+              "kind": "method",
+              "name": "#announce",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "{ page, one }",
+                  "type": {
+                    "text": "View"
+                  }
+                }
+              ],
+              "description": "Fires `toggle` once the panes show another page, or cross `below`."
+            },
+            {
+              "kind": "method",
+              "name": "#apply",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "view",
+                  "type": {
+                    "text": "View"
+                  }
+                },
+                {
+                  "name": "going",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onKey",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#face",
+              "privacy": "private",
+              "description": "The switch and the handle, facing the way the panes run."
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "resize",
+              "type": {
+                "text": "CustomEvent<{ size: number, stacked: boolean, reset: boolean }>"
+              },
+              "description": "When someone settles the list's width, or its height with `stacked`, in pixels, or resets it to its default."
+            },
+            {
+              "name": "stacked-change",
+              "type": {
+                "text": "CustomEvent<{ stacked: boolean }>"
+              },
+              "description": "When someone changes `stacked` with the switch."
+            },
+            {
+              "name": "toggle",
+              "type": {
+                "text": "CustomEvent<{ page: \"list\" | \"detail\", paged: boolean }>"
+              },
+              "description": "When `page` or `paged` changes."
+            },
+            {
+              "name": "before-focus",
+              "type": {
+                "text": "CustomEvent<{ page: \"list\" | \"detail\" }>"
+              },
+              "description": "Before it moves the focus and scroll for a change of `page`. Cancel it with `preventDefault()` to place them yourself. It doesn't bubble."
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ discarded: boolean }>"
+              },
+              "description": "On Esc in the detail, or `back()`, once any question is answered and before `page` becomes `list`. Cancel it with `preventDefault()` to do that yourself, such as with `history.back()`. It doesn't bubble.",
+              "name": "back"
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "\"list\"|\"detail\""
+              },
+              "description": "The pane that shows where only one does. Defaults to `list`.",
+              "name": "page"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "On a wide screen, the list takes the whole frame until `page` is `detail`.",
+              "name": "list-alone"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The list is above the detail rather than beside it, where both show.",
+              "name": "stacked"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Shows a button on the line, and an entry in the handle's menu, that change `stacked`.",
+              "name": "switchable"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The list's width in pixels, or its height with `stacked`. Unset, it's the default. One the app sets isn't kept.",
+              "name": "size"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The viewport width, as a CSS length, below which the layout is narrow; it is under 500px tall too. Defaults to `60rem`; `0` never.",
+              "name": "below"
+            },
+            {
+              "type": {
+                "text": "\"page\"|\"stack\""
+              },
+              "description": "What a narrow layout does: `page` shows one pane at a time, and `stack` both at their own height for the page to scroll. Defaults to `page`.",
+              "name": "narrow"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The list's default width, as a CSS length. Defaults to `--gw-split-layout-list-width`, or `32rem`.",
+              "name": "list-width"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The least the list is dragged to. Defaults to `--gw-split-layout-list-min`, or `20rem`.",
+              "name": "list-min"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The most the list is dragged to. Defaults to `--gw-split-layout-list-max`, or `48rem`.",
+              "name": "list-max"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The least room the detail keeps. Defaults to `--gw-split-layout-detail-min`, or `24rem`.",
+              "name": "detail-min"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "With `stacked`, the list's default height, as a CSS length. Defaults to `--gw-split-layout-list-height`, or `50%`.",
+              "name": "list-height"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The least the stacked list is dragged to. Defaults to `--gw-split-layout-list-min-height`, or `10rem`.",
+              "name": "list-min-height"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The most the stacked list is dragged to. Defaults to `--gw-split-layout-list-max-height`, or `100%`.",
+              "name": "list-max-height"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The least height the stacked detail keeps. Defaults to `--gw-split-layout-detail-min-height`, or `10rem`.",
+              "name": "detail-min-height"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps the width and height someone chose under this key, and `stacked` with `switchable`, and puts them back.",
+              "name": "storage-key"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "After an `input` or `change` in the detail, Esc or `back()` asks whether to discard.",
+              "name": "ask-before-back"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The question, for an app in another language. Defaults to `Discard your changes?`.",
+              "name": "discard-question"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that goes back to editing. Defaults to `Keep editing`.",
+              "name": "keep-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that goes back without saving. Defaults to `Discard`.",
+              "name": "discard-label"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Changing page on a narrow screen doesn't travel, such as for a virtualized list that can't be resized mid-transition.",
+              "name": "no-transition"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The list pane's accessible name and its handle's. Defaults to `List`.",
+              "name": "list-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The detail pane's accessible name. Defaults to `Details`.",
+              "name": "detail-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The switch's name while the panes are side by side. Defaults to `Stack`.",
+              "name": "stack-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The switch's name while they're stacked. Defaults to `Side by side`.",
+              "name": "side-by-side-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's Wider entry. Defaults to `Wider`.",
+              "name": "increase-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's Narrower entry. Defaults to `Narrower`.",
+              "name": "decrease-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's Taller entry, with `stacked`. Defaults to `Taller`.",
+              "name": "taller-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's Shorter entry, with `stacked`. Defaults to `Shorter`.",
+              "name": "shorter-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's Reset size entry. Defaults to `Reset size`.",
+              "name": "reset-label"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while one pane shows at a time because the layout is narrow. Read-only.",
+              "name": "paged"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while a narrow layout with `narrow=\"stack\"` shows both. Read-only.",
+              "name": "flowing"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-split-layout",
+          "customElement": true,
+          "summary": "A list beside its detail, resizable, as two pages on a phone."
+        },
+        {
+          "kind": "variable",
+          "name": "page",
+          "type": {
+            "text": "SplitPage"
+          }
+        },
+        {
+          "kind": "variable",
+          "name": "one"
+        },
+        {
+          "kind": "variable",
+          "name": "flow"
+        },
+        {
+          "kind": "variable",
+          "name": "paged"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwSplitLayout",
+          "declaration": {
+            "name": "GwSplitLayout",
+            "module": "src/gw-split-layout.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-steps.ts",
       "declarations": [
         {
@@ -59953,6 +61400,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-split-layout.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-steps.js"
           }
         },
@@ -66327,6 +67782,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-spinner.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-split-layout.ts",
       "declarations": [],
       "exports": []
     },

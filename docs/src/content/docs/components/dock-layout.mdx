@@ -34,7 +34,7 @@ description: An app's frame, a main area between side panes someone resizes and 
 
 An app's frame: a main area between side panes docked at its edges, such as a list of conversations at the start and a details panel at the end. Each pane and the main area scroll on their own. The start pane's content goes in the `start` slot, the end pane's in `end`, and the main area in the default slot. A side with nothing in its slot draws no pane.
 
-It fills its container, so give that a height, such as the window's below an app bar. For a column beside a page that scrolls as a whole, such as a wiki or a settings page, use a [side layout](/components/side-layout) instead.
+It fills its container, so give that a height, such as the window's below an app bar. For a column beside a page that scrolls as a whole, such as a wiki or a settings page, use a [side layout](/components/side-layout) instead, and for a list beside its detail, which become two pages on a phone, a [split layout](/components/split-layout).
 
 ```html
 <div style="block-size: calc(100dvh - var(--gw-app-bar-height))">

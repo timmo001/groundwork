@@ -191,6 +191,8 @@ export * from "./gw-sortable.js";
 
 export * from "./gw-spinner.js";
 
+export * from "./gw-split-layout.js";
+
 export * from "./gw-steps.js";
 
 export * from "./gw-suggestions.js";

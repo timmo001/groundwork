@@ -1,0 +1,364 @@
+---
+title: Split layout
+search:
+  keywords:
+    - gw-split-layout
+    - split view
+    - master detail
+    - list and detail
+    - two panes
+    - resizable list
+    - stacked panes
+    - editor and preview
+description: A list beside or above its detail with a handle between them, which become two pages on a narrow screen.
+---
+
+<Demo id="split-layout" layout="stack">
+  <div style="block-size: 22rem; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-split-layout below="0" list-width="14rem" list-min="10rem" list-max="24rem" detail-min="12rem" list-label="Reports" detail-label="Report">
+      <gw-nav-list slot="list" label="Reports" current="#nightly" items='[{"label":"Nightly build","href":"#nightly"},{"label":"Docs deploy","href":"#docs"},{"label":"Release","href":"#release"}]'></gw-nav-list>
+      <gw-stack slot="detail" style="padding: var(--gw-space-4)">
+        <gw-section-title>Nightly build</gw-section-title>
+        <p>Every check passed. Drag the line, or press it for a menu.</p>
+      </gw-stack>
+    </gw-split-layout>
+  </div>
+</Demo>
+
+A list beside its detail: messages and the one picked, reports and the one being read, an editor and its preview, or a settings page's sections and the one shown. The list goes in the `list` slot and the detail in `detail`. Both panes scroll on their own, with one quiet line between them.
+
+It fills its container, so give that a height, such as the window's below an app bar. In a bottom [sheet](/components/sheet) it fills the sheet by itself.
+
+```html
+<div style="block-size: calc(100dvh - var(--gw-app-bar-height))">
+  <gw-split-layout storage-key="app.split">
+    <nav slot="list">...</nav>
+    <article slot="detail">
+      <gw-button data-back labels="hide" icon="..." label="Back">Back</gw-button>
+      ...
+    </article>
+  </gw-split-layout>
+</div>
+```
+
+## Which layout
+
+| Use | For |
+| --- | --- |
+| Split layout | Two equal panes where one is picked from and the other shows it, and a phone has room for one at a time |
+| [Dock layout](/components/dock-layout) | An app's frame: a main area that always shows, with panes at its edges that hide, and open as sheets on a phone |
+| [Side layout](/components/side-layout) | A column beside a page that scrolls as a whole, such as a wiki's navigation |
+
+When what's in the main area should stay in view on a phone, such as a table whose row opens beside it, use a dock layout and [open its pane from the bottom](/components/dock-layout#sheets-from-the-bottom).
+
+## Stacked
+
+`stacked` puts the list above the detail, with the handle lying flat between them. The list starts at half the height. With `switchable`, a button on the line changes between the two, and so does an entry in the handle's menu.
+
+<Demo id="split-layout-stacked" layout="stack">
+  <div style="block-size: 24rem; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-split-layout switchable stacked below="0" list-width="14rem" list-min="8rem" detail-min="8rem" list-min-height="4rem" detail-min-height="4rem" list-label="Source" detail-label="Result">
+      <gw-stack slot="list" style="padding: var(--gw-space-4)">
+        <gw-input label="Greeting" value="Hello"></gw-input>
+      </gw-stack>
+      <gw-stack slot="detail" style="padding: var(--gw-space-4)">
+        <p>The result. Press the button on the line to put the two side by side.</p>
+      </gw-stack>
+    </gw-split-layout>
+  </div>
+</Demo>
+
+```html
+<gw-split-layout switchable storage-key="app.editor">...</gw-split-layout>
+```
+
+The button and the menu entry only show while both panes do. A person's switch fires `stacked-change` with `{ stacked }`, and `storage-key` keeps it.
+
+## On a narrow screen
+
+Under `60rem` wide or 500px tall, one pane shows at a time: the one `page` names, `list` or `detail`. The app sets it as something is picked. It can be set on a wide screen too, where it hides nothing, so the app needn't check the width. `below` takes another width as a CSS length, and `0` keeps both panes at every size. It compares the window's width, not the layout's own.
+
+<Demo id="split-layout-pages" layout="stack">
+  <div style="block-size: 20rem; max-inline-size: 26rem; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-split-layout below="1000rem" list-label="Reports" detail-label="Report">
+      <gw-nav-list slot="list" label="Reports" items='[{"label":"Nightly build","href":"#nightly"},{"label":"Docs deploy","href":"#docs"},{"label":"Release","href":"#release"}]'></gw-nav-list>
+      <gw-stack slot="detail" style="padding: var(--gw-space-4)">
+        <gw-row gap="s">
+          <gw-button data-sample="split-back" autofocus size="small" appearance="outlined" variant="neutral">Back</gw-button>
+        </gw-row>
+        <p>Back, or Esc, returns to the list where you left it.</p>
+      </gw-stack>
+    </gw-split-layout>
+  </div>
+</Demo>
+
+The app draws its own Back button in the detail and calls `back()` from it. `back()` fires `back` and then sets `page` to `list`, as Esc in the detail does. The layout reflects `paged` while one pane shows, so the button can hide where both do:
+
+```css
+gw-split-layout:not([paged]) [data-back] {
+  display: none;
+}
+```
+
+```ts
+import { on } from "@timmo001/groundwork-ui";
+
+const layout = document.querySelector("gw-split-layout")!;
+
+list.addEventListener("click", () => {
+  layout.page = "detail";
+});
+backButton.addEventListener("click", () => layout.back());
+```
+
+It fires `toggle` with `{ page, paged }` when either changes.
+
+### Both at once
+
+With `narrow="stack"`, a narrow screen shows both panes, the list then the detail, each at its own height, with one line and no handle between them. The page scrolls, so a phone's keyboard doesn't squeeze an editor into half of what's left. Give what's around the layout no fixed height there. The layout reflects `flowing` while it does this.
+
+<Demo id="split-layout-flow" layout="stack">
+  <div style="max-block-size: 20rem; max-inline-size: 26rem; overflow: auto; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-split-layout narrow="stack" below="1000rem" list-label="Source" detail-label="Result">
+      <gw-stack slot="list" style="padding: var(--gw-space-4)">
+        <gw-input label="Greeting" value="Hello"></gw-input>
+        <gw-input label="Name" value="World"></gw-input>
+      </gw-stack>
+      <gw-stack slot="detail" style="padding: var(--gw-space-4)">
+        <p>The result, below the source.</p>
+        <p>Both scroll together.</p>
+      </gw-stack>
+    </gw-split-layout>
+  </div>
+</Demo>
+
+```html
+<gw-split-layout narrow="stack">...</gw-split-layout>
+```
+
+## A list on its own
+
+With `list-alone`, a wide screen gives the list the whole frame until `page` is `detail`, and then opens the detail beside it, or below it when `stacked`. Esc in the detail, or `back()`, closes it again. A close button in the detail suits this better than a Back chevron.
+
+<Demo id="split-layout-alone" layout="stack">
+  <div style="block-size: 20rem; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-split-layout list-alone below="0" list-width="14rem" list-min="10rem" detail-min="12rem" list-label="Cards" detail-label="Card">
+      <gw-stack slot="list" style="padding: var(--gw-space-4)">
+        <gw-row gap="s">
+          <gw-button data-sample="split-open" size="small" appearance="outlined" variant="neutral">Open the card</gw-button>
+        </gw-row>
+        <p>A board or a table, across the whole width.</p>
+      </gw-stack>
+      <gw-stack slot="detail" style="padding: var(--gw-space-4)">
+        <gw-row gap="s">
+          <gw-button data-sample="split-back" size="small" appearance="outlined" variant="neutral">Close</gw-button>
+        </gw-row>
+        <p>The card, beside the list.</p>
+      </gw-stack>
+    </gw-split-layout>
+  </div>
+</Demo>
+
+```html
+<gw-split-layout list-alone>...</gw-split-layout>
+```
+
+## Unsaved edits
+
+With `ask-before-back`, once an `input` or `change` happens in the detail, Esc and `back()` ask whether to discard, in the detail's place, as a [sheet's](/components/sheet) `ask-before-close` does. Keep editing returns to the edits. Discard fires `back` with `discarded` true and goes to the list. The layout leaves the fields as they are, so reset them then. Buttons marked `data-needs-changes` stay disabled until something changes.
+
+<Demo id="split-layout-ask" layout="stack">
+  <div style="block-size: 20rem; max-inline-size: 26rem; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-split-layout ask-before-back page="detail" below="1000rem" list-label="Notes" detail-label="Note">
+      <gw-nav-list slot="list" label="Notes" items='[{"label":"Shopping","href":"#shopping"},{"label":"Garden","href":"#garden"}]'></gw-nav-list>
+      <gw-stack slot="detail" style="padding: var(--gw-space-4)">
+        <gw-input label="Title" value="Shopping"></gw-input>
+        <gw-row gap="s">
+          <gw-button data-sample="split-back" size="small" appearance="outlined" variant="neutral">Back</gw-button>
+          <gw-button data-sample="split-save" data-needs-changes size="small">Save</gw-button>
+        </gw-row>
+      </gw-stack>
+    </gw-split-layout>
+  </div>
+</Demo>
+
+The layout only knows about its own way back. Where both panes show, picking another row changes the detail without going back, so ask the same there, with [`confirmLeave`](/components/helpers#forms) and a `DirtyState`:
+
+```ts
+import { DirtyState, confirmLeave, on } from "@timmo001/groundwork-ui";
+
+const note = new DirtyState<string>({ discard: () => form.reset() });
+
+field.addEventListener("input", () => note.update(field.value));
+
+const pick = async (id: string) => {
+  const leave = await confirmLeave({
+    question: layout.discardQuestion,
+    keep: layout.keepLabel,
+    leave: layout.discardLabel,
+  });
+
+  if (!leave) return;
+
+  show(id);
+  note.start(field.value);
+  layout.dirty = false;
+  layout.page = "detail";
+};
+
+on(layout, "back", (event) => {
+  if (event.detail.discarded) note.discardChanges();
+});
+```
+
+Set `layout.dirty = false` after a save too.
+
+## In a sheet
+
+In a bottom sheet the layout is as tall as the sheet's content, with no height of the app's to work out, and each pane scrolls inside it. Esc in the detail goes back to the list before it closes the sheet. A sheet's close button, and a swipe, close the sheet itself, so give it `ask-before-close` too where the detail is edited.
+
+<Demo id="split-layout-sheet">
+  <gw-button data-sample="split-sheet">Reports</gw-button>
+  <gw-sheet heading="Reports" side="bottom" open-at="largest">
+    <gw-split-layout below="1000rem" list-label="Reports" detail-label="Report">
+      <gw-nav-list slot="list" label="Reports" items='[{"label":"Nightly build","href":"#nightly"},{"label":"Docs deploy","href":"#docs"},{"label":"Release","href":"#release"}]'></gw-nav-list>
+      <gw-stack slot="detail">
+        <gw-row gap="s">
+          <gw-button data-sample="split-back" size="small" appearance="outlined" variant="neutral">Back</gw-button>
+        </gw-row>
+        <p>Esc returns to the list, and again closes the sheet.</p>
+      </gw-stack>
+    </gw-split-layout>
+  </gw-sheet>
+</Demo>
+
+```html
+<gw-sheet heading="Reports" side="bottom" open-at="largest">
+  <gw-split-layout>...</gw-split-layout>
+</gw-sheet>
+```
+
+Esc leaves the detail only when nothing inside wants it: an open menu or popover closes first, and a search field with text in it clears. In a [dialog](/components/dialog), give the layout a height, since a dialog is as tall as its content.
+
+## Android's Back
+
+Android's Back gesture, and the browser's Back button, stay with the app, as it owns history. Give the detail an entry of its own where it's a page, and cancel `back` so Esc and the app's button go the same way:
+
+```ts
+const show = (id: string | undefined) => {
+  report.show(id);
+  layout.page = id === undefined ? "list" : "detail";
+};
+
+const pick = (id: string) => {
+  if (layout.paged) history.pushState({ report: id }, "");
+  show(id);
+};
+
+window.addEventListener("popstate", () => show(history.state?.report));
+
+on(layout, "back", (event) => {
+  if (history.state?.report === undefined) return;
+
+  event.preventDefault();
+  history.back();
+});
+```
+
+A `gw-sheet` around the layout takes Android's Back itself, to close. To step back to the list first, cancel its `before-close` while the detail is the page:
+
+```ts
+sheet.addEventListener("before-close", (event) => {
+  if (event.detail.reason !== "back" || !layout.paged) return;
+  if (layout.page !== "detail") return;
+
+  event.preventDefault();
+  layout.back();
+});
+```
+
+## Resizing
+
+The [resize handle](/components/resize-handle) on the line sets the list's width, or its height when `stacked`: drag it, press it for a menu, or focus it and use the arrow keys, Home and End. A double click puts the default back. The list never snaps shut.
+
+| Side by side | Stacked | What it sets |
+| --- | --- | --- |
+| `list-width` (`32rem`) | `list-height` (`50%`) | The list's default size |
+| `list-min` (`20rem`) | `list-min-height` (`10rem`) | The least it's dragged to |
+| `list-max` (`48rem`) | `list-max-height` (`100%`) | The most it's dragged to |
+| `detail-min` (`24rem`) | `detail-min-height` (`10rem`) | The least room the detail keeps |
+
+Each is a CSS length. Each also has a property, such as `--gw-split-layout-list-height` for `list-height`, and the attribute wins over it. In a frame too small for both, the list gives way down to its least, then the detail, until they share it evenly.
+
+`storage-key` keeps the width and the height someone chose, each on its own, and a smaller window never changes them. Reset clears the one showing. The layout fires `resize` with `{ size, stacked, reset }` when someone settles one.
+
+## Linking to a view
+
+The layout never reads or writes the address. To link to a view, the app sets `page`, `stacked` and `size`, the list's size in pixels, and listens for `toggle`, `stacked-change` and `resize`. A value the app sets isn't kept, so opening a link doesn't overwrite what someone chose. What's kept is put back as the layout first renders, over the `stacked` in the markup, so set a linked view after that:
+
+```ts
+await layout.updateComplete;
+
+const view = new URLSearchParams(location.search);
+
+if (view.has("stacked")) layout.stacked = view.get("stacked") === "true";
+if (view.has("size")) layout.size = Number(view.get("size"));
+```
+
+## Focus and scroll
+
+Going to the detail moves the focus into it: to its `autofocus` element, such as the Back button, else the detail itself. Coming back restores the list's scroll and the focus to what opened the detail. A new detail starts at its top. A pane out of sight stays as it was, and neither Tab nor a screen reader reaches it.
+
+To place them yourself, cancel `before-focus`, which carries the `page` being gone to:
+
+```ts
+on(layout, "before-focus", (event) => {
+  if (event.detail.page !== "detail") return;
+
+  event.preventDefault();
+  replyField.focus();
+});
+```
+
+Crossing `below`, such as turning a phone, keeps the page, the focus and what's typed, as does switching direction. If the focus was in a pane that's no longer shown, it moves to the one that is.
+
+## Motion
+
+Changing page on a narrow screen travels, forward to the detail and back to the list, as [moving between sibling pages](/design/foundations/motion) does. Under reduced motion nothing moves, and nothing travels on a wide screen or as the window resizes. `no-transition` turns it off, such as for a virtualized list that can't be resized mid-transition.
+
+## Styling
+
+`--gw-split-layout-border-color` colors the line (`--gw-color-border-quiet`). Both panes are flat, with no padding of their own.
+
+| Part | What it is |
+| --- | --- |
+| `layout` | The frame |
+| `list`, `detail` | The panes, each a `<section>`, which scroll |
+| `line` | The line between them |
+| `handle` | The `gw-resize-handle` |
+| `switch` | The button that changes `stacked` |
+| `discard`, `discard-question`, `discard-actions`, `discard-keep`, `discard-confirm` | The question `ask-before-back` asks, and its pieces |
+
+## Accessibility and other languages
+
+Each pane is a region named by its label, and the handle is a focusable separator named as the list is. The switch is a button named for what pressing it does, and reaches the least target size on a touch screen. In forced colors the line takes the text color.
+
+| Attribute | Its words |
+| --- | --- |
+| `list-label`, `detail-label` | The panes' names, and the handle's (`List` and `Details`) |
+| `stack-label`, `side-by-side-label` | The switch and its menu entry (`Stack` and `Side by side`) |
+| `increase-label`, `decrease-label` | The handle's menu, side by side (`Wider` and `Narrower`) |
+| `taller-label`, `shorter-label` | The handle's menu, stacked (`Taller` and `Shorter`) |
+| `reset-label` | The handle's menu (`Reset size`) |
+| `discard-question`, `keep-label`, `discard-label` | The question (`Discard your changes?`, `Keep editing` and `Discard`) |
+
+## API reference
+
+<ElementApi tags={["gw-split-layout"]} />
+
+## References
+
+- WAI-ARIA: [Window splitter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/)
+- libadwaita: [AdwNavigationSplitView](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1.7/class.NavigationSplitView.html)
+- Material 3: [List-detail](https://m3.material.io/foundations/layout/canonical-layouts/list-detail)
+- Android: [List-detail layout](https://developer.android.com/develop/ui/compose/layouts/adaptive/list-detail)

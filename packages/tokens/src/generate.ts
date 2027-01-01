@@ -562,7 +562,7 @@ const preUpgrade = {
   "gw-page-header": { display: "flex", "min-block-size": "3rem" },
   "gw-page-header[description]": { "min-block-size": "3.6875rem" },
   "gw-section-title": { display: "flex", "align-items": "center" },
-  "gw-section, gw-nav-list, gw-side-layout, gw-dock-layout": {
+  "gw-section, gw-nav-list, gw-side-layout, gw-dock-layout, gw-split-layout": {
     display: "block",
   },
   "gw-app-bar": {

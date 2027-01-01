@@ -87,6 +87,8 @@ export class Dismissal {
 
   readonly #resized: () => void;
 
+  readonly #within: () => readonly Element[];
+
   readonly #keep = h(
     "gw-button",
     { part: "discard-keep", variant: "neutral", appearance: "plain" },
@@ -117,11 +119,14 @@ export class Dismissal {
     surface: HTMLElement,
     close: () => void,
     resized: () => void = () => undefined,
+    // Where the actions that need a change are, such as what's in a slot
+    within: () => readonly Element[] = () => [host],
   ) {
     this.#host = host;
     this.#surface = surface;
     this.#close = close;
     this.#resized = resized;
+    this.#within = within;
 
     surface.append(this.#view);
 
@@ -155,8 +160,14 @@ export class Dismissal {
   mark(dirty: boolean) {
     this.dirty = dirty;
 
-    for (const action of this.#host.querySelectorAll("[data-needs-changes]")) {
-      action.toggleAttribute("disabled", !dirty);
+    const needing = "[data-needs-changes]";
+
+    for (const root of this.#within()) {
+      const actions = [...root.querySelectorAll(needing)];
+
+      if (root !== this.#host && root.matches(needing)) actions.push(root);
+
+      for (const action of actions) action.toggleAttribute("disabled", !dirty);
     }
   }
 

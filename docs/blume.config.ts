@@ -230,6 +230,7 @@ export default defineConfig(
                   "/components/page-header-and-section-title",
                   "/components/side-layout",
                   "/components/dock-layout",
+                  "/components/split-layout",
                   "/components/resize-handle",
                   "/components/nav-list",
                   "/components/stack-row-and-grid",

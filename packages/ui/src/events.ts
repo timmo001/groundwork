@@ -140,6 +140,13 @@ export interface GwEventMap {
   "gw-sortable": {
     change: Event;
   };
+  "gw-split-layout": {
+    resize: CustomEvent<{ size: number, stacked: boolean, reset: boolean }>;
+    "stacked-change": CustomEvent<{ stacked: boolean }>;
+    toggle: CustomEvent<{ page: "list" | "detail", paged: boolean }>;
+    "before-focus": CustomEvent<{ page: "list" | "detail" }>;
+    back: CustomEvent<{ discarded: boolean }>;
+  };
   "gw-suggestions": {
     close: CustomEvent<{ reason: "escape" | "pick" | "outside" | "app" }>;
     select: CustomEvent<{ value: string, option: OptionItem }>;
