@@ -7387,7 +7387,7 @@
                 {
                   "name": "detail",
                   "type": {
-                    "text": "unknown"
+                    "text": "Detail"
                   }
                 }
               ]
@@ -7659,23 +7659,11 @@
           ],
           "events": [
             {
-              "name": "gw-image-show",
-              "type": {
-                "text": "CustomEvent"
-              }
-            },
-            {
               "name": "annotation-load",
               "type": {
                 "text": "Event"
               },
               "description": "The picture showing was read, so `picture` says which it is."
-            },
-            {
-              "name": "name",
-              "type": {
-                "text": "CustomEvent"
-              }
             },
             {
               "type": {
@@ -7704,6 +7692,13 @@
               },
               "description": "A comment's box was moved or resized.",
               "name": "annotation-box"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ index: number }>"
+              },
+              "description": "A comment on another of a viewer's pictures was asked for.",
+              "name": "gw-image-show"
             }
           ],
           "attributes": [

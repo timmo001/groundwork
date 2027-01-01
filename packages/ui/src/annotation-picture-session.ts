@@ -16,8 +16,10 @@ import type {
   StartDetail,
 } from "./gw-annotation-picture.js";
 
-export interface PictureAnnotationsOptions
-  extends Pick<AnnotationSessionOptions, "store" | "card" | "bar" | "send"> {
+export interface PictureAnnotationsOptions extends Pick<
+  AnnotationSessionOptions,
+  "store" | "card" | "bar" | "send"
+> {
   /**
    * The pictures the store's comments are on. Give each set of pictures, such
    * as a page's and a viewer's, a store of its own.
@@ -74,11 +76,9 @@ export const pictureAnnotations = ({
   });
 
   for (const picture of pictures) {
-    picture.addEventListener(
-      "annotation-load",
-      () => void session.render(),
-      { signal },
-    );
+    picture.addEventListener("annotation-load", () => void session.render(), {
+      signal,
+    });
 
     picture.addEventListener(
       "annotation-start",

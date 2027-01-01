@@ -28,13 +28,12 @@ export interface GwEventMap {
     "annotation-close": CustomEvent<{ comment: Comment }>;
   };
   "gw-annotation-picture": {
-    "gw-image-show": CustomEvent;
     "annotation-load": Event;
-    name: CustomEvent;
     "annotation-start": CustomEvent<{ box: Box, text: string }>;
     "annotation-typed": CustomEvent<{ text: string }>;
     "annotation-open": CustomEvent<{ id: string }>;
     "annotation-box": CustomEvent<{ id: string, box: Box }>;
+    "gw-image-show": CustomEvent<{ index: number }>;
   };
   "gw-app-bar": {
     toggle: Event;
