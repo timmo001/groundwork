@@ -393,6 +393,13 @@ export const fieldStyles = css`
     display: none;
   }
 
+  /* A mark grows and shrinks with the select's size, as the icon does. Not
+     with the theme's control scale, so the default stays the mark's own */
+  :where(gw-select) .gw-select-mark {
+    width: var(--gw-mark-size, calc(1.25rem * var(--gw-field-size, 1)));
+    height: var(--gw-mark-size, calc(1.25rem * var(--gw-field-size, 1)));
+  }
+
   /* The list opens under the trigger, or over it when there's no room
      below, at least as wide as it and growing from its top edge, or as a
      bottom sheet sliding up on phones */
