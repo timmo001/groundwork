@@ -455,6 +455,174 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/diff-files.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "splitPatch",
+          "parameters": [
+            {
+              "name": "patch",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "Each file's part of a git or plain unified patch."
+        },
+        {
+          "kind": "function",
+          "name": "describeFile",
+          "return": {
+            "type": {
+              "text": "DiffFile"
+            }
+          },
+          "parameters": [
+            {
+              "name": "chunk",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "meta",
+              "type": {
+                "text": "LibraryFile"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "modeChange",
+          "parameters": [
+            {
+              "name": "chunk",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "The old and new mode of a file whose mode changed."
+        },
+        {
+          "kind": "function",
+          "name": "foldKind",
+          "parameters": [
+            {
+              "name": "file",
+              "type": {
+                "text": "DiffFile"
+              }
+            },
+            {
+              "name": "chunk",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "lines",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "description": "Why a file starts folded, if it does."
+        },
+        {
+          "kind": "function",
+          "name": "holdsLine",
+          "parameters": [
+            {
+              "name": "meta",
+              "type": {
+                "text": "LibraryFile"
+              }
+            },
+            {
+              "name": "side",
+              "type": {
+                "text": "DiffSide"
+              }
+            },
+            {
+              "name": "line",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "description": "Whether a line is in one of the file's hunks, so the library draws it."
+        },
+        {
+          "kind": "function",
+          "name": "rowsOf",
+          "parameters": [
+            {
+              "name": "meta",
+              "type": {
+                "text": "LibraryFile"
+              }
+            }
+          ],
+          "description": "Every line of the hunks, in the order one column shows them."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "splitPatch",
+          "declaration": {
+            "name": "splitPatch",
+            "module": "src/diff-files.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "describeFile",
+          "declaration": {
+            "name": "describeFile",
+            "module": "src/diff-files.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "modeChange",
+          "declaration": {
+            "name": "modeChange",
+            "module": "src/diff-files.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "foldKind",
+          "declaration": {
+            "name": "foldKind",
+            "module": "src/diff-files.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "holdsLine",
+          "declaration": {
+            "name": "holdsLine",
+            "module": "src/diff-files.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "rowsOf",
+          "declaration": {
+            "name": "rowsOf",
+            "module": "src/diff-files.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/diffs.ts",
       "declarations": [
         {
@@ -19248,9 +19416,55 @@
       "path": "src/gw-diff.ts",
       "declarations": [
         {
+          "kind": "variable",
+          "name": "theme",
+          "type": {
+            "text": "string"
+          },
+          "default": "\"groundwork\""
+        },
+        {
           "kind": "class",
-          "description": "",
+          "description": "A change of one or many files, from a unified patch. Each file is a card\nwith its path, how many lines it adds and removes, and room for an app's\nown badge or buttons in a slot named `actions:` then the file's path. It\nfolds, and its heading stays at the top while its file scrolls. Files with\nmany changed lines, lockfiles and generated files start folded and say\nwhy, and only open files near the screen are drawn.\n\n`@pierre/diffs` draws the lines: syntax colors, changed words, gaps and one\nor two columns, in the theme's colors. It's an optional package an app\npasses to `setDiffsLoader`; without it, or if it can't load, the patch is\nshown as it is with a short note.\n\nPressing a line number, or dragging over several, picks them and fires\n`line-select`; Shift and press extends. From the keyboard, focus a file and\nuse Up and Down, Shift to extend and Enter. An app's comments go in\n`notes`, each drawn by `renderNote` under its last line, or above the file\nwhen that line isn't in the diff.",
           "name": "GwDiff",
+          "cssProperties": [
+            {
+              "description": "Where headings stick, below an app's own bar. Defaults to `0px`.",
+              "name": "--gw-diff-sticky-top"
+            },
+            {
+              "description": "The space between files. Defaults to `--gw-space-3`.",
+              "name": "--gw-diff-gap"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The toolbar.",
+              "name": "toolbar"
+            },
+            {
+              "description": "Each file's card.",
+              "name": "file"
+            },
+            {
+              "description": "A file's heading.",
+              "name": "header"
+            },
+            {
+              "description": "What's under the heading.",
+              "name": "body"
+            },
+            {
+              "description": "A line of the component's own, such as why a file can't be shown.",
+              "name": "note"
+            }
+          ],
+          "slots": [
+            {
+              "description": "A badge or buttons in that file's heading.",
+              "name": "actions:<path>"
+            }
+          ],
           "members": [
             {
               "kind": "field",
@@ -19259,7 +19473,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ patch: {}, }",
+              "default": "{ patch: {}, view: {}, lines: {}, splitWidth: { attribute: \"split-width\", type: \"number\" }, foldLines: { attribute: \"fold-lines\", type: \"number\" }, storageKey: { attribute: \"storage-key\" }, texts: { attribute: false }, notes: { attribute: false }, renderNote: { attribute: false }, foldReason: { attribute: false }, messages: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -19272,7 +19486,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: flex; flex-direction: column; gap: var(--gw-space-3); --diffs-font-family: var(--gw-font-mono); --diffs-font-size: var(--gw-font-size-s); --diffs-line-height: 1.625rem; --diffs-addition-color-override: var(--gw-color-success); --diffs-deletion-color-override: var(--gw-color-danger); --diffs-bg-addition-emphasis-override: color-mix( in oklch, var(--gw-color-success) 30%, transparent ); --diffs-bg-deletion-emphasis-override: color-mix( in oklch, var(--gw-color-danger) 30%, transparent ); --diffs-bg-separator-override: var(--gw-color-surface-default); --diffs-fg-number-override: var(--gw-color-text-secondary); } .file { overflow: clip; border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .head { position: sticky; inset-block-start: var(--gw-diff-sticky-top, 0px); z-index: 2; padding: var(--gw-space-3) var(--gw-space-4); background: var(--gw-color-surface-raised); border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); font: var(--gw-font-weight-strong) var(--gw-font-size-s) var(--gw-font-mono); color: var(--gw-color-text-strong); } /* Code reads left to right in any page, and follows the page's mode rather than the library's own */ diffs-container { direction: ltr; color-scheme: inherit; } `, ]",
+              "default": "[ base, css` :host { display: flex; flex-direction: column; gap: var(--gw-diff-gap, var(--gw-space-3)); min-width: 0; --diffs-font-family: var(--gw-font-mono); --diffs-font-size: var(--gw-font-size-s); --diffs-line-height: 1.625rem; --diffs-addition-color-override: var(--gw-color-success); --diffs-deletion-color-override: var(--gw-color-danger); --diffs-bg-addition-emphasis-override: color-mix( in oklch, var(--gw-color-success) 14%, transparent ); --diffs-bg-deletion-emphasis-override: color-mix( in oklch, var(--gw-color-danger) 14%, transparent ); --diffs-bg-separator-override: var(--gw-color-surface-default); --diffs-fg-number-override: var(--gw-color-text-secondary); --diffs-fg-number-addition-override: color-mix( in oklab, var(--gw-color-success), var(--gw-color-text-strong) 60% ); --diffs-fg-number-deletion-override: color-mix( in oklab, var(--gw-color-danger), var(--gw-color-text-strong) 60% ); } .bar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; justify-content: flex-end; } .bar gw-segmented { margin-inline-end: auto; } .files { display: contents; } .bar[hidden], .bar [hidden], .body[hidden], .reason[hidden] { display: none; } .file { overflow: clip; background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .head { position: sticky; inset-block-start: var(--gw-diff-sticky-top, 0px); z-index: 3; display: flex; flex-wrap: wrap; gap: var(--gw-space-1) var(--gw-space-3); align-items: center; min-height: 3.5rem; padding: var(--gw-space-2) var(--gw-space-3) var(--gw-space-2) var(--gw-space-4); background: var(--gw-color-surface-raised); font-size: var(--gw-font-size-s); } .file[data-open] .head { border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); } /* The whole heading folds the file; an app's own controls sit over it */ .toggle { display: flex; flex: 1 1 10rem; flex-direction: column; gap: var(--gw-space-0-5); align-items: flex-start; min-width: 0; padding: 0; font: inherit; color: var(--gw-color-text-strong); text-align: start; cursor: pointer; background: none; border: 0; } .toggle::after { position: absolute; inset: 0; content: \"\"; } .toggle:focus-visible { outline: none; } .toggle:focus-visible::after { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .path { max-width: 100%; font-family: var(--gw-font-mono); font-weight: var(--gw-font-weight-strong); overflow-wrap: anywhere; } .reason { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .actions { position: relative; display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .end { display: flex; gap: var(--gw-space-3); align-items: center; margin-inline-start: auto; pointer-events: none; } .counts { display: flex; gap: var(--gw-space-2); font-family: var(--gw-font-mono); direction: ltr; } .added { color: color-mix( in oklab, var(--gw-color-success), var(--gw-color-text-strong) 40% ); } .removed { color: color-mix( in oklab, var(--gw-color-danger), var(--gw-color-text-strong) 40% ); } .chevron { display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--gw-color-fill-neutral-resting); border-radius: 50%; } .chevron::before { width: 0.45rem; height: 0.45rem; content: \"\"; border-right: 1.5px solid var(--gw-color-text-primary); border-bottom: 1.5px solid var(--gw-color-text-primary); rotate: 45deg; translate: 0 -0.125rem; } .file[data-open] .chevron::before { rotate: 225deg; translate: 0 0.125rem; } .head:has(.toggle:hover) .chevron { background: var(--gw-color-fill-neutral-pressed); } .note { margin: 0; padding: var(--gw-space-3) var(--gw-space-4); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .outside:empty { display: none; } .outside, .annotation { display: flex; flex-direction: column; gap: var(--gw-space-2); padding: var(--gw-space-2); font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s); line-height: 1.5; white-space: normal; } .code:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* Code reads left to right in any page, and follows the page's mode rather than the library's own */ diffs-container { display: block; direction: ltr; color-scheme: inherit; } .annotation:dir(ltr) { direction: inherit; } @media (forced-colors: active) { .chevron { border: var(--gw-border-width) solid ButtonBorder; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -19288,9 +19502,125 @@
             },
             {
               "kind": "field",
-              "name": "#view",
+              "name": "view",
+              "type": {
+                "text": "\"auto\" | \"unified\" | \"split\""
+              },
+              "default": "\"auto\""
+            },
+            {
+              "kind": "field",
+              "name": "lines",
+              "type": {
+                "text": "\"wrap\" | \"scroll\""
+              },
+              "default": "\"wrap\""
+            },
+            {
+              "kind": "field",
+              "name": "splitWidth",
+              "type": {
+                "text": "number"
+              },
+              "default": "1000"
+            },
+            {
+              "kind": "field",
+              "name": "foldLines",
+              "type": {
+                "text": "number"
+              },
+              "default": "150"
+            },
+            {
+              "kind": "field",
+              "name": "storageKey",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "texts",
+              "type": {
+                "text": "DiffTexts"
+              },
+              "default": "undefined",
+              "description": "Each file's text before and after, by path, or a function that fetches them, so gaps can open."
+            },
+            {
+              "kind": "field",
+              "name": "notes",
+              "type": {
+                "text": "DiffNote[]"
+              },
+              "default": "[]",
+              "description": "The comments, by path, side and lines."
+            },
+            {
+              "kind": "field",
+              "name": "renderNote",
+              "type": {
+                "text": "(note: DiffNote, target: HTMLElement) => void"
+              },
+              "default": "undefined",
+              "description": "Draws a note into `target`, which is in the page's own tree and stays while other notes change."
+            },
+            {
+              "kind": "field",
+              "name": "foldReason",
+              "type": {
+                "text": "(file: DiffFile, reason: string | undefined) => string | undefined"
+              },
+              "default": "undefined",
+              "description": "Says why a file starts folded, given the usual reason, or `undefined` to start it open."
+            },
+            {
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "Partial<DiffMessages>"
+              },
+              "default": "undefined",
+              "description": "The component's words."
+            },
+            {
+              "kind": "field",
+              "name": "#columns",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#wrap",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#copy",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#bar",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#files",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#feedback",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new CopyFeedback((state) => this.#showCopy(state))"
             },
             {
               "kind": "field",
@@ -19299,24 +19629,135 @@
               "type": {
                 "text": "number"
               },
-              "default": "0"
+              "default": "0",
+              "description": "The drawing in progress or done; a newer one leaves it."
             },
             {
               "kind": "field",
               "name": "#scroller",
               "privacy": "private",
               "type": {
-                "text": "ReturnType<Viewer[\"open\"]> | undefined"
+                "text": "Scroller | undefined"
               }
             },
             {
               "kind": "field",
-              "name": "#instances",
+              "name": "#cards",
               "privacy": "private",
               "type": {
-                "text": "FileView[]"
+                "text": "Card[]"
               },
               "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#near",
+              "privacy": "private",
+              "type": {
+                "text": "IntersectionObserver | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#width",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver(([entry]) => { if (entry === undefined) return; const before = this.#layout(); const fitted = this.#width >= twoColumnsFit; this.#width = entry.contentRect.width; if (fitted !== this.#width >= twoColumnsFit) this.#showBar(); if (before !== this.#layout()) this.#redraw(); })"
+            },
+            {
+              "kind": "field",
+              "name": "#noteTargets",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map< string, { note: DiffNote; target: HTMLElement } >()",
+              "description": "The containers `renderNote` draws into, in the page's own tree."
+            },
+            {
+              "kind": "field",
+              "name": "#choice",
+              "privacy": "private",
+              "type": {
+                "text": "Choice"
+              },
+              "default": "{}"
+            },
+            {
+              "kind": "field",
+              "name": "#left",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#words",
+              "privacy": "private",
+              "type": {
+                "text": "DiffMessages"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "openFile",
+              "parameters": [
+                {
+                  "name": "path",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Unfolds a file, draws it and scrolls to it, once the diff is drawn.\nResolves with whether the patch has that path."
+            },
+            {
+              "kind": "method",
+              "name": "clearSelection",
+              "description": "Lets go of the picked lines."
+            },
+            {
+              "kind": "method",
+              "name": "#layout",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "\"unified\" | \"split\""
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#overflow",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#showBar",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#showCopy",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "state",
+                  "type": {
+                    "text": "CopyState"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -19325,11 +19766,11 @@
             },
             {
               "kind": "method",
-              "name": "#fallback",
+              "name": "#note",
               "privacy": "private",
               "parameters": [
                 {
-                  "name": "note",
+                  "name": "text",
                   "type": {
                     "text": "string"
                   }
@@ -19338,8 +19779,213 @@
             },
             {
               "kind": "method",
+              "name": "#raw",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "patch",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#fallback",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "words",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#drawing",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void>"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#draw",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#addFile",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "chunk",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#setOpen",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                },
+                {
+                  "name": "open",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#options",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "LibraryOptions"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#drawCard",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#redraw",
+              "privacy": "private",
+              "description": "Draws the files again with the columns and wrapping they have now."
+            },
+            {
+              "kind": "method",
+              "name": "#annotationsOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ],
+              "description": "The file's notes that sit under a line, one entry for each such line."
+            },
+            {
+              "kind": "method",
+              "name": "#showNotes",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#emit",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                },
+                {
+                  "name": "first",
+                  "type": {
+                    "text": "DiffRow"
+                  }
+                },
+                {
+                  "name": "last",
+                  "type": {
+                    "text": "DiffRow"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#only",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ],
+              "description": "One pick at a time, whichever file it's in."
+            },
+            {
+              "kind": "method",
+              "name": "#picked",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                },
+                {
+                  "name": "range",
+                  "type": {
+                    "text": "LibraryRange | null"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#onKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                },
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -19361,11 +20007,35 @@
             },
             {
               "kind": "method",
+              "name": "#choose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "\"view\" | \"lines\""
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#readChoice",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "update",
               "privacy": "protected",
               "parameters": [
                 {
-                  "name": "_changed",
+                  "name": "changed",
                   "type": {
                     "text": "ReadonlySet<string>"
                   }
@@ -19665,13 +20335,89 @@
               }
             }
           ],
+          "events": [
+            {
+              "name": "line-select",
+              "type": {
+                "text": "CustomEvent<DiffSelection>"
+              },
+              "description": "When lines are picked."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The unified diff, of one or many files.",
+              "name": "patch"
+            },
+            {
+              "type": {
+                "text": "\"auto\"|\"unified\"|\"split\""
+              },
+              "description": "One column, two, or two when there's room. Defaults to `auto`. The reader's own choice wins where two fit.",
+              "name": "view"
+            },
+            {
+              "type": {
+                "text": "\"wrap\"|\"scroll\""
+              },
+              "description": "Whether long lines wrap or scroll sideways. Defaults to `wrap`.",
+              "name": "lines"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The component's width, in pixels, from which `auto` shows two columns. Defaults to `1000`. Two columns are never offered below 640.",
+              "name": "split-width"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "Files with more changed lines than this start folded. Defaults to `150`; `0` folds none for its size.",
+              "name": "fold-lines"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Keeps the reader's columns and wrapping in `localStorage` under this key.",
+              "name": "storage-key"
+            }
+          ],
           "superclass": {
             "name": "GwElement",
             "module": "/src/element.js"
-          }
+          },
+          "tagName": "gw-diff",
+          "customElement": true,
+          "summary": "A change of several files, with comments on lines."
+        },
+        {
+          "kind": "variable",
+          "name": "side"
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "DiffFile",
+          "declaration": {
+            "name": "DiffFile",
+            "module": "./diff-files.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DiffSide",
+          "declaration": {
+            "name": "DiffSide",
+            "module": "./diff-files.js"
+          }
+        },
         {
           "kind": "js",
           "name": "GwDiff",

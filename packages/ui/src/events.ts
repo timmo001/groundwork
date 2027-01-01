@@ -46,6 +46,9 @@ export interface GwEventMap {
     "before-close": CustomEvent<{ reason: CloseWay | "action", returnValue: string }>;
     close: Event;
   };
+  "gw-diff": {
+    "line-select": CustomEvent<DiffSelection>;
+  };
   "gw-dock-layout": {
     toggle: CustomEvent<{ side: "start" | "end", showing: boolean, narrow: boolean }>;
     resize: CustomEvent<{ side: "start" | "end", width: number, reset: boolean }>;
