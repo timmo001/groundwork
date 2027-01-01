@@ -38,6 +38,8 @@ Use `gw-choice-group` when the choices need more than a word or two: a line of d
 <gw-image-viewer></gw-image-viewer>
 ```
 
+The image viewer is connected under [Pictures](#pictures).
+
 | Attribute            | Values                                                                                                                                              |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `label`              | The group's name, shown above it. `label-hidden` keeps it for assistive technology only                                                             |
@@ -49,7 +51,7 @@ Use `gw-choice-group` when the choices need more than a word or two: a line of d
 | `disabled`           | Disables every choice                                                                                                                               |
 | `size`               | `xs` to `xl`, `medium` by default                                                                                                                   |
 
-Read `value`, or `values` with `multiple`, on `change`. `pick` fires on every press on a choice, the picked one included, with its `value` in `detail`.
+Read `value`, or `values` with `multiple`, on `change`. `pick` fires on every press on a choice, the picked one included, with its `value` in `detail`. A value with no choice among the `options` stays in `value` or `values`, so you can set it before them, but a form doesn't send it.
 
 ```ts
 import { on } from "@timmo001/groundwork-ui";
@@ -101,7 +103,7 @@ Pictured choices sit side by side while each has `--gw-choice-group-picture-min`
 
 ## In a narrow space
 
-Where the component itself is narrower than `picture-inside-below` (`256`, in pixels), such as in a narrow side pane, the group lists only words and every pictured choice gets a button that shows its picture under its description. It's named `Show picture:` and the choice's label (`show-picture-label` changes the words). Showing a picture doesn't pick its choice, and picking doesn't show it. What's picked, what's shown and where the keyboard is all hold as the width crosses the line. A 320px phone's page is wider than this, so its pictures stay large. Set `0` to keep them large everywhere.
+Where the component itself is narrower than `picture-inside-below` (`220`, in pixels), such as in a narrow side pane, the group lists only words and every pictured choice gets a button that shows its picture under its description. It's named `Show picture:` and the choice's label (`show-picture-label` changes the words). Showing a picture doesn't pick its choice, and picking doesn't show it. What's picked, what's shown and where the keyboard is all hold as the width crosses the line. A 320px phone leaves it more than this, even inside a card, so its pictures stay large. Set `0` to keep them large everywhere.
 
 <Demo id="choice-group-narrow" layout="stack">
   <div style="inline-size: 12.5rem; min-inline-size: 11rem; max-inline-size: 100%; padding: var(--gw-space-1); overflow: hidden; resize: horizontal; border: 1px dashed var(--gw-color-border-normal); border-radius: var(--gw-radius-panel)">
