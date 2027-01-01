@@ -22,6 +22,7 @@ import {
   waitingForDiffs,
   type FileView,
   type LibraryAnnotation,
+  type LibraryBothContents,
   type LibraryOptions,
   type LibraryRange,
   type LibrarySide,
@@ -816,13 +817,49 @@ export class GwDiff extends GwElement {
     for (const card of this.#cards) this.#near.observe(card.section);
   }
 
-  #addFile(chunk: string, key: string) {
-    let parsed: ParsedFile | undefined;
-
+  #parse(chunk: string, key: string, contents?: LibraryBothContents) {
     try {
-      parsed = this.#scroller?.parse(chunk, key);
+      return this.#scroller?.parse(chunk, key, contents);
     } catch {
-      parsed = undefined;
+      return undefined;
+    }
+  }
+
+  /** A file's texts as the library takes them, when the app gave them whole. */
+  #knownText(file: DiffFile) {
+    const texts = this.texts;
+
+    const text = texts instanceof Function ? undefined : texts?.[file.path];
+
+    return text && this.#contents(file, text);
+  }
+
+  #contents(file: DiffFile, text: DiffText): LibraryBothContents {
+    const key = `${this.#token}:${file.path}`;
+
+    return {
+      oldFile: {
+        name: file.oldPath ?? file.path,
+        contents: text.before,
+        cacheKey: `${key}:before`,
+      },
+      newFile: {
+        name: file.path,
+        contents: text.after,
+        cacheKey: `${key}:after`,
+      },
+    };
+  }
+
+  #addFile(chunk: string, key: string) {
+    let parsed = this.#parse(chunk, key);
+    const known = parsed && this.#knownText(describeFile(chunk, parsed.meta));
+
+    // With its texts read too, each gap knows its size. Texts that don't fit
+    // the patch are left out
+    if (parsed && known) {
+      parsed =
+        this.#parse(chunk, `${key}:whole`, known) ?? this.#parse(chunk, key);
     }
 
     // A hunk header with nothing read under it is a patch cut short
@@ -992,15 +1029,6 @@ export class GwDiff extends GwElement {
     const texts = this.texts;
     const { file } = card;
 
-    const known = texts instanceof Function ? undefined : texts?.[file.path];
-
-    let load: (() => Promise<DiffText>) | undefined;
-
-    if (texts instanceof Function) load = () => texts(file);
-    else if (known) load = () => Promise.resolve(known);
-
-    const key = `${this.#token}:${file.path}`;
-
     const options: LibraryOptions = {
       theme,
       themeType: "system",
@@ -1024,26 +1052,12 @@ export class GwDiff extends GwElement {
         ),
     };
 
-    if (!load) return options;
+    // Texts given whole are read with the patch; only a fetch waits for a gap
+    if (!(texts instanceof Function)) return options;
 
     return {
       ...options,
-      loadDiffFiles: async () => {
-        const text = await load();
-
-        return {
-          oldFile: {
-            name: file.oldPath ?? file.path,
-            contents: text.before,
-            cacheKey: `${key}:before`,
-          },
-          newFile: {
-            name: file.path,
-            contents: text.after,
-            cacheKey: `${key}:after`,
-          },
-        };
-      },
+      loadDiffFiles: async () => this.#contents(file, await texts(file)),
     };
   }
 
