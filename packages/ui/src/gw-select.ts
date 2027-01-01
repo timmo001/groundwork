@@ -570,9 +570,15 @@ export class GwSelect extends LightElement {
 
     if (first === undefined) return undefined;
 
-    return chosen.length === 1
-      ? first
-      : { ...first, label: `${first.label} +${chosen.length - 1}` };
+    if (chosen.length === 1) return first;
+
+    // The mark stays the first one's, not one drawn from the summary
+    const mark = first.mark && {
+      ...first.mark,
+      name: first.mark.name ?? first.label,
+    };
+
+    return { ...first, label: `${first.label} +${chosen.length - 1}`, mark };
   }
 
   protected override update() {
