@@ -3,8 +3,10 @@
  * fetched before the play button is pressed; a new address carries on from
  * the same time, playing or paused as it was; addresses that keep failing end
  * in the failure with no more asking; and an address that arrives after the
- * source changed or the player was removed is dropped. `bun scripts/test.ts
- * browser video` runs it. Its clip is `video-clip.ts` beside it.
+ * source changed or the player was removed is dropped. With `autoplay` it
+ * never starts with sound, and with less motion it keeps its poster. `bun
+ * scripts/test.ts browser video` runs it. Its clip is `video-clip.ts` beside
+ * it.
  *
  * @module
  */
@@ -12,7 +14,15 @@ import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 import { clip } from "./video-clip.js";
 
-type Op = "before" | "playing" | "paused" | "dead" | "changed" | "removed";
+type Op =
+  | "before"
+  | "playing"
+  | "paused"
+  | "dead"
+  | "changed"
+  | "removed"
+  | "alone"
+  | "still";
 
 interface Act {
   readonly op: Op;
@@ -29,6 +39,10 @@ interface Snap {
   /** Seconds past where it was when the address was turned down. */
   readonly moved: number;
   readonly failed: boolean;
+  /** With `autoplay`: whether it was muted each time it started by itself. */
+  readonly muted: string;
+  /** With `autoplay`: whether the play button is still over it. */
+  readonly cover: boolean;
 }
 
 const expected: Readonly<Record<Op, (snap: Snap) => boolean>> = {
@@ -43,11 +57,94 @@ const expected: Readonly<Record<Op, (snap: Snap) => boolean>> = {
   dead: (s) => s.asked === "load,expired,expired" && s.failed,
   changed: (s) => s.src === null && !s.failed,
   removed: (s) => s.src === null && s.paused && !s.failed,
+  alone: (s) => s.muted === "true,true" && !s.paused && !s.failed,
+  still: (s) => s.src === null && s.paused && s.cover && !s.failed,
+};
+
+/**
+ * An `autoplay` player in the page: on screen, with less motion or not. The
+ * person gives it sound, scrolls away and comes back.
+ */
+const alone = async (tab: import("playwright").Page, still: boolean) => {
+  await tab.emulateMedia({ reducedMotion: still ? "reduce" : "no-preference" });
+  await tab.evaluate(
+    async ([quiet, data]) => {
+      const root = document.querySelector("#videos");
+      const player = document.createElement("gw-video");
+      const muted: boolean[] = [];
+
+      // Asking for sound, which `autoplay` is to overrule
+      player.muted = false;
+      player.autoplay = true;
+      player.loop = true;
+      player.src = data;
+
+      const next = (name: string) =>
+        new Promise((resolve) => {
+          player.video.addEventListener(name, resolve, { once: true });
+        });
+
+      const started = next("playing");
+
+      root?.replaceChildren(player);
+
+      if (quiet) {
+        // Past the player's own observer, which was made first
+        await player.updateComplete;
+        await new Promise<void>((resolve) => {
+          const seen = new IntersectionObserver(() => {
+            seen.disconnect();
+            resolve();
+          });
+
+          seen.observe(player);
+        });
+      } else {
+        await started;
+        muted.push(player.video.muted);
+        player.video.muted = false;
+
+        const stopped = next("pause");
+
+        player.style.marginTop = "2000px";
+        await stopped;
+
+        const again = next("playing");
+
+        player.style.marginTop = "0";
+        await again;
+        muted.push(player.video.muted);
+      }
+
+      Object.assign(window, {
+        snap: JSON.stringify({
+          op: quiet ? "still" : "alone",
+          muted: muted.join(","),
+          src: quiet ? player.video.getAttribute("src") : null,
+          paused: player.video.paused,
+          cover:
+            player.shadowRoot?.querySelector<HTMLElement>("[part=cover]")
+              ?.hidden === false,
+          failed:
+            player.shadowRoot
+              ?.querySelector("[part=error]")
+              ?.hasAttribute("data-failed") ?? false,
+        }),
+      });
+    },
+    [still, clip] as const,
+  );
 };
 
 const page = browser<void, Act, string>({
   viewport: { width: 900, height: 700 },
   act: async (tab, { op }) => {
+    if (op === "alone" || op === "still") {
+      await alone(tab, op === "still");
+
+      return;
+    }
+
     // Addresses that are turned down, as an expired one would be
     await tab.unroute("**/clip.webm*");
     await tab.route("**/clip.webm*", async (route) => {
@@ -202,7 +299,16 @@ export default test<Step, { last: Op | null }, { ui: typeof page }>({
   state: () => ({ last: null }),
   choices: (): Choice<Step>[] =>
     (
-      ["before", "playing", "paused", "dead", "changed", "removed"] as const
+      [
+        "before",
+        "playing",
+        "paused",
+        "dead",
+        "changed",
+        "removed",
+        "alone",
+        "still",
+      ] as const
     ).map((op) => choice<Step>({ ui: { op } })),
   act(w, { ui }) {
     w.state.last = ui.op;

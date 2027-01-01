@@ -4,7 +4,7 @@
  *
  * @module
  */
-import { css, GwElement, h } from "./element.js";
+import { css, GwElement, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-spinner.js";
 import { base, controlSizes } from "./styles.js";
@@ -72,6 +72,18 @@ class Clip {
   /** Whether the next `pause` is the browser's own, from a failure. */
   ownPause = false;
 
+  /** Whether the next `pause` is this element stopping it. */
+  stopping = false;
+
+  /** Whether the person paused it, or it ended, so it isn't started alone. */
+  held = false;
+
+  /** Whether the person started it, so it carries on even with less motion. */
+  pressed = false;
+
+  /** Whether the browser wouldn't start it by itself. */
+  refused = false;
+
   /** Whether to mute again once a new address plays. */
   remute = false;
 
@@ -103,6 +115,12 @@ class Clip {
 }
 
 const playIcon = "M8,5.14V19.14L19,12.14L8,5.14Z";
+
+const pauseIcon = "M14,19H18V5H14M6,19H10V5H6V19Z";
+
+const lessMotion = "(prefers-reduced-motion: reduce)";
+
+const lessData = "(prefers-reduced-data: reduce)";
 
 const downloadIcon = "M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z";
 
@@ -149,11 +167,14 @@ const svg = (path: string, part: string) => {
 
 /** Whether the person asked the browser to fetch less. */
 const savingData = () =>
-  window.matchMedia("(prefers-reduced-data: reduce)").matches ||
+  window.matchMedia(lessData).matches ||
   ("connection" in navigator &&
     navigator.connection instanceof Object &&
     "saveData" in navigator.connection &&
     navigator.connection.saveData === true);
+
+/** Whether nothing should start moving by itself. */
+const restrained = () => window.matchMedia(lessMotion).matches || savingData();
 
 /**
  * A video in a quiet frame, with the browser's own controls. With `preload`
@@ -180,6 +201,13 @@ const savingData = () =>
  * the focus to the video, Space plays and pauses, Left and Right move 5
  * seconds and Up and Down change the volume.
  *
+ * With `autoplay` it's a silent loop that starts alone: always muted, playing
+ * while at least half of it is on screen, with a Pause button over its corner.
+ * A pause by the person stays. With less motion or data saver on, or when the
+ * browser refuses, it waits on its poster with the play button, and follows a
+ * change of either setting. It leaves other videos playing, and they leave it
+ * playing while it's silent.
+ *
  * @element gw-video
  * @summary A video that's fetched when it's played, with Save.
  *
@@ -192,11 +220,14 @@ const savingData = () =>
  * @attr {"none"|"metadata"|"auto"} preload - How much to fetch before it's played. Counts as `none` with data saver or reduced data on. Defaults to `none`.
  * @attr {boolean} loop - Starts again when it ends.
  * @attr {boolean} muted - Starts without sound.
+ * @attr {boolean} autoplay - Starts by itself when it's on screen and stops when it isn't, always muted, with a Pause button. Add `loop` for a loop.
+ * @attr {""|"anonymous"|"use-credentials"} crossorigin - The `<video>`'s `crossorigin`, which tracks from another origin need. The server must then allow the page's origin for the video too, or it won't play.
  * @attr {boolean} no-save - Hides Save, and leaves the browser's own download.
  * @attr {boolean} allow-concurrent - Playing it leaves other videos playing.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The Save button's size, as `gw-button`'s. Defaults to `small`.
  * @attr {string} video-label - The accessible name with no `label` or `name`, for an app in another language. Defaults to `Video`.
  * @attr {string} play-label - The play button's name, followed by `label` or `name`. Defaults to `Play video`.
+ * @attr {string} pause-label - The Pause button's name with `autoplay`, followed by `label` or `name`. Defaults to `Pause video`.
  * @attr {string} save-label - The Save button's text. Defaults to `Save`.
  * @attr {string} save-failed-label - What it says beside Save when the address can't be had. Defaults to `Couldn't save`.
  * @attr {string} retry-label - The button that tries a failed video again. Defaults to `Try again`.
@@ -214,6 +245,7 @@ const savingData = () =>
  * @csspart video - The `<video>`, and the frame held over it while its address is renewed.
  * @csspart cover - The play button over the video before it's played.
  * @csspart play-icon - The icon on it.
+ * @csspart pause - The Pause button over a video that has `autoplay`, a `gw-button`, which reads Play while it's paused.
  * @csspart spinner - The spinner, a `gw-spinner`.
  * @csspart error - The failure, over the video's box.
  * @csspart error-message - Its text.
@@ -241,11 +273,14 @@ export class GwVideo extends GwElement {
     preload: { reflect: true },
     loop: { type: "boolean" },
     muted: { type: "boolean" },
+    autoplay: { type: "boolean" },
+    crossOrigin: {},
     noSave: { type: "boolean", attribute: "no-save", reflect: true },
     allowConcurrent: { type: "boolean", attribute: "allow-concurrent" },
     size: { reflect: true },
     videoLabel: { attribute: "video-label" },
     playLabel: { attribute: "play-label" },
+    pauseLabel: { attribute: "pause-label" },
     saveLabel: { attribute: "save-label" },
     saveFailedLabel: { attribute: "save-failed-label" },
     retryLabel: { attribute: "retry-label" },
@@ -307,6 +342,24 @@ export class GwVideo extends GwElement {
 
       canvas {
         pointer-events: none;
+      }
+
+      .toggle {
+        --gw-button-scale: var(--gw-video-tools-scale, 0.8);
+
+        position: absolute;
+        inset-block-start: var(--gw-space-2);
+        inset-inline-end: var(--gw-space-2);
+        z-index: 1;
+      }
+
+      /* Solid, since it sits over the picture */
+      .toggle::part(button) {
+        background: var(--gw-color-surface-default);
+      }
+
+      .toggle:hover::part(button) {
+        background: var(--gw-color-surface-lower);
       }
 
       /* Inside, since the frame clips what reaches past its edge */
@@ -437,6 +490,7 @@ export class GwVideo extends GwElement {
       canvas[hidden],
       .cover[hidden],
       .wait[hidden],
+      .toggle[hidden],
       gw-spinner[hidden] {
         display: none;
       }
@@ -463,11 +517,14 @@ export class GwVideo extends GwElement {
   declare preload: "none" | "metadata" | "auto";
   declare loop: boolean;
   declare muted: boolean;
+  declare autoplay: boolean;
+  declare crossOrigin: "" | "anonymous" | "use-credentials" | undefined;
   declare noSave: boolean;
   declare allowConcurrent: boolean;
   declare size: "xs" | "small" | "medium" | "large" | "xl";
   declare videoLabel: string;
   declare playLabel: string;
+  declare pauseLabel: string;
   declare saveLabel: string;
   declare saveFailedLabel: string;
   declare retryLabel: string;
@@ -569,6 +626,15 @@ export class GwVideo extends GwElement {
 
   #clip = new Clip();
 
+  /** The Pause button, there only with `autoplay`. */
+  #toggle: HTMLElementTagNameMap["gw-button"] | undefined;
+
+  /** Watches what decides whether it plays by itself, with `autoplay`. */
+  #watching: AbortController | undefined;
+
+  /** Whether enough of it is on screen to play by itself. */
+  #seen = false;
+
   /** A call to `resolveSrc` for an address to play, while it waits. */
   #request: AbortController | undefined;
 
@@ -591,11 +657,14 @@ export class GwVideo extends GwElement {
     this.preload = "none";
     this.loop = false;
     this.muted = false;
+    this.autoplay = false;
+    this.crossOrigin = undefined;
     this.noSave = false;
     this.allowConcurrent = false;
     this.size = "small";
     this.videoLabel = "Video";
     this.playLabel = "Play video";
+    this.pauseLabel = "Pause video";
     this.saveLabel = "Save";
     this.saveFailedLabel = "Couldn't save";
     this.retryLabel = "Try again";
@@ -615,6 +684,7 @@ export class GwVideo extends GwElement {
     super.connectedCallback();
     players.add(this);
     this.ownerDocument.addEventListener("visibilitychange", this.#onVisibility);
+    this.#watch();
 
     // Put back after being removed: fetch what was dropped
     if (back && this.#clip.source === undefined && !this.#failed)
@@ -656,15 +726,36 @@ export class GwVideo extends GwElement {
     });
 
     video.addEventListener("play", () => {
+      // Played again after their own pause, so it's theirs now
+      if (this.#clip.held) this.#clip.pressed = true;
+
+      this.#clip.held = false;
       this.#clip.intent = true;
       this.#clip.ownPause = false;
+
+      // Started by itself under a focused play button, which is going
+      const covered = this.shadowRoot?.activeElement === this.#cover;
+
       this.#showControls();
+      this.#showToggle();
+
+      if (covered) this.#toggle?.focus();
+
       this.#pauseOthers();
     });
     video.addEventListener("pause", () => {
+      this.#showToggle();
+
       // Chromium pauses a video itself as it fails, and says so after `error`
       if (this.#clip.ownPause) {
         this.#clip.ownPause = false;
+
+        return;
+      }
+
+      if (this.#clip.stopping) {
+        this.#clip.stopping = false;
+        this.#clip.intent = false;
 
         return;
       }
@@ -679,10 +770,15 @@ export class GwVideo extends GwElement {
         (asking || (!this.#clip.swapping && video.error === null))
       ) {
         this.#clip.intent = false;
+
+        // WebKit can pause a silent one itself once it's off screen, which
+        // isn't the person
+        if (!document.hidden && this.#onScreen()) this.#clip.held = true;
       }
     });
     video.addEventListener("ended", () => {
       this.#clip.intent = false;
+      this.#clip.held = true;
       this.#clip.time = 0;
     });
     video.addEventListener("loadstart", () => {
@@ -746,7 +842,11 @@ export class GwVideo extends GwElement {
 
   protected override update(changed: ReadonlySet<string>) {
     const video = this.#video;
-    const fresh = changed.has("src") || changed.has("resolveSrc");
+    // A browser reads `crossorigin` as it loads, so a new one starts over
+    const fresh =
+      changed.has("src") ||
+      changed.has("resolveSrc") ||
+      changed.has("crossOrigin");
 
     if (fresh) {
       this.#reset();
@@ -754,9 +854,17 @@ export class GwVideo extends GwElement {
       this.#mirrorTracks();
     }
 
+    // Ahead of the address, which is fetched with it
+    if (changed.has("crossOrigin")) {
+      setAttribute(video, "crossorigin", this.crossOrigin);
+    }
+
     video.loop = this.loop;
 
-    if (changed.has("muted")) video.muted = this.muted;
+    // Taking `autoplay` away leaves the sound as it is, so none starts by itself
+    if (changed.has("muted") || (changed.has("autoplay") && this.autoplay)) {
+      video.muted = this.muted || this.autoplay;
+    }
 
     this.#showPoster();
     this.#applySize();
@@ -788,6 +896,197 @@ export class GwVideo extends GwElement {
     this.#showBar();
 
     if (fresh || changed.has("preload")) this.#prepare();
+
+    if (changed.has("autoplay")) {
+      if (this.autoplay) this.#watch();
+      else this.#unwatch();
+    }
+
+    this.#showToggle();
+
+    if (fresh) this.#follow();
+  }
+
+  /** Watches the screen and the settings, for a video that plays by itself. */
+  #watch() {
+    if (!this.autoplay || !this.isConnected || this.#watching !== undefined) {
+      return;
+    }
+
+    const watching = new AbortController();
+    const { signal } = watching;
+
+    this.#watching = watching;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1);
+
+        if (entry === undefined) return;
+
+        // Half of it, or half the window for one too tall to get that far
+        this.#seen =
+          entry.isIntersecting &&
+          (entry.intersectionRatio >= 0.5 ||
+            entry.intersectionRect.height >=
+              (entry.rootBounds?.height ?? window.innerHeight) / 2);
+        this.#follow();
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+
+    observer.observe(this.#stage);
+    signal.addEventListener("abort", () => {
+      observer.disconnect();
+    });
+
+    for (const query of [lessMotion, lessData]) {
+      window
+        .matchMedia(query)
+        .addEventListener("change", this.#onRestraint, { signal });
+    }
+
+    if (
+      "connection" in navigator &&
+      navigator.connection instanceof EventTarget
+    ) {
+      navigator.connection.addEventListener("change", this.#onRestraint, {
+        signal,
+      });
+    }
+  }
+
+  #unwatch() {
+    this.#watching?.abort();
+    this.#watching = undefined;
+    this.#seen = false;
+  }
+
+  readonly #onRestraint = () => {
+    if (!restrained()) {
+      this.#follow();
+    } else if (!this.#clip.pressed && !this.#clip.held && !this.#failed) {
+      this.#toPoster();
+    }
+  };
+
+  /** Starts or stops a video that plays by itself, from what's true now. */
+  #follow() {
+    if (!this.autoplay || !this.isConnected || this.#failed) return;
+
+    const video = this.#video;
+    const clip = this.#clip;
+
+    if (document.hidden || !this.#seen) {
+      // Picture in picture and full screen show it somewhere else
+      if (!this.#elsewhere() && (!video.paused || clip.intent)) this.#stop();
+
+      return;
+    }
+
+    if (
+      !video.paused ||
+      clip.held ||
+      clip.refused ||
+      (!clip.pressed && restrained()) ||
+      (this.src === "" && !this.#resolvable)
+    ) {
+      return;
+    }
+
+    // Sound is only ever the person's own doing
+    video.muted = true;
+    clip.intent = true;
+
+    if (clip.source !== undefined) this.#play();
+    else if (this.#request === undefined) this.#open("load");
+  }
+
+  #elsewhere() {
+    const video: AppleVideo = this.#video;
+
+    return (
+      this.#inPicture() ||
+      this.shadowRoot?.fullscreenElement === video ||
+      video.webkitDisplayingFullscreen === true
+    );
+  }
+
+  #inPicture() {
+    const video = this.#video;
+
+    return (
+      this.shadowRoot?.pictureInPictureElement === video ||
+      ("webkitPresentationMode" in video &&
+        video.webkitPresentationMode === "picture-in-picture")
+    );
+  }
+
+  /** Whether a pause now can be the person's: some of it is there to press. */
+  #onScreen() {
+    const box = this.#stage.getBoundingClientRect();
+
+    return (
+      this.#elsewhere() ||
+      (this.#seen &&
+        box.bottom > 0 &&
+        box.top < window.innerHeight &&
+        box.right > 0 &&
+        box.left < window.innerWidth)
+    );
+  }
+
+  /** Back to the poster and the play button, as it was before it started. */
+  #toPoster() {
+    this.#reset();
+    this.#showPoster();
+    this.#applySize();
+  }
+
+  /** The Pause button shows once it has started, and reads Play while paused. */
+  #showToggle() {
+    if (!this.autoplay) {
+      this.#toggle?.remove();
+      this.#toggle = undefined;
+
+      return;
+    }
+
+    if (this.#toggle === undefined) {
+      this.#toggle = h("gw-button", {
+        part: "pause",
+        class: "toggle",
+        variant: "neutral",
+        appearance: "outlined",
+        labels: "hide",
+        hidden: true,
+      });
+      this.#toggle.addEventListener("click", () => {
+        this.#onToggle();
+      });
+      // First, so it's the first thing Tab reaches
+      this.#stage.prepend(this.#toggle);
+    }
+
+    const paused = this.#video.paused;
+    const action = paused ? this.playLabel : this.pauseLabel;
+    const name = this.label || this.name;
+
+    this.#toggle.hidden = !this.#clip.asked || this.#failed;
+    this.#toggle.setAttribute("icon", paused ? playIcon : pauseIcon);
+    this.#toggle.textContent = name === "" ? action : `${action}: ${name}`;
+  }
+
+  #onToggle() {
+    if (this.#video.paused) {
+      this.#clip.held = false;
+      this.#clip.pressed = true;
+      this.#clip.intent = true;
+      this.#play();
+    } else {
+      this.#clip.held = true;
+      this.#stop();
+    }
   }
 
   #showBar() {
@@ -845,7 +1144,9 @@ export class GwVideo extends GwElement {
 
   /** Back to the start, for a new source. */
   #reset() {
-    const focused = this.shadowRoot?.activeElement === this.#video;
+    const active = this.shadowRoot?.activeElement;
+    const focused =
+      active === this.#video || (active !== null && active === this.#toggle);
     const loaded = this.#video.hasAttribute("src");
 
     this.#abort();
@@ -863,6 +1164,8 @@ export class GwVideo extends GwElement {
       this.#video.removeAttribute("src");
       this.#video.load();
     }
+
+    this.#showToggle();
 
     if (focused) this.#cover.focus();
   }
@@ -899,7 +1202,9 @@ export class GwVideo extends GwElement {
     const focused = this.shadowRoot?.activeElement === this.#cover;
 
     this.#clip.intent = true;
+    this.#clip.pressed = true;
     this.#showControls();
+    this.#showToggle();
 
     if (focused) this.#focusVideo();
 
@@ -990,6 +1295,12 @@ export class GwVideo extends GwElement {
       // own error, or a newer load taking over
       if (error.name === "NotAllowedError") {
         this.#clip.intent = false;
+
+        // Nothing was pressed, so it goes back to waiting to be
+        if (this.autoplay && !this.#clip.pressed) {
+          this.#toPoster();
+          this.#clip.refused = true;
+        }
       }
     });
   }
@@ -1264,7 +1575,10 @@ export class GwVideo extends GwElement {
 
   #fail(code: number | undefined) {
     const active = this.shadowRoot?.activeElement;
-    const focused = active === this.#video || active === this.#cover;
+    const focused =
+      active === this.#video ||
+      active === this.#cover ||
+      (active !== null && active === this.#toggle);
 
     this.#request?.abort();
     this.#request = undefined;
@@ -1283,6 +1597,7 @@ export class GwVideo extends GwElement {
     // Its controls are under the failure, so there's nothing to tab to
     this.#video.controls = false;
     this.#video.tabIndex = -1;
+    this.#showToggle();
 
     if (focused) this.#retry.focus();
 
@@ -1327,8 +1642,12 @@ export class GwVideo extends GwElement {
     this.#clip.settled = undefined;
     this.#clip.source = undefined;
     this.#clip.intent = true;
+    this.#clip.pressed = true;
+    this.#clip.held = false;
+    this.#clip.stopping = false;
     this.#clip.asked = false;
     this.#showControls();
+    this.#showToggle();
 
     if (focused) this.#focusVideo();
 
@@ -1346,38 +1665,42 @@ export class GwVideo extends GwElement {
   /** Stops it, and whatever it was about to start. */
   #stop() {
     this.#clip.intent = false;
+
+    if (!this.#video.paused) this.#clip.stopping = true;
+
     this.#video.pause();
   }
 
   #pauseOthers() {
-    if (this.allowConcurrent) return;
+    // A video that plays by itself never takes over from another
+    if (this.allowConcurrent || this.autoplay) return;
 
     for (const player of players) {
-      if (player !== this && player.ownerDocument === this.ownerDocument) {
+      if (
+        player !== this &&
+        player.ownerDocument === this.ownerDocument &&
+        // A silent loop doesn't compete, unless the person gave it sound
+        !(player.autoplay && player.video.muted)
+      ) {
         player.#stop();
       }
     }
   }
 
   readonly #onVisibility = () => {
-    if (!this.ownerDocument.hidden) return;
+    if (!this.ownerDocument.hidden) {
+      this.#follow();
 
-    const video = this.#video;
-
-    if (
-      this.shadowRoot?.pictureInPictureElement === video ||
-      ("webkitPresentationMode" in video &&
-        video.webkitPresentationMode === "picture-in-picture")
-    ) {
       return;
     }
 
-    this.#stop();
+    if (!this.#inPicture()) this.#stop();
   };
 
   /** Removed for good: stop, and drop what was still on its way. */
   #leave() {
     players.delete(this);
+    this.#unwatch();
     this.ownerDocument.removeEventListener(
       "visibilitychange",
       this.#onVisibility,

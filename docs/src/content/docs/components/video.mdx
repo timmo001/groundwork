@@ -9,7 +9,7 @@ search:
     - captions
     - subtitles
     - download
-description: A video in a frame that's fetched only when it's played, with Save and a new address when the old one expires.
+description: A video in a frame that's fetched when it's played or plays itself as a silent loop, with Save and a new address when the old one expires.
 ---
 
 <Demo id="video" layout="stack">
@@ -44,6 +44,45 @@ With nothing to show first, the play button sits on a plain box. Without `width`
 
 ```html
 <gw-video src="/videos/sample-clip.mp4" label="Test pattern"></gw-video>
+```
+
+## A loop that plays itself
+
+`autoplay` is for a short, silent recording, and `loop` keeps it going. It starts when at least half of it is on screen and stops when it isn't. It's always muted and plays in place, whatever else is set, so a page never makes a sound by itself; the person can unmute it in the browser's controls. Scrolling away and back starts it muted again.
+
+A Pause button stays over the top corner, so it can be stopped with a finger or the keyboard, and once the person pauses it, it stays paused. With less motion or data saver on, or when the browser won't autoplay, nothing is fetched or moves: it shows its poster and the play button, and follows a change of either setting. It doesn't pause other videos, and another video playing leaves it running while it's silent.
+
+<Demo id="video-loop" layout="stack">
+  <gw-video src="/videos/sample-clip.mp4" poster="/videos/sample-clip-poster.jpg" label="Test pattern" width="640" height="360" autoplay loop no-save>
+    <track kind="captions" srclang="en" label="English" src="/videos/sample-clip.vtt" />
+  </gw-video>
+</Demo>
+
+```html
+<gw-video
+  src="/videos/sample-clip.mp4"
+  poster="/videos/sample-clip-poster.jpg"
+  label="Test pattern"
+  width="640"
+  height="360"
+  autoplay
+  loop
+  no-save
+>
+  <track kind="captions" srclang="en" label="English" src="/videos/sample-clip.vtt">
+</gw-video>
+```
+
+`pause-label` and `play-label` name the button, and `::part(pause)` moves or restyles it.
+
+## Captions from another address
+
+A browser refuses a `<track>` from another origin unless its video has `crossorigin`. Set `crossorigin` on `gw-video`, which passes it to the video before the address. The server must then allow your page's origin, with `Access-Control-Allow-Origin`, for the video as well as the captions, or the video won't play.
+
+```html
+<gw-video src="https://media.example.com/clip.mp4" crossorigin="anonymous">
+  <track kind="captions" srclang="en" label="English" src="https://media.example.com/clip.vtt">
+</gw-video>
 ```
 
 ## Addresses your app fetches
