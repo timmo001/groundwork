@@ -31,6 +31,23 @@ const closeIcon =
 /** How far past its box anything may reach before it counts, in pixels. */
 const slack = 1;
 
+/** Whether a press landed on what covers the page around an overlay. */
+const onCover = (target: EventTarget | undefined, event: PointerEvent) => {
+  // A dialog's backdrop is the dialog, outside its box
+  if (target instanceof HTMLDialogElement) {
+    const box = target.getBoundingClientRect();
+
+    return (
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom
+    );
+  }
+
+  return target instanceof Element && target.classList.contains("gw-scrim");
+};
+
 interface Span {
   readonly left: number;
   readonly right: number;
@@ -1080,9 +1097,21 @@ export class GwAppBar extends GwElement {
   };
 
   readonly #onOutside = (event: PointerEvent) => {
-    if (this.menuOpen && !event.composedPath().includes(this)) {
-      this.toggleMenu(false);
+    const path = event.composedPath();
+
+    if (!this.menuOpen || path.includes(this)) return;
+
+    if (this.#menuShown && onCover(path[0], event)) {
+      // One over the menu takes a press on its own cover
+      if (!isNewestLayer(this)) return;
+
+      // Otherwise it covers something under the menu, which the press is not
+      // for
+      event.preventDefault();
+      event.stopPropagation();
     }
+
+    this.toggleMenu(false);
   };
 
   #unwatch() {

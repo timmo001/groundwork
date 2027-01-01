@@ -11,7 +11,7 @@
  *
  * @module
  */
-import { assert, choice, knownBug, test, type Choice } from "@anomaly/tear/mbt";
+import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
 type By = "key" | "pointer";
@@ -451,16 +451,6 @@ export default test<Step, State, { ui: typeof page }>({
     const { stack, closed, way, dirty, asking, takes } = w.state;
     const top = stack.at(-1) ?? "";
     const said = `${way} should leave [${stack.join(", ")}] open`;
-
-    // Held until the fix is agreed: over the app bar's nav menu, a tap outside
-    // an overlay around it closes two
-    if (
-      way === "outside" &&
-      closed.endsWith(":nav") &&
-      stack.some((layer) => !snap.open.includes(layer))
-    ) {
-      knownBug("nav-tap-closes-two", { issue: "overlay-stack-1" });
-    }
 
     assert(snap.missed === "", "pressed", snap.missed);
     assert(
