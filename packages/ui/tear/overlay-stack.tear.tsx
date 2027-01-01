@@ -350,8 +350,12 @@ export default test<Step, State, { ui: typeof page }>({
     const items = isSort(top) && around ? [] : itemsIn(top, snap?.moves ?? []);
 
     // The nav menu is weighted up, as it takes a few steps to get anything over
-    const weight = (layer: string) =>
-      layer.endsWith(":nav") || top.endsWith(":nav") ? 5 : sends(layer) ? 3 : 2;
+    // it, and the popover beside its bar most, which the default runs must reach
+    const weight = (layer: string) => {
+      if (top.endsWith(":nav")) return layer.endsWith("/popover") ? 12 : 5;
+
+      return layer.endsWith(":nav") ? 5 : sends(layer) ? 3 : 2;
+    };
 
     return [
       // Weighted so the stack grows more often than it empties
@@ -719,12 +723,14 @@ export async function mount(root: HTMLElement) {
     link.textContent = "One";
     bar.append(link);
 
+    // The popover is beside the bar, where an app's overlays usually are, and
+    // the dialog in it. A press in either is not one to close the nav menu
     for (const kind of ["popover", "dialog"]) {
       const layer = `${key}/bar/${kind}`;
+      const beside = kind === "popover";
 
-      // In the bar, so a press in it isn't one outside the bar
       const action = button(layer, kind.slice(0, 1), () => {
-        show(layer, bar, action, "end");
+        show(layer, beside ? container : bar, action, beside ? "" : "end");
       });
 
       action.slot = "actions";

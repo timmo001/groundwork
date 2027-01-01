@@ -1101,14 +1101,16 @@ export class GwAppBar extends GwElement {
 
     if (!this.menuOpen || path.includes(this)) return;
 
-    if (this.#menuShown && onCover(path[0], event)) {
-      // One over the menu takes a press on its own cover
+    if (this.#menuShown) {
+      // With one over the menu, the press is that one's, in it or on its cover
       if (!isNewestLayer(this)) return;
 
-      // Otherwise it covers something under the menu, which the press is not
+      // A cover here is over something under the menu, which the press is not
       // for
-      event.preventDefault();
-      event.stopPropagation();
+      if (onCover(path[0], event)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     }
 
     this.toggleMenu(false);
