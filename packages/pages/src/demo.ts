@@ -198,6 +198,8 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   await checkBrowser();
 
   if (demo.site.build !== undefined) {
+    console.log(`site: build: ${demo.site.build}`);
+
     const built = await run(["sh", "-c", demo.site.build], {
       cwd: root,
       echo: true,
