@@ -26,6 +26,7 @@ import { fillSampleFeedback } from "./feedback-samples.ts";
 import { fillSampleImages } from "./image-viewer-samples.ts";
 import { fillSampleFilterBars } from "./filter-bar-samples.ts";
 import { fillSampleInputs } from "./inputs-samples.ts";
+import { fillSampleAnnotations } from "./annotation-samples.ts";
 import { fillSampleInstallBanners } from "./install-samples.ts";
 import { fillSampleLayouts } from "./layout-samples.ts";
 import { fillSampleLists } from "./list-samples.ts";
@@ -361,6 +362,7 @@ export class GwDemoFrame extends GwElement {
     });
     fillSamplePairings(this);
     fillSampleInstallBanners(this);
+    fillSampleAnnotations(this);
     fillSampleFeedback(this);
     fillSampleActions(this);
     fillSampleButtonFeedback(this);

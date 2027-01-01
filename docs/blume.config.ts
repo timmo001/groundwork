@@ -221,6 +221,7 @@ export default defineConfig(
                   "/components/dialog",
                   "/components/command-menu",
                   "/components/image-viewer",
+                  "/components/annotations",
                 ],
               },
               {

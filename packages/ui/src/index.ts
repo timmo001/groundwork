@@ -74,6 +74,20 @@ export * from "./dirty.js";
 
 export * from "./gw-alert.js";
 
+export type * from "./annotation.js";
+
+export * from "./annotation-box.js";
+
+export * from "./annotation-picture.js";
+
+export * from "./annotation-text.js";
+
+export * from "./gw-annotation-bar.js";
+
+export * from "./gw-annotation-card.js";
+
+export * from "./gw-annotation-mark.js";
+
 export * from "./gw-action-button.js";
 
 export * from "./gw-app-bar.js";

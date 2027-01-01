@@ -245,6 +245,809 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/annotation-box.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "paintedRect",
+          "return": {
+            "type": {
+              "text": "Rect"
+            }
+          },
+          "parameters": [
+            {
+              "name": "content",
+              "type": {
+                "text": "Rect"
+              }
+            },
+            {
+              "name": "natural",
+              "type": {
+                "text": "NaturalSize"
+              }
+            },
+            {
+              "name": "fit",
+              "default": "\"fill\"",
+              "type": {
+                "text": "ObjectFit"
+              }
+            },
+            {
+              "name": "position",
+              "default": "\"50% 50%\""
+            }
+          ],
+          "description": "Where a picture of `natural` size is painted in a content box, which can\nreach past it under `cover` and `none`. `position` is the computed\n`object-position`."
+        },
+        {
+          "kind": "function",
+          "name": "paintedIn",
+          "return": {
+            "type": {
+              "text": "Rect"
+            }
+          },
+          "parameters": [
+            {
+              "name": "image",
+              "type": {
+                "text": "HTMLImageElement"
+              }
+            }
+          ],
+          "description": "Where `image` paints its picture in the window, through any zoom or pan a\ntransform gives it, and under its padding and border."
+        },
+        {
+          "kind": "function",
+          "name": "pointOnPicture",
+          "parameters": [
+            {
+              "name": "painted",
+              "type": {
+                "text": "Rect"
+              }
+            },
+            {
+              "name": "x",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "y",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "description": "A window point as fractions of the painted picture, kept on it."
+        },
+        {
+          "kind": "function",
+          "name": "boxBetween",
+          "return": {
+            "type": {
+              "text": "Box"
+            }
+          },
+          "parameters": [
+            {
+              "name": "from",
+              "type": {
+                "text": "{ readonly x: number; readonly y: number }"
+              }
+            },
+            {
+              "name": "to",
+              "type": {
+                "text": "{ readonly x: number; readonly y: number }"
+              }
+            }
+          ],
+          "description": "The box between two points on the picture, whichever way it was drawn."
+        },
+        {
+          "kind": "function",
+          "name": "boxAround",
+          "return": {
+            "type": {
+              "text": "Box"
+            }
+          },
+          "parameters": [
+            {
+              "name": "point",
+              "type": {
+                "text": "{ readonly x: number; readonly y: number }"
+              }
+            },
+            {
+              "name": "width",
+              "default": "0.2"
+            },
+            {
+              "name": "height",
+              "default": "0.2"
+            }
+          ],
+          "description": "A box of the given size around a point, kept wholly on the picture."
+        },
+        {
+          "kind": "function",
+          "name": "boxRect",
+          "return": {
+            "type": {
+              "text": "Rect"
+            }
+          },
+          "parameters": [
+            {
+              "name": "painted",
+              "type": {
+                "text": "Rect"
+              }
+            },
+            {
+              "name": "box",
+              "type": {
+                "text": "Box"
+              }
+            }
+          ],
+          "description": "Where a box is in the window, on the painted picture."
+        },
+        {
+          "kind": "function",
+          "name": "samePicture",
+          "parameters": [
+            {
+              "name": "marked",
+              "type": {
+                "text": "Picture"
+              }
+            },
+            {
+              "name": "shown",
+              "type": {
+                "text": "Picture"
+              }
+            }
+          ],
+          "description": "Whether a box marked on `marked` can be put back on `shown`: only the same\nbytes, by their hash, never by name or size. Anything else couldn't be\nplaced."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "paintedRect",
+          "declaration": {
+            "name": "paintedRect",
+            "module": "src/annotation-box.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "paintedIn",
+          "declaration": {
+            "name": "paintedIn",
+            "module": "src/annotation-box.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "pointOnPicture",
+          "declaration": {
+            "name": "pointOnPicture",
+            "module": "src/annotation-box.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "boxBetween",
+          "declaration": {
+            "name": "boxBetween",
+            "module": "src/annotation-box.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "boxAround",
+          "declaration": {
+            "name": "boxAround",
+            "module": "src/annotation-box.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "boxRect",
+          "declaration": {
+            "name": "boxRect",
+            "module": "src/annotation-box.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "samePicture",
+          "declaration": {
+            "name": "samePicture",
+            "module": "src/annotation-box.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/annotation-picture.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "pictureOf",
+          "return": {
+            "type": {
+              "text": "Promise<Picture>"
+            }
+          },
+          "parameters": [
+            {
+              "name": "image",
+              "type": {
+                "text": "HTMLImageElement"
+              }
+            },
+            {
+              "name": "name",
+              "optional": true,
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "Which picture a loaded `<img>` shows, with the hash of its bytes. Pass\n`name` for one whose address doesn't name it."
+        },
+        {
+          "kind": "function",
+          "name": "commentPictures",
+          "return": {
+            "type": {
+              "text": "Promise<CommentPictures | undefined>"
+            }
+          },
+          "parameters": [
+            {
+              "name": "image",
+              "type": {
+                "text": "HTMLImageElement"
+              }
+            },
+            {
+              "name": "box",
+              "type": {
+                "text": "Box"
+              }
+            },
+            {
+              "name": "{ longest = 1600, padding = 0.08 }",
+              "default": "{}"
+            }
+          ],
+          "description": "The marked part and the whole picture with the box on it, or `undefined`\nwhen the picture can't be read: one from another site that doesn't allow\nit. `longest` caps the longer side of the whole picture, in pixels."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "pictureOf",
+          "declaration": {
+            "name": "pictureOf",
+            "module": "src/annotation-picture.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "commentPictures",
+          "declaration": {
+            "name": "commentPictures",
+            "module": "src/annotation-picture.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/annotation-schema.ts",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "BoxSchema"
+        },
+        {
+          "kind": "variable",
+          "name": "PictureSchema"
+        },
+        {
+          "kind": "variable",
+          "name": "PictureBoxSchema"
+        },
+        {
+          "kind": "variable",
+          "name": "TargetSchema"
+        },
+        {
+          "kind": "variable",
+          "name": "CommentSchema"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "BoxSchema",
+          "declaration": {
+            "name": "BoxSchema",
+            "module": "src/annotation-schema.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PictureSchema",
+          "declaration": {
+            "name": "PictureSchema",
+            "module": "src/annotation-schema.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "PictureBoxSchema",
+          "declaration": {
+            "name": "PictureBoxSchema",
+            "module": "src/annotation-schema.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "TargetSchema",
+          "declaration": {
+            "name": "TargetSchema",
+            "module": "src/annotation-schema.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "CommentSchema",
+          "declaration": {
+            "name": "CommentSchema",
+            "module": "src/annotation-schema.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/annotation-session.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "annotationSession",
+          "parameters": [
+            {
+              "name": "{\n  store,\n  card,\n  bar,\n  send,\n  draw,\n  anchor,\n  discarded,\n}",
+              "type": {
+                "text": "AnnotationSessionOptions"
+              }
+            }
+          ],
+          "description": "Wires the parts together. `stop` undoes it."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "annotationSession",
+          "declaration": {
+            "name": "annotationSession",
+            "module": "src/annotation-session.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/annotation-store.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The comments on one thing, such as a page or a picture, named by `subject`.\n`comments` is what it holds now, and it fires `change` when that or\nanything else here moves on.",
+          "name": "CommentStore",
+          "members": [
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"loading\" | \"ready\" | \"unavailable\""
+              },
+              "default": "\"loading\"",
+              "description": "`unavailable` when the browser refuses storage."
+            },
+            {
+              "kind": "field",
+              "name": "sending",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether a send is under way in this tab."
+            },
+            {
+              "kind": "field",
+              "name": "subject",
+              "type": {
+                "text": "string"
+              },
+              "readonly": true,
+              "default": "subject"
+            },
+            {
+              "kind": "field",
+              "name": "ready",
+              "type": {
+                "text": "Promise<void>"
+              },
+              "readonly": true,
+              "description": "Resolves once what was stored is here."
+            },
+            {
+              "kind": "field",
+              "name": "#database",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "readonly": true,
+              "default": "database"
+            },
+            {
+              "kind": "field",
+              "name": "#kept",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, Kept>()"
+            },
+            {
+              "kind": "field",
+              "name": "#unplaced",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()"
+            },
+            {
+              "kind": "field",
+              "name": "#channel",
+              "privacy": "private",
+              "type": {
+                "text": "BroadcastChannel | undefined"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#db",
+              "privacy": "private",
+              "type": {
+                "text": "IDBDatabase | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#writing",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void>"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "comments",
+              "type": {
+                "text": "readonly Comment[]"
+              },
+              "description": "The comments, in the order of their numbers.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "unplaced",
+              "type": {
+                "text": "ReadonlySet<string>"
+              },
+              "description": "The ids of the comments that couldn't be placed, as `place` was told.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "nextNumber",
+              "description": "The number the next new comment will have, unless another tab takes it.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "draft",
+              "return": {
+                "type": {
+                  "text": "Comment"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "{ target, where }",
+                  "type": {
+                    "text": "NewComment"
+                  }
+                }
+              ],
+              "description": "Starts a comment without keeping it. It's only stored once `save` gets it\nwith text or a thumbs up."
+            },
+            {
+              "kind": "method",
+              "name": "pictures",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The pictures kept with a comment."
+            },
+            {
+              "kind": "method",
+              "name": "place",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "placed",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "Says whether a comment could be placed on what's shown now."
+            },
+            {
+              "kind": "method",
+              "name": "save",
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment"
+                  }
+                },
+                {
+                  "name": "pictures",
+                  "optional": true,
+                  "type": {
+                    "text": "CommentPictures"
+                  }
+                }
+              ],
+              "description": "Keeps a comment as it stands, or removes it when it's empty. One that's\nbeing sent or was sent is left as it is. Call it on every change, such as\neach keystroke."
+            },
+            {
+              "kind": "method",
+              "name": "remove",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "flush",
+              "description": "Resolves once everything saved so far is written."
+            },
+            {
+              "kind": "method",
+              "name": "send",
+              "return": {
+                "type": {
+                  "text": "Promise<SendResult | \"busy\" | \"none\">"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "send",
+                  "type": {
+                    "text": "SendComments"
+                  }
+                }
+              ],
+              "description": "Gives `send` every comment that isn't sent and marks them by its answer.\nAnswers `busy` while a send is under way, here or in another tab, and\n`none` with nothing to send. A failure keeps everything."
+            },
+            {
+              "kind": "method",
+              "name": "close",
+              "description": "Stops following other tabs and closes the database."
+            },
+            {
+              "kind": "method",
+              "name": "#recover",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#send",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "send",
+                  "type": {
+                    "text": "SendComments"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#queue",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "task",
+                  "type": {
+                    "text": "() => Promise<void>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#load",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#number",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "wanted",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#write",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "change",
+                  "type": {
+                    "text": "(comments: IDBObjectStore) => void"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#put",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "kept",
+                  "type": {
+                    "text": "Kept"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#delete",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#refused",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#changed",
+              "privacy": "private"
+            }
+          ],
+          "events": [
+            {
+              "name": "change",
+              "type": {
+                "text": "Event"
+              }
+            }
+          ],
+          "superclass": {
+            "name": "EventTarget",
+            "module": "src/annotation-store.ts"
+          }
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "CommentStore",
+          "declaration": {
+            "name": "CommentStore",
+            "module": "src/annotation-store.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/annotation-text.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "agentText",
+          "parameters": [
+            {
+              "name": "comments",
+              "type": {
+                "text": "readonly Comment[]"
+              }
+            },
+            {
+              "name": "{\n    attached = new Set<string>(),\n    unplaced = new Set<string>(),\n  }",
+              "default": "{}",
+              "type": {
+                "text": "AgentTextOptions"
+              }
+            }
+          ],
+          "description": "`comments` as plain text, in order, with a blank line between each. A box is\ngiven in percent of its picture. The words are English, as an agent reads\nthem."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "agentText",
+          "declaration": {
+            "name": "agentText",
+            "module": "src/annotation-text.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/annotation.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/below.ts",
       "declarations": [
         {
@@ -1493,7 +2296,7 @@
         {
           "kind": "variable",
           "name": "fieldStyles",
-          "default": "css` ${besidePositionTry} :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) { display: flex; flex-direction: column; gap: var(--gw-space-2); font-family: var(--gw-font-sans); color: var(--gw-color-text-primary); } /* The display above, and gw-range's below, beat the browser's own [hidden] rule, so hidden hides them here, as the state layer does for the shadow hosts. A page's own display on one still wins */ :where( gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox, gw-range )[hidden] { display: none; } :where(gw-input, gw-select, gw-date-picker) .gw-field-heading { display: flex; gap: var(--gw-space-1); align-items: center; } :where(gw-input, gw-select, gw-date-picker) .gw-field-heading > label { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } /* The (i) button by the label that opens a field's longer help */ :where(gw-input, gw-select, gw-date-picker) .gw-info { position: relative; display: inline-grid; place-items: center; width: var(--gw-field-info-size, 1.5rem); height: var(--gw-field-info-size, 1.5rem); padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-pill); transition: color var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :where(gw-input, gw-select, gw-date-picker) .gw-info:hover { color: var(--gw-color-text-strong); background: var(--gw-color-fill-neutral-hovered); } :where(gw-input, gw-select, gw-date-picker) .gw-info:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } :where(gw-input, gw-select, gw-date-picker) .gw-info:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } :where(gw-input, gw-select, gw-date-picker) .gw-info[hidden] { display: none; } /* Its hit area reaches down only as far as the gap above the field, so it never covers the field, and takes the rest above */ :where(gw-input, gw-select, gw-date-picker) .gw-info::after { --_gw-info-below: max( calc(var(--gw-space-2) * -1), min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)) ); position: absolute; inset-block: min( 0px, calc(100% - var(--gw-target-min, 0px) - var(--_gw-info-below)) ) var(--_gw-info-below); inset-inline: min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)); content: \"\"; } :where(gw-input, gw-select, gw-date-picker) .gw-info > .icon { width: calc(var(--gw-field-info-size, 1.5rem) * 2 / 3); height: calc(var(--gw-field-info-size, 1.5rem) * 2 / 3); fill: currentColor; } /* Sizes run xs to xl through --gw-field-scale, around 1 for medium, and the control's height follows the theme's density too */ :where(gw-input, gw-select, gw-date-picker)[size=\"xs\"] { --gw-field-scale: 0.6; } :where(gw-input, gw-select, gw-date-picker)[size=\"small\"] { --gw-field-scale: 0.8; } :where(gw-input, gw-select, gw-date-picker)[size=\"large\"] { --gw-field-scale: 1.2; } :where(gw-input, gw-select, gw-date-picker)[size=\"xl\"] { --gw-field-scale: 1.4; } :where(gw-input, gw-select, gw-date-picker) :where(input, textarea, .gw-select-trigger, .gw-date-picker-trigger) { --gw-field-size: var(--gw-field-scale, 1); --gw-icon-size: calc( 1.25rem * var(--gw-field-size) * var(--gw-control-scale, 1) ); width: 100%; min-height: calc( 2.5rem * var(--gw-field-size) * var(--gw-control-scale, 1) ); padding: 0 calc(var(--gw-space-3) * var(--gw-field-size)); font: inherit; font-size: calc(var(--gw-font-size-s) * var(--gw-field-size)); color: var(--gw-color-text-strong); background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); transition: border-color var(--gw-motion-fast) var(--gw-motion-easing); } /* A hit area of at least --gw-target-min, past the field's top and bottom where it's shorter, as targetArea() gives the shadow root controls. An input's sits behind it, so a press on the input still lands there, and one around it focuses the input */ :where(gw-select) .gw-select-trigger, :where(gw-date-picker) .gw-date-picker-trigger { position: relative; } :where(gw-select) .gw-select-trigger::after, :where(gw-date-picker) .gw-date-picker-trigger::after, :where(gw-input) .gw-input-control::after, :where(gw-input) .gw-reveal::after { position: absolute; inset: min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)); content: \"\"; } :where(gw-input) .gw-input-control::after { z-index: -1; } /* An icon inside the field, before the text, with the text moved clear of it */ :where(gw-input) .gw-input-control { position: relative; isolation: isolate; display: flex; align-items: center; } :where(gw-input) .gw-input-control > .icon { position: absolute; inset-inline-start: calc(var(--gw-space-3) * var(--gw-field-scale, 1)); width: calc(1.125rem * var(--gw-field-scale, 1)); height: calc(1.125rem * var(--gw-field-scale, 1)); color: var(--gw-color-text-secondary); pointer-events: none; fill: currentColor; } :where(gw-input) .gw-input-control > .icon[hidden] { display: none; } :where(gw-input) .gw-input-control > .icon:not([hidden]) + input { padding-inline-start: calc( (var(--gw-space-3) * 2 + 1.125rem) * var(--gw-field-scale, 1) ); } /* A textarea keeps the field's padding on every side and grows by its corner, never sideways out of the layout */ :where(gw-input) textarea { display: block; /* Pill-shaped controls would make a tall box a stadium, so it rounds no more than a panel */ border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); padding-block: calc(var(--gw-space-2) * var(--gw-field-size)); line-height: 1.5; resize: vertical; } :where(gw-input[monospace]) :is(input, textarea) { font-family: var(--gw-font-mono); } :where(gw-input) .gw-optional { font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); } :where(gw-input) .gw-optional[hidden] { display: none; } /* The show and hide button sits inside the end of a password field, with the text kept clear of it */ :where(gw-input) .gw-reveal { position: absolute; inset-inline-end: calc(var(--gw-space-1) * var(--gw-field-scale, 1)); display: grid; place-items: center; width: calc(2rem * var(--gw-field-scale, 1)); height: calc(2rem * var(--gw-field-scale, 1)); padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); transition: color var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :where(gw-input) .gw-reveal:hover:not(:disabled) { color: var(--gw-color-text-strong); background: var(--gw-color-fill-neutral-hovered); } :where(gw-input) .gw-reveal:active:not(:disabled) { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } :where(gw-input) .gw-reveal:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(var(--gw-focus-width) * -1); } :where(gw-input) .gw-reveal:disabled { cursor: not-allowed; opacity: 0.5; } :where(gw-input) .gw-reveal[hidden] { display: none; } :where(gw-input) .gw-reveal > .icon { width: calc(1.125rem * var(--gw-field-scale, 1)); height: calc(1.125rem * var(--gw-field-scale, 1)); fill: currentColor; } :where(gw-input) .gw-input-control:has(> .gw-reveal:not([hidden])) > input { padding-inline-end: calc( (var(--gw-space-1) + 2rem + var(--gw-space-1)) * var(--gw-field-scale, 1) ); } /* A suffix sits inside the end of the field, before any reveal button, with the text kept clear of it */ :where(gw-input) .gw-input-suffix { position: absolute; inset-inline-end: calc(var(--gw-space-3) * var(--gw-field-scale, 1)); font-size: calc(var(--gw-font-size-s) * var(--gw-field-scale, 1)); color: var(--gw-color-text-secondary); white-space: nowrap; pointer-events: none; } :where(gw-input) .gw-input-suffix[hidden] { display: none; } :where(gw-input) .gw-input-control:has(> .gw-reveal:not([hidden])) > .gw-input-suffix { inset-inline-end: calc( (var(--gw-space-1) + 2rem + var(--gw-space-1)) * var(--gw-field-scale, 1) ); } :where(gw-input) .gw-input-control:has(> .gw-input-suffix:not([hidden])) > input { padding-inline-end: calc( (var(--gw-space-3) + var(--gw-space-2)) * var(--gw-field-scale, 1) + var(--gw-input-suffix-width, 1ch) ); } :where(gw-input) .gw-input-control:has(> .gw-input-suffix:not([hidden])):has( > .gw-reveal:not([hidden]) ) > input { padding-inline-end: calc( (var(--gw-space-1) + 2rem + var(--gw-space-1) + var(--gw-space-2)) * var(--gw-field-scale, 1) + var(--gw-input-suffix-width, 1ch) ); } /* The trigger shows the chosen option, with its icon, and a chevron with room around it that turns over while the list is open */ :where(gw-select) .gw-select-trigger { display: flex; gap: calc(var(--gw-space-2) * var(--gw-field-size)); align-items: center; padding-inline-end: calc(var(--gw-space-3) * var(--gw-field-size)); text-align: start; cursor: pointer; } :where(gw-select) .gw-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* With an inline label the select sits among toolbar controls, so it's a pill that fits its content, like the toggles and buttons beside it */ :where(gw-select[inline-label]) { display: inline-flex; } :where(gw-select[inline-label]) .gw-select-trigger { width: auto; padding-inline: calc(var(--gw-space-4) * var(--gw-field-size)) calc(var(--gw-space-3) * var(--gw-field-size)); border-radius: var(--gw-radius-pill); } /* An inline label reads as a quiet prefix to the value */ :where(gw-select) .gw-select-inline-label { flex: none; color: var(--gw-color-text-secondary); } :where(gw-select) .gw-select-inline-label[hidden] { display: none; } :where(gw-select) .gw-select-value[data-placeholder] { color: var(--gw-color-text-secondary); } :where(gw-select) .gw-select-trigger > .icon { flex: none; width: var(--gw-icon-size, 1.25rem); height: var(--gw-icon-size, 1.25rem); fill: currentColor; } :where(gw-select) .gw-select-trigger > .icon:last-child { color: var(--gw-color-text-secondary); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-select[open]) .gw-select-trigger > .icon:last-child { rotate: 180deg; } :where(gw-select) .gw-select-trigger > .icon[hidden] { display: none; } /* A mark grows and shrinks with the select's size, as the icon does. Not with the theme's control scale, so the default stays the mark's own */ :where(gw-select) .gw-select-mark { width: var(--gw-mark-size, calc(1.25rem * var(--gw-field-size, 1))); height: var(--gw-mark-size, calc(1.25rem * var(--gw-field-size, 1))); } /* The list opens under the trigger, or over it when there's no room below, at least as wide as it and growing from its top edge, or as a bottom sheet sliding up on phones */ :where(gw-select) .gw-select-popup { ${besideLayout(\"select\", 6)} position: fixed; box-sizing: border-box; width: min( max(anchor-size(width), 14rem), calc(100vw - 2 * var(--gw-beside-gap)) ); max-width: calc(100vw - 2 * var(--gw-beside-gap)); padding: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); box-shadow: var(--gw-shadow-l); opacity: 0; scale: 1 0.96; transform-origin: top; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } /* A column, so the list shrinks to the room there is and scrolls, keeping the search field and Clear in view */ :where(gw-select) .gw-select-popup:popover-open { display: flex; flex-direction: column; opacity: 1; scale: 1; } @starting-style { :where(gw-select) .gw-select-popup:popover-open { opacity: 0; scale: 1 0.96; } } :where(gw-select) .gw-select-popup[data-placement=\"sheet\"] { position-area: none; position-try-fallbacks: none; ${sheetLayout} padding-block-end: env(safe-area-inset-bottom); /* The sheet sizes it, so the list fills what there is */ --gw-option-list-height: var(--gw-select-sheet-height, none); } :where(gw-select) .gw-select-popup[data-placement=\"sheet\"]:popover-open { translate: 0 0; } @starting-style { :where(gw-select) .gw-select-popup[data-placement=\"sheet\"]:popover-open { translate: 0 100%; } } :where(gw-select) .gw-select-popup[data-placement=\"sheet\"]::backdrop { background: var(--gw-select-backdrop, rgb(0 0 0 / 40%)); } /* With multiple, a row under the list: Clear empties the choice and Done closes the list, each half of it, or Done all of it with nothing to clear */ :where(gw-select) .gw-select-actions { display: flex; flex: none; border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } :where(gw-select) .gw-select-actions[hidden] { display: none; } :where(gw-select) :is(.gw-select-clear, .gw-select-done) { display: block; flex: 1 1 0; min-width: 0; min-height: var(--gw-select-clear-height, 2.5rem); padding: 0 var(--gw-space-3); font: inherit; font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; transition: color var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :where(gw-select) .gw-select-done { color: var(--gw-color-accent); } :where(gw-select) .gw-select-clear + .gw-select-done { border-inline-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } :where(gw-select) :is(.gw-select-clear, .gw-select-done):hover { color: var(--gw-color-text-strong); background: var(--gw-color-fill-neutral-hovered); } :where(gw-select) :is(.gw-select-clear, .gw-select-done):active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } :where(gw-select) :is(.gw-select-clear, .gw-select-done):focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(var(--gw-focus-width) * -1); } :where(gw-select) :is(.gw-select-clear, .gw-select-done)[hidden] { display: none; } /* The date picker's trigger reads like the select's: a calendar icon, the day, and a chevron that turns over while the calendar is open */ :where(gw-date-picker) .gw-date-picker-trigger { display: flex; gap: calc(var(--gw-space-2) * var(--gw-field-size)); align-items: center; padding-inline-end: calc(var(--gw-space-3) * var(--gw-field-size)); font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; } :where(gw-date-picker) .gw-date-picker-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :where(gw-date-picker[inline-label]) { display: inline-flex; } :where(gw-date-picker[inline-label]) .gw-date-picker-trigger { width: auto; padding-inline: calc(var(--gw-space-4) * var(--gw-field-size)) calc(var(--gw-space-3) * var(--gw-field-size)); border-radius: var(--gw-radius-pill); } :where(gw-date-picker) .gw-date-picker-inline-label { flex: none; color: var(--gw-color-text-secondary); } :where(gw-date-picker) .gw-date-picker-inline-label[hidden] { display: none; } :where(gw-date-picker) .gw-date-picker-value[data-placeholder] { color: var(--gw-color-text-secondary); } :where(gw-date-picker) .gw-date-picker-trigger > .icon { flex: none; width: var(--gw-icon-size, 1.25rem); height: var(--gw-icon-size, 1.25rem); color: var(--gw-color-text-secondary); fill: currentColor; } :where(gw-date-picker) .gw-date-picker-trigger > .icon:last-child { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-date-picker[open]) .gw-date-picker-trigger > .icon:last-child { rotate: 180deg; } :where(gw-date-picker) .gw-date-picker-trigger > .icon[hidden] { display: none; } /* The calendar opens under the trigger, or over it when there's no room below, growing from its top edge */ :where(gw-date-picker) .gw-date-picker-popup { ${besideLayout(\"date-picker\", 6)} position: fixed; box-sizing: border-box; max-width: calc(100vw - 2 * var(--gw-beside-gap)); padding: var(--gw-space-3); overflow: auto; color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); box-shadow: var(--gw-shadow-l); opacity: 0; scale: 1 0.96; transform-origin: top; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } :where(gw-date-picker) .gw-date-picker-popup:popover-open { opacity: 1; scale: 1; } @starting-style { :where(gw-date-picker) .gw-date-picker-popup:popover-open { opacity: 0; scale: 1 0.96; } } /* A bottom sheet on narrow or short screens, the calendar centered in it */ :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"] { position-area: none; position-try-fallbacks: none; ${sheetLayout} padding-block-end: calc(var(--gw-space-3) + env(safe-area-inset-bottom)); } /* The bar's row stands in for the padding above the calendar */ :where(gw-date-picker) .gw-date-picker-popup[data-sheet-drag]:has( > [data-sheet-handle]:not([hidden]) ) { padding-block-start: 0; } :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"]:popover-open { display: flex; flex-direction: column; align-items: center; translate: 0 0; } @starting-style { :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"]:popover-open { translate: 0 100%; } } :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"]::backdrop { background: var(--gw-date-picker-backdrop, rgb(0 0 0 / 40%)); } /* Shortcuts sit in a wrapping row under the calendar */ :where(gw-date-picker) .gw-date-picker-presets:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--gw-space-1); padding-top: var(--gw-space-2); margin-top: var(--gw-space-2); border-top: max(var(--gw-border-width), 1px) solid var(--gw-color-border-quiet); } :where(gw-input) .gw-input-control:focus-within > .icon { color: var(--gw-color-text-strong); } :where(gw-input, gw-select, gw-date-picker) :where(input, textarea, .gw-select-trigger, .gw-date-picker-trigger):hover { border-color: var(--gw-color-border-loud); } /* A press shows within --gw-motion-instant, before the popup answers */ :where(gw-select, gw-date-picker) :where(.gw-select-trigger, .gw-date-picker-trigger):active { background: var(--gw-color-fill-neutral-hovered); border-color: var(--gw-color-border-loud); transition-duration: var(--gw-motion-instant); } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) :where( input, textarea, .gw-select-trigger, .gw-date-picker-trigger ):focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } :where(gw-input, gw-select, gw-date-picker) [aria-invalid=\"true\"] { border-color: var(--gw-color-border-danger); } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) :disabled { color: var(--gw-color-text-disabled); cursor: not-allowed; } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) .gw-hint { margin: 0; font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) .gw-error { margin: 0; font-size: var(--gw-font-size-xs); color: var(--gw-color-danger); } /* At least --gw-target-min tall, so ones stacked one above another make room for each other's hit areas rather than overlapping, which only grows them on a touch screen */ :where(gw-switch, gw-checkbox) > label { position: relative; display: inline-flex; gap: var(--gw-space-3); align-items: center; min-block-size: var(--gw-target-min, 0px); font-size: var(--gw-font-size-s); cursor: pointer; } /* A hit area of at least --gw-target-min, past the label's edges where it's smaller, as targetArea() gives the shadow root controls */ :where(gw-switch, gw-checkbox) > label::after { position: absolute; inset: min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)); content: \"\"; } :where(gw-input, gw-switch, gw-checkbox, gw-select, gw-date-picker) .gw-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } :where(gw-checkbox) input { width: var(--gw-checkbox-size, 1.125rem); height: var(--gw-checkbox-size, 1.125rem); margin: 0; accent-color: var(--gw-color-fill-accent-resting); } :where(gw-switch) input { position: relative; flex: none; width: var(--gw-switch-width, 2.5rem); height: var(--gw-switch-height, 1.5rem); margin: 0; cursor: pointer; appearance: none; background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-color-border-loud); border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-normal) var(--gw-motion-easing), border-color var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-switch) input::after { position: absolute; inset-block-start: 0.1875rem; inset-inline-start: 0.1875rem; width: calc(var(--gw-switch-height, 1.5rem) - 0.5rem); height: calc(var(--gw-switch-height, 1.5rem) - 0.5rem); content: \"\"; background: var(--gw-color-text-secondary); border-radius: 50%; transition: translate var(--gw-motion-normal) var(--gw-motion-easing), background-color var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-switch) input:checked { background: var(--gw-color-fill-accent-resting); border-color: transparent; } :where(gw-switch) input:checked::after { translate: calc( var(--gw-switch-width, 2.5rem) - var(--gw-switch-height, 1.5rem) ) 0; background: var(--gw-color-on-accent); } :where(gw-switch) input:disabled { opacity: 0.5; } /* Forced colors drop the thumb's and track's fills, so the switch draws in system colors: a text-colored thumb, and a highlighted track on */ @media (forced-colors: active) { :where(gw-switch) input { forced-color-adjust: none; background: Canvas; border-color: CanvasText; } :where(gw-switch) input::after { background: CanvasText; } :where(gw-switch) input:checked { background: Highlight; border-color: Highlight; } :where(gw-switch) input:checked::after { background: HighlightText; } :where(gw-switch) input:disabled { border-color: GrayText; } :where(gw-switch) input:disabled::after { background: GrayText; } :where(gw-switch) input:focus-visible { outline-color: Highlight; } } :where(gw-range) { display: flex; flex-direction: column; gap: var(--gw-space-2); min-width: 0; font-family: var(--gw-font-sans); color: var(--gw-color-text-primary); } :where(gw-range) > label { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } :where(gw-range) .gw-range-row { display: flex; gap: var(--gw-space-3); align-items: center; } :where(gw-range) .gw-range-control { position: relative; display: block; flex: 1; min-width: 0; } /* The value beside the track, with readout */ :where(gw-range) .gw-range-readout { min-width: 5ch; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); text-align: end; white-space: nowrap; } :where(gw-range) .gw-range-readout[hidden] { display: none; } /* The input is at least --gw-target-min tall, with the track centered in it, and gives the extra back as a negative margin so the row keeps its height */ :where(gw-range) input { display: block; width: 100%; block-size: max(var(--gw-range-thumb, 1rem), var(--gw-target-min, 0px)); margin: 0; margin-block: min( 0px, calc((var(--gw-range-thumb, 1rem) - var(--gw-target-min, 0px)) / 2) ); accent-color: var(--gw-color-fill-accent-resting); cursor: pointer; } :where(gw-range) input:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } :where(gw-range) input:disabled { cursor: not-allowed; opacity: 0.5; } /* The value above the thumb while it's held */ :where(gw-range) .gw-range-bubble { position: absolute; bottom: calc(100% + var(--gw-space-1)); padding: var(--gw-space-1) var(--gw-space-2); font-size: var(--gw-font-size-xs); font-variant-numeric: tabular-nums; color: var(--gw-color-on-accent); white-space: nowrap; pointer-events: none; background: var(--gw-color-fill-accent-resting); border-radius: var(--gw-radius-control); box-shadow: var(--gw-shadow-s); translate: -50% 0; } :where(gw-range) .gw-range-bubble[hidden] { display: none; } :where(gw-range) .gw-hint { margin: 0; font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } :where(gw-range) .gw-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } `",
+          "default": "css` ${besidePositionTry} :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) { display: flex; flex-direction: column; gap: var(--gw-space-2); font-family: var(--gw-font-sans); color: var(--gw-color-text-primary); } /* The display above, and gw-range's below, beat the browser's own [hidden] rule, so hidden hides them here, as the state layer does for the shadow hosts. A page's own display on one still wins */ :where( gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox, gw-range )[hidden] { display: none; } :where(gw-input, gw-select, gw-date-picker) .gw-field-heading { display: flex; gap: var(--gw-space-1); align-items: center; } :where(gw-input, gw-select, gw-date-picker) .gw-field-heading > label { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } /* The (i) button by the label that opens a field's longer help */ :where(gw-input, gw-select, gw-date-picker) .gw-info { position: relative; display: inline-grid; place-items: center; width: var(--gw-field-info-size, 1.5rem); height: var(--gw-field-info-size, 1.5rem); padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-pill); transition: color var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :where(gw-input, gw-select, gw-date-picker) .gw-info:hover { color: var(--gw-color-text-strong); background: var(--gw-color-fill-neutral-hovered); } :where(gw-input, gw-select, gw-date-picker) .gw-info:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } :where(gw-input, gw-select, gw-date-picker) .gw-info:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } :where(gw-input, gw-select, gw-date-picker) .gw-info[hidden] { display: none; } /* Its hit area reaches down only as far as the gap above the field, so it never covers the field, and takes the rest above */ :where(gw-input, gw-select, gw-date-picker) .gw-info::after { --_gw-info-below: max( calc(var(--gw-space-2) * -1), min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)) ); position: absolute; inset-block: min( 0px, calc(100% - var(--gw-target-min, 0px) - var(--_gw-info-below)) ) var(--_gw-info-below); inset-inline: min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)); content: \"\"; } :where(gw-input, gw-select, gw-date-picker) .gw-info > .icon { width: calc(var(--gw-field-info-size, 1.5rem) * 2 / 3); height: calc(var(--gw-field-info-size, 1.5rem) * 2 / 3); fill: currentColor; } /* Sizes run xs to xl through --gw-field-scale, around 1 for medium, and the control's height follows the theme's density too */ :where(gw-input, gw-select, gw-date-picker)[size=\"xs\"] { --gw-field-scale: 0.6; } :where(gw-input, gw-select, gw-date-picker)[size=\"small\"] { --gw-field-scale: 0.8; } :where(gw-input, gw-select, gw-date-picker)[size=\"large\"] { --gw-field-scale: 1.2; } :where(gw-input, gw-select, gw-date-picker)[size=\"xl\"] { --gw-field-scale: 1.4; } :where(gw-input, gw-select, gw-date-picker) :where(input, textarea, .gw-select-trigger, .gw-date-picker-trigger) { --gw-field-size: var(--gw-field-scale, 1); --gw-icon-size: calc( 1.25rem * var(--gw-field-size) * var(--gw-control-scale, 1) ); width: 100%; min-height: calc( 2.5rem * var(--gw-field-size) * var(--gw-control-scale, 1) ); padding: 0 calc(var(--gw-space-3) * var(--gw-field-size)); font: inherit; font-size: calc(var(--gw-font-size-s) * var(--gw-field-size)); color: var(--gw-color-text-strong); background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); transition: border-color var(--gw-motion-fast) var(--gw-motion-easing); } /* A hit area of at least --gw-target-min, past the field's top and bottom where it's shorter, as targetArea() gives the shadow root controls. An input's sits behind it, so a press on the input still lands there, and one around it focuses the input */ :where(gw-select) .gw-select-trigger, :where(gw-date-picker) .gw-date-picker-trigger { position: relative; } :where(gw-select) .gw-select-trigger::after, :where(gw-date-picker) .gw-date-picker-trigger::after, :where(gw-input) .gw-input-control::after, :where(gw-input) .gw-reveal::after { position: absolute; inset: min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)); content: \"\"; } :where(gw-input) .gw-input-control::after { z-index: -1; } /* An icon inside the field, before the text, with the text moved clear of it */ :where(gw-input) .gw-input-control { position: relative; isolation: isolate; display: flex; align-items: center; } :where(gw-input) .gw-input-control > .icon { position: absolute; inset-inline-start: calc(var(--gw-space-3) * var(--gw-field-scale, 1)); width: calc(1.125rem * var(--gw-field-scale, 1)); height: calc(1.125rem * var(--gw-field-scale, 1)); color: var(--gw-color-text-secondary); pointer-events: none; fill: currentColor; } :where(gw-input) .gw-input-control > .icon[hidden] { display: none; } :where(gw-input) .gw-input-control > .icon:not([hidden]) + input { padding-inline-start: calc( (var(--gw-space-3) * 2 + 1.125rem) * var(--gw-field-scale, 1) ); } /* A textarea keeps the field's padding on every side and grows by its corner, never sideways out of the layout */ :where(gw-input) textarea { display: block; /* Pill-shaped controls would make a tall box a stadium, so it rounds no more than a panel */ border-radius: min(var(--gw-radius-control), var(--gw-radius-panel)); padding-block: calc(var(--gw-space-2) * var(--gw-field-size)); line-height: 1.5; resize: vertical; } :where(gw-input[monospace]) :is(input, textarea) { font-family: var(--gw-font-mono); } /* One that grows with its text is sized for it, not by its corner */ :where(gw-input[grow]) textarea { max-height: var( --gw-input-grow-max, calc(12lh + 2 * var(--gw-space-2) * var(--gw-field-size) + 2px) ); overflow-y: auto; resize: none; } :where(gw-input) .gw-optional { font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); } :where(gw-input) .gw-optional[hidden] { display: none; } /* The show and hide button sits inside the end of a password field, with the text kept clear of it */ :where(gw-input) .gw-reveal { position: absolute; inset-inline-end: calc(var(--gw-space-1) * var(--gw-field-scale, 1)); display: grid; place-items: center; width: calc(2rem * var(--gw-field-scale, 1)); height: calc(2rem * var(--gw-field-scale, 1)); padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); transition: color var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :where(gw-input) .gw-reveal:hover:not(:disabled) { color: var(--gw-color-text-strong); background: var(--gw-color-fill-neutral-hovered); } :where(gw-input) .gw-reveal:active:not(:disabled) { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } :where(gw-input) .gw-reveal:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(var(--gw-focus-width) * -1); } :where(gw-input) .gw-reveal:disabled { cursor: not-allowed; opacity: 0.5; } :where(gw-input) .gw-reveal[hidden] { display: none; } :where(gw-input) .gw-reveal > .icon { width: calc(1.125rem * var(--gw-field-scale, 1)); height: calc(1.125rem * var(--gw-field-scale, 1)); fill: currentColor; } :where(gw-input) .gw-input-control:has(> .gw-reveal:not([hidden])) > input { padding-inline-end: calc( (var(--gw-space-1) + 2rem + var(--gw-space-1)) * var(--gw-field-scale, 1) ); } /* A suffix sits inside the end of the field, before any reveal button, with the text kept clear of it */ :where(gw-input) .gw-input-suffix { position: absolute; inset-inline-end: calc(var(--gw-space-3) * var(--gw-field-scale, 1)); font-size: calc(var(--gw-font-size-s) * var(--gw-field-scale, 1)); color: var(--gw-color-text-secondary); white-space: nowrap; pointer-events: none; } :where(gw-input) .gw-input-suffix[hidden] { display: none; } :where(gw-input) .gw-input-control:has(> .gw-reveal:not([hidden])) > .gw-input-suffix { inset-inline-end: calc( (var(--gw-space-1) + 2rem + var(--gw-space-1)) * var(--gw-field-scale, 1) ); } :where(gw-input) .gw-input-control:has(> .gw-input-suffix:not([hidden])) > input { padding-inline-end: calc( (var(--gw-space-3) + var(--gw-space-2)) * var(--gw-field-scale, 1) + var(--gw-input-suffix-width, 1ch) ); } :where(gw-input) .gw-input-control:has(> .gw-input-suffix:not([hidden])):has( > .gw-reveal:not([hidden]) ) > input { padding-inline-end: calc( (var(--gw-space-1) + 2rem + var(--gw-space-1) + var(--gw-space-2)) * var(--gw-field-scale, 1) + var(--gw-input-suffix-width, 1ch) ); } /* The trigger shows the chosen option, with its icon, and a chevron with room around it that turns over while the list is open */ :where(gw-select) .gw-select-trigger { display: flex; gap: calc(var(--gw-space-2) * var(--gw-field-size)); align-items: center; padding-inline-end: calc(var(--gw-space-3) * var(--gw-field-size)); text-align: start; cursor: pointer; } :where(gw-select) .gw-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* With an inline label the select sits among toolbar controls, so it's a pill that fits its content, like the toggles and buttons beside it */ :where(gw-select[inline-label]) { display: inline-flex; } :where(gw-select[inline-label]) .gw-select-trigger { width: auto; padding-inline: calc(var(--gw-space-4) * var(--gw-field-size)) calc(var(--gw-space-3) * var(--gw-field-size)); border-radius: var(--gw-radius-pill); } /* An inline label reads as a quiet prefix to the value */ :where(gw-select) .gw-select-inline-label { flex: none; color: var(--gw-color-text-secondary); } :where(gw-select) .gw-select-inline-label[hidden] { display: none; } :where(gw-select) .gw-select-value[data-placeholder] { color: var(--gw-color-text-secondary); } :where(gw-select) .gw-select-trigger > .icon { flex: none; width: var(--gw-icon-size, 1.25rem); height: var(--gw-icon-size, 1.25rem); fill: currentColor; } :where(gw-select) .gw-select-trigger > .icon:last-child { color: var(--gw-color-text-secondary); transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-select[open]) .gw-select-trigger > .icon:last-child { rotate: 180deg; } :where(gw-select) .gw-select-trigger > .icon[hidden] { display: none; } /* A mark grows and shrinks with the select's size, as the icon does. Not with the theme's control scale, so the default stays the mark's own */ :where(gw-select) .gw-select-mark { width: var(--gw-mark-size, calc(1.25rem * var(--gw-field-size, 1))); height: var(--gw-mark-size, calc(1.25rem * var(--gw-field-size, 1))); } /* The list opens under the trigger, or over it when there's no room below, at least as wide as it and growing from its top edge, or as a bottom sheet sliding up on phones */ :where(gw-select) .gw-select-popup { ${besideLayout(\"select\", 6)} position: fixed; box-sizing: border-box; width: min( max(anchor-size(width), 14rem), calc(100vw - 2 * var(--gw-beside-gap)) ); max-width: calc(100vw - 2 * var(--gw-beside-gap)); padding: 0; overflow: hidden; color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); box-shadow: var(--gw-shadow-l); opacity: 0; scale: 1 0.96; transform-origin: top; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } /* A column, so the list shrinks to the room there is and scrolls, keeping the search field and Clear in view */ :where(gw-select) .gw-select-popup:popover-open { display: flex; flex-direction: column; opacity: 1; scale: 1; } @starting-style { :where(gw-select) .gw-select-popup:popover-open { opacity: 0; scale: 1 0.96; } } :where(gw-select) .gw-select-popup[data-placement=\"sheet\"] { position-area: none; position-try-fallbacks: none; ${sheetLayout} padding-block-end: env(safe-area-inset-bottom); /* The sheet sizes it, so the list fills what there is */ --gw-option-list-height: var(--gw-select-sheet-height, none); } :where(gw-select) .gw-select-popup[data-placement=\"sheet\"]:popover-open { translate: 0 0; } @starting-style { :where(gw-select) .gw-select-popup[data-placement=\"sheet\"]:popover-open { translate: 0 100%; } } :where(gw-select) .gw-select-popup[data-placement=\"sheet\"]::backdrop { background: var(--gw-select-backdrop, rgb(0 0 0 / 40%)); } /* With multiple, a row under the list: Clear empties the choice and Done closes the list, each half of it, or Done all of it with nothing to clear */ :where(gw-select) .gw-select-actions { display: flex; flex: none; border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } :where(gw-select) .gw-select-actions[hidden] { display: none; } :where(gw-select) :is(.gw-select-clear, .gw-select-done) { display: block; flex: 1 1 0; min-width: 0; min-height: var(--gw-select-clear-height, 2.5rem); padding: 0 var(--gw-space-3); font: inherit; font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; transition: color var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } :where(gw-select) .gw-select-done { color: var(--gw-color-accent); } :where(gw-select) .gw-select-clear + .gw-select-done { border-inline-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } :where(gw-select) :is(.gw-select-clear, .gw-select-done):hover { color: var(--gw-color-text-strong); background: var(--gw-color-fill-neutral-hovered); } :where(gw-select) :is(.gw-select-clear, .gw-select-done):active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } :where(gw-select) :is(.gw-select-clear, .gw-select-done):focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(var(--gw-focus-width) * -1); } :where(gw-select) :is(.gw-select-clear, .gw-select-done)[hidden] { display: none; } /* The date picker's trigger reads like the select's: a calendar icon, the day, and a chevron that turns over while the calendar is open */ :where(gw-date-picker) .gw-date-picker-trigger { display: flex; gap: calc(var(--gw-space-2) * var(--gw-field-size)); align-items: center; padding-inline-end: calc(var(--gw-space-3) * var(--gw-field-size)); font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; } :where(gw-date-picker) .gw-date-picker-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :where(gw-date-picker[inline-label]) { display: inline-flex; } :where(gw-date-picker[inline-label]) .gw-date-picker-trigger { width: auto; padding-inline: calc(var(--gw-space-4) * var(--gw-field-size)) calc(var(--gw-space-3) * var(--gw-field-size)); border-radius: var(--gw-radius-pill); } :where(gw-date-picker) .gw-date-picker-inline-label { flex: none; color: var(--gw-color-text-secondary); } :where(gw-date-picker) .gw-date-picker-inline-label[hidden] { display: none; } :where(gw-date-picker) .gw-date-picker-value[data-placeholder] { color: var(--gw-color-text-secondary); } :where(gw-date-picker) .gw-date-picker-trigger > .icon { flex: none; width: var(--gw-icon-size, 1.25rem); height: var(--gw-icon-size, 1.25rem); color: var(--gw-color-text-secondary); fill: currentColor; } :where(gw-date-picker) .gw-date-picker-trigger > .icon:last-child { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-date-picker[open]) .gw-date-picker-trigger > .icon:last-child { rotate: 180deg; } :where(gw-date-picker) .gw-date-picker-trigger > .icon[hidden] { display: none; } /* The calendar opens under the trigger, or over it when there's no room below, growing from its top edge */ :where(gw-date-picker) .gw-date-picker-popup { ${besideLayout(\"date-picker\", 6)} position: fixed; box-sizing: border-box; max-width: calc(100vw - 2 * var(--gw-beside-gap)); padding: var(--gw-space-3); overflow: auto; color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); box-shadow: var(--gw-shadow-l); opacity: 0; scale: 1 0.96; transform-origin: top; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), scale var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } :where(gw-date-picker) .gw-date-picker-popup:popover-open { opacity: 1; scale: 1; } @starting-style { :where(gw-date-picker) .gw-date-picker-popup:popover-open { opacity: 0; scale: 1 0.96; } } /* A bottom sheet on narrow or short screens, the calendar centered in it */ :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"] { position-area: none; position-try-fallbacks: none; ${sheetLayout} padding-block-end: calc(var(--gw-space-3) + env(safe-area-inset-bottom)); } /* The bar's row stands in for the padding above the calendar */ :where(gw-date-picker) .gw-date-picker-popup[data-sheet-drag]:has( > [data-sheet-handle]:not([hidden]) ) { padding-block-start: 0; } :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"]:popover-open { display: flex; flex-direction: column; align-items: center; translate: 0 0; } @starting-style { :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"]:popover-open { translate: 0 100%; } } :where(gw-date-picker) .gw-date-picker-popup[data-placement=\"sheet\"]::backdrop { background: var(--gw-date-picker-backdrop, rgb(0 0 0 / 40%)); } /* Shortcuts sit in a wrapping row under the calendar */ :where(gw-date-picker) .gw-date-picker-presets:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--gw-space-1); padding-top: var(--gw-space-2); margin-top: var(--gw-space-2); border-top: max(var(--gw-border-width), 1px) solid var(--gw-color-border-quiet); } :where(gw-input) .gw-input-control:focus-within > .icon { color: var(--gw-color-text-strong); } :where(gw-input, gw-select, gw-date-picker) :where(input, textarea, .gw-select-trigger, .gw-date-picker-trigger):hover { border-color: var(--gw-color-border-loud); } /* A press shows within --gw-motion-instant, before the popup answers */ :where(gw-select, gw-date-picker) :where(.gw-select-trigger, .gw-date-picker-trigger):active { background: var(--gw-color-fill-neutral-hovered); border-color: var(--gw-color-border-loud); transition-duration: var(--gw-motion-instant); } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) :where( input, textarea, .gw-select-trigger, .gw-date-picker-trigger ):focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } :where(gw-input, gw-select, gw-date-picker) [aria-invalid=\"true\"] { border-color: var(--gw-color-border-danger); } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) :disabled { color: var(--gw-color-text-disabled); cursor: not-allowed; } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) .gw-hint { margin: 0; font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox) .gw-error { margin: 0; font-size: var(--gw-font-size-xs); color: var(--gw-color-danger); } /* At least --gw-target-min tall, so ones stacked one above another make room for each other's hit areas rather than overlapping, which only grows them on a touch screen */ :where(gw-switch, gw-checkbox) > label { position: relative; display: inline-flex; gap: var(--gw-space-3); align-items: center; min-block-size: var(--gw-target-min, 0px); font-size: var(--gw-font-size-s); cursor: pointer; } /* A hit area of at least --gw-target-min, past the label's edges where it's smaller, as targetArea() gives the shadow root controls */ :where(gw-switch, gw-checkbox) > label::after { position: absolute; inset: min(0px, calc((100% - var(--gw-target-min, 0px)) / 2)); content: \"\"; } :where(gw-input, gw-switch, gw-checkbox, gw-select, gw-date-picker) .gw-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } :where(gw-checkbox) input { width: var(--gw-checkbox-size, 1.125rem); height: var(--gw-checkbox-size, 1.125rem); margin: 0; accent-color: var(--gw-color-fill-accent-resting); } :where(gw-switch) input { position: relative; flex: none; width: var(--gw-switch-width, 2.5rem); height: var(--gw-switch-height, 1.5rem); margin: 0; cursor: pointer; appearance: none; background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-color-border-loud); border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-normal) var(--gw-motion-easing), border-color var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-switch) input::after { position: absolute; inset-block-start: 0.1875rem; inset-inline-start: 0.1875rem; width: calc(var(--gw-switch-height, 1.5rem) - 0.5rem); height: calc(var(--gw-switch-height, 1.5rem) - 0.5rem); content: \"\"; background: var(--gw-color-text-secondary); border-radius: 50%; transition: translate var(--gw-motion-normal) var(--gw-motion-easing), background-color var(--gw-motion-normal) var(--gw-motion-easing); } :where(gw-switch) input:checked { background: var(--gw-color-fill-accent-resting); border-color: transparent; } :where(gw-switch) input:checked::after { translate: calc( var(--gw-switch-width, 2.5rem) - var(--gw-switch-height, 1.5rem) ) 0; background: var(--gw-color-on-accent); } :where(gw-switch) input:disabled { opacity: 0.5; } /* Forced colors drop the thumb's and track's fills, so the switch draws in system colors: a text-colored thumb, and a highlighted track on */ @media (forced-colors: active) { :where(gw-switch) input { forced-color-adjust: none; background: Canvas; border-color: CanvasText; } :where(gw-switch) input::after { background: CanvasText; } :where(gw-switch) input:checked { background: Highlight; border-color: Highlight; } :where(gw-switch) input:checked::after { background: HighlightText; } :where(gw-switch) input:disabled { border-color: GrayText; } :where(gw-switch) input:disabled::after { background: GrayText; } :where(gw-switch) input:focus-visible { outline-color: Highlight; } } :where(gw-range) { display: flex; flex-direction: column; gap: var(--gw-space-2); min-width: 0; font-family: var(--gw-font-sans); color: var(--gw-color-text-primary); } :where(gw-range) > label { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } :where(gw-range) .gw-range-row { display: flex; gap: var(--gw-space-3); align-items: center; } :where(gw-range) .gw-range-control { position: relative; display: block; flex: 1; min-width: 0; } /* The value beside the track, with readout */ :where(gw-range) .gw-range-readout { min-width: 5ch; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); text-align: end; white-space: nowrap; } :where(gw-range) .gw-range-readout[hidden] { display: none; } /* The input is at least --gw-target-min tall, with the track centered in it, and gives the extra back as a negative margin so the row keeps its height */ :where(gw-range) input { display: block; width: 100%; block-size: max(var(--gw-range-thumb, 1rem), var(--gw-target-min, 0px)); margin: 0; margin-block: min( 0px, calc((var(--gw-range-thumb, 1rem) - var(--gw-target-min, 0px)) / 2) ); accent-color: var(--gw-color-fill-accent-resting); cursor: pointer; } :where(gw-range) input:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } :where(gw-range) input:disabled { cursor: not-allowed; opacity: 0.5; } /* The value above the thumb while it's held */ :where(gw-range) .gw-range-bubble { position: absolute; bottom: calc(100% + var(--gw-space-1)); padding: var(--gw-space-1) var(--gw-space-2); font-size: var(--gw-font-size-xs); font-variant-numeric: tabular-nums; color: var(--gw-color-on-accent); white-space: nowrap; pointer-events: none; background: var(--gw-color-fill-accent-resting); border-radius: var(--gw-radius-control); box-shadow: var(--gw-shadow-s); translate: -50% 0; } :where(gw-range) .gw-range-bubble[hidden] { display: none; } :where(gw-range) .gw-hint { margin: 0; font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } :where(gw-range) .gw-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } `",
           "description": "Field components render their native control in light DOM, never in a\nshadow root: password managers and `<label for>` can't reach across one,\nand a form only submits controls it can see. Their styles are adopted into\nwhichever document or shadow root they sit in."
         },
         {
@@ -3286,6 +4089,2302 @@
           "declaration": {
             "name": "GwAlert",
             "module": "src/gw-alert.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/gw-annotation-bar.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The comments on what's shown: how many aren't sent, Previous and Next to\njump between them, Show and Hide for the list, and one Send for them all.\nIt sticks to the bottom of what scrolls, above a phone's safe area, so put\nit last there: it takes its own room and never covers the end. With no\ncomments it's not shown.\n\nSet `comments`, answer `annotation-go` by showing that comment and\n`annotation-send` by sending. It announces what was sent, and what couldn't\nbe, from the states the comments come back with.",
+          "name": "GwAnnotationBar",
+          "cssProperties": [
+            {
+              "description": "Its surface. Defaults to `--gw-color-surface-overlay`.",
+              "name": "--gw-annotation-bar-background"
+            },
+            {
+              "description": "Scales its buttons, around 1 for medium. Defaults to `1`.",
+              "name": "--gw-annotation-bar-button-scale"
+            },
+            {
+              "description": "Its stacking order. Defaults to `1`.",
+              "name": "--gw-annotation-bar-z"
+            },
+            {
+              "description": "The tallest the list grows before it scrolls. Defaults to `40dvh`.",
+              "name": "--gw-annotation-list-max-height"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The bar.",
+              "name": "bar"
+            },
+            {
+              "description": "The list.",
+              "name": "list"
+            },
+            {
+              "description": "A comment's button in the list.",
+              "name": "item"
+            },
+            {
+              "description": "Its number, a `gw-annotation-mark`.",
+              "name": "mark"
+            },
+            {
+              "description": "What it's on.",
+              "name": "where"
+            },
+            {
+              "description": "What was said.",
+              "name": "text"
+            },
+            {
+              "description": "The crop of one that couldn't be placed.",
+              "name": "crop"
+            },
+            {
+              "description": "The line saying a send failed or storage was refused.",
+              "name": "message"
+            },
+            {
+              "description": "The row of count and buttons.",
+              "name": "controls"
+            },
+            {
+              "description": "The count.",
+              "name": "count"
+            },
+            {
+              "description": "A `gw-button`.",
+              "name": "previous"
+            },
+            {
+              "description": "A `gw-button`.",
+              "name": "next"
+            },
+            {
+              "description": "Show and Hide, a `gw-button`.",
+              "name": "toggle"
+            },
+            {
+              "description": "A `gw-button`.",
+              "name": "send"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ comments: { attribute: false }, unplaced: { attribute: false }, crops: { attribute: false }, open: { type: \"boolean\", reflect: true }, sending: { type: \"boolean\", reflect: true }, unavailable: { type: \"boolean\", reflect: true }, label: {}, unsentLabel: { attribute: \"unsent-label\" }, sentLabel: { attribute: \"sent-label\" }, previousLabel: { attribute: \"previous-label\" }, nextLabel: { attribute: \"next-label\" }, showLabel: { attribute: \"show-label\" }, hideLabel: { attribute: \"hide-label\" }, sendLabel: { attribute: \"send-label\" }, failedLabel: { attribute: \"failed-label\" }, unavailableLabel: { attribute: \"unavailable-label\" }, unplacedLabel: { attribute: \"unplaced-label\" }, thumbsLabel: { attribute: \"thumbs-label\" }, cropLabel: { attribute: \"crop-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[base, styles]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "comments",
+              "type": {
+                "text": "readonly Comment[]"
+              },
+              "description": "The comments, in order.",
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "unplaced",
+              "type": {
+                "text": "ReadonlySet<string>"
+              },
+              "description": "The ids of those that couldn't be placed.",
+              "default": "new Set()"
+            },
+            {
+              "kind": "field",
+              "name": "crops",
+              "type": {
+                "text": "ReadonlyMap<string, Blob>"
+              },
+              "description": "The crops of those that couldn't be placed, by id.",
+              "default": "new Map()"
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "sending",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "unavailable",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Comments\""
+            },
+            {
+              "kind": "field",
+              "name": "unsentLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"{count} not sent\""
+            },
+            {
+              "kind": "field",
+              "name": "sentLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"{count} sent\""
+            },
+            {
+              "kind": "field",
+              "name": "previousLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Previous comment\""
+            },
+            {
+              "kind": "field",
+              "name": "nextLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Next comment\""
+            },
+            {
+              "kind": "field",
+              "name": "showLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Show\""
+            },
+            {
+              "kind": "field",
+              "name": "hideLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Hide\""
+            },
+            {
+              "kind": "field",
+              "name": "sendLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Send {count}\""
+            },
+            {
+              "kind": "field",
+              "name": "failedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Couldn't send. Your comments are kept: press Send to try again.\""
+            },
+            {
+              "kind": "field",
+              "name": "unavailableLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"This browser isn't keeping comments. They're lost if you leave the page.\""
+            },
+            {
+              "kind": "field",
+              "name": "unplacedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Couldn't place\""
+            },
+            {
+              "kind": "field",
+              "name": "thumbsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Thumbs up\""
+            },
+            {
+              "kind": "field",
+              "name": "cropLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"The part you marked\""
+            },
+            {
+              "kind": "field",
+              "name": "#list",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#message",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#count",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#previous",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#next",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#toggle",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#send",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#status",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#current",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "#states",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, CommentState>()"
+            },
+            {
+              "kind": "field",
+              "name": "#urls",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<Blob, string>()"
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot | HTMLElement"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#announce",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#draw",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#step",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "by",
+                  "type": {
+                    "text": "-1 | 1"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#go",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "annotation-send",
+              "type": {
+                "text": "Event"
+              },
+              "description": "Send was pressed."
+            },
+            {
+              "name": "annotation-go",
+              "type": {
+                "text": "CustomEvent<{ id: string }>"
+              },
+              "description": "A comment was picked, in the list or by Previous or Next."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The list is shown.",
+              "name": "open"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A send is under way, which Send shows.",
+              "name": "sending"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Comments can't be kept by the browser, which it says.",
+              "name": "unavailable"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The bar's name. Defaults to `Comments`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Defaults to `{count} not sent`.",
+              "name": "unsent-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The count once all are sent, and what's announced. Defaults to `{count} sent`.",
+              "name": "sent-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Defaults to `Previous comment`.",
+              "name": "previous-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Defaults to `Next comment`.",
+              "name": "next-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Defaults to `Show`.",
+              "name": "show-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Defaults to `Hide`.",
+              "name": "hide-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Defaults to `Send {count}`.",
+              "name": "send-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said when a send fails. Defaults to `Couldn't send. Your comments are kept: press Send to try again.`.",
+              "name": "failed-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said with `unavailable`. Defaults to `This browser isn't keeping comments. They're lost if you leave the page.`.",
+              "name": "unavailable-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said of one that couldn't be placed. Defaults to `Couldn't place`.",
+              "name": "unplaced-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said of one with a thumbs up. Defaults to `Thumbs up`.",
+              "name": "thumbs-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A crop's alternative text. Defaults to `The part you marked`.",
+              "name": "crop-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-annotation-bar",
+          "customElement": true,
+          "summary": "How many comments aren't sent, their list and one Send."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwAnnotationBar",
+          "declaration": {
+            "name": "GwAnnotationBar",
+            "module": "src/gw-annotation-bar.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/gw-annotation-card.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Where one comment is written: its text, a thumbs up, Delete and Comment. On\na wide screen it opens beside the mark, on the side with room, and on a\nnarrow or short one it's a bottom sheet, with the page scrolled so the mark\nstays in view above it and the on-screen keyboard.\n\nIt's a `gw-popover`, so Esc and a press outside close it, and focus goes\nback to what opened it. Set `comment`, then open it with `show(anchor)`.\nIt saves nothing itself: keep what `annotation-input` gives, which comes\nwith each change, so closing loses nothing. Ctrl+Enter, or Cmd+Enter on a\nMac, is Comment. A comment being sent or already sent can't be changed.",
+          "name": "GwAnnotationCard",
+          "cssProperties": [
+            {
+              "description": "Where it opens beside the mark, as a `position-area`. Unset, it takes the side with room.",
+              "name": "--gw-annotation-card-position-area"
+            },
+            {
+              "description": "Its width beside the mark. Defaults to `20rem`.",
+              "name": "--gw-annotation-card-width"
+            },
+            {
+              "description": "Scales its buttons, around 1 for medium. Defaults to `1`.",
+              "name": "--gw-annotation-card-button-scale"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The `gw-popover`.",
+              "name": "popover"
+            },
+            {
+              "description": "Its surface, and its other parts by the same names, such as `body` and `footer`.",
+              "name": "surface"
+            },
+            {
+              "description": "The `gw-input`.",
+              "name": "field"
+            },
+            {
+              "description": "The line saying it's sending, sent, failed or unplaced.",
+              "name": "note"
+            },
+            {
+              "description": "The crop of one that couldn't be placed.",
+              "name": "crop"
+            },
+            {
+              "description": "The thumbs up toggle, a `gw-button`.",
+              "name": "thumbs"
+            },
+            {
+              "description": "The Delete button, a `gw-button`.",
+              "name": "delete"
+            },
+            {
+              "description": "The Comment button, a `gw-button`.",
+              "name": "save"
+            }
+          ],
+          "slots": [
+            {
+              "description": "More for the comment, under the field.",
+              "name": "extra"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ comment: { attribute: false }, crop: { attribute: false }, unplaced: { type: \"boolean\", reflect: true }, headingLabel: { attribute: \"heading-label\" }, textLabel: { attribute: \"text-label\" }, placeholder: {}, saveLabel: { attribute: \"save-label\" }, deleteLabel: { attribute: \"delete-label\" }, thumbsLabel: { attribute: \"thumbs-label\" }, closeLabel: { attribute: \"close-label\" }, sendingLabel: { attribute: \"sending-label\" }, sentLabel: { attribute: \"sent-label\" }, failedLabel: { attribute: \"failed-label\" }, unplacedLabel: { attribute: \"unplaced-label\" }, cropLabel: { attribute: \"crop-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, styles, css` gw-popover { --gw-popover-width: var(--gw-annotation-card-width, 20rem); /* Light, so the mark and what's around it stay readable */ --gw-popover-backdrop: rgb(0 0 0 / 15%); /* Room over the sheet for the mark, at any text size */ --gw-adaptive-sheet-top-gap: calc( var(--gw-annotation-mark-size, 1.75rem) + 1.5rem ); } gw-button { --gw-button-scale: var(--gw-annotation-card-button-scale, 1); } /* A gap at the mark's side too, where it isn't a sheet */ @media (min-width: 600px) and (min-height: 500px) { gw-popover[data-beside]::part(surface) { margin-inline: var(--gw-space-2); } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "comment",
+              "type": {
+                "text": "Comment | undefined"
+              },
+              "description": "The comment shown. Set it before `show`.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "crop",
+              "type": {
+                "text": "Blob | undefined"
+              },
+              "description": "The crop shown for one that couldn't be placed.",
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
+              "name": "unplaced",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "headingLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"{number} · {where}\""
+            },
+            {
+              "kind": "field",
+              "name": "textLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Comment\""
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "saveLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Comment\""
+            },
+            {
+              "kind": "field",
+              "name": "deleteLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Delete\""
+            },
+            {
+              "kind": "field",
+              "name": "thumbsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Thumbs up\""
+            },
+            {
+              "kind": "field",
+              "name": "closeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Close\""
+            },
+            {
+              "kind": "field",
+              "name": "sendingLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Sending…\""
+            },
+            {
+              "kind": "field",
+              "name": "sentLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Sent\""
+            },
+            {
+              "kind": "field",
+              "name": "failedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Couldn't send. It's kept here.\""
+            },
+            {
+              "kind": "field",
+              "name": "unplacedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Couldn't place: the picture changed. What you marked:\""
+            },
+            {
+              "kind": "field",
+              "name": "cropLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"The part you marked\""
+            },
+            {
+              "kind": "field",
+              "name": "#field",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#note",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#crop",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#thumbs",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#delete",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#save",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#popover",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#anchor",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#cropUrl",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "#covering",
+              "privacy": "private",
+              "type": {
+                "text": "AbortController | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#room",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "description": "Whether it's open.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "show",
+              "parameters": [
+                {
+                  "name": "anchor",
+                  "optional": true,
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ],
+              "description": "Opens it for `comment`, beside `anchor`, its mark, or in the middle."
+            },
+            {
+              "kind": "method",
+              "name": "close"
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot | HTMLElement"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#change",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "change",
+                  "type": {
+                    "text": "Partial<Pick<Comment, \"text\" | \"thumbsUp\">>"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#finish",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#emit",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#side",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "anchor",
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#surface",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#reveal",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "surface",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#uncover",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "annotation-reveal",
+              "type": {
+                "text": "CustomEvent<{ anchor: Element, covered: number }>"
+              },
+              "description": "The sheet covers `covered` pixels of the window's bottom. Cancel it to move your own surface so `anchor` stays in view, such as a zoomed picture; otherwise the page scrolls."
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ comment: Comment }>"
+              },
+              "description": "The text or the thumbs up changed.",
+              "name": "annotation-input"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ comment: Comment }>"
+              },
+              "description": "Comment or Ctrl+Enter, before it closes.",
+              "name": "annotation-save"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ comment: Comment }>"
+              },
+              "description": "Delete, before it closes.",
+              "name": "annotation-delete"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ comment: Comment }>"
+              },
+              "description": "It closed, however it did.",
+              "name": "annotation-close"
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The comment couldn't be placed, which it says, with the crop.",
+              "name": "unplaced"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The heading, with `{number}` and `{where}`. Defaults to `{number} · {where}`.",
+              "name": "heading-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The field's name. Defaults to `Comment`.",
+              "name": "text-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The field's placeholder.",
+              "name": "placeholder"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that closes it, kept. Defaults to `Comment`.",
+              "name": "save-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Defaults to `Delete`.",
+              "name": "delete-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The thumbs up toggle's name. Defaults to `Thumbs up`.",
+              "name": "thumbs-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The close button's name. Defaults to `Close`.",
+              "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said of one being sent. Defaults to `Sending…`.",
+              "name": "sending-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said of a sent one. Defaults to `Sent`.",
+              "name": "sent-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said of one that couldn't send. Defaults to `Couldn't send. It's kept here.`.",
+              "name": "failed-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Said with the crop of one that couldn't be placed. Defaults to `Couldn't place: the picture changed. What you marked:`.",
+              "name": "unplaced-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The crop's alternative text. Defaults to `The part you marked`.",
+              "name": "crop-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-annotation-card",
+          "customElement": true,
+          "summary": "Where a comment is written, beside its mark or in a bottom sheet."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwAnnotationCard",
+          "declaration": {
+            "name": "GwAnnotationCard",
+            "module": "src/gw-annotation-card.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/gw-annotation-mark.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The number of a comment, as a button on what it's about. A draft is a filled\nbadge, and the other states add a sign in its corner and say themselves in\nits name: `…` while sending, `✓` once sent, `!` when it couldn't send and\n`?`, with a dashed edge, when it couldn't be placed.",
+          "name": "GwAnnotationMark",
+          "cssProperties": [
+            {
+              "description": "The badge's size. Defaults to `1.75rem`.",
+              "name": "--gw-annotation-mark-size"
+            },
+            {
+              "description": "Its corners. Defaults to round.",
+              "name": "--gw-annotation-mark-radius"
+            },
+            {
+              "description": "A draft's fill. Defaults to `--gw-color-accent`.",
+              "name": "--gw-annotation-mark-background"
+            },
+            {
+              "description": "A draft's number. Defaults to `--gw-color-on-accent`.",
+              "name": "--gw-annotation-mark-color"
+            },
+            {
+              "description": "The light stroke around it. Defaults to `#fff`.",
+              "name": "--gw-annotation-mark-ring"
+            },
+            {
+              "description": "The dark stroke around that. Defaults to `#000`.",
+              "name": "--gw-annotation-mark-halo"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The round badge, a button unless `decorative`.",
+              "name": "badge"
+            },
+            {
+              "description": "The state's sign in its corner.",
+              "name": "sign"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ number: { type: \"number\", reflect: true }, state: { reflect: true }, summary: {}, decorative: { type: \"boolean\", reflect: true }, label: {}, draftLabel: { attribute: \"draft-label\" }, sendingLabel: { attribute: \"sending-label\" }, sentLabel: { attribute: \"sent-label\" }, failedLabel: { attribute: \"failed-label\" }, unplacedLabel: { attribute: \"unplaced-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[base, styles]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\", delegatesFocus: true, }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "number",
+              "type": {
+                "text": "number"
+              },
+              "default": "1"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "MarkState"
+              },
+              "default": "\"draft\""
+            },
+            {
+              "kind": "field",
+              "name": "summary",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "decorative",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A badge to look at rather than a button.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Comment {number}\""
+            },
+            {
+              "kind": "field",
+              "name": "draftLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"not sent\""
+            },
+            {
+              "kind": "field",
+              "name": "sendingLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"sending\""
+            },
+            {
+              "kind": "field",
+              "name": "sentLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"sent\""
+            },
+            {
+              "kind": "field",
+              "name": "failedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"couldn't send\""
+            },
+            {
+              "kind": "field",
+              "name": "unplacedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"couldn't place\""
+            },
+            {
+              "kind": "field",
+              "name": "#button",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#badge",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#number",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#sign",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_root",
+                  "type": {
+                    "text": "ShadowRoot | HTMLElement"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The comment's number.",
+              "name": "number"
+            },
+            {
+              "type": {
+                "text": "\"draft\"|\"sending\"|\"sent\"|\"failed\"|\"unplaced\""
+              },
+              "description": "How far the comment has got. Defaults to `draft`.",
+              "name": "state"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What was said or marked, added to the name.",
+              "name": "summary"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "A badge to look at rather than a button, for one inside a row or a heading that already says which comment it is.",
+              "name": "decorative"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The name, with `{number}` for the number. Defaults to `Comment {number}`.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added to the name of a draft. Defaults to `not sent`.",
+              "name": "draft-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added while it's sending. Defaults to `sending`.",
+              "name": "sending-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added once sent. Defaults to `sent`.",
+              "name": "sent-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added when it couldn't send. Defaults to `couldn't send`.",
+              "name": "failed-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added when it couldn't be placed. Defaults to `couldn't place`.",
+              "name": "unplaced-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-annotation-mark",
+          "customElement": true,
+          "summary": "A comment's number in a round badge."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwAnnotationMark",
+          "declaration": {
+            "name": "GwAnnotationMark",
+            "module": "src/gw-annotation-mark.ts"
           }
         }
       ]
@@ -28018,6 +31117,10 @@
               "name": "--gw-field-scale"
             },
             {
+              "description": "The tallest a field with `grow` gets. Defaults to 12 lines.",
+              "name": "--gw-input-grow-max"
+            },
+            {
               "description": "Scales its height with the theme's density. The theme sets it.",
               "name": "--gw-control-scale"
             },
@@ -28038,7 +31141,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ label: {}, name: {}, type: {}, value: {}, placeholder: {}, autocomplete: {}, inputmode: {}, min: {}, max: {}, step: {}, maxlength: { type: \"number\" }, hint: {}, info: {}, infoLabel: { attribute: \"info-label\" }, error: {}, required: { type: \"boolean\" }, optional: { type: \"boolean\" }, optionalLabel: { attribute: \"optional-label\" }, disabled: { type: \"boolean\" }, multiline: { type: \"boolean\", reflect: true }, rows: { type: \"number\" }, monospace: { type: \"boolean\", reflect: true }, reveal: { type: \"boolean\" }, revealLabel: { attribute: \"reveal-label\" }, size: { reflect: true }, icon: {}, suffix: {}, labelHidden: { type: \"boolean\", attribute: \"label-hidden\", reflect: true }, }",
+              "default": "{ label: {}, name: {}, type: {}, value: {}, placeholder: {}, autocomplete: {}, inputmode: {}, min: {}, max: {}, step: {}, maxlength: { type: \"number\" }, hint: {}, info: {}, infoLabel: { attribute: \"info-label\" }, error: {}, required: { type: \"boolean\" }, optional: { type: \"boolean\" }, optionalLabel: { attribute: \"optional-label\" }, disabled: { type: \"boolean\" }, multiline: { type: \"boolean\", reflect: true }, grow: { type: \"boolean\", reflect: true }, rows: { type: \"number\" }, monospace: { type: \"boolean\", reflect: true }, reveal: { type: \"boolean\" }, revealLabel: { attribute: \"reveal-label\" }, size: { reflect: true }, icon: {}, suffix: {}, labelHidden: { type: \"boolean\", attribute: \"label-hidden\", reflect: true }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28214,6 +31317,15 @@
             },
             {
               "kind": "field",
+              "name": "grow",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Grows a multiline field with its text.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "rows",
               "type": {
                 "text": "number"
@@ -28321,6 +31433,22 @@
             },
             {
               "kind": "field",
+              "name": "#width",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#reflow",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver(() => { if (this.#textarea.offsetWidth === this.#width) return; this.#width = this.#textarea.offsetWidth; this.#fit(); })"
+            },
+            {
+              "kind": "field",
               "name": "#optional",
               "privacy": "private",
               "readonly": true
@@ -28394,6 +31522,11 @@
             },
             {
               "kind": "method",
+              "name": "#fit",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
               "name": "create",
               "privacy": "protected",
               "parameters": [
@@ -28416,7 +31549,7 @@
               "privacy": "protected",
               "parameters": [
                 {
-                  "name": "_changed",
+                  "name": "changed",
                   "type": {
                     "text": "ReadonlySet<string>"
                   }
@@ -28869,6 +32002,13 @@
               },
               "description": "Uses a `<textarea>` that grows by dragging its corner, for text that runs over lines.",
               "name": "multiline"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "With `multiline`, grows with its text instead, from `rows` lines up to `--gw-input-grow-max`, then scrolls.",
+              "name": "grow"
             },
             {
               "type": {
@@ -61800,6 +64940,62 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/annotation.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/annotation-box.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/annotation-picture.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/annotation-text.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-annotation-bar.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-annotation-card.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-annotation-mark.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-action-button.js"
           }
         },
@@ -68568,6 +71764,24 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-alert.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-annotation-bar.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-annotation-card.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-annotation-mark.ts",
       "declarations": [],
       "exports": []
     },

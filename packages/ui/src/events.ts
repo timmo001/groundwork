@@ -12,6 +12,17 @@ export interface GwEventMap {
     done: Event;
     failed: CustomEvent<{ message: string }>;
   };
+  "gw-annotation-bar": {
+    "annotation-send": Event;
+    "annotation-go": CustomEvent<{ id: string }>;
+  };
+  "gw-annotation-card": {
+    "annotation-reveal": CustomEvent<{ anchor: Element, covered: number }>;
+    "annotation-input": CustomEvent<{ comment: Comment }>;
+    "annotation-save": CustomEvent<{ comment: Comment }>;
+    "annotation-delete": CustomEvent<{ comment: Comment }>;
+    "annotation-close": CustomEvent<{ comment: Comment }>;
+  };
   "gw-app-bar": {
     toggle: Event;
   };
