@@ -47,6 +47,7 @@
     "@custom-elements-manifest/analyzer": "0.11.0",
     "@lezer/highlight": "1.2.5",
     "@oxlint/plugins": "1.100.0",
+    "@pierre/diffs": "1.7.3",
     "@timmo001/oxlint-rules": "0.7.1",
     "@types/bun": "1.5.0",
     "mermaid": "13.0.0",
@@ -60,9 +61,13 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
+    "@pierre/diffs": "^1.7.3",
     "mermaid": "^13.0.0"
   },
   "peerDependenciesMeta": {
+    "@pierre/diffs": {
+      "optional": true
+    },
     "mermaid": {
       "optional": true
     }
