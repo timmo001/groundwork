@@ -103,7 +103,7 @@ describe("the manifest", () => {
       length: 13.6,
       size: 1,
       made: "2027-01-01T00:00:00.000Z",
-      hash: await inputHashes(root, text, parseDemo(text)),
+      hash: await inputHashes(root, path, text, parseDemo(text)),
     });
 
     expect((await readManifest(folder)).demos["bakery"]?.src).toBe(
@@ -118,6 +118,26 @@ describe("the manifest", () => {
       "its sound changed",
       "a file it watches changed",
     ]);
+  });
+
+  test("watching everything leaves out what a run writes", async () => {
+    const repository = join(root, "everything");
+    const folder = join(repository, "docs/demos");
+    const path = join(folder, "all.demo.yml");
+    const all = text.replace("[src]", '["."]').replace("sound: sound.wav", "");
+
+    await mkdir(join(repository, ".git"), { recursive: true });
+    await Bun.write(path, all);
+
+    const hash = await inputHashes(repository, path, all, parseDemo(all));
+
+    await Bun.write(join(folder, "manifest.json"), '{ "demos": {} }');
+    await Bun.write(join(folder, ".out/all-sheet.png"), "sheet");
+    await Bun.write(join(repository, ".git/HEAD"), "ref");
+
+    expect(await inputHashes(repository, path, all, parseDemo(all))).toEqual(
+      hash,
+    );
   });
 
   test("demo files are found from anywhere in the repository", () => {

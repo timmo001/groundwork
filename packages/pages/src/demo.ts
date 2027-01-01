@@ -174,7 +174,7 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   const text = await Bun.file(file).text();
   const demo = parseDemo(text);
   const root = repositoryRoot(file);
-  const hash = await inputHashes(root, text, demo);
+  const hash = await inputHashes(root, file, text, demo);
   const folder = dirname(file);
   const out = join(folder, ".out");
   const parts = join(out, "parts", slug);
