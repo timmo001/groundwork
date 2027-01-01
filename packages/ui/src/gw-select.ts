@@ -12,8 +12,10 @@ import {
 import { h, setAttribute } from "./element.js";
 import { FieldInfo } from "./field-info.js";
 import { LightElement, fieldId } from "./fields.js";
+import type {} from "./gw-mark.js";
 import type {} from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
+import { markAttributes } from "./mark.js";
 import { findOption, flattenOptions } from "./option-tree.js";
 import { Scrim } from "./scrim.js";
 import {
@@ -222,6 +224,8 @@ export class GwSelect extends LightElement {
   readonly #info = new FieldInfo(this.#label);
 
   readonly #icon = createIcon("");
+
+  readonly #mark = h("gw-mark", { class: "gw-select-mark" });
 
   // The trigger is already labeled by the real label, so this copy is hidden
   // from assistive technology
@@ -601,7 +605,23 @@ export class GwSelect extends LightElement {
     this.#text.textContent = selected?.label ?? this.placeholder;
     this.#text.toggleAttribute("data-placeholder", selected === undefined);
     setIconPath(this.#icon, selected?.icon ?? "");
-    this.#icon.toggleAttribute("hidden", selected?.icon === undefined);
+    this.#icon.toggleAttribute(
+      "hidden",
+      selected?.icon === undefined || selected.mark !== undefined,
+    );
+
+    // A mark takes the icon's place, as in the list
+    if (selected?.mark === undefined) {
+      this.#mark.remove();
+    } else {
+      for (const [name, value] of Object.entries(
+        markAttributes(selected.mark, selected.label),
+      )) {
+        setAttribute(this.#mark, name, value);
+      }
+
+      if (!this.#mark.isConnected) this.#icon.before(this.#mark);
+    }
 
     const trigger = this.#trigger;
 

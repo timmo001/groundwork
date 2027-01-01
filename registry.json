@@ -356,6 +356,7 @@
         "gw-chip",
         "gw-context-menu",
         "gw-layout",
+        "gw-mark",
         "gw-spinner"
       ]
     },
@@ -489,6 +490,13 @@
       "needs": ["ui-base", "gw-skeleton"]
     },
     {
+      "name": "gw-mark",
+      "kind": "element",
+      "description": "A small rounded square beside a name, with its logo, icon or two letters, on a color from the name",
+      "files": ["packages/ui/src/gw-mark.ts", "packages/ui/src/mark.ts"],
+      "needs": ["ui-base"]
+    },
+    {
       "name": "gw-nav-list",
       "kind": "element",
       "description": "Links down the side of a page in groups under headings, each with an icon, a count, a status dot, a detail line and a menu of actions, folding open to their children, with the current page marked",
@@ -504,7 +512,8 @@
         "gw-chip",
         "gw-context-menu",
         "gw-divider",
-        "gw-dot"
+        "gw-dot",
+        "gw-mark"
       ]
     },
     {
@@ -611,6 +620,7 @@
         "gw-chip",
         "gw-context-menu",
         "gw-popover",
+        "gw-mark",
         "gw-spinner",
         "ui-sheet-drag"
       ]
@@ -661,6 +671,7 @@
         "ui-scrim",
         "gw-chip",
         "gw-context-menu",
+        "gw-mark",
         "gw-spinner"
       ]
     },

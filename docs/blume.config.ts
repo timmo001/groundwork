@@ -195,6 +195,7 @@ export default defineConfig(
                   "/components/diagram",
                   "/components/pairing",
                   "/components/status",
+                  "/components/mark",
                   "/components/meters-and-gauges",
                   "/components/reports-and-plans",
                   "/components/text-keys-and-codes",

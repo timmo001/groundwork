@@ -65,6 +65,21 @@ Links and buttons both fire `pick` with the item's `value` (its `href`, or else 
 
 Folding or opening a row fires `toggle` with `value` and `open`. With `storage-key` the list keeps which rows someone folded or opened in this browser through the shared store. That choice wins over how `open` and `current` would start the row. Give each row a distinct `value` that stays the same when its label changes.
 
+## Marks
+
+An item's `mark` draws a [`gw-mark`](/components/mark) before its label, in place of `icon`: a project's logo, an icon or its letters. With a mark on any item, the rest keep its width, so labels line up.
+
+<Demo id="nav-list-marks" layout="stack">
+  <gw-nav-list label="Projects" current="#kite" style="max-width: 16rem" items='[{"label":"Kite","href":"#kite","mark":{},"count":3},{"label":"Harbor Notes","href":"#harbor","mark":{}},{"label":"Settings","href":"#settings","icon":"M3 6H21V8H3ZM3 11H21V13H3ZM3 16H21V18H3Z"}]'></gw-nav-list>
+</Demo>
+
+```html
+<gw-nav-list label="Projects" items='[
+  {"label":"Kite","href":"#kite","mark":{},"count":3},
+  {"label":"Harbor Notes","href":"#harbor","mark":{"color":"teal"}}
+]'></gw-nav-list>
+```
+
 ## A line between rows
 
 `separator` on an item draws a [divider](/components/sections-dividers-and-frames#divider) above it, to set some rows apart, such as the ones pinned to the top, while the list stays one: the arrow keys, Home and End cross the line, and there's still one `<nav>`. It works on top-level rows and headings, and on the rows straight under a heading. Nested rows ignore it, so tree lines are never cut. The first item in its list draws no line, so an app can always set it on the first row under its pins, even with none pinned.

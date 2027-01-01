@@ -87,6 +87,11 @@ export class GwChip extends GwElement {
         align-items: center;
       }
 
+      /* A gw-mark in the icon slot takes the icon's size */
+      ::slotted(gw-mark) {
+        --gw-mark-size: var(--gw-icon-size);
+      }
+
       /* A color dot in the icon's place */
       .swatch {
         flex: none;

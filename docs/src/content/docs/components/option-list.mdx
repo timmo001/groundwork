@@ -91,6 +91,21 @@ For a list that opens beside a field while typing, with its keys, placement and 
 ]'></gw-option-list>
 ```
 
+## Marks
+
+An option's `mark` draws a [`gw-mark`](/components/mark) before its label, in place of `icon`. With a mark on any option, the rest keep its width, so labels line up. A mark keeps its element while its row stays drawn, so scrolling never flashes its logo.
+
+<Demo id="option-list-marks" layout="stack">
+  <gw-option-list label="Project" search placeholder="Find a project" style="max-width: 24rem" data-sample="choices" value="kite" options='[{"value":"kite","label":"Kite","mark":{}},{"value":"harbor","label":"Harbor Notes","mark":{}},{"value":"weather","label":"Weather Station","mark":{"icon":"M19 18H6A5 5 0 0 1 6 8A7 7 0 0 1 19 9A4.5 4.5 0 0 1 19 18Z"}},{"value":"none","label":"No project"}]'></gw-option-list>
+</Demo>
+
+```html
+<gw-option-list label="Project" options='[
+  {"value":"kite","label":"Kite","mark":{}},
+  {"value":"none","label":"No project"}
+]'></gw-option-list>
+```
+
 ## Rows that lead further and wrap
 
 An option with `next` opens another step, so its row ends in a chevron. The list still only fires `pick`: show the step yourself, such as with a popover's or sheet's [second step](/components/popover#a-second-step). The chevron is hidden from screen readers, so let the label say what the row leads to.

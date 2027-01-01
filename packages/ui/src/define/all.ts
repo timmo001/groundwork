@@ -41,6 +41,7 @@ import "./gw-input.js";
 import "./gw-install-banner.js";
 import "./gw-key-list.js";
 import "./gw-list.js";
+import "./gw-mark.js";
 import "./gw-markdown.js";
 import "./gw-menu-button.js";
 import "./gw-meter.js";

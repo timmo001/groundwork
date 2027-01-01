@@ -9,8 +9,10 @@ import { noKeyboardQuery } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
 import type {} from "./gw-context-menu.js";
+import type { GwMark } from "./gw-mark.js";
 import type {} from "./gw-spinner.js";
 import { listIndex } from "./keys.js";
+import { markAttributes, type MarkData } from "./mark.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout, motionDuration, reducedMotion } from "./motion.js";
 import {
@@ -37,6 +39,8 @@ export interface OptionItem {
   readonly description?: string;
   /** SVG path data for an icon before the label. */
   readonly icon?: string;
+  /** A `gw-mark` in the icon's place, such as a project's. Its name is the label unless it gives one. */
+  readonly mark?: MarkData;
   /** Options with the same group are listed together under its name. */
   readonly group?: string;
   /**
@@ -281,6 +285,7 @@ let lastList = 0;
  * @csspart fold - The chevron button that folds an option's children, with `foldable`.
  * @csspart fold-icon - The chevron in it, which turns down while they show.
  * @csspart option-icon - An option's icon.
+ * @csspart mark - An option's `gw-mark`.
  * @csspart swatch - An option's color dot.
  * @csspart label - An option's label.
  * @csspart group - Each group heading.
@@ -582,6 +587,19 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-text-primary);
       }
 
+      /* In a list with marks, an icon or swatch takes a mark's width and an
+         option with none keeps it empty, so labels line up */
+      [data-marks] .option > .icon {
+        margin-inline: calc(
+          (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2
+        );
+      }
+
+      .lead-space {
+        flex: none;
+        width: var(--gw-mark-size, 1.25rem);
+      }
+
       .option > .check {
         color: var(--gw-color-accent);
       }
@@ -864,6 +882,12 @@ export class GwOptionList extends GwElement {
 
   #frame = 0;
 
+  #hasMarks = false;
+
+  // The rows' marks, by value: those drawn last, and those being drawn
+  #drawnMarks = new Map<string, GwMark>();
+
+  #drawing = new Map<string, GwMark>();
   /** The row heights, read from the `--gw-option-list-*-height` properties on each build. */
   #heights = {
     option: optionHeight,
@@ -1601,6 +1625,10 @@ export class GwOptionList extends GwElement {
         (option) => (option.menu?.length ?? 0) > 0,
       );
     this.#folding = this.foldable && this.#hasTree;
+    this.#hasMarks = (this.#hasTree ? flattenOptions(options) : options).some(
+      (option) => option.mark !== undefined,
+    );
+    this.#listbox.toggleAttribute("data-marks", this.#hasMarks);
     this.#builtFolded = this.#foldedKey();
     setAttribute(this.#listbox, "role", this.#folding ? "tree" : "listbox");
 
@@ -1895,6 +1923,8 @@ export class GwOptionList extends GwElement {
 
     first = Math.max(0, first - overscan);
 
+    this.#drawing = new Map();
+
     for (let position = first; position < this.#rows.length; position += 1) {
       const top = this.#tops[position] ?? 0;
 
@@ -1906,6 +1936,7 @@ export class GwOptionList extends GwElement {
     }
 
     this.#spacer.replaceChildren(...rows);
+    this.#drawnMarks = this.#drawing;
 
     // Rows placed by a wrong guess are drawn again, and the second time round
     // any that weren't in view before
@@ -2063,9 +2094,13 @@ export class GwOptionList extends GwElement {
       },
       tree,
       fold,
-      option.icon === undefined
-        ? null
-        : createIcon(option.icon, { part: "option-icon" }),
+      option.mark !== undefined
+        ? this.#markFor(option.value, option.mark, option.label)
+        : option.icon !== undefined
+          ? createIcon(option.icon, { part: "option-icon" })
+          : this.#hasMarks && option.swatch === undefined
+            ? h("span", { class: "lead-space", "aria-hidden": "true" })
+            : null,
       option.swatch === undefined ? null : this.#swatch(option.swatch),
       h(
         "span",
@@ -2109,6 +2144,25 @@ export class GwOptionList extends GwElement {
 
     if (this.wrap) element.style.minHeight = `${this.#setHeight(row)}px`;
     else element.style.height = `${this.#heightOf(row)}px`;
+
+    return element;
+  }
+
+  // An option's mark is the same element from one draw to the next, so
+  // scrolling never loads or flashes its logo again
+  #markFor(value: string, mark: MarkData, label: string) {
+    const element = this.#drawing.has(value)
+      ? h("gw-mark")
+      : (this.#drawnMarks.get(value) ?? h("gw-mark"));
+
+    for (const [name, attribute] of Object.entries(
+      markAttributes(mark, label),
+    )) {
+      setAttribute(element, name, attribute);
+    }
+
+    element.setAttribute("part", "mark");
+    this.#drawing.set(value, element);
 
     return element;
   }

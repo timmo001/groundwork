@@ -5,6 +5,7 @@
  */
 import "./gw-chip.js";
 import "./gw-context-menu.js";
+import "./gw-mark.js";
 import "./gw-spinner.js";
 import { GwOptionList } from "../gw-option-list.js";
 

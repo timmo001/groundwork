@@ -9089,7 +9089,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, controlSizes(\"chip\"), css` :host { display: inline-flex; } /* 32px at medium, with 12px padding */ .chip { --gw-size: var(--gw-chip-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); --gw-icon-size: calc(1rem * var(--gw-scale)); display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; height: calc(2rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-3) * var(--gw-size)); font-size: max( var(--gw-font-size-2xs), calc(var(--gw-font-size-xs) * var(--gw-size)) ); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: var(--gw-tone-fill, var(--gw-color-fill-neutral-resting)); border: var(--gw-border-width) solid var(--gw-tone-border, var(--gw-color-border-quiet)); border-radius: var(--gw-radius-chip); } .content { display: inline-flex; gap: inherit; align-items: center; } /* A color dot in the icon's place */ .swatch { flex: none; width: calc(var(--gw-icon-size) * 0.6); height: calc(var(--gw-icon-size) * 0.6); border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } `, ]",
+              "default": "[ base, controlSizes(\"chip\"), css` :host { display: inline-flex; } /* 32px at medium, with 12px padding */ .chip { --gw-size: var(--gw-chip-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); --gw-icon-size: calc(1rem * var(--gw-scale)); display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; height: calc(2rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-3) * var(--gw-size)); font-size: max( var(--gw-font-size-2xs), calc(var(--gw-font-size-xs) * var(--gw-size)) ); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: var(--gw-tone-fill, var(--gw-color-fill-neutral-resting)); border: var(--gw-border-width) solid var(--gw-tone-border, var(--gw-color-border-quiet)); border-radius: var(--gw-radius-chip); } .content { display: inline-flex; gap: inherit; align-items: center; } /* A gw-mark in the icon slot takes the icon's size */ ::slotted(gw-mark) { --gw-mark-size: var(--gw-icon-size); } /* A color dot in the icon's place */ .swatch { flex: none; width: calc(var(--gw-icon-size) * 0.6); height: calc(var(--gw-icon-size) * 0.6); border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30711,6 +30711,587 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-mark.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A small rounded square beside a name: its logo, else its icon, else two\nletters from the name, on a color from the name. A logo shows once it\nloads, so the box holds the icon or letters until then, and keeps them if\nit fails. Screen readers skip it, as the name stands beside it, unless\nit's given a `label`.",
+          "name": "GwMark",
+          "cssProperties": [
+            {
+              "description": "The box's width and height, over `size`.",
+              "name": "--gw-mark-size"
+            },
+            {
+              "description": "Its corners. The theme's control radius, up to a quarter of the box.",
+              "name": "--gw-mark-radius"
+            },
+            {
+              "description": "Its fill, over `color`. Keep the letters readable on it.",
+              "name": "--gw-mark-fill"
+            },
+            {
+              "description": "The letters' and icon's color. White by default.",
+              "name": "--gw-mark-color"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The box.",
+              "name": "mark"
+            },
+            {
+              "description": "The letters.",
+              "name": "letters"
+            },
+            {
+              "description": "The icon.",
+              "name": "icon"
+            },
+            {
+              "description": "The logo's image.",
+              "name": "logo"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ name: {}, logo: {}, logoDark: { attribute: \"logo-dark\" }, icon: {}, color: {}, label: {}, size: { reflect: true }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, css` :host { --_size: 1.25rem; display: inline-block; flex: none; width: var(--gw-mark-size, var(--_size)); height: var(--gw-mark-size, var(--_size)); vertical-align: middle; container-type: size; } :host([size=\"small\"]) { --_size: 1rem; } :host([size=\"large\"]) { --_size: 1.75rem; } /* A quarter of the box at most, so a theme's pill controls don't turn the square into a circle */ .mark { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--gw-mark-color, oklch(1 0 0)); background: var( --gw-mark-fill, oklch( from var(--_hue) ${String(markLightness)} min(c, var(--_chroma, 0.12)) h ) ); border-radius: var( --gw-mark-radius, min(var(--gw-radius-control, 8px), 25%) ); /* Seen only in forced colors, which drop the fill */ outline: 1px solid transparent; outline-offset: -1px; } .letters { font-size: 56cqmin; font-weight: var(--gw-font-weight-strong, 600); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; } .icon { width: 70%; height: 70%; fill: currentColor; } img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .mark[data-logo=\"loaded\"] img { visibility: visible; } .mark[data-logo=\"loaded\"] :is(.letters, .icon) { visibility: hidden; } .mark[data-logo=\"loaded\"]:not([data-given]) { background: var(--gw-mark-fill, transparent); } /* Forced colors drop the fill, so the box keeps its edge, in a row that keeps its own colors too */ @media (forced-colors: active) { .mark { forced-color-adjust: auto; outline-color: CanvasText; } } ${hueRules} `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "logo",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "logoDark",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "icon",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "color",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"small\" | \"medium\" | \"large\""
+              },
+              "default": "\"medium\""
+            },
+            {
+              "kind": "field",
+              "name": "#mark",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#letters",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#icon",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#logo",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#source",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "#unwatch",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#showLogo",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#isDark",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the letters and the color come from.",
+              "name": "name"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "An image's URL, for light themes, and dark ones without `logo-dark`.",
+              "name": "logo"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "An image's URL for dark themes.",
+              "name": "logo-dark"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "SVG path data, in place of the letters.",
+              "name": "icon"
+            },
+            {
+              "type": {
+                "text": "\"blue\"|\"teal\"|\"green\"|\"purple\"|\"slate\"|string"
+              },
+              "description": "A mark color or any CSS color, drawn at the mark's own lightness so the letters stay readable, and behind a logo too. From the name by default.",
+              "name": "color"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Names the mark for screen readers, which skip it without one.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "\"small\"|\"medium\"|\"large\""
+              },
+              "description": "16px for a dense row, 20px for a list item and 28px for a heading. Defaults to `medium`.",
+              "name": "size"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-mark",
+          "customElement": true,
+          "summary": "A small square beside a name, with its logo, icon or letters."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/mark.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "GwMark",
+          "declaration": {
+            "name": "GwMark",
+            "module": "src/gw-mark.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-markdown.ts",
       "declarations": [
         {
@@ -33401,6 +33982,10 @@
               "name": "icon"
             },
             {
+              "description": "A row's `gw-mark`.",
+              "name": "mark"
+            },
+            {
               "description": "A row's label and detail, with its trailing pieces when the list wraps, in a row with a `detail` or a list with `wrap`.",
               "name": "body"
             },
@@ -33470,7 +34055,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, targetArea(\".link, .toggle, .more\"), css` :host { display: block; font-size: var(--gw-font-size-m); } ul { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; list-style: none; } ul[hidden] { display: none; } .heading { margin: var(--gw-space-4) 0 var(--gw-space-1); padding-inline: var(--gw-space-2); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); letter-spacing: 0.06em; text-transform: uppercase; } li:first-child > .heading { margin-block-start: 0; } /* With the list's 2px gap above it, the same space on each side */ gw-divider { margin-block: calc(var(--gw-space-1) - 2px) var(--gw-space-1); } gw-divider + .heading { margin-block-start: 0; } .row { display: flex; align-items: center; min-height: var(--gw-nav-list-row-height, 2.25rem); padding-inline-start: calc( var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem) ); border-radius: var(--gw-radius-control); } .row:hover { background: var(--gw-color-fill-neutral-hovered); } .row.current { background: var( --gw-nav-list-current-background, var(--gw-color-fill-accent-quiet) ); } .toggle, .spacer { flex: none; width: 1.5rem; align-self: stretch; } .toggle { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .toggle:hover { color: var(--gw-color-text-primary); } .toggle:focus-visible, .link:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .toggle .icon { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .toggle[aria-expanded=\"false\"] .icon { rotate: 180deg; } .link { position: relative; display: flex; flex: 1; gap: var(--gw-space-2); align-items: center; min-width: 0; min-height: var(--gw-nav-list-row-height, 2.25rem); padding: 0 var(--gw-space-2); font: inherit; color: var(--gw-color-text-primary); text-align: start; text-decoration: none; cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1.15rem; } .row.indented .link { padding-inline-start: 0; } .row.current .link { font-weight: var(--gw-font-weight-strong); color: var(--gw-nav-list-current-color, var(--gw-color-text-strong)); } .link .icon { color: var(--gw-color-text-secondary); } .row.current .link .icon { color: var(--gw-color-accent); } .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* A tag and its label share a line while the label keeps its least width, and the label moves under the tag when it can't */ .text { display: flex; flex: 1; flex-wrap: wrap; gap: 2px var(--gw-space-2); align-items: center; min-width: 0; padding-block: var(--gw-space-1); } .text .label { flex-basis: 0; min-width: min(var(--gw-nav-list-label-min, 6em), 100%); } gw-chip { flex: none; --gw-chip-scale: var(--gw-nav-list-chip-scale, 0.6); } .count { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); } /* The status column holds its place on every row once one has a status, so the names line up */ .status { display: grid; flex: none; place-items: center; width: var(--gw-nav-list-status-width, 1rem); } /* The status's words, for assistive technology */ .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); } .meta { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); white-space: nowrap; } /* Used with a detail line or a wrapping list: the label and what goes with it stack, the row grows to fit and its least height still holds */ .stack { display: flex; flex: 1; flex-direction: column; min-width: 0; padding-block: var(--gw-space-1); } .stack > .label, .stack > .text { flex: none; } .stack .text { padding-block: 0; } .detail { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); overflow-wrap: anywhere; } /* The quiet accent fill is too close to the secondary text for it to read, so the current row's own small text steps up to the primary */ .row.current .meta, .row.current .detail { color: var(--gw-color-text-primary); } /* The label and the chip and count share a line while the label keeps its least width, and they move under it when they can't */ .line { display: flex; flex-wrap: wrap; gap: 2px var(--gw-space-2); align-items: center; min-width: 0; } .line > .label, .line > .text { flex: 1 1 0; min-width: min(var(--gw-nav-list-label-min, 6em), 100%); } .tail { display: flex; flex: none; gap: var(--gw-space-2); align-items: center; margin-inline-start: auto; } :host([wrap]) .label { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: var(--gw-nav-list-lines, 2); line-clamp: var(--gw-nav-list-lines, 2); } /* The ⋮ for a row's menu holds its place on every such row, so nothing moves as it shows: on hover, on focus within, on the current row and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline-end: var(--gw-space-1); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } .more:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } :host([menu-trigger=\"always\"]) .more, .row:is(:hover, :focus-within, .current, [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } } .row[data-menu-open] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } /* Tree lines: in the row's indent, so nothing moves. A level is one indent wide and its line runs down the middle of the parent's chevron, which is half the chevron's width in. The lines are as tall as the row, and a row with nothing under it reaches across the gap to the next so a guide is unbroken. */ :host([tree]) .row { position: relative; } .tree { position: absolute; inset-block: 0; inset-inline-start: 0; display: flex; width: calc(var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem)); pointer-events: none; } .tree-slot { position: relative; flex: none; width: var(--gw-nav-list-indent, 1.25rem); } .tree-stem, .tree-arm { position: absolute; overflow: visible; } .tree-stem { inset-block-start: 0; inset-inline-start: calc(0.75rem - 1px); width: 2px; height: 100%; } .tree[data-bridge] :is(.guide, .branch) .tree-stem { height: calc(100% + 2px); } .tree-slot.end .tree-stem { height: 50%; } /* From the line to just inside where the row's chevron or spacer starts, level with its centered content */ .tree-arm { inset-block-start: calc(50% - 1px); inset-inline-start: 0.75rem; width: max(0px, calc(var(--gw-nav-list-indent, 1.25rem) - 0.5rem)); height: 2px; } :host(:dir(rtl)) .tree-arm { transform: scaleX(-1); } .tree line { stroke: var( --gw-nav-list-tree-color, var(--gw-option-list-tree-color, var(--gw-color-border-quiet)) ); stroke-width: var( --gw-nav-list-tree-stroke, var(--gw-option-list-tree-stroke, 1.5px) ); stroke-dasharray: var( --gw-nav-list-tree-dash, var(--gw-option-list-tree-dash, none) ); stroke-linecap: square; } /* The quiet border is too close to the current row's fill to read, and the loud one not far enough from it, so its lines take the secondary text color, unless an app set its own color */ .row.current .tree line { stroke: var( --gw-nav-list-tree-color, var( --gw-option-list-tree-color, alpha(from var(--gw-color-text-secondary) / calc(alpha * 0.7)) ) ); } @media (forced-colors: active) { .row.current { outline: var(--gw-border-width) solid Highlight; forced-color-adjust: none; background: Highlight; } .row.current .link, .row.current .link .icon, .row.current .count, .row.current .meta, .row.current .detail, .row.current .more { color: HighlightText; } .row:hover, .row[data-menu-open] { outline: var(--gw-border-width) solid CanvasText; } .tree line { stroke: GrayText; } .row.current .tree line { stroke: HighlightText; } } `, ]",
+              "default": "[ base, targetArea(\".link, .toggle, .more\"), css` :host { display: block; font-size: var(--gw-font-size-m); } ul { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; list-style: none; } ul[hidden] { display: none; } .heading { margin: var(--gw-space-4) 0 var(--gw-space-1); padding-inline: var(--gw-space-2); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); letter-spacing: 0.06em; text-transform: uppercase; } li:first-child > .heading { margin-block-start: 0; } /* With the list's 2px gap above it, the same space on each side */ gw-divider { margin-block: calc(var(--gw-space-1) - 2px) var(--gw-space-1); } gw-divider + .heading { margin-block-start: 0; } .row { display: flex; align-items: center; min-height: var(--gw-nav-list-row-height, 2.25rem); padding-inline-start: calc( var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem) ); border-radius: var(--gw-radius-control); } .row:hover { background: var(--gw-color-fill-neutral-hovered); } .row.current { background: var( --gw-nav-list-current-background, var(--gw-color-fill-accent-quiet) ); } .toggle, .spacer { flex: none; width: 1.5rem; align-self: stretch; } .toggle { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .toggle:hover { color: var(--gw-color-text-primary); } .toggle:focus-visible, .link:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .toggle .icon { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .toggle[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .toggle[aria-expanded=\"false\"] .icon { rotate: 180deg; } .link { position: relative; display: flex; flex: 1; gap: var(--gw-space-2); align-items: center; min-width: 0; min-height: var(--gw-nav-list-row-height, 2.25rem); padding: 0 var(--gw-space-2); font: inherit; color: var(--gw-color-text-primary); text-align: start; text-decoration: none; cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1.15rem; } .row.indented .link { padding-inline-start: 0; } .row.current .link { font-weight: var(--gw-font-weight-strong); color: var(--gw-nav-list-current-color, var(--gw-color-text-strong)); } .link .icon { color: var(--gw-color-text-secondary); } .row.current .link .icon { color: var(--gw-color-accent); } /* In a list with marks, an icon takes a mark's width and a row with neither keeps it empty, so labels line up */ [data-marks] .link .icon { margin-inline: calc( (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2 ); } .lead-space { flex: none; width: var(--gw-mark-size, 1.25rem); } .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* A tag and its label share a line while the label keeps its least width, and the label moves under the tag when it can't */ .text { display: flex; flex: 1; flex-wrap: wrap; gap: 2px var(--gw-space-2); align-items: center; min-width: 0; padding-block: var(--gw-space-1); } .text .label { flex-basis: 0; min-width: min(var(--gw-nav-list-label-min, 6em), 100%); } gw-chip { flex: none; --gw-chip-scale: var(--gw-nav-list-chip-scale, 0.6); } .count { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); } /* The status column holds its place on every row once one has a status, so the names line up */ .status { display: grid; flex: none; place-items: center; width: var(--gw-nav-list-status-width, 1rem); } /* The status's words, for assistive technology */ .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); } .meta { flex: none; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); white-space: nowrap; } /* Used with a detail line or a wrapping list: the label and what goes with it stack, the row grows to fit and its least height still holds */ .stack { display: flex; flex: 1; flex-direction: column; min-width: 0; padding-block: var(--gw-space-1); } .stack > .label, .stack > .text { flex: none; } .stack .text { padding-block: 0; } .detail { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-regular); color: var(--gw-color-text-secondary); overflow-wrap: anywhere; } /* The quiet accent fill is too close to the secondary text for it to read, so the current row's own small text steps up to the primary */ .row.current .meta, .row.current .detail { color: var(--gw-color-text-primary); } /* The label and the chip and count share a line while the label keeps its least width, and they move under it when they can't */ .line { display: flex; flex-wrap: wrap; gap: 2px var(--gw-space-2); align-items: center; min-width: 0; } .line > .label, .line > .text { flex: 1 1 0; min-width: min(var(--gw-nav-list-label-min, 6em), 100%); } .tail { display: flex; flex: none; gap: var(--gw-space-2); align-items: center; margin-inline-start: auto; } :host([wrap]) .label { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: var(--gw-nav-list-lines, 2); line-clamp: var(--gw-nav-list-lines, 2); } /* The ⋮ for a row's menu holds its place on every such row, so nothing moves as it shows: on hover, on focus within, on the current row and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline-end: var(--gw-space-1); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } .more:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } :host([menu-trigger=\"always\"]) .more, .row:is(:hover, :focus-within, .current, [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } } .row[data-menu-open] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } /* Tree lines: in the row's indent, so nothing moves. A level is one indent wide and its line runs down the middle of the parent's chevron, which is half the chevron's width in. The lines are as tall as the row, and a row with nothing under it reaches across the gap to the next so a guide is unbroken. */ :host([tree]) .row { position: relative; } .tree { position: absolute; inset-block: 0; inset-inline-start: 0; display: flex; width: calc(var(--depth, 0) * var(--gw-nav-list-indent, 1.25rem)); pointer-events: none; } .tree-slot { position: relative; flex: none; width: var(--gw-nav-list-indent, 1.25rem); } .tree-stem, .tree-arm { position: absolute; overflow: visible; } .tree-stem { inset-block-start: 0; inset-inline-start: calc(0.75rem - 1px); width: 2px; height: 100%; } .tree[data-bridge] :is(.guide, .branch) .tree-stem { height: calc(100% + 2px); } .tree-slot.end .tree-stem { height: 50%; } /* From the line to just inside where the row's chevron or spacer starts, level with its centered content */ .tree-arm { inset-block-start: calc(50% - 1px); inset-inline-start: 0.75rem; width: max(0px, calc(var(--gw-nav-list-indent, 1.25rem) - 0.5rem)); height: 2px; } :host(:dir(rtl)) .tree-arm { transform: scaleX(-1); } .tree line { stroke: var( --gw-nav-list-tree-color, var(--gw-option-list-tree-color, var(--gw-color-border-quiet)) ); stroke-width: var( --gw-nav-list-tree-stroke, var(--gw-option-list-tree-stroke, 1.5px) ); stroke-dasharray: var( --gw-nav-list-tree-dash, var(--gw-option-list-tree-dash, none) ); stroke-linecap: square; } /* The quiet border is too close to the current row's fill to read, and the loud one not far enough from it, so its lines take the secondary text color, unless an app set its own color */ .row.current .tree line { stroke: var( --gw-nav-list-tree-color, var( --gw-option-list-tree-color, alpha(from var(--gw-color-text-secondary) / calc(alpha * 0.7)) ) ); } @media (forced-colors: active) { .row.current { outline: var(--gw-border-width) solid Highlight; forced-color-adjust: none; background: Highlight; } .row.current .link, .row.current .link .icon, .row.current .count, .row.current .meta, .row.current .detail, .row.current .more { color: HighlightText; } .row:hover, .row[data-menu-open] { outline: var(--gw-border-width) solid CanvasText; } .tree line { stroke: GrayText; } .row.current .tree line { stroke: HighlightText; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -33587,6 +34172,15 @@
               },
               "default": "false",
               "description": "Whether any row has a status, so every row keeps its column."
+            },
+            {
+              "kind": "field",
+              "name": "#hasMarks",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
             },
             {
               "kind": "field",
@@ -35500,6 +36094,10 @@
               "name": "option-icon"
             },
             {
+              "description": "An option's `gw-mark`.",
+              "name": "mark"
+            },
+            {
               "description": "An option's color dot.",
               "name": "swatch"
             },
@@ -35591,7 +36189,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, targetArea(\".fold\"), targetArea(\".more\"), css` :host { display: flex; flex-direction: column; min-height: 0; } /* The letters a search matched: stronger text, no fill, so the row's own active background still reads */ mark { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: none; } @media (forced-colors: active) { mark { color: Highlight; } } .search { display: flex; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-1) var(--gw-space-3); color: var(--gw-color-text-secondary); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } :host(:not([search])) .search { display: none; } input { flex: 1; min-width: 0; height: var(--gw-option-list-search-height, 2.5rem); padding: 0; font: inherit; font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: none; border: 0; outline: none; } /* The search field is where typing goes while the list is open, so the row's divider marks it rather than a ring */ input:focus-visible { outline: none; } input::placeholder { color: var(--gw-color-text-secondary); } .list { position: relative; max-height: var(--gw-option-list-height, 20rem); overflow-y: auto; overscroll-behavior: contain; outline: none; } /* With no search field the list takes the focus itself. The ring sits inside, so what clips the list doesn't clip it too */ .list:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); border-radius: var(--gw-radius-control); } .spacer { position: relative; } .row { position: absolute; inset-inline: ${listPadding}px; box-sizing: border-box; display: flex; gap: var(--gw-space-3); align-items: center; padding: 0 ${rowPadding}; } .group { align-items: flex-end; padding-block-end: var(--gw-space-1); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); } .option { font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); cursor: pointer; border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } /* The text color, faded, so the active row stands out on any surface the list sits on, overlays included */ .option[data-active] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .option[aria-selected=\"true\"] { color: var(--gw-color-text-strong); } /* A disabled option can still be reached, so its reason is read, but reads as unavailable and can't be picked */ .option[aria-disabled=\"true\"] { color: var(--gw-color-text-disabled); cursor: not-allowed; } /* Forced colors drop the active row's background, so it takes an outline in the system's selection color instead */ @media (forced-colors: active) { .option[data-active] { outline: var(--gw-focus-width) solid Highlight; outline-offset: calc(var(--gw-focus-width) * -1); } .option[aria-disabled=\"true\"] { color: GrayText; } .tree line, .fold-space line { stroke: GrayText; } } .tree { display: flex; flex: none; align-self: stretch; margin-inline-end: calc(-1 * var(--gw-space-2)); } .tree-slot { width: var(--gw-option-list-tree-width, 1.25rem); height: 100%; } .tree svg, .fold-space svg { display: block; width: 100%; height: 100%; } :host(:dir(rtl)) .tree svg, :host(:dir(rtl)) .fold-space svg { transform: scaleX(-1); } .tree line, .fold-space line { stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet)); stroke-width: var(--gw-option-list-tree-stroke, 1.5px); stroke-dasharray: var(--gw-option-list-tree-dash, none); stroke-linecap: square; } /* The chevron's column is a tree level wide and sits where its children's branch line comes down, so the line reads as coming out of it */ .fold, .fold-space { flex: none; align-self: stretch; width: var(--gw-option-list-tree-width, 1.25rem); } .tree + .fold, .tree + .fold-space { margin-inline-start: calc(var(--gw-space-2) - var(--gw-space-3)); } .fold { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .fold:hover { color: var(--gw-color-text-primary); } .fold:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .fold[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .fold[aria-expanded=\"false\"] .icon { rotate: 180deg; } .option > gw-chip { flex: none; --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6); } .option > gw-chip > gw-spinner { --gw-spinner-size: var(--gw-icon-size); --gw-motion-delay: 0ms; } .option > .icon { flex: none; color: var(--gw-color-text-primary); } .option > .check { color: var(--gw-color-accent); } /* A row that opens another step ends in a chevron, pointing the way the text reads */ .option > .next { margin-inline-end: calc(-1 * var(--gw-space-1)); color: var(--gw-color-text-secondary); --gw-icon-size: 1.125rem; } .option[aria-disabled=\"true\"] > .next { color: inherit; } :host(:dir(rtl)) .next { rotate: 180deg; } /* The ⋮ for an option's menu holds its place on every such row, so nothing moves as it shows: on the active and chosen rows and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline-end: calc(-1 * var(--gw-space-1)); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } :host([menu-trigger=\"always\"]) .more, .option:is([data-active], [aria-selected=\"true\"], [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } } .option[data-menu-open] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } /* The list keeps its own place as wrapped rows are measured */ :host([wrap]) .list { overflow-anchor: none; } :host([wrap]) .option { padding-block: var(--gw-space-2); } :host([wrap]) .text span { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: var(--gw-option-list-lines, 2); line-clamp: var(--gw-option-list-lines, 2); } /* Tree lines run the row's whole height, padding included, and their drawings take that height rather than setting it */ :host([wrap]) :is(.tree, .fold, .fold-space) { margin-block: calc(-1 * var(--gw-space-2)); } :host([wrap]) .fold-space { display: flex; } :host([wrap]) .tree-slot { position: relative; height: auto; } :host([wrap]) .tree-slot svg { position: absolute; inset: 0; } .swatches { display: flex; flex: none; } .swatches span, .swatch { width: 0.875rem; height: 0.875rem; margin-inline-start: -0.25rem; border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } .swatch { flex: none; width: 0.625rem; height: 0.625rem; margin-inline: 0.125rem; } .none { padding: var(--gw-space-4); font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } `, ]",
+              "default": "[ base, targetArea(\".fold\"), targetArea(\".more\"), css` :host { display: flex; flex-direction: column; min-height: 0; } /* The letters a search matched: stronger text, no fill, so the row's own active background still reads */ mark { font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); background: none; } @media (forced-colors: active) { mark { color: Highlight; } } .search { display: flex; gap: var(--gw-space-2); align-items: center; padding: var(--gw-space-1) var(--gw-space-3); color: var(--gw-color-text-secondary); border-block-end: var(--gw-border-width) solid var(--gw-color-border-quiet); } :host(:not([search])) .search { display: none; } input { flex: 1; min-width: 0; height: var(--gw-option-list-search-height, 2.5rem); padding: 0; font: inherit; font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); background: none; border: 0; outline: none; } /* The search field is where typing goes while the list is open, so the row's divider marks it rather than a ring */ input:focus-visible { outline: none; } input::placeholder { color: var(--gw-color-text-secondary); } .list { position: relative; max-height: var(--gw-option-list-height, 20rem); overflow-y: auto; overscroll-behavior: contain; outline: none; } /* With no search field the list takes the focus itself. The ring sits inside, so what clips the list doesn't clip it too */ .list:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); border-radius: var(--gw-radius-control); } .spacer { position: relative; } .row { position: absolute; inset-inline: ${listPadding}px; box-sizing: border-box; display: flex; gap: var(--gw-space-3); align-items: center; padding: 0 ${rowPadding}; } .group { align-items: flex-end; padding-block-end: var(--gw-space-1); font-size: var(--gw-font-size-xs); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-secondary); } .option { font-size: var(--gw-font-size-s); color: var(--gw-color-text-strong); cursor: pointer; border-radius: var(--gw-radius-control); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } /* The text color, faded, so the active row stands out on any surface the list sits on, overlays included */ .option[data-active] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .option[aria-selected=\"true\"] { color: var(--gw-color-text-strong); } /* A disabled option can still be reached, so its reason is read, but reads as unavailable and can't be picked */ .option[aria-disabled=\"true\"] { color: var(--gw-color-text-disabled); cursor: not-allowed; } /* Forced colors drop the active row's background, so it takes an outline in the system's selection color instead */ @media (forced-colors: active) { .option[data-active] { outline: var(--gw-focus-width) solid Highlight; outline-offset: calc(var(--gw-focus-width) * -1); } .option[aria-disabled=\"true\"] { color: GrayText; } .tree line, .fold-space line { stroke: GrayText; } } .tree { display: flex; flex: none; align-self: stretch; margin-inline-end: calc(-1 * var(--gw-space-2)); } .tree-slot { width: var(--gw-option-list-tree-width, 1.25rem); height: 100%; } .tree svg, .fold-space svg { display: block; width: 100%; height: 100%; } :host(:dir(rtl)) .tree svg, :host(:dir(rtl)) .fold-space svg { transform: scaleX(-1); } .tree line, .fold-space line { stroke: var(--gw-option-list-tree-color, var(--gw-color-border-quiet)); stroke-width: var(--gw-option-list-tree-stroke, 1.5px); stroke-dasharray: var(--gw-option-list-tree-dash, none); stroke-linecap: square; } /* The chevron's column is a tree level wide and sits where its children's branch line comes down, so the line reads as coming out of it */ .fold, .fold-space { flex: none; align-self: stretch; width: var(--gw-option-list-tree-width, 1.25rem); } .tree + .fold, .tree + .fold-space { margin-inline-start: calc(var(--gw-space-2) - var(--gw-space-3)); } .fold { position: relative; display: grid; place-items: center; padding: 0; color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); --gw-icon-size: 1rem; } .fold:hover { color: var(--gw-color-text-primary); } .fold:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .fold[aria-expanded=\"true\"] .icon { rotate: 90deg; } :host(:dir(rtl)) .fold[aria-expanded=\"false\"] .icon { rotate: 180deg; } .option > gw-chip { flex: none; --gw-chip-scale: var(--gw-option-list-chip-scale, 0.6); } .option > gw-chip > gw-spinner { --gw-spinner-size: var(--gw-icon-size); --gw-motion-delay: 0ms; } .option > .icon { flex: none; color: var(--gw-color-text-primary); } /* In a list with marks, an icon or swatch takes a mark's width and an option with none keeps it empty, so labels line up */ [data-marks] .option > .icon { margin-inline: calc( (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2 ); } .lead-space { flex: none; width: var(--gw-mark-size, 1.25rem); } .option > .check { color: var(--gw-color-accent); } /* A row that opens another step ends in a chevron, pointing the way the text reads */ .option > .next { margin-inline-end: calc(-1 * var(--gw-space-1)); color: var(--gw-color-text-secondary); --gw-icon-size: 1.125rem; } .option[aria-disabled=\"true\"] > .next { color: inherit; } :host(:dir(rtl)) .next { rotate: 180deg; } /* The ⋮ for an option's menu holds its place on every such row, so nothing moves as it shows: on the active and chosen rows and while its menu is open, and always on a touch screen, which can't hover */ .more { position: relative; display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; margin-inline-end: calc(-1 * var(--gw-space-1)); color: var(--gw-color-text-secondary); cursor: pointer; background: none; border: 0; border-radius: var(--gw-radius-control); opacity: 0; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: 1.125rem; } .more:hover { color: var(--gw-color-text-primary); background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .more:active { transition-duration: var(--gw-motion-instant); } :host([menu-trigger=\"always\"]) .more, .option:is([data-active], [aria-selected=\"true\"], [data-menu-open]) .more { opacity: 1; } @media (any-pointer: coarse) { .more { opacity: 1; } } .option[data-menu-open] { background: alpha( from var(--gw-color-text-primary) / calc(alpha * 0.12) ); } .text { display: flex; flex: 1; flex-direction: column; min-width: 0; } .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } /* The list keeps its own place as wrapped rows are measured */ :host([wrap]) .list { overflow-anchor: none; } :host([wrap]) .option { padding-block: var(--gw-space-2); } :host([wrap]) .text span { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: var(--gw-option-list-lines, 2); line-clamp: var(--gw-option-list-lines, 2); } /* Tree lines run the row's whole height, padding included, and their drawings take that height rather than setting it */ :host([wrap]) :is(.tree, .fold, .fold-space) { margin-block: calc(-1 * var(--gw-space-2)); } :host([wrap]) .fold-space { display: flex; } :host([wrap]) .tree-slot { position: relative; height: auto; } :host([wrap]) .tree-slot svg { position: absolute; inset: 0; } .swatches { display: flex; flex: none; } .swatches span, .swatch { width: 0.875rem; height: 0.875rem; margin-inline-start: -0.25rem; border: 1px solid alpha(from var(--gw-color-text-primary) / calc(alpha * 0.2)); border-radius: 50%; } .swatch { flex: none; width: 0.625rem; height: 0.625rem; margin-inline: 0.125rem; } .none { padding: var(--gw-space-4); font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); text-align: center; } .none[hidden] { display: none; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -35963,6 +36561,27 @@
                 "text": "number"
               },
               "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#hasMarks",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#drawnMarks",
+              "privacy": "private",
+              "default": "new Map<string, GwMark>()"
+            },
+            {
+              "kind": "field",
+              "name": "#drawing",
+              "privacy": "private",
+              "default": "new Map<string, GwMark>()"
             },
             {
               "kind": "field",
@@ -36390,6 +37009,31 @@
                   "name": "top",
                   "type": {
                     "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#markFor",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "mark",
+                  "type": {
+                    "text": "MarkData"
+                  }
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string"
                   }
                 }
               ]
@@ -44123,6 +44767,12 @@
             {
               "kind": "field",
               "name": "#icon",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#mark",
               "privacy": "private",
               "readonly": true
             },
@@ -61216,6 +61866,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-mark.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-menu-button.js"
           }
         },
@@ -63629,6 +64287,136 @@
           "declaration": {
             "name": "GwGrid",
             "module": "src/layout.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/mark.ts",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "markHueNames",
+          "type": {
+            "text": "[\n  \"blue\",\n  \"teal\",\n  \"green\",\n  \"purple\",\n  \"slate\",\n]"
+          },
+          "default": "[ \"blue\", \"teal\", \"green\", \"purple\", \"slate\", ]",
+          "description": "The colors a name can take, by name."
+        },
+        {
+          "kind": "variable",
+          "name": "markHues",
+          "default": "{ blue: { roles: [\"info\"], chroma: 0.12 }, teal: { roles: [\"info\", \"success\"], chroma: 0.12 }, green: { roles: [\"success\"], chroma: 0.12 }, purple: { roles: [\"important\"], chroma: 0.12 }, slate: { roles: [\"text-secondary\"], chroma: 0.04 }, } as const satisfies Record< MarkHue, { readonly roles: readonly string[]; readonly chroma: number } >",
+          "description": "The theme's roles each color mixes, and the most chroma it keeps. Warning\nand danger colors mean something, and a theme's accent can be either, so\nnone of the three is used."
+        },
+        {
+          "kind": "variable",
+          "name": "markLightness",
+          "type": {
+            "text": "number"
+          },
+          "default": "0.52",
+          "description": "Every mark's fill has this OKLCH lightness, whatever color it starts from,\nso white on it keeps 4.5:1."
+        },
+        {
+          "kind": "function",
+          "name": "markLetters",
+          "parameters": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "A name's letters: the first of each of its first two words, or else its one\nword's first two. Only what follows the last `/` counts, so an owner's\nprojects don't all start alike. Names in Chinese, Japanese and Korean\nscripts take one."
+        },
+        {
+          "kind": "function",
+          "name": "markHue",
+          "return": {
+            "type": {
+              "text": "MarkHue"
+            }
+          },
+          "parameters": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "A name's color, the same for the same name whatever its case."
+        },
+        {
+          "kind": "function",
+          "name": "markAttributes",
+          "parameters": [
+            {
+              "name": "mark",
+              "type": {
+                "text": "MarkData"
+              }
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "The attributes that give a `gw-mark` an item's data."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "markHueNames",
+          "declaration": {
+            "name": "markHueNames",
+            "module": "src/mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "markHues",
+          "declaration": {
+            "name": "markHues",
+            "module": "src/mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "markLightness",
+          "declaration": {
+            "name": "markLightness",
+            "module": "src/mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "markLetters",
+          "declaration": {
+            "name": "markLetters",
+            "module": "src/mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "markHue",
+          "declaration": {
+            "name": "markHue",
+            "module": "src/mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "markAttributes",
+          "declaration": {
+            "name": "markAttributes",
+            "module": "src/mark.ts"
           }
         }
       ]
@@ -67644,6 +68432,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-list.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-mark.ts",
       "declarations": [],
       "exports": []
     },

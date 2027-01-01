@@ -3,6 +3,7 @@
  *
  * @module
  */
+import "./gw-mark.js";
 import "./gw-option-list.js";
 import "./gw-popover.js";
 import { GwSelect } from "../gw-select.js";

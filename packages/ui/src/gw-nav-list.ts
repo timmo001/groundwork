@@ -11,7 +11,9 @@ import type {} from "./gw-chip.js";
 import type {} from "./gw-context-menu.js";
 import type {} from "./gw-divider.js";
 import type {} from "./gw-dot.js";
+import type {} from "./gw-mark.js";
 import { listIndex } from "./keys.js";
+import { markAttributes, type MarkData } from "./mark.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { getStorage } from "./storage.js";
 import { base, createIcon, targetArea, type Tone } from "./styles.js";
@@ -40,6 +42,8 @@ export interface NavItem {
   readonly value?: string;
   /** SVG path data for an icon before the label. */
   readonly icon?: string;
+  /** A `gw-mark` in the icon's place, such as a project's. Its name is the label unless it gives one. */
+  readonly mark?: MarkData;
   /** A dot before the row, such as whether a session is running. Never color alone: its `label` names it for assistive technology. */
   readonly status?: NavItemStatus;
   /** A smaller line under the label, such as a session's last message. It wraps. */
@@ -202,6 +206,7 @@ const treeSlot = (kind: TreeSlotKind) => {
  * @csspart link - A row's link or button.
  * @csspart status - A row's status dot, a `gw-dot`.
  * @csspart icon - A row's icon.
+ * @csspart mark - A row's `gw-mark`.
  * @csspart body - A row's label and detail, with its trailing pieces when the list wraps, in a row with a `detail` or a list with `wrap`.
  * @csspart text - A row's tag and label together, in a row with a `tag`.
  * @csspart tag - A row's tag before its label, a `gw-chip`.
@@ -387,6 +392,19 @@ export class GwNavList extends GwElement {
 
       .row.current .link .icon {
         color: var(--gw-color-accent);
+      }
+
+      /* In a list with marks, an icon takes a mark's width and a row with
+         neither keeps it empty, so labels line up */
+      [data-marks] .link .icon {
+        margin-inline: calc(
+          (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2
+        );
+      }
+
+      .lead-space {
+        flex: none;
+        width: var(--gw-mark-size, 1.25rem);
       }
 
       .label {
@@ -736,6 +754,8 @@ export class GwNavList extends GwElement {
   /** Whether any row has a status, so every row keeps its column. */
   #hasStatus = false;
 
+  #hasMarks = false;
+
   /** Rows someone folded or opened, by key, over how each starts. */
   #chosen = new Map<string, boolean>();
 
@@ -876,7 +896,16 @@ export class GwNavList extends GwElement {
 
     const content = [
       statusColumn,
-      item.icon === undefined ? null : createIcon(item.icon, { part: "icon" }),
+      item.mark !== undefined
+        ? h("gw-mark", {
+            ...markAttributes(item.mark, item.label),
+            part: "mark",
+          })
+        : item.icon !== undefined
+          ? createIcon(item.icon, { part: "icon" })
+          : this.#hasMarks
+            ? h("span", { class: "lead-space", "aria-hidden": "true" })
+            : null,
       body,
       status === undefined
         ? null
@@ -1099,6 +1128,9 @@ export class GwNavList extends GwElement {
           : "link");
 
     this.#hasStatus = anyItem(this.items, (item) => item.status !== undefined);
+    // With a mark anywhere, every row keeps its width before the label
+    this.#hasMarks = anyItem(this.items, (item) => item.mark !== undefined);
+    this.#nav.toggleAttribute("data-marks", this.#hasMarks);
 
     // With no menus the browser's own menu stays, and so does text selection
     // on a touch screen

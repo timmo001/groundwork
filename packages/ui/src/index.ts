@@ -145,6 +145,8 @@ export * from "./gw-markdown.js";
 
 export * from "./markdown.js";
 
+export * from "./gw-mark.js";
+
 export * from "./gw-menu-button.js";
 
 export * from "./menu.js";
