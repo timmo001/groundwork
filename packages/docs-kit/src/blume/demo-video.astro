@@ -212,6 +212,15 @@ const transcript = Astro.slots.has("default");
     aspect-ratio: var(--_gw-demo-video-ratio);
   }
 
+  .gw-demo-video[data-tall] video {
+    inline-size: min(
+      100%,
+      var(--_gw-demo-video-natural),
+      var(--gw-demo-video-max-height, min(70svh, 40rem)) *
+        var(--_gw-demo-video-ratio)
+    );
+  }
+
   figcaption {
     margin-block-start: 0.5rem;
     font-size: 0.875rem;
