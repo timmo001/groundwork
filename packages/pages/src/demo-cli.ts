@@ -36,7 +36,7 @@ const check = async (folder: string) => {
   console.log(
     checked === 0
       ? `No demo files in ${folder}`
-      : `All ${checked} demo clips are up to date`,
+      : `Demo clips checked: ${checked}, all up to date`,
   );
 };
 
@@ -47,7 +47,7 @@ const make = async (file: string, base: string | undefined) => {
 
   console.log(
     `
-Made ${made.slug}: ${entry.length} s, ${(entry.size / 1e6).toFixed(1)} MB
+Made ${made.slug}: ${entry.length} s, ${(entry.size / 1e6).toFixed(2)} MB
 
 Next:
 1. Look at ${shown(made.sheet)} and ${shown(made.files[0] ?? "")}, and have them approved.

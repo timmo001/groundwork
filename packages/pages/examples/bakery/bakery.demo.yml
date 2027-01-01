@@ -33,8 +33,12 @@ steps:
       - drag: { on: role=separator, by: [-270, 0], from: [0.5, 0.2] }
 
   - id: keys
-    caption: Or move it with the arrow keys
+    caption: The switch stacks them, and arrow keys move the line
     do:
+      - press: gw-split-layout [part="switch"]
+      - press: gw-split-layout [part="switch"]
+      # From the switch back to the handle, with no key cap.
+      - keys: { press: [Shift+Tab], show: false }
       - keys: [ArrowRight, ArrowRight, ArrowRight]
 
   - id: phone

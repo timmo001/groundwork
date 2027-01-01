@@ -414,7 +414,7 @@ const openSession = async (
     undefined,
     "recording a demo",
     [`--force-device-scale-factor=${scale}`],
-    { keepSignals: true },
+    { demo: true },
   );
 
   const release = hold(() => browser.close());
@@ -1034,7 +1034,7 @@ export const recordDemo = async (
 
   const prober = async () => {
     probe ??= launchVideoBrowser(undefined, "recording a demo", [], {
-      keepSignals: true,
+      demo: true,
     });
 
     const browser = await probe;

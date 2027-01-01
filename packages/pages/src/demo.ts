@@ -141,7 +141,7 @@ const fontsFrom = (folders: readonly string[]) => {
 
 const checkBrowser = async () => {
   const browser = await launchVideoBrowser(undefined, "recording a demo", [], {
-    keepSignals: true,
+    demo: true,
   });
 
   await browser.close();
@@ -242,7 +242,7 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     undefined,
     "drawing a demo's words",
     [],
-    { keepSignals: true },
+    { demo: true },
   );
 
   const cards = new Map<string, Card>();
