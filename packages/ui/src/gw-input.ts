@@ -45,6 +45,7 @@ const hideIcon =
  * @attr {string} optional-label - What `optional` adds after the label, for an app in another language. Defaults to `(optional)`.
  * @attr {boolean} disabled - Disables the field.
  * @attr {boolean} multiline - Uses a `<textarea>` that grows by dragging its corner, for text that runs over lines.
+ * @attr {boolean} grow - With `multiline`, grows with its text instead, from `rows` lines up to `--gw-input-grow-max`, then scrolls.
  * @attr {number} rows - The textarea's starting height in lines. Defaults to 3.
  * @attr {boolean} monospace - Sets the text in the monospace font, for paths, commands, tokens and other machine text. It also turns off spellcheck.
  * @attr {boolean} reveal - On a password field, adds a button at the end to show and hide what's typed.
@@ -55,6 +56,7 @@ const hideIcon =
  * @attr {boolean} label-hidden - Keeps the label as the field's accessible name but doesn't show it, for a field in a toolbar whose icon and placeholder say what it's for.
  *
  * @cssprop --gw-field-scale - Scales the field, around 1 for medium.
+ * @cssprop --gw-input-grow-max - The tallest a field with `grow` gets. Defaults to 12 lines.
  * @cssprop --gw-control-scale - Scales its height with the theme's density. The theme sets it.
  * @cssprop --gw-field-info-size - The (i) button by the label that opens `info`, with its icon two thirds of it. Defaults to `1.5rem`.
  * @cssprop --gw-target-min - The least hit area of the field and its buttons, reaching past their edges where they're smaller; a press beside the field focuses it. The theme sets it, larger on a touch screen; `0px` turns it off.
@@ -81,6 +83,7 @@ export class GwInput extends LightElement {
     optionalLabel: { attribute: "optional-label" },
     disabled: { type: "boolean" },
     multiline: { type: "boolean", reflect: true },
+    grow: { type: "boolean", reflect: true },
     rows: { type: "number" },
     monospace: { type: "boolean", reflect: true },
     reveal: { type: "boolean" },
@@ -119,6 +122,8 @@ export class GwInput extends LightElement {
   declare disabled: boolean;
   /** Uses a `<textarea>` instead of an `<input>`. */
   declare multiline: boolean;
+  /** Grows a multiline field with its text. */
+  declare grow: boolean;
   /** The textarea's starting height in lines. */
   declare rows: number;
   /** Sets the text in the monospace font and turns off spellcheck. */
@@ -145,6 +150,16 @@ export class GwInput extends LightElement {
   readonly #input = h("input", { id: this.#id });
 
   readonly #textarea = h("textarea", { id: this.#id });
+
+  // A new width wraps the text again
+  #width = 0;
+
+  readonly #reflow = new ResizeObserver(() => {
+    if (this.#textarea.offsetWidth === this.#width) return;
+
+    this.#width = this.#textarea.offsetWidth;
+    this.#fit();
+  });
 
   readonly #optional = h("span", { class: "gw-optional", hidden: true });
 
@@ -212,6 +227,7 @@ export class GwInput extends LightElement {
     this.optionalLabel = "(optional)";
     this.disabled = false;
     this.multiline = false;
+    this.grow = false;
     this.rows = 3;
     this.monospace = false;
     this.reveal = false;
@@ -227,7 +243,26 @@ export class GwInput extends LightElement {
     this.#control.focus(options);
   }
 
+  // Makes a growing textarea as tall as its text, from its `rows`. Without
+  // `grow`, a height it was dragged to is left alone
+  #fit() {
+    const textarea = this.#textarea;
+
+    if (!this.grow || !this.multiline || textarea.offsetWidth === 0) return;
+
+    const { scrollTop } = textarea;
+
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
+    textarea.scrollTop = scrollTop;
+  }
+
   protected override create(root: HTMLElement) {
+    this.#textarea.addEventListener("input", () => {
+      this.#fit();
+    });
+    this.#reflow.observe(this.#textarea);
+
     for (const control of [this.#input, this.#textarea]) {
       control.addEventListener("input", () => {
         this.value = control.value;
@@ -281,7 +316,7 @@ export class GwInput extends LightElement {
     this.#suffixSize.observe(this.#suffix);
   }
 
-  protected override update() {
+  protected override update(changed: ReadonlySet<string>) {
     const control = this.#control;
     const other = this.multiline ? this.#input : this.#textarea;
 
@@ -349,6 +384,10 @@ export class GwInput extends LightElement {
     this.#hint.hidden = !this.hint;
     this.#error.textContent = this.error;
     this.#error.hidden = !this.error;
+
+    if (changed.has("grow") && !this.grow) this.#textarea.style.height = "";
+
+    this.#fit();
   }
 }
 

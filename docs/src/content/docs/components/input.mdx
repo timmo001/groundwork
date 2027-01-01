@@ -83,6 +83,18 @@ The label sits above the native control, which draws the field's box. The icon, 
 
 `multiline` takes text that runs over lines. `optional` marks the one field a form doesn't need.
 
+Add `grow` where the field should be as tall as what's typed, such as a
+comment or a reply: it starts at `rows` lines, grows to 12 lines or
+`--gw-input-grow-max`, then scrolls.
+
+<Demo id="input-grow" layout="stack">
+  <gw-input label="Comment" multiline grow rows="2" placeholder="Type a few lines"></gw-input>
+</Demo>
+
+```html
+<gw-input label="Comment" multiline grow rows="2" placeholder="Type a few lines"></gw-input>
+```
+
 <Demo id="input-multiline" layout="stack">
   <gw-input label="Title" placeholder="Backup finished" required></gw-input>
   <gw-input label="Message" multiline placeholder="All 3 folders were copied" required></gw-input>
