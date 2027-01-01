@@ -45,12 +45,34 @@
 
 /* Footnotes: a footnote number and its link back grow to 24px to press. A link
    in a sentence keeps the line's height, so it stays there on touch screens too
-   rather than reaching the line below. The number grows by padding, so the text
-   around it doesn't move */
+   rather than reaching the line below. The number's area is an ::after, so its
+   focus ring stays round the number. It grows forward and down from the
+   number, never back over what comes before */
 .prose a[data-footnote-ref] {
-  padding-block: calc((1.5rem - 1em) / 2);
-  padding-inline: calc(0.75rem - 0.15em);
-  margin-inline: calc(0.15em - 0.75rem);
+  position: relative;
+}
+
+.prose a[data-footnote-ref]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: max(100%, 1.5rem);
+  block-size: max(100%, 1.5rem);
+}
+
+/* Another link that close, such as one straight after the number, stays above
+   its area and takes its own press */
+.prose
+  :is(p, li, td, th, dd):has(a[data-footnote-ref])
+  a:not([data-footnote-ref]) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Room for the area in a table's last column, which would scroll without it */
+.prose :is(td, th):last-child:has(a[data-footnote-ref]) {
+  padding-inline-end: 1.5rem;
 }
 
 .prose a[data-footnote-backref] {
@@ -89,16 +111,25 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -0.25rem -0.5rem -0.25rem -2rem;
-  border-radius: 0.5rem;
+  inset-block: -0.25rem;
+  inset-inline: -2rem -0.5rem;
+  border-radius: var(--gw-radius-m, 0.5rem);
   background: color-mix(in oklab, var(--blume-accent) 14%, transparent);
 }
 
 .prose sup:has(> a[data-footnote-ref]:target) {
-  border-radius: 0.25rem;
+  border-radius: var(--gw-radius-s, 0.25rem);
   background: color-mix(in oklab, var(--blume-accent) 24%, transparent);
   box-shadow: 0 0 0 0.25rem
     color-mix(in oklab, var(--blume-accent) 24%, transparent);
+}
+
+/* Forced colors drop both tints */
+@media (forced-colors: active) {
+  .prose section[data-footnotes] li:target::before,
+  .prose sup:has(> a[data-footnote-ref]:target) {
+    outline: 2px solid Highlight;
+  }
 }
 
 /* Even out the lines of a heading that wraps. :where keeps it at no
