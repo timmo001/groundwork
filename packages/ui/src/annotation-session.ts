@@ -4,6 +4,7 @@
  *
  * @module
  */
+import type { CommentPictures } from "./annotation-picture.js";
 import type {
   CommentStore,
   NewComment,
@@ -30,11 +31,24 @@ export interface AnnotationSessionOptions {
    */
   readonly anchor: (id: string) => Element | null | undefined;
   /**
+   * What gets the focus back from a comment's card, when that isn't what it
+   * opened beside, such as the mark on a box.
+   */
+  readonly focus?: (id: string) => HTMLElement | null | undefined;
+  /**
+   * Brings a comment's mark into what's shown before its card opens, such as
+   * by turning to its picture.
+   */
+  readonly reveal?: (comment: Comment) => void | Promise<void>;
+  /**
    * A comment's mark is gone, deleted or closed while empty: put the focus
    * back somewhere.
    */
   readonly discarded?: (comment: Comment) => void;
 }
+
+/** Pictures of what's marked, now or once they're cut out. */
+type Cut = CommentPictures | Promise<CommentPictures | undefined> | undefined;
 
 /** Wires the parts together. `stop` undoes it. */
 export const annotationSession = ({
@@ -44,6 +58,8 @@ export const annotationSession = ({
   send,
   draw,
   anchor,
+  focus,
+  reveal,
   discarded,
 }: AnnotationSessionOptions) => {
   const listening = new AbortController();
@@ -82,7 +98,46 @@ export const annotationSession = ({
     await draw(shown());
   };
 
+  // Cutting out a large picture takes a while, so the card doesn't wait for
+  // it, and Send does
+  const cutting = new Set<Promise<void>>();
+
+  const attach = (id: string, target: Comment["target"], cut: Cut) => {
+    if (cut === undefined) return;
+
+    const work = Promise.resolve(cut)
+      .then(async (pictures) => {
+        const added = pending?.comment.id === id;
+        const now = added ? pending?.comment.target : undefined;
+
+        if (added && now === target && pending !== undefined) {
+          pending = { ...pending, with: { ...pending.with, pictures } };
+        }
+
+        await store.flush();
+
+        const comment =
+          card.open && card.comment?.id === id
+            ? card.comment
+            : store.comments.find((each) => each.id === id);
+
+        // Moved again since, so these are of the wrong part
+        if (
+          comment === undefined ||
+          JSON.stringify(comment.target) !== JSON.stringify(target)
+        ) {
+          return;
+        }
+
+        await store.save(comment, pictures);
+      })
+      .finally(() => cutting.delete(work));
+
+    cutting.add(work);
+  };
+
   const show = async (comment: Comment) => {
+    await reveal?.(comment);
     await render();
 
     const at = anchor(comment.id) ?? undefined;
@@ -91,7 +146,7 @@ export const annotationSession = ({
     card.unplaced = store.unplaced.has(comment.id);
     card.crop = store.pictures(comment.id)?.crop;
     at?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    await card.show(at);
+    await card.show(at, focus?.(comment.id) ?? undefined);
   };
 
   store.addEventListener("change", () => void render(), { signal });
@@ -149,7 +204,7 @@ export const annotationSession = ({
   bar.addEventListener(
     "annotation-send",
     () => {
-      void store.send(send);
+      void Promise.allSettled(cutting).then(() => store.send(send));
     },
     { signal },
   );
@@ -170,10 +225,38 @@ export const annotationSession = ({
 
   return {
     /** Starts a new comment and opens its card. */
-    start: async (added: NewComment) => {
+    start: async ({
+      pictures,
+      ...added
+    }: Omit<NewComment, "pictures"> & { readonly pictures?: Cut }) => {
       await store.ready;
-      pending = { comment: store.draft(added), with: added };
-      await show(pending.comment);
+
+      const comment = store.draft(added);
+
+      pending = { comment, with: added };
+      attach(comment.id, comment.target, pictures);
+      await show(comment);
+
+      // What was typed to start it is already something to keep
+      if (added.text) await store.save(comment);
+    },
+    /** Puts a comment somewhere else, such as a resized box, and keeps it. */
+    move: async (id: string, target: Comment["target"], pictures?: Cut) => {
+      const comment = shown().find((each) => each.id === id);
+
+      if (comment === undefined) return;
+
+      const next = { ...comment, target };
+
+      if (pending?.comment.id === id) {
+        pending = { comment: next, with: { ...pending.with, target } };
+      }
+
+      if (card.comment?.id === id) card.comment = next;
+
+      attach(id, target, pictures);
+      await store.save(next);
+      await render();
     },
     /** Opens a comment's card, as a press on its mark does. */
     open: async (id: string) => {

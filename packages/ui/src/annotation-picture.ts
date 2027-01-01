@@ -29,7 +29,8 @@ const digest = async (bytes: Blob) => {
     .join("");
 };
 
-const fileName = (url: string) => {
+/** The name a picture's address gives it. */
+export const pictureName = (url: string) => {
   if (url.startsWith("data:") || url.startsWith("blob:")) return "picture";
 
   return new URL(url, location.href).pathname.split("/").at(-1) || url;
@@ -49,7 +50,7 @@ export const pictureOf = async (
   const bytes = await readBytes(url);
 
   return {
-    name: name ?? fileName(url),
+    name: name ?? pictureName(url),
     // `crypto.subtle` is only there on HTTPS and localhost
     hash:
       bytes === undefined || globalThis.crypto?.subtle === undefined

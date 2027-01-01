@@ -34,6 +34,8 @@ export interface NewComment {
   readonly target: Target;
   readonly where: string;
   readonly pictures?: CommentPictures | undefined;
+  /** What was typed to start it. */
+  readonly text?: string | undefined;
 }
 
 interface Kept {
@@ -173,7 +175,7 @@ export class CommentStore extends EventTarget {
    * Starts a comment without keeping it. It's only stored once `save` gets it
    * with text or a thumbs up.
    */
-  draft({ target, where }: NewComment): Comment {
+  draft({ target, where, text = "" }: NewComment): Comment {
     const now = Date.now();
 
     return {
@@ -181,7 +183,7 @@ export class CommentStore extends EventTarget {
       number: this.nextNumber,
       target,
       where,
-      text: "",
+      text,
       thumbsUp: false,
       created: now,
       updated: now,
@@ -236,7 +238,8 @@ export class CommentStore extends EventTarget {
 
       const unchanged =
         kept?.comment.text === comment.text &&
-        kept.comment.thumbsUp === comment.thumbsUp;
+        kept.comment.thumbsUp === comment.thumbsUp &&
+        JSON.stringify(kept.comment.target) === JSON.stringify(comment.target);
 
       const batch = unchanged ? kept.comment.batch : undefined;
 
