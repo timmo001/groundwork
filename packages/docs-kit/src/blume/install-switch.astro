@@ -1,0 +1,221 @@
+---
+/**
+ * `<InstallSwitch>`: install commands with a switch for the platform and one
+ * for the variant, each `<InstallOption>` inside it a panel. The panels share
+ * one place, so switching never moves the page, and it starts on the
+ * visitor's own system when a platform's name says which that is. Without
+ * JavaScript every panel shows, under its name.
+ */
+import "@timmo001/groundwork-tokens/themes.css";
+
+interface Props {
+  /** The page with the full install steps. */
+  href?: string;
+  /** Defaults to `Full install steps`. */
+  linkLabel?: string;
+}
+
+const { href, linkLabel = "Full install steps" } = Astro.props;
+---
+
+<div class="gw-install" data-gw-install>
+  <div class="gw-install-switches not-prose">
+    <gw-segmented label="Platform" overflow data-gw-install-platform
+    ></gw-segmented>
+    <gw-segmented label="Variant" overflow data-gw-install-variant
+    ></gw-segmented>
+  </div>
+  <div class="gw-install-panels">
+    <slot />
+  </div>
+  {href && (
+    <p>
+      <a href={href}>{linkLabel}</a>
+    </p>
+  )}
+</div>
+
+<script>
+  import "@timmo001/groundwork-ui/define/gw-segmented.ts";
+  import { GwSegmented } from "@timmo001/groundwork-ui/gw-segmented.ts";
+
+  import { docsTheme, onDocsTheme } from "./docs-theme.ts";
+
+  /** The visitor's system, by the name a platform would have. */
+  const system = () => {
+    const agent = navigator.userAgent;
+
+    if (/Android/.test(agent)) return "android";
+
+    // An iPad says it's a Mac, but a Mac has no touch screen
+    if (
+      /iPhone|iPad|iPod/.test(agent) ||
+      (/Mac/.test(agent) && navigator.maxTouchPoints > 1)
+    ) {
+      return "ios";
+    }
+
+    if (/Windows/.test(agent)) return "windows";
+
+    if (/Mac/.test(agent)) return "macos";
+
+    if (/Linux|X11/.test(agent)) return "linux";
+
+    return undefined;
+  };
+
+  const installs = () =>
+    [...document.querySelectorAll("div[data-gw-install]")].filter(
+      (install) => install instanceof HTMLElement,
+    );
+
+  const segmented = (install: Element, selector: string) => {
+    const control = install.querySelector(selector);
+
+    return control instanceof GwSegmented ? control : undefined;
+  };
+
+  const show = (control: GwSegmented, names: readonly string[]) => {
+    control.setAttribute(
+      "options",
+      JSON.stringify(names.map((name) => ({ value: name, label: name }))),
+    );
+  };
+
+  const setupInstall = (install: HTMLElement) => {
+    const platforms = segmented(install, "[data-gw-install-platform]");
+    const variants = segmented(install, "[data-gw-install-variant]");
+
+    const options = [
+      ...install.querySelectorAll("div[data-gw-install-option]"),
+    ].filter((option) => option instanceof HTMLElement);
+
+    if (!platforms || !variants || options.length === 0) return;
+
+    const named = (platform: string) =>
+      options.filter((option) => option.dataset.platform === platform);
+
+    // The variant last picked on each platform
+    const picked = new Map<string, string>();
+
+    const choose = (platform: string) => {
+      const own = named(platform);
+      const names = own.flatMap((option) => option.dataset.variant ?? []);
+      const variant = picked.get(platform) ?? names[0] ?? "";
+
+      const chosen =
+        own.find((option) => option.dataset.variant === variant) ?? own[0];
+
+      for (const option of options) {
+        option.toggleAttribute("data-chosen", option === chosen);
+      }
+
+      platforms.value = platform;
+      show(variants, names);
+      variants.value = variant;
+      // One variant is nothing to pick, and its room is kept
+      variants.style.visibility = names.length > 1 ? "" : "hidden";
+    };
+
+    const all = [
+      ...new Set(options.flatMap((option) => option.dataset.platform ?? [])),
+    ];
+
+    show(platforms, all);
+
+    platforms.addEventListener("change", () => choose(platforms.value));
+
+    variants.addEventListener("change", () => {
+      picked.set(platforms.value, variants.value);
+      choose(platforms.value);
+    });
+
+    const own = system();
+
+    choose(all.find((name) => name.toLowerCase() === own) ?? all[0] ?? "");
+  };
+
+  // Groundwork's controls take their colors from these
+  const follow = () => {
+    const { theme, mode } = docsTheme();
+
+    for (const install of installs()) {
+      if (theme !== undefined) install.dataset.gwTheme = theme;
+
+      install.dataset.gwMode = mode;
+    }
+  };
+
+  const known = new WeakSet<Element>();
+
+  const setup = () => {
+    follow();
+
+    for (const install of installs()) {
+      if (known.has(install)) continue;
+
+      known.add(install);
+      setupInstall(install);
+    }
+  };
+
+  onDocsTheme(follow);
+
+  setup();
+
+  document.addEventListener("astro:after-swap", setup);
+</script>
+
+<style>
+  .gw-install-switches {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    /* The switches' room is kept before the script fills them */
+    .gw-install-switches {
+      display: grid;
+      grid-auto-rows: 3rem;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .gw-install:has(:global([data-variant])) .gw-install-switches {
+      grid-template-rows: 3rem 3rem;
+    }
+
+    .gw-install:not(:has(:global([data-variant])))
+      [data-gw-install-variant] {
+      display: none;
+    }
+
+    /* One place for every panel, as tall as the tallest */
+    .gw-install-panels {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gw-install-panels > :global([data-gw-install-option]) {
+      grid-area: 1 / 1;
+      visibility: hidden;
+    }
+
+    .gw-install-panels > :global([data-chosen]),
+    .gw-install-panels:not(:has(:global([data-chosen])))
+      > :global([data-gw-install-option]:first-child) {
+      visibility: visible;
+    }
+
+    /* The switches say which panel this is */
+    .gw-install-panels :global(.gw-install-name) {
+      position: absolute;
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

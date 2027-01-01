@@ -1,0 +1,26 @@
+---
+/**
+ * `<InstallOption>`: one panel of an `<InstallSwitch>`, for a platform and,
+ * where it has more than one, a variant. Its body is the command in a code
+ * block, which gets the docs' Copy button, and any words about it.
+ */
+interface Props {
+  /** Such as `Linux`, `Windows` or `macOS`. */
+  platform: string;
+  /** Such as `Arch` or `mise`. */
+  variant?: string;
+}
+
+const { platform, variant } = Astro.props;
+---
+
+<div
+  data-gw-install-option
+  data-platform={platform}
+  data-variant={variant}
+>
+  <p class="gw-install-name">
+    <strong>{variant ? `${platform}: ${variant}` : platform}</strong>
+  </p>
+  <slot />
+</div>
