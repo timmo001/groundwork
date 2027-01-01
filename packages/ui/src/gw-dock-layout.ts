@@ -290,9 +290,16 @@ export class GwDockLayout extends GwElement {
         min-block-size: 0;
       }
 
+      /* The handles are outside what clips: WebKit can't press a menu that
+         opens inside an element that does */
       .layout {
         position: relative;
         block-size: 100%;
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
         overflow: hidden;
       }
 
@@ -347,7 +354,8 @@ export class GwDockLayout extends GwElement {
         visibility: hidden;
       }
 
-      /* Over the pane's edge, without a column of its own */
+      /* Over the pane's edge, without a column of its own, and never past
+         the frame's, which would widen the page */
       .handle {
         position: absolute;
         inset-block: 0;
@@ -355,14 +363,18 @@ export class GwDockLayout extends GwElement {
       }
 
       .handle.start {
-        inset-inline-start: calc(
-          var(--start-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2
+        inset-inline-start: clamp(
+          0px,
+          var(--start-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2,
+          100% - var(--gw-resize-handle-size, 1.5rem)
         );
       }
 
       .handle.end {
-        inset-inline-end: calc(
-          var(--end-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2
+        inset-inline-end: clamp(
+          0px,
+          var(--end-size, 0px) - var(--gw-resize-handle-size, 1.5rem) / 2,
+          100% - var(--gw-resize-handle-size, 1.5rem)
         );
       }
 
@@ -374,7 +386,7 @@ export class GwDockLayout extends GwElement {
         -webkit-user-select: none;
       }
 
-      .layout:has(> .handle[dragging]) > :is(.main, .pane) {
+      .layout:has(> .handle[dragging]) > .clip > :is(.main, .pane) {
         pointer-events: none;
       }
 
@@ -407,7 +419,8 @@ export class GwDockLayout extends GwElement {
         /* The main area and the handles glide with a pane shown or hidden
            by someone, never while a handle's dragged or the window crosses
            a breakpoint */
-        .layout.glide > :is(.main, .handle) {
+        .layout.glide > .clip > .main,
+        .layout.glide > .handle {
           transition:
             inset-inline-start var(--gw-motion-slow)
               var(--gw-motion-easing-enter, var(--gw-motion-easing)),
@@ -415,7 +428,8 @@ export class GwDockLayout extends GwElement {
               var(--gw-motion-easing-enter, var(--gw-motion-easing));
         }
 
-        .layout.glide.closing > :is(.main, .handle) {
+        .layout.glide.closing > .clip > .main,
+        .layout.glide.closing > .handle {
           transition-timing-function: var(
             --gw-motion-easing-exit,
             var(--gw-motion-easing)
@@ -426,15 +440,11 @@ export class GwDockLayout extends GwElement {
            the pane and the main area's edge do */
         @starting-style {
           .layout.glide > .handle.start {
-            inset-inline-start: calc(
-              0px - var(--gw-resize-handle-size, 1.5rem) / 2
-            );
+            inset-inline-start: 0px;
           }
 
           .layout.glide > .handle.end {
-            inset-inline-end: calc(
-              0px - var(--gw-resize-handle-size, 1.5rem) / 2
-            );
+            inset-inline-end: 0px;
           }
         }
       }
@@ -535,12 +545,16 @@ export class GwDockLayout extends GwElement {
   readonly #layout = h(
     "div",
     { class: "layout", part: "layout" },
-    this.#panes.start.aside,
-    this.#main,
-    this.#panes.end.aside,
+    h(
+      "div",
+      { class: "clip" },
+      this.#panes.start.aside,
+      this.#main,
+      this.#panes.end.aside,
+      this.#probe,
+    ),
     this.#panes.start.handle,
     this.#panes.end.handle,
-    this.#probe,
   );
 
   readonly #resizes = new ResizeObserver(() => {
