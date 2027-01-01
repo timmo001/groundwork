@@ -31,6 +31,8 @@ const root = new URL("..", import.meta.url).pathname;
 const defaultRuns = 100;
 const runs: Readonly<Record<string, number>> = {
   "changelog-seen": 200,
+  // Each run opens and closes many overlays in a browser
+  "overlay-stack": 50,
   storage: 200,
 };
 
