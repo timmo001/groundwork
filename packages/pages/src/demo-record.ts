@@ -539,26 +539,48 @@ const performer = (session: Session) => {
       down,
     });
 
-  const moveTo = async (x: number, y: number, seconds: number) => {
-    const from = session.mouse;
+  /**
+   * Eases from 0 to 1 against the clock, so a slow browser answers fewer times
+   * rather than making the movement longer.
+   */
+  const travel = async (
+    seconds: number,
+    move: (done: number) => Promise<void>,
+  ) => {
     const start = now();
-
-    note();
 
     for (;;) {
       const p = Math.min(1, (now() - start) / seconds);
 
-      session.mouse = {
-        x: from.x + (x - from.x) * ease(p),
-        y: from.y + (y - from.y) * ease(p),
-      };
-      await page.mouse.move(session.mouse.x, session.mouse.y);
-      note();
+      await move(ease(p));
 
       if (p === 1) return;
 
       await sleep(0.012);
     }
+  };
+
+  /** One of a row of actions, its time on camera counting how long it took. */
+  const paced = async (seconds: number, act: () => Promise<void>) => {
+    const start = now();
+
+    await act();
+    await sleep(Math.max(0, seconds - (now() - start)));
+  };
+
+  const moveTo = async (x: number, y: number, seconds: number) => {
+    const from = session.mouse;
+
+    note();
+
+    await travel(seconds, async (done) => {
+      session.mouse = {
+        x: from.x + (x - from.x) * done,
+        y: from.y + (y - from.y) * done,
+      };
+      await page.mouse.move(session.mouse.x, session.mouse.y);
+      note();
+    });
   };
 
   /** A pointer resting on what it pressed or dragged would keep it lit. */
@@ -688,16 +710,11 @@ const performer = (session: Session) => {
       notes.presses.push({ t: now(), ...toClip(from.x, from.y) });
       await touching("touchStart", [from]);
 
-      for (let step = 1; step <= 40; step++) {
-        await sleep(0.02);
+      await travel(1, async (done) => {
         await touching("touchMove", [
-          {
-            x: from.x + dx * ease(step / 40),
-            y: from.y + dy * ease(step / 40),
-          },
+          { x: from.x + dx * done, y: from.y + dy * done },
         ]);
-      }
-
+      });
       await touching("touchEnd", []);
     } else {
       await moveTo(from.x, from.y, 0.7);
@@ -798,8 +815,7 @@ const performer = (session: Session) => {
         await park();
 
         for (const letter of action.text) {
-          await page.keyboard.type(letter);
-          await sleep(0.07);
+          await paced(0.07, () => page.keyboard.type(letter));
         }
 
         await sleep(0.4);
@@ -810,10 +826,9 @@ const performer = (session: Session) => {
         for (const key of action.keys) {
           if (action.show) notes.keys.push({ t: now(), key });
 
-          await naming(`${at}: pressing ${key}`, () =>
-            page.keyboard.press(key),
+          await paced(action.show ? 0.45 : 0.2, () =>
+            naming(`${at}: pressing ${key}`, () => page.keyboard.press(key)),
           );
-          await sleep(action.show ? 0.45 : 0.2);
         }
 
         break;
