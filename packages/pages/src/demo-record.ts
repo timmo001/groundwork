@@ -246,8 +246,9 @@ const recordView = async (
 
   cdp.on("Page.screencastFrame", onFrame);
 
-  // The pointer rests low in the middle, where it covers nothing.
-  let mouse = { x: box.x + box.width * 0.6, y: box.y + box.height * 0.8 };
+  // The pointer rests low, past the middle, where it lights nothing.
+  const rest = { x: box.x + box.width * 0.6, y: box.y + box.height * 0.96 };
+  let mouse = rest;
   let down = false;
 
   if (!touch) await page.mouse.move(mouse.x, mouse.y);
@@ -306,7 +307,7 @@ const recordView = async (
 
     // Long enough to read the caption's first words before anything moves,
     // and to see what's highlighted before it's pressed.
-    await sleep(highlight === undefined ? 0.5 : 1.2);
+    await sleep(highlight === undefined ? 0.3 : 1.1);
 
     for (const selector of step.press ?? []) {
       const target = page.locator(selector);
@@ -333,7 +334,7 @@ const recordView = async (
         note();
       }
 
-      await sleep(1.1);
+      await sleep(0.7);
     }
 
     if (step.drag !== undefined) {
@@ -355,6 +356,19 @@ const recordView = async (
       down = false;
       await page.mouse.up();
       note();
+    }
+
+    // A pointer resting on what it pressed or dragged would keep it lit.
+    const pressed = (step.press?.length ?? 0) > 0 || step.drag !== undefined;
+
+    if (pressed && !touch) {
+      await sleep(0.25);
+      await moveTo(rest.x, rest.y, 0.5);
+    }
+
+    for (const key of step.quietKeys ?? []) {
+      await page.keyboard.press(key);
+      await sleep(0.2);
     }
 
     for (const key of step.keys ?? []) {

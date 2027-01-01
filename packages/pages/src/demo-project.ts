@@ -186,7 +186,7 @@ export const buildProject = (
     if (textSize !== undefined) textSizes.set(id, textSize);
   };
 
-  const titleFrames = seconds(2.6);
+  const titleFrames = seconds(2.2);
 
   markers["title"] = 0;
   // The first picture is the poster wherever the file is shared, so the title
@@ -396,7 +396,7 @@ export const buildProject = (
     start += frames;
   }
 
-  const endFrames = seconds(3);
+  const endFrames = seconds(2.4);
 
   markers["end"] = start;
   place("end", "end", 0, 0, {
