@@ -152,22 +152,19 @@ The host has to:
 
 ## Show it [#show]
 
-`docs/demos/manifest.json` holds each demo's props for docs-kit's [`<DemoVideo>`](/workflow/app-demos#video) under their own names: `src`, `poster`, `captions`, `width`, `height`, `title` and `crossorigin`. With `DemoVideo` in `components.ts`, a page in `docs/src/content/docs/` spreads them, leaving out the rest so it doesn't reach the player. Its `transcript` is the captions as a Markdown list: paste it inside.
+With `DemoVideo` in `components.ts`, a page shows a demo by its name in `docs/demos/manifest.json`:
 
 ```mdx
-import demos from "../../../demos/manifest.json";
-
-export const { transcript, length, size, made, hash, ...example } =
-  demos.demos.example;
-
-<DemoVideo {...example}>
-
-- Mute a speaker from the browser
-
-</DemoVideo>
+<DemoVideo demo="example" />
 ```
 
-Agents reading the page's Markdown get this source, not a link to the video, since the title and address aren't written on the page.
+docs-kit's [`<DemoVideo>`](/workflow/app-demos#video) takes the video, poster, captions, size, title, `crossorigin` and transcript from that entry. Anything you write on the page wins: `title`, `caption`, `loop`, the labels, and content inside it as the transcript.
+
+```mdx
+<DemoVideo demo="example" caption="Muting a speaker from the browser." loop />
+```
+
+Agents reading the page's Markdown get the title as a link to the video, the caption and the transcript. A name that isn't in the manifest, or a missing manifest, stops the build and says which names there are.
 
 The manifest also has the clip's `length` in seconds, its `size` in bytes, when it was `made`, and a `hash` of the demo file, its sound and what it watches. To read it elsewhere, take its schema from the package:
 

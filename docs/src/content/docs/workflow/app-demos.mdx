@@ -71,14 +71,21 @@ A finger swipes a row to the left, and the list closes the gap.
 </DemoVideo>
 ```
 
+For a clip made with [demo videos](/workflow/demo-videos#show), write its name instead. docs-kit fills in the rest from the docs folder's `demos/manifest.json`, including the transcript:
+
+```mdx
+<DemoVideo demo="example" />
+```
+
 The player is a [`gw-video`](/components/video) without Save. `width` and `height` hold its space before any script runs. It fills the page's column, no taller than `--gw-demo-video-max-height` (`min(70svh, 40rem)`), and a tall recording is never enlarged, so a phone keeps room to scroll past it. With `loop` it's [a silent loop that plays itself](/components/video#a-loop-that-plays-itself), which stays still for someone who asks for less motion. It follows the docs' theme, and without JavaScript it's a plain video with controls and captions. Agents reading the page's Markdown get the title as a link to the video, the caption and the transcript.
 
 | Prop | Default | What it does |
 | --- | --- | --- |
-| `src` | Required | The video |
-| `poster` | Required | The picture shown before it plays |
-| `width`, `height` | Required | The video's size in pixels |
-| `title` | Required | Names the video, and links to it in Markdown |
+| `demo` | None | A demo's name in the manifest, which fills in the video, its size, title, captions, `crossorigin` and transcript. What you write on the page wins |
+| `src` | Required without `demo` | The video |
+| `poster` | Required without `demo` | The picture shown before it plays |
+| `width`, `height` | Required without `demo` | The video's size in pixels |
+| `title` | Required without `demo` | Names the video, and links to it in Markdown |
 | `captions` | None | A WebVTT file |
 | `caption` | None | A line under the video |
 | `loop` | `false` | A silent loop that starts when it's on screen |

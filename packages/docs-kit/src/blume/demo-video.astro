@@ -5,31 +5,22 @@
  * transcript. With `loop` it's a silent loop that starts alone. The player
  * follows the docs' theme and mode, and without JavaScript it's a plain video.
  *
+ * With `demo`, the video and its transcript come from that entry in the docs
+ * folder's `demos/manifest.json`, and anything written on the page wins.
+ *
  * `width` and `height` hold its space before any script runs. It fills the
  * page's column, no taller than `--gw-demo-video-max-height`, and a tall one
  * is never enlarged. Other attributes, such as `play-label`, go to `gw-video`.
  */
 import "@timmo001/groundwork-tokens/themes.css";
 
-interface Props {
-  /** The video's address. */
-  src: string;
-  /** The picture shown before it plays. */
-  poster: string;
-  /** The video's width in pixels. */
-  width: number | string;
-  /** The video's height in pixels. */
-  height: number | string;
-  /** Names the video, and links to it in the page's Markdown. */
-  title: string;
-  /** A WebVTT file of captions. */
-  captions?: string;
+import { readDemo, transcriptItems } from "./demo.ts";
+
+interface Shared {
   /** A line under the video. */
   caption?: string;
   /** A silent loop that starts when it's on screen. */
   loop?: boolean;
-  /** For captions or a video on another origin, which must allow this one. */
-  crossorigin?: "" | "anonymous" | "use-credentials";
   /** Defaults to `Transcript`. */
   transcriptLabel?: string;
   /** The captions track's name. Defaults to `English`. */
@@ -42,6 +33,50 @@ interface Props {
   "retry-label"?: string;
   "failed-label"?: string;
 }
+
+/** A demo from the manifest, by its name there. */
+interface Named extends Shared {
+  demo: string;
+  /** Defaults to the demo's title. */
+  title?: string;
+  src?: never;
+  poster?: never;
+  width?: never;
+  height?: never;
+  captions?: never;
+  crossorigin?: never;
+}
+
+/** A video described on the page. */
+interface Written extends Shared {
+  demo?: never;
+  /** The video's address. */
+  src: string;
+  /** The picture shown before it plays. */
+  poster: string;
+  /** The video's width in pixels. */
+  width: number | string;
+  /** The video's height in pixels. */
+  height: number | string;
+  /** Names the video, and links to it in the page's Markdown. */
+  title: string;
+  /** A WebVTT file of captions. */
+  captions?: string;
+  /** For captions or a video on another origin, which must allow this one. */
+  crossorigin?: "" | "anonymous" | "use-credentials";
+}
+
+type Props = Named | Written;
+
+/** The page's props over the demo's, and the demo's transcript. */
+const resolve = (props: Props): Written & { captionList?: string } => {
+  if (props.demo === undefined) return props;
+
+  const { demo, ...written } = props;
+  const { transcript, ...entry } = readDemo(demo);
+
+  return { ...entry, ...written, captionList: transcript };
+};
 
 const {
   src,
@@ -56,11 +91,14 @@ const {
   transcriptLabel = "Transcript",
   captionsLabel = "English",
   captionsLang = "en",
+  captionList = "",
   ...labels
-} = Astro.props;
+} = resolve(Astro.props);
 
 const ratio = Number(width) / Number(height);
-const transcript = Astro.slots.has("default");
+const body = Astro.slots.has("default");
+const items = body ? [] : transcriptItems(captionList);
+const transcript = body || items.length > 0;
 ---
 
 <figure
@@ -129,7 +167,15 @@ const transcript = Astro.slots.has("default");
           <details>
             <summary>{transcriptLabel}</summary>
             <div class="gw-demo-video-transcript">
-              <slot />
+              {body ? (
+                <slot />
+              ) : (
+                <ul>
+                  {items.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           </details>
         )}

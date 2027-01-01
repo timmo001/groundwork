@@ -170,7 +170,9 @@ someone who asks for less motion. `width` and `height` hold its space, and
 without JavaScript it's a plain video. Import it from
 `@timmo001/docs-kit/blume/demo-video.astro` in `components.ts`, as
 `DemoFrame`. [App demos](https://groundwork.timmo.dev/workflow/app-demos#video)
-lists its props and says which of the two to use.
+lists its props and says which of the two to use. A clip in the docs folder's
+`demos/manifest.json`, which `groundwork-pages demo` writes, needs only its
+name: `<DemoVideo demo="example" />`.
 
 ```mdx
 <DemoVideo

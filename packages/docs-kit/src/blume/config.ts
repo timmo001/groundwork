@@ -9,6 +9,8 @@ import { cloudflare } from "blume/deploy";
 import { filesystem, githubReleases } from "blume/sources";
 import type { GithubReleasesOptions } from "blume/sources";
 
+import { readDemo } from "./demo.ts";
+
 /**
  * How {@link docsConfig} reads the repository's GitHub releases into the
  * changelog: Blume's `githubReleases()` options, with the repository taken
@@ -123,18 +125,28 @@ export const docsConfig = ({
           ? `[${title}](${src})`
           : null,
       // A video is its link, its caption and the transcript, which is its body
-      DemoVideo: ({ props: { src, title, caption }, children }) =>
-        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Blume hands a prop over as whatever value the page wrote
-        typeof src === "string" && typeof title === "string"
+      // or, for a demo by name, the manifest's
+      DemoVideo: ({ props: { demo, ...written }, children }) => {
+        const entry =
+          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Blume hands a prop over as whatever value the page wrote
+          typeof demo === "string" ? readDemo(demo) : undefined;
+
+        const src = written.src ?? entry?.src;
+        const title = written.title ?? entry?.title;
+        const { caption } = written;
+
+        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- as above
+        return typeof src === "string" && typeof title === "string"
           ? [
               `[${title}](${src})`,
               // oxlint-disable-next-line anti-slop/no-runtime-typeof -- as above
               typeof caption === "string" ? caption : "",
-              children,
+              children || entry?.transcript,
             ]
               .filter(Boolean)
               .join("\n\n")
-          : null,
+          : null;
+      },
       ...agents?.markdownComponents,
     },
   },
