@@ -587,12 +587,19 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-text-primary);
       }
 
-      /* In a list with marks, an icon or swatch takes a mark's width and an
-         option with none keeps it empty, so labels line up */
-      [data-marks] .option > .icon {
+      /* In a list with marks, an option's icon or swatch takes a mark's width
+         and an option with neither keeps it empty, so labels line up */
+      [data-marks] .option > [part="option-icon"] {
         margin-inline: calc(
           (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2
         );
+      }
+
+      /* A swatch beside a mark or an icon has its room already */
+      [data-marks]
+        .option
+        > .swatch:not(:is(gw-mark, [part="option-icon"]) + .swatch) {
+        margin-inline: calc((var(--gw-mark-size, 1.25rem) - 0.625rem) / 2);
       }
 
       .lead-space {
