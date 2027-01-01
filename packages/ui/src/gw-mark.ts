@@ -196,6 +196,9 @@ export class GwMark extends GwElement {
 
       .letters::before {
         content: attr(data-letters);
+        /* No alt text, so screen readers pass over them. The line above is for
+           browsers without it */
+        content: attr(data-letters) / "";
       }
 
       .icon {
