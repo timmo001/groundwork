@@ -842,6 +842,7 @@ export class GwVideo extends GwElement {
 
   protected override update(changed: ReadonlySet<string>) {
     const video = this.#video;
+
     // A browser reads `crossorigin` as it loads, so a new one starts over
     const fresh =
       changed.has("src") ||
@@ -1145,8 +1146,10 @@ export class GwVideo extends GwElement {
   /** Back to the start, for a new source. */
   #reset() {
     const active = this.shadowRoot?.activeElement;
+
     const focused =
       active === this.#video || (active !== null && active === this.#toggle);
+
     const loaded = this.#video.hasAttribute("src");
 
     this.#abort();
@@ -1575,6 +1578,7 @@ export class GwVideo extends GwElement {
 
   #fail(code: number | undefined) {
     const active = this.shadowRoot?.activeElement;
+
     const focused =
       active === this.#video ||
       active === this.#cover ||

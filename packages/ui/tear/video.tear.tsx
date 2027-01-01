@@ -62,85 +62,81 @@ const expected: Readonly<Record<Op, (snap: Snap) => boolean>> = {
 };
 
 /**
- * An `autoplay` player in the page: on screen, with less motion or not. The
- * person gives it sound, scrolls away and comes back.
+ * Runs in the page: an `autoplay` player, on screen. With less motion it's
+ * left to itself; otherwise the person gives it sound, scrolls away and comes
+ * back.
  */
-const alone = async (tab: import("playwright").Page, still: boolean) => {
-  await tab.emulateMedia({ reducedMotion: still ? "reduce" : "no-preference" });
-  await tab.evaluate(
-    async ([quiet, data]) => {
-      const root = document.querySelector("#videos");
-      const player = document.createElement("gw-video");
-      const muted: boolean[] = [];
+const runAlone = async ([quiet, data]: readonly [boolean, string]) => {
+  const root = document.querySelector("#videos");
+  const player = document.createElement("gw-video");
+  const muted: boolean[] = [];
 
-      // Asking for sound, which `autoplay` is to overrule
-      player.muted = false;
-      player.autoplay = true;
-      player.loop = true;
-      player.src = data;
+  // Asking for sound, which `autoplay` is to overrule
+  player.muted = false;
+  player.autoplay = true;
+  player.loop = true;
+  player.src = data;
 
-      const next = (name: string) =>
-        new Promise((resolve) => {
-          player.video.addEventListener(name, resolve, { once: true });
-        });
+  const next = (name: string) =>
+    new Promise((resolve) => {
+      player.video.addEventListener(name, resolve, { once: true });
+    });
 
-      const started = next("playing");
+  const started = next("playing");
 
-      root?.replaceChildren(player);
+  root?.replaceChildren(player);
 
-      if (quiet) {
-        // Past the player's own observer, which was made first
-        await player.updateComplete;
-        await new Promise<void>((resolve) => {
-          const seen = new IntersectionObserver(() => {
-            seen.disconnect();
-            resolve();
-          });
-
-          seen.observe(player);
-        });
-      } else {
-        await started;
-        muted.push(player.video.muted);
-        player.video.muted = false;
-
-        const stopped = next("pause");
-
-        player.style.marginTop = "2000px";
-        await stopped;
-
-        const again = next("playing");
-
-        player.style.marginTop = "0";
-        await again;
-        muted.push(player.video.muted);
-      }
-
-      Object.assign(window, {
-        snap: JSON.stringify({
-          op: quiet ? "still" : "alone",
-          muted: muted.join(","),
-          src: quiet ? player.video.getAttribute("src") : null,
-          paused: player.video.paused,
-          cover:
-            player.shadowRoot?.querySelector<HTMLElement>("[part=cover]")
-              ?.hidden === false,
-          failed:
-            player.shadowRoot
-              ?.querySelector("[part=error]")
-              ?.hasAttribute("data-failed") ?? false,
-        }),
+  if (quiet) {
+    // Past the player's own observer, which was made first
+    await player.updateComplete;
+    await new Promise<void>((resolve) => {
+      const seen = new IntersectionObserver(() => {
+        seen.disconnect();
+        resolve();
       });
-    },
-    [still, clip] as const,
-  );
+
+      seen.observe(player);
+    });
+  } else {
+    await started;
+    muted.push(player.video.muted);
+    player.video.muted = false;
+
+    const stopped = next("pause");
+
+    player.style.marginTop = "2000px";
+    await stopped;
+
+    const again = next("playing");
+
+    player.style.marginTop = "0";
+    await again;
+    muted.push(player.video.muted);
+  }
+
+  const part = (name: string) =>
+    player.shadowRoot?.querySelector(`[part=${name}]`);
+
+  Object.assign(window, {
+    snap: JSON.stringify({
+      op: quiet ? "still" : "alone",
+      muted: muted.join(","),
+      src: quiet ? player.video.getAttribute("src") : null,
+      paused: player.video.paused,
+      cover: part("cover")?.hasAttribute("hidden") === false,
+      failed: part("error")?.hasAttribute("data-failed") ?? false,
+    }),
+  });
 };
 
 const page = browser<void, Act, string>({
   viewport: { width: 900, height: 700 },
   act: async (tab, { op }) => {
     if (op === "alone" || op === "still") {
-      await alone(tab, op === "still");
+      await tab.emulateMedia({
+        reducedMotion: op === "still" ? "reduce" : "no-preference",
+      });
+      await tab.evaluate(runAlone, [op === "still", clip] as const);
 
       return;
     }
