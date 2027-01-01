@@ -306,6 +306,7 @@ export default defineConfig(
               "/workflow/deploying",
               "/workflow/app-demos",
               "/workflow/demo-videos",
+              "/workflow/landing-pages",
               {
                 label: "Conventions",
                 root: "/workflow/conventions",
