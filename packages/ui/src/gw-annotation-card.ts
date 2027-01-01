@@ -528,7 +528,8 @@ export class GwAnnotationCard extends GwElement {
     if (!wanted) return;
 
     const rect = anchor.getBoundingClientRect();
-    const top = (window.visualViewport?.offsetTop ?? 0) + margin;
+    // Twice over at the top, for a badge centered on the edge of what's marked
+    const top = (window.visualViewport?.offsetTop ?? 0) + 2 * margin;
     const bottom = document.documentElement.clientHeight - covered - margin;
 
     // The top wins where the room is less than the mark
