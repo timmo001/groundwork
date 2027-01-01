@@ -9,6 +9,7 @@
 import type { Card } from "./demo-cards.ts";
 import { rate, stage, type Built, type Clip } from "./demo-project.ts";
 import type { Take } from "./demo-record.ts";
+import { must, run } from "./demo-run.ts";
 
 /** The smallest text, in the finished picture's pixels. */
 export const leastText = 18;
@@ -142,27 +143,20 @@ const leastRange = 12;
 const blankAt = async (video: string) => {
   const small = { width: 192, height: 108 };
 
-  const ffmpeg = Bun.spawn(
-    [
-      "ffmpeg",
-      "-v",
-      "error",
-      "-i",
-      video,
-      "-vf",
-      `fps=10,scale=${small.width}:${small.height},format=gray`,
-      "-f",
-      "rawvideo",
-      "-",
-    ],
-    { stderr: "inherit" },
-  );
+  const { stdout: bytes } = await must(`Reading ${video}`, [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-i",
+    video,
+    "-vf",
+    `fps=10,scale=${small.width}:${small.height},format=gray`,
+    "-f",
+    "rawvideo",
+    "-",
+  ]);
 
-  const bytes = new Uint8Array(await new Response(ffmpeg.stdout).arrayBuffer());
-
-  if ((await ffmpeg.exited) !== 0 || bytes.length === 0) {
-    throw new Error(`ffmpeg couldn't read ${video}`);
-  }
+  if (bytes.length === 0) throw new Error(`ffmpeg couldn't read ${video}`);
 
   const size = small.width * small.height;
   const blank: number[] = [];
@@ -207,15 +201,12 @@ export const checkClip = async (
 
   // Without --strict-health or --check-audio, which refuse ordinary
   // interface clips: this is the flash limit.
-  const qa = Bun.spawn([bloodshot, "qa", "--video", video], {
-    stdout: "pipe",
-    stderr: "pipe",
-  });
+  const qa = await run([bloodshot, "qa", "--video", video]);
 
-  const said = await new Response(qa.stdout).text();
-
-  if ((await qa.exited) !== 0) {
-    problems.push(`flashing or unreadable, says bloodshot qa:\n${said}`);
+  if (qa.code !== 0) {
+    problems.push(
+      `flashing or unreadable, says bloodshot qa:\n${qa.stdout.toString()}`,
+    );
   }
 
   return { problems, warnings: [] };

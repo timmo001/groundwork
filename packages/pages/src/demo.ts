@@ -41,7 +41,7 @@ import {
 } from "./demo-outputs.ts";
 import { buildProject, stage } from "./demo-project.ts";
 import { recordDemo, type Recording, type Take } from "./demo-record.ts";
-import { must, run, stopOnSignals } from "./demo-run.ts";
+import { hold, must, run, stopOnSignals } from "./demo-run.ts";
 import { checkSound, prepareSound } from "./demo-sound.ts";
 import { launchVideoBrowser } from "./video-browser.ts";
 
@@ -245,6 +245,7 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     { demo: true },
   );
 
+  const release = hold(() => browser.close());
   const cards = new Map<string, Card>();
   let colors: { background: string; border: string };
 
@@ -266,6 +267,7 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     timed("draw");
   } finally {
     await browser.close();
+    release();
   }
 
   const built = buildProject(demo, takes, cards, colors);
