@@ -1,14 +1,15 @@
 /**
  * A tear model test for `gw-mark`'s logo in Chromium: changing it between one
- * that loads, one that fails and none, in any order. The letters show unless a
- * logo has loaded, and the box keeps its size. `mise run test:browser` runs it.
+ * that loads, one that fails and none, in any order, and clearing one before it
+ * arrives. The letters show unless a logo has loaded, and the box keeps its
+ * size. `mise run test:browser` runs it.
  *
  * @module
  */
 import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
-type Logo = "loads" | "fails" | "none";
+type Logo = "loads" | "fails" | "none" | "cleared";
 
 /** An action for the page, routed to its node by the `ui` key. */
 interface Step {
@@ -29,9 +30,21 @@ const ui = browser<void, Logo, string>({
         none: "",
       };
 
-      mark?.setAttribute("logo", urls[next]);
+      mark?.setAttribute("logo", urls[next === "cleared" ? "loads" : next]);
       // The element updates in a microtask
       await Promise.resolve();
+
+      if (next === "cleared") {
+        mark?.setAttribute("logo", "");
+
+        // Loaded after the cleared one, so that one has answered by now
+        const later = new Image();
+
+        later.src = urls.loads;
+        await new Promise((resolve) => later.addEventListener("load", resolve));
+
+        return;
+      }
 
       const box = mark?.shadowRoot?.querySelector(".mark");
 
@@ -70,7 +83,7 @@ export default test<Step, { logo: Logo }, { ui: typeof ui }>({
   hosts: { ui },
   state: () => ({ logo: "none" }),
   choices: (): Choice<Step>[] =>
-    (["loads", "fails", "none"] as const).map((logo) =>
+    (["loads", "fails", "none", "cleared"] as const).map((logo) =>
       choice<Step>({ ui: logo }),
     ),
   act(w, { ui: logo }) {

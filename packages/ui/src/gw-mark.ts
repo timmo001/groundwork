@@ -249,7 +249,8 @@ export class GwMark extends GwElement {
 
   readonly #icon = createIcon("", { part: "icon" });
 
-  readonly #logo = h("img", { part: "logo", alt: "", draggable: "false" });
+  // A new one for each source, so an old image's late events are told apart
+  #logo: HTMLImageElement | undefined;
 
   #source = "";
 
@@ -280,14 +281,6 @@ export class GwMark extends GwElement {
   }
 
   protected override create(root: ShadowRoot) {
-    this.#logo.addEventListener("load", () => {
-      loadedLogos.add(this.#source);
-      this.#mark.dataset.logo = "loaded";
-    });
-    this.#logo.addEventListener("error", () => {
-      loadedLogos.delete(this.#source);
-      this.#mark.dataset.logo = "failed";
-    });
     this.#mark.append(this.#letters, this.#icon);
     root.append(this.#mark);
   }
@@ -346,21 +339,38 @@ export class GwMark extends GwElement {
     if (source === this.#source) return;
 
     this.#source = source;
+    this.#logo?.removeAttribute("src");
+    this.#logo?.remove();
+    this.#logo = undefined;
 
     // Without a logo there's no image at all, as a mark mostly has none
     if (source === "") {
-      this.#logo.remove();
       delete this.#mark.dataset.logo;
 
       return;
     }
 
     const loaded = loadedLogos.has(source);
+    const logo = h("img", { part: "logo", alt: "", draggable: "false" });
+
+    logo.addEventListener("load", () => {
+      if (logo !== this.#logo) return;
+
+      loadedLogos.add(source);
+      this.#mark.dataset.logo = "loaded";
+    });
+    logo.addEventListener("error", () => {
+      if (logo !== this.#logo) return;
+
+      loadedLogos.delete(source);
+      this.#mark.dataset.logo = "failed";
+    });
 
     this.#mark.dataset.logo = loaded ? "loaded" : "loading";
-    this.#logo.decoding = loaded ? "sync" : "async";
-    this.#logo.src = source;
-    this.#mark.append(this.#logo);
+    logo.decoding = loaded ? "sync" : "async";
+    logo.src = source;
+    this.#logo = logo;
+    this.#mark.append(logo);
   }
 
   // The theme's mode rather than the system's, from the scheme it sets. Forced
