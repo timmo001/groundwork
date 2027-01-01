@@ -649,7 +649,10 @@ ${String.raw({raw:e},...t)}
          current page, so those take the system's selection colors, and a
          disabled button its gray text */
       @media (forced-colors: active) {
+        /* Matches as much as the plain, outlined and filled tints above */
         :host([toggle][pressed]) .button,
+        :host([toggle][pressed][appearance]) .button,
+        :host([appearance]) .button.current,
         .button.current {
           color: HighlightText;
           background: Highlight;
