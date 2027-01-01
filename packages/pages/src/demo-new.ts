@@ -7,7 +7,8 @@ import { join, resolve } from "node:path";
 
 import { slugOf } from "./demo-outputs.ts";
 
-export const demoTemplate = `# A demo video of a web page. Make it with:
+export const demoTemplate = `---
+# A demo video of a web page. Make it with:
 #   groundwork-pages demo docs/demos/<this file> --base <address>
 # Every field: https://groundwork.timmo.dev/workflow/demo-videos
 
@@ -46,7 +47,9 @@ steps:
   #   caption: Find one by typing
   #   do:
   #     - go: "#/search"
-  #     - type: { in: 'role=textbox[name="Search"]', text: sourdough }
+  #     - type:
+  #         in: 'role=textbox[name="Search"]'
+  #         text: sourdough
   #     - keys: [ArrowDown, Enter]
   #     - wait: role=heading[name="Sourdough"]
 
