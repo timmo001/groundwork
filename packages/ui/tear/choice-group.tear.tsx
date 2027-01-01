@@ -53,7 +53,7 @@ const same = (a: readonly string[], b: readonly string[]) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 const page = browser<void, Act, string>({
-  viewport: { width: 400, height: 1200 },
+  viewport: { width: 400, height: 900 },
   act: async (tab, action) => {
     if (action.op === "reset") {
       await tab.evaluate(() => document.querySelector("form")?.reset());
@@ -61,19 +61,20 @@ const page = browser<void, Act, string>({
       return;
     }
 
-    const target = tab
-      .locator(`gw-choice-group#${action.group} .choice`)
-      .nth(action.index)
-      .locator(action.on === "label" ? "label" : ".picture");
-
-    await target.scrollIntoViewIfNeeded();
-
     // By the pointer, as a person would, disabled ones included
-    const box = await target.boundingBox();
+    const at = await tab.evaluate(({ group, index, on }) => {
+      const box = document
+        .querySelector(`gw-choice-group#${group}`)
+        ?.shadowRoot?.querySelectorAll(".choice")
+        [index]?.querySelector(on === "label" ? "label" : ".picture")
+        ?.getBoundingClientRect();
 
-    if (box !== null) {
-      await tab.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    }
+      return box === undefined
+        ? null
+        : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }, action);
+
+    if (at !== null) await tab.mouse.click(at.x, at.y);
   },
   observe: (tab) =>
     tab.evaluate(() => {
@@ -169,6 +170,8 @@ export default test<Step, State, { ui: typeof page }>({
       same(snap.value[group], before.value[group]),
     );
 
+    const item = items[last.index];
+
     if (last.on === "picture") {
       assert(unmoved, "picture-never-picks", `pressing it moved a choice`);
       assert(
@@ -176,16 +179,16 @@ export default test<Step, State, { ui: typeof page }>({
         "picture-opens",
         `${snap.opens - before.opens} gw-image-open events`,
       );
-    } else if (items[last.index]?.disabled === true) {
+    } else if (item?.disabled === true) {
       assert(unmoved, "disabled-never-picks", `a disabled choice moved`);
-    } else {
-      const picked = snap.value[last.group].includes(items[last.index]!.value);
-      const was = before.value[last.group].includes(items[last.index]!.value);
+    } else if (item !== undefined) {
+      const picked = snap.value[last.group].includes(item.value);
+      const was = before.value[last.group].includes(item.value);
 
       assert(
         picked === (last.group === "one" || !was),
         "press-picks",
-        `${items[last.index]!.value} picked ${picked}, was ${was}`,
+        `${item.value} picked ${picked}, was ${was}`,
       );
     }
   },
@@ -249,6 +252,8 @@ export async function mount(root: HTMLElement) {
     group.setAttribute("name", id);
     group.setAttribute("label", id);
     group.setAttribute("options", JSON.stringify(options));
+    // Short pictures, so both groups fit the window without scrolling
+    group.style.setProperty("--gw-choice-group-picture-ratio", "8 / 1");
 
     if (id === "one") group.setAttribute("value", "lemon");
     else {
