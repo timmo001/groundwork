@@ -58,6 +58,7 @@ const entries = manifest.modules
 // event's detail names are imported into the map from here
 const detailTypes = [
   { name: "CloseWay", from: "./scrim.js" },
+  { name: "DiffSelection", from: "./gw-diff.js" },
   { name: "GwImage", from: "./gw-image-viewer.js" },
   { name: "OptionItem", from: "./gw-option-list.js" },
 ];

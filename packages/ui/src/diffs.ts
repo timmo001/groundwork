@@ -87,7 +87,9 @@ export interface LibraryMetrics {
 
 export interface LibraryInstance<File extends LibraryFile> {
   render(props: {
-    fileDiff: File;
+    // Read from `processFile` alone: here it's optional in the library, which
+    // would make `File` possibly undefined
+    fileDiff: NoInfer<File>;
     fileContainer: HTMLElement;
     lineAnnotations: LibraryAnnotation[];
     forceRender: boolean;

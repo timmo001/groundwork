@@ -2,6 +2,8 @@
 
 import type { CloseWay } from "./scrim.js";
 
+import type { DiffSelection } from "./gw-diff.js";
+
 import type { GwImage } from "./gw-image-viewer.js";
 
 import type { OptionItem } from "./gw-option-list.js";

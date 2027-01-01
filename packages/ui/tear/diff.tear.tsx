@@ -71,29 +71,30 @@ const page = browser<void, Act, Seen>({
       const diff = document.querySelector("gw-diff");
       const container = diff?.shadowRoot?.querySelector("diffs-container");
 
-      const rows = [
-        ...(container?.shadowRoot?.querySelectorAll<HTMLElement>(
+      const rows = Array.from(
+        container?.shadowRoot?.querySelectorAll(
           '[data-line]:not([data-line-type="change-deletion"])',
-        ) ?? []),
-      ];
+        ) ?? [],
+      );
 
       // Which line each comment's top falls under
-      const notes = [
-        ...(diff?.querySelectorAll<HTMLElement>("[data-gw-note]") ?? []),
-      ].map((note) => {
-        const { top } = note.getBoundingClientRect();
+      const notes = Array.from(
+        diff?.querySelectorAll("[data-gw-note]") ?? [],
+        (note) => {
+          const { top } = note.getBoundingClientRect();
 
-        const above = rows.findLast(
-          (row) => row.getBoundingClientRect().bottom <= top + 1,
-        );
+          const above = rows
+            .filter((row) => row.getBoundingClientRect().bottom <= top + 1)
+            .at(-1);
 
-        return `${note.dataset.gwNote} under ${above?.dataset.line}`;
-      });
+          return `${note.getAttribute("data-gw-note")} under ${above?.getAttribute("data-line")}`;
+        },
+      );
 
       return {
         before: document.body.dataset.before ?? "",
         event: document.body.dataset.event ?? "",
-        notes: notes.toSorted(),
+        notes: notes.sort(),
       };
     }),
 });
@@ -171,7 +172,7 @@ export default test<Step, Model, { ui: typeof page }>({
       );
     }
 
-    const expected = noted.map((line) => `n${line} under ${line}`).toSorted();
+    const expected = noted.map((line) => `n${line} under ${line}`).sort();
 
     assert(
       JSON.stringify(seen.notes) === JSON.stringify(expected),
@@ -187,6 +188,8 @@ export async function mount(root: HTMLElement) {
   await import("@timmo001/groundwork-ui/define/gw-diff.js");
 
   const { setDiffsLoader } = await import("@timmo001/groundwork-ui/diffs.js");
+
+  const { on } = await import("@timmo001/groundwork-ui/on.js");
 
   const patch = [
     "diff --git a/a.ts b/a.ts",
@@ -238,14 +241,16 @@ export async function mount(root: HTMLElement) {
   setDiffsLoader(() => import("@pierre/diffs"));
   document.body.dataset.before = `loads:${idle} bare:${bare} fail:${failed}`;
 
-  diff.addEventListener("line-select", (event) => {
+  on(diff, "line-select", (event) => {
     const { path, side, start, endSide, end } = event.detail;
 
     document.body.dataset.event = `${path} ${side} ${start} ${endSide} ${end}`;
   });
+
   diff.renderNote = (entry, target) => {
     target.textContent = entry.id;
   };
+
   diff.patch = patch;
 
   for (let tries = 0; tries < 200; tries++) {
