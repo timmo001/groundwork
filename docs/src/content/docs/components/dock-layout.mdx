@@ -87,6 +87,47 @@ Below a side's breakpoint, its pane leaves the frame and opens as a [sheet](/com
 
 The start pane becomes a sheet where popups do, under 600px wide or 500px tall, and the end pane under `60rem` wide or 500px tall. `start-below` and `end-below` take another width as a CSS length, and `0` keeps a pane docked at every size. The layout reflects `start-narrow` and `end-narrow` while a pane is a sheet. `live` gives the sheets a lighter backdrop, for panes over something being watched.
 
+## Sheets from the bottom
+
+A pane's sheet comes from the pane's own side. `start-sheet-side` and `end-sheet-side` change that: `auto` opens it from the bottom where popups open as [bottom sheets](/components/sheet), under 600px wide or 500px tall, and from the pane's side on a wider screen that's still below the pane's breakpoint. `bottom` always opens it from the bottom. `edge` is the default.
+
+<Demo id="dock-layout-sheet" layout="stack">
+  <div style="block-size: 20rem; border: 1px solid var(--gw-color-border-quiet)">
+    <gw-dock-layout end-label="Details" end-below="1000rem" end-sheet-side="auto" end-sheet-open-at="largest" end-sheet-ask-before-close>
+      <gw-stack slot="end" style="padding: var(--gw-space-4)">
+        <gw-input label="Note" placeholder="Type here, then close the sheet"></gw-input>
+        <gw-card heading="Status">Running for 4 minutes.</gw-card>
+      </gw-stack>
+      <gw-stack style="padding: var(--gw-space-4)">
+        <gw-row gap="s">
+          <gw-button data-sample="dock-end" size="small" appearance="outlined" variant="neutral">Details</gw-button>
+        </gw-row>
+        <p>The main area stays in place, and the details open over it.</p>
+      </gw-stack>
+    </gw-dock-layout>
+  </div>
+</Demo>
+
+```html
+<gw-dock-layout end-label="Details" end-sheet-side="auto" end-sheet-open-at="largest" end-sheet-ask-before-close>
+  <section slot="end">...</section>
+  <main>...</main>
+</gw-dock-layout>
+```
+
+The demo's `end-below` is huge so its pane is a sheet at every width.
+
+Each side's sheet takes these from the [sheet](/components/sheet), with its defaults where they aren't set:
+
+| Attribute | What it sets |
+| --- | --- |
+| `start-sheet-open-at`, `end-sheet-open-at` | The size a bottom sheet opens at: `half` (the default) or `largest` |
+| `start-sheet-resize`, `end-sheet-resize` | How a bottom sheet sizes: `snap` (the default), `free` or `none` |
+| `start-sheet-drag-from`, `end-sheet-drag-from` | Where a finger drags it from: `anywhere` (the default) or `handle` |
+| `start-sheet-ask-before-close`, `end-sheet-ask-before-close` | After an edit, closing it asks whether to discard, as does `toggle()`. `close()` still closes at once, and the content stays as it was either way |
+
+A pane that fills its sheet can size itself to `--gw-sheet-body-height`, which an open bottom sheet sets.
+
 ## Motion
 
 A pane someone shows or hides slides in or out from its edge, and the main area glides with it, on `--gw-motion-slow` with the enter and exit easings. A pane that comes back as the window widens, or as the page loads, appears in place, and nothing glides while a handle is dragged. Under reduced motion nothing moves.
@@ -102,6 +143,8 @@ A pane someone shows or hides slides in or out from its edge, and the main area 
 | `start-handle`, `end-handle` | Each pane's `gw-resize-handle` |
 | `start-sheet`, `end-sheet` | Each pane's `gw-sheet` on a narrow screen |
 | `start-sheet-surface`, `start-sheet-header`, `start-sheet-close`, `start-sheet-heading`, `start-sheet-body` | The start sheet's pieces, and the same for `end-sheet-` |
+| `start-sheet-scrim`, `start-sheet-handle`, `start-sheet-back`, `start-sheet-footer` | Its clear layer over the page, bottom sheet bar, Back button and footer |
+| `start-sheet-discard`, `start-sheet-discard-question`, `start-sheet-discard-actions`, `start-sheet-discard-keep`, `start-sheet-discard-confirm` | The view that asks before discarding |
 
 ## Accessibility and other languages
 
@@ -112,6 +155,8 @@ Each docked pane is an `<aside>` named by its label, and its handle is a focusab
 | `start-label`, `end-label` | The panes' names, their handles' and their sheets' headings (`Navigation` and `Panel`) |
 | `close-label` | The sheets' close button (`Close`) |
 | `increase-label`, `decrease-label`, `reset-label` | The handles' menu (`Wider`, `Narrower` and `Reset size`) |
+| `handle-label` | A bottom sheet's bar (`Size`) |
+| `discard-question`, `keep-label`, `discard-label` | What the sheets ask before discarding (`Discard your changes?`, `Keep editing` and `Discard`) |
 
 ## API reference
 

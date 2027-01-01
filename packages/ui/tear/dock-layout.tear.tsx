@@ -9,10 +9,12 @@
  * pane, resizing the window across both breakpoints and below the room both
  * panes need, keeping both panes docked at every size with `*-below="0"`,
  * pressing inside a handle's menu
- * and letting go elsewhere, switching to right-to-left, and putting a new
- * layout in its place with the same `storage-key`, as a reload would.
+ * and letting go elsewhere, switching to right-to-left, opening each pane's
+ * sheet from its own side or the bottom with `*-sheet-side`, and putting a
+ * new layout in its place with the same `storage-key`, as a reload would.
  *
- * Whatever happens, each pane is a sheet exactly below its breakpoint; the
+ * Whatever happens, each pane is a sheet exactly below its breakpoint, and
+ * an open one comes from the edge its `*-sheet-side` says; the
  * panes are drawn at the widths kept under `storage-key`, squeezed end
  * first so the main area keeps `main-min`, and a pane squeezed to nothing
  * leaves the frame with its handle; a handle's separator never says its
@@ -29,6 +31,11 @@ import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
 type Side = "start" | "end";
+
+/** What a side's `*-sheet-side` says. */
+type From = "edge" | "auto" | "bottom";
+
+const froms: readonly From[] = ["edge", "auto", "bottom"];
 
 const sides: readonly Side[] = ["start", "end"];
 
@@ -55,6 +62,8 @@ type Act =
   | { readonly op: "motion"; readonly reduce: boolean }
   /** Sets both `*-below` to `0`, so the panes stay docked at every size, or back. */
   | { readonly op: "breakpoints"; readonly always: boolean }
+  /** Sets a side's `*-sheet-side`, open or not. */
+  | { readonly op: "sheet-side"; readonly side: Side; readonly from: From }
   /**
    * Opens a handle's menu, presses inside it, then lets go over the main
    * area, which is no drag.
@@ -69,6 +78,10 @@ interface PaneSnap {
   readonly open: boolean;
   readonly collapsed: boolean;
   readonly sheetOpen: boolean;
+  /** Its `*-sheet-side`. */
+  readonly from: From;
+  /** The edge its sheet was last placed at. */
+  readonly sheetEdge: string | null;
   /** Whether the docked pane is in the frame, not `hidden`. */
   readonly docked: boolean;
   /** The width it's drawn at, from the frame. */
@@ -394,6 +407,24 @@ const page = browser<void, Act, string>({
         return;
       }
 
+      case "sheet-side": {
+        await tab.evaluate(async (act) => {
+          const layout = document.querySelector("gw-dock-layout");
+
+          layout?.setAttribute(`${act.side}-sheet-side`, act.from);
+          await layout?.updateComplete;
+
+          // The sheet's own update places it
+          for (const sheet of layout?.shadowRoot?.querySelectorAll(
+            "gw-sheet",
+          ) ?? []) {
+            await sheet.updateComplete;
+          }
+        }, action);
+
+        return;
+      }
+
       case "menu": {
         const item = await tab.evaluate(async (side) => {
           const handle = [
@@ -462,6 +493,8 @@ const page = browser<void, Act, string>({
             "end-shortcut",
             "start-below",
             "end-below",
+            "start-sheet-side",
+            "end-sheet-side",
           ]) {
             const value = old?.getAttribute(name);
 
@@ -497,6 +530,12 @@ const page = browser<void, Act, string>({
         const handle = root?.querySelector(`[part=${side}-handle]`);
         const separator = handle?.shadowRoot?.querySelector("[role=separator]");
 
+        const surface = root
+          ?.querySelector(`[part=${side}-sheet]`)
+          ?.shadowRoot?.querySelector("[part=surface]");
+
+        const from = layout?.getAttribute(`${side}-sheet-side`) ?? "edge";
+
         const bound = (name: string) => {
           const value = separator?.getAttribute(name);
 
@@ -511,6 +550,8 @@ const page = browser<void, Act, string>({
             root
               ?.querySelector(`[part=${side}-sheet]`)
               ?.shadowRoot?.querySelector(":popover-open") != null,
+          from,
+          sheetEdge: surface?.getAttribute("data-side") ?? null,
           docked: aside instanceof HTMLElement && !aside.hidden,
           drawn: Number.parseFloat(
             style?.getPropertyValue(`--${side}-size`) || "0",
@@ -698,6 +739,13 @@ export default test<Step, State, { ui: typeof page }>({
       ...perSide,
       ...(sheet ? [pick({ op: "escape" }, 2)] : []),
       ...views.map((view) => pick({ op: "viewport", ...view })),
+      ...sides.flatMap((side) =>
+        froms.flatMap((from) =>
+          from === snap[side].from
+            ? []
+            : [pick({ op: "sheet-side", side, from })],
+        ),
+      ),
       pick({ op: "direction", rtl: !snap.rtl }),
       pick({ op: "motion", reduce: !snap.reduced }),
       pick({ op: "breakpoints", always: !snap.always }, 2),
@@ -733,6 +781,20 @@ export default test<Step, State, { ui: typeof page }>({
         !pane.sheetOpen || pane.narrow,
         "sheet-only-narrow",
         `${side}'s sheet is open while it's docked`,
+      );
+
+      // `auto` is the bottom where popups are, under 600px wide or 500px tall
+      const edge =
+        pane.from === "bottom" ||
+        (pane.from === "auto" &&
+          (snap.view.width < 600 || snap.view.height < 500))
+          ? "bottom"
+          : side;
+
+      assert(
+        !pane.sheetOpen || pane.sheetEdge === edge,
+        "sheet-from-edge",
+        `${side}'s sheet is at ${pane.sheetEdge}, not ${edge}, with sheet-side ${pane.from} at ${snap.view.width}x${snap.view.height}`,
       );
       assert(
         pane.open === showing(pane),

@@ -14,12 +14,38 @@ import { shortcutKey } from "./keys.js";
 import { keep, keptAt, sizesOf } from "./kept.js";
 import { reducedMotion } from "./motion.js";
 import { on } from "./on.js";
+import {
+  sheetDefaults,
+  type SheetOpenAt,
+  type SheetResize,
+} from "./sheet-drag.js";
 import { base } from "./styles.js";
 
 /** A side of a `gw-dock-layout`. */
 export type DockSide = "start" | "end";
 
 const sides: readonly DockSide[] = ["start", "end"];
+
+/** Where a side's sheet opens from; `edge` is the pane's own side. */
+export type DockSheetSide = "edge" | "auto" | "bottom";
+
+/** The sheets' parts, each exported as `start-sheet-*` and `end-sheet-*`. */
+const sheetParts = [
+  "surface",
+  "header",
+  "close",
+  "heading",
+  "body",
+  "scrim",
+  "handle",
+  "back",
+  "footer",
+  "discard",
+  "discard-question",
+  "discard-actions",
+  "discard-keep",
+  "discard-confirm",
+] as const;
 
 /** A side's widths in pixels: its default, least and most. */
 interface Limits {
@@ -105,6 +131,8 @@ const clamp = (value: number, { min, max }: Limits) =>
  *
  * Below a side's breakpoint, its pane leaves the frame and opens as a
  * `gw-sheet` from its edge instead; what's in it stays mounted as it moves.
+ * `start-sheet-side` and `end-sheet-side` open one from the bottom instead,
+ * and the other `*-sheet-*` attributes set how that sheet behaves.
  * `storage-key` keeps each side's width and whether it's hidden.
  *
  * @element gw-dock-layout
@@ -123,11 +151,25 @@ const clamp = (value: number, { min, max }: Limits) =>
  * @attr {boolean} end-collapsed - Hides the docked end pane.
  * @attr {string} start-below - The viewport width, as a CSS length, below which the start pane is a sheet; it's one under 500px tall too. Defaults to 600px; `0` keeps it docked.
  * @attr {string} end-below - The viewport width, as a CSS length, below which the end pane is a sheet; it's one under 500px tall too. Defaults to `60rem`; `0` keeps it docked.
+ * @attr {"edge"|"auto"|"bottom"} start-sheet-side - Where the start pane's sheet opens from: `edge`, the pane's own side; `auto`, the bottom where popups open as bottom sheets and the pane's side elsewhere; or `bottom`. Defaults to `edge`.
+ * @attr {"edge"|"auto"|"bottom"} end-sheet-side - The same for the end pane's sheet. Defaults to `edge`.
+ * @attr {"half"|"largest"} start-sheet-open-at - The start sheet's `open-at`, as a bottom sheet. Defaults to `half`.
+ * @attr {"half"|"largest"} end-sheet-open-at - The end sheet's `open-at`. Defaults to `half`.
+ * @attr {"snap"|"free"|"none"} start-sheet-resize - The start sheet's `resize`, as a bottom sheet. Defaults to `snap`.
+ * @attr {"snap"|"free"|"none"} end-sheet-resize - The end sheet's `resize`. Defaults to `snap`.
+ * @attr {"anywhere"|"handle"} start-sheet-drag-from - The start sheet's `drag-from`, as a bottom sheet. Defaults to `anywhere`.
+ * @attr {"anywhere"|"handle"} end-sheet-drag-from - The end sheet's `drag-from`. Defaults to `anywhere`.
+ * @attr {boolean} start-sheet-ask-before-close - The start sheet's `ask-before-close`.
+ * @attr {boolean} end-sheet-ask-before-close - The end sheet's `ask-before-close`.
  * @attr {string} start-shortcut - A key that shows or hides the start pane, such as `[`, never while typing. Defaults to none.
  * @attr {string} end-shortcut - A key that shows or hides the end pane, such as `]`, never while typing. Defaults to none.
  * @attr {string} storage-key - Keeps each pane's width and whether it's hidden under this key, and puts them back.
  * @attr {boolean} live - For panes over something being watched: the sheets' backdrop dims the page by 15% rather than 40%.
  * @attr {string} close-label - The sheets' close button's name, for an app in another language. Defaults to `Close`.
+ * @attr {string} handle-label - A bottom sheet's bar's name. Defaults to `Size`.
+ * @attr {string} discard-question - What `*-sheet-ask-before-close` asks. Defaults to `Discard your changes?`.
+ * @attr {string} keep-label - Its button that goes back to editing. Defaults to `Keep editing`.
+ * @attr {string} discard-label - Its button that closes without saving. Defaults to `Discard`.
  * @attr {string} increase-label - The handles' Wider entry. Defaults to `Wider`.
  * @attr {string} decrease-label - The handles' Narrower entry. Defaults to `Narrower`.
  * @attr {string} reset-label - The handles' Reset size entry. Defaults to `Reset size`.
@@ -152,12 +194,30 @@ const clamp = (value: number, { min, max }: Limits) =>
  * @csspart start-sheet-close - The start sheet's close button, a `gw-button`.
  * @csspart start-sheet-heading - The start sheet's heading.
  * @csspart start-sheet-body - The start sheet's content.
+ * @csspart start-sheet-scrim - The start sheet's clear layer over the page, which takes a click outside.
+ * @csspart start-sheet-handle - The start sheet's bar, as a bottom sheet.
+ * @csspart start-sheet-back - The start sheet's Back button.
+ * @csspart start-sheet-footer - The start sheet's footer.
+ * @csspart start-sheet-discard - The start sheet's view that asks before discarding.
+ * @csspart start-sheet-discard-question - Its question.
+ * @csspart start-sheet-discard-actions - Its buttons' row.
+ * @csspart start-sheet-discard-keep - The button that goes back to editing.
+ * @csspart start-sheet-discard-confirm - The button that discards.
  * @csspart end-sheet - The sheet the end pane opens in when narrow, a `gw-sheet`.
  * @csspart end-sheet-surface - The end sheet's surface.
  * @csspart end-sheet-header - The end sheet's header.
  * @csspart end-sheet-close - The end sheet's close button, a `gw-button`.
  * @csspart end-sheet-heading - The end sheet's heading.
  * @csspart end-sheet-body - The end sheet's content.
+ * @csspart end-sheet-scrim - The end sheet's clear layer over the page.
+ * @csspart end-sheet-handle - The end sheet's bar, as a bottom sheet.
+ * @csspart end-sheet-back - The end sheet's Back button.
+ * @csspart end-sheet-footer - The end sheet's footer.
+ * @csspart end-sheet-discard - The end sheet's view that asks before discarding.
+ * @csspart end-sheet-discard-question - Its question.
+ * @csspart end-sheet-discard-actions - Its buttons' row.
+ * @csspart end-sheet-discard-keep - The button that goes back to editing.
+ * @csspart end-sheet-discard-confirm - The button that discards.
  *
  * @cssprop --gw-dock-layout-background - The panes' surface. Defaults to `--gw-color-surface-lower`.
  * @cssprop --gw-dock-layout-border-color - The line on each pane's inner edge. Defaults to `--gw-color-border-quiet`.
@@ -191,11 +251,31 @@ export class GwDockLayout extends GwElement {
     },
     startBelow: { attribute: "start-below" },
     endBelow: { attribute: "end-below" },
+    startSheetSide: { attribute: "start-sheet-side" },
+    endSheetSide: { attribute: "end-sheet-side" },
+    startSheetOpenAt: { attribute: "start-sheet-open-at" },
+    endSheetOpenAt: { attribute: "end-sheet-open-at" },
+    startSheetResize: { attribute: "start-sheet-resize" },
+    endSheetResize: { attribute: "end-sheet-resize" },
+    startSheetDragFrom: { attribute: "start-sheet-drag-from" },
+    endSheetDragFrom: { attribute: "end-sheet-drag-from" },
+    startSheetAskBeforeClose: {
+      type: "boolean",
+      attribute: "start-sheet-ask-before-close",
+    },
+    endSheetAskBeforeClose: {
+      type: "boolean",
+      attribute: "end-sheet-ask-before-close",
+    },
     startShortcut: { attribute: "start-shortcut" },
     endShortcut: { attribute: "end-shortcut" },
     storageKey: { attribute: "storage-key" },
     live: { type: "boolean", reflect: true },
     closeLabel: { attribute: "close-label" },
+    handleLabel: { attribute: "handle-label" },
+    discardQuestion: { attribute: "discard-question" },
+    keepLabel: { attribute: "keep-label" },
+    discardLabel: { attribute: "discard-label" },
     increaseLabel: { attribute: "increase-label" },
     decreaseLabel: { attribute: "decrease-label" },
     resetLabel: { attribute: "reset-label" },
@@ -398,6 +478,34 @@ export class GwDockLayout extends GwElement {
   declare startBelow: string;
   /** Where the end pane becomes a sheet, as a CSS length; `""` for `60rem`, `0` never. */
   declare endBelow: string;
+  /** Where the start pane's sheet opens from; `edge` is the pane's own side. */
+  declare startSheetSide: DockSheetSide;
+  /** Where the end pane's sheet opens from; `edge` is the pane's own side. */
+  declare endSheetSide: DockSheetSide;
+  /** The start sheet's `open-at`, or `""` for `half`. */
+  declare startSheetOpenAt: SheetOpenAt | "";
+  /** The end sheet's `open-at`, or `""` for `half`. */
+  declare endSheetOpenAt: SheetOpenAt | "";
+  /** The start sheet's `resize`, or `""` for `snap`. */
+  declare startSheetResize: SheetResize | "";
+  /** The end sheet's `resize`, or `""` for `snap`. */
+  declare endSheetResize: SheetResize | "";
+  /** The start sheet's `drag-from`, or `""` for `anywhere`. */
+  declare startSheetDragFrom: "anywhere" | "handle" | "";
+  /** The end sheet's `drag-from`, or `""` for `anywhere`. */
+  declare endSheetDragFrom: "anywhere" | "handle" | "";
+  /** The start sheet's `ask-before-close`. */
+  declare startSheetAskBeforeClose: boolean;
+  /** The end sheet's `ask-before-close`. */
+  declare endSheetAskBeforeClose: boolean;
+  /** A bottom sheet's bar's name, for an app in another language. */
+  declare handleLabel: string;
+  /** What the sheets ask before discarding, for an app in another language. */
+  declare discardQuestion: string;
+  /** The button that goes back to editing, for an app in another language. */
+  declare keepLabel: string;
+  /** The button that discards, for an app in another language. */
+  declare discardLabel: string;
   /** A key that shows or hides the start pane, or `""` for none. */
   declare startShortcut: string;
   /** A key that shows or hides the end pane, or `""` for none. */
@@ -500,6 +608,20 @@ export class GwDockLayout extends GwElement {
     this.endCollapsed = false;
     this.startBelow = "";
     this.endBelow = "";
+    this.startSheetSide = "edge";
+    this.endSheetSide = "edge";
+    this.startSheetOpenAt = "";
+    this.endSheetOpenAt = "";
+    this.startSheetResize = "";
+    this.endSheetResize = "";
+    this.startSheetDragFrom = "";
+    this.endSheetDragFrom = "";
+    this.startSheetAskBeforeClose = false;
+    this.endSheetAskBeforeClose = false;
+    this.handleLabel = "Size";
+    this.discardQuestion = "Discard your changes?";
+    this.keepLabel = "Keep editing";
+    this.discardLabel = "Discard";
     this.startShortcut = "";
     this.endShortcut = "";
     this.storageKey = "";
@@ -532,8 +654,17 @@ export class GwDockLayout extends GwElement {
 
   /** Shows a side's pane, or hides it if it shows, as the button that opens it would. */
   toggle(side: DockSide) {
-    if (this.#showing(this.#panes[side])) this.close(side);
-    else this.show(side);
+    const pane = this.#panes[side];
+
+    if (!this.#showing(pane)) {
+      this.show(side);
+    } else if (pane.narrow && pane.sheet.askBeforeClose) {
+      // The sheet's own, which asks about edits before closing
+      this.#noteToggler(pane);
+      pane.sheet.toggle();
+    } else {
+      this.close(side);
+    }
   }
 
   /** Shows a side's pane: docked, or as a sheet, closing the other side's, below its breakpoint. */
@@ -595,7 +726,7 @@ export class GwDockLayout extends GwElement {
     const sheet = h("gw-sheet", {
       part: `${side}-sheet`,
       side,
-      exportparts: ["surface", "header", "close", "heading", "body"]
+      exportparts: sheetParts
         .map((part) => `${part}: ${side}-sheet-${part}`)
         .join(", "),
     });
@@ -616,6 +747,30 @@ export class GwDockLayout extends GwElement {
       toggler: undefined,
       said: undefined,
     };
+  }
+
+  /** Passes a side's `*-sheet-*` attributes to its sheet. */
+  #setSheet({ side, sheet }: Pane) {
+    const start = side === "start";
+    const defaults = sheetDefaults();
+    const from = start ? this.startSheetSide : this.endSheetSide;
+
+    sheet.side = from === "auto" || from === "bottom" ? from : side;
+    sheet.wideSide = side;
+    sheet.openAt =
+      (start ? this.startSheetOpenAt : this.endSheetOpenAt) || defaults.openAt;
+    sheet.resize =
+      (start ? this.startSheetResize : this.endSheetResize) || defaults.resize;
+    sheet.dragFrom =
+      (start ? this.startSheetDragFrom : this.endSheetDragFrom) ||
+      defaults.dragFrom;
+    sheet.askBeforeClose = start
+      ? this.startSheetAskBeforeClose
+      : this.endSheetAskBeforeClose;
+    sheet.handleLabel = this.handleLabel;
+    sheet.discardQuestion = this.discardQuestion;
+    sheet.keepLabel = this.keepLabel;
+    sheet.discardLabel = this.discardLabel;
   }
 
   #collapsed(side: DockSide) {
@@ -1148,6 +1303,7 @@ export class GwDockLayout extends GwElement {
       sheet.heading = label;
       sheet.closeLabel = this.closeLabel;
       sheet.live = this.live;
+      this.#setSheet(pane);
     }
 
     this.#measure();

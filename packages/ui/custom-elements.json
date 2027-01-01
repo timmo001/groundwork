@@ -19571,7 +19571,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "An app's frame: a main area between side panes docked at its edges, such\nas a list of conversations at the start and a details panel at the end,\neach a scroller of its own. It fills its container, so give that a\nheight, such as the window's below an app bar. For a column beside a\nscrolling page, such as a wiki's, use `gw-side-layout` instead.\n\nEach pane has a `gw-resize-handle` on its inner edge: drag it, press it\nfor a menu, or use the arrow keys, and double click it to reset. Dragged\nunder half its least width, a pane snaps shut. `start-collapsed` and\n`end-collapsed` hide a pane, sliding it out, and the main area glides\ninto the room; `toggle()`, `show()` and `close()` do the same from an app's own\nbuttons, and `start-shortcut` and `end-shortcut` from a key. When the\nwindow is too narrow for both panes at their widths and `main-min` for\nthe main area, the end pane gives way first, then the start, without\nforgetting the width someone chose.\n\nBelow a side's breakpoint, its pane leaves the frame and opens as a\n`gw-sheet` from its edge instead; what's in it stays mounted as it moves.\n`storage-key` keeps each side's width and whether it's hidden.",
+          "description": "An app's frame: a main area between side panes docked at its edges, such\nas a list of conversations at the start and a details panel at the end,\neach a scroller of its own. It fills its container, so give that a\nheight, such as the window's below an app bar. For a column beside a\nscrolling page, such as a wiki's, use `gw-side-layout` instead.\n\nEach pane has a `gw-resize-handle` on its inner edge: drag it, press it\nfor a menu, or use the arrow keys, and double click it to reset. Dragged\nunder half its least width, a pane snaps shut. `start-collapsed` and\n`end-collapsed` hide a pane, sliding it out, and the main area glides\ninto the room; `toggle()`, `show()` and `close()` do the same from an app's own\nbuttons, and `start-shortcut` and `end-shortcut` from a key. When the\nwindow is too narrow for both panes at their widths and `main-min` for\nthe main area, the end pane gives way first, then the start, without\nforgetting the width someone chose.\n\nBelow a side's breakpoint, its pane leaves the frame and opens as a\n`gw-sheet` from its edge instead; what's in it stays mounted as it moves.\n`start-sheet-side` and `end-sheet-side` open one from the bottom instead,\nand the other `*-sheet-*` attributes set how that sheet behaves.\n`storage-key` keeps each side's width and whether it's hidden.",
           "name": "GwDockLayout",
           "cssProperties": [
             {
@@ -19645,6 +19645,42 @@
               "name": "start-sheet-body"
             },
             {
+              "description": "The start sheet's clear layer over the page, which takes a click outside.",
+              "name": "start-sheet-scrim"
+            },
+            {
+              "description": "The start sheet's bar, as a bottom sheet.",
+              "name": "start-sheet-handle"
+            },
+            {
+              "description": "The start sheet's Back button.",
+              "name": "start-sheet-back"
+            },
+            {
+              "description": "The start sheet's footer.",
+              "name": "start-sheet-footer"
+            },
+            {
+              "description": "The start sheet's view that asks before discarding.",
+              "name": "start-sheet-discard"
+            },
+            {
+              "description": "Its question.",
+              "name": "start-sheet-discard-question"
+            },
+            {
+              "description": "Its buttons' row.",
+              "name": "start-sheet-discard-actions"
+            },
+            {
+              "description": "The button that goes back to editing.",
+              "name": "start-sheet-discard-keep"
+            },
+            {
+              "description": "The button that discards.",
+              "name": "start-sheet-discard-confirm"
+            },
+            {
               "description": "The sheet the end pane opens in when narrow, a `gw-sheet`.",
               "name": "end-sheet"
             },
@@ -19667,6 +19703,42 @@
             {
               "description": "The end sheet's content.",
               "name": "end-sheet-body"
+            },
+            {
+              "description": "The end sheet's clear layer over the page.",
+              "name": "end-sheet-scrim"
+            },
+            {
+              "description": "The end sheet's bar, as a bottom sheet.",
+              "name": "end-sheet-handle"
+            },
+            {
+              "description": "The end sheet's Back button.",
+              "name": "end-sheet-back"
+            },
+            {
+              "description": "The end sheet's footer.",
+              "name": "end-sheet-footer"
+            },
+            {
+              "description": "The end sheet's view that asks before discarding.",
+              "name": "end-sheet-discard"
+            },
+            {
+              "description": "Its question.",
+              "name": "end-sheet-discard-question"
+            },
+            {
+              "description": "Its buttons' row.",
+              "name": "end-sheet-discard-actions"
+            },
+            {
+              "description": "The button that goes back to editing.",
+              "name": "end-sheet-discard-keep"
+            },
+            {
+              "description": "The button that discards.",
+              "name": "end-sheet-discard-confirm"
             }
           ],
           "slots": [
@@ -19691,7 +19763,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ startLabel: { attribute: \"start-label\" }, endLabel: { attribute: \"end-label\" }, startWidth: { attribute: \"start-width\" }, endWidth: { attribute: \"end-width\" }, startMin: { attribute: \"start-min\" }, endMin: { attribute: \"end-min\" }, startMax: { attribute: \"start-max\" }, endMax: { attribute: \"end-max\" }, mainMin: { attribute: \"main-min\" }, startCollapsed: { type: \"boolean\", attribute: \"start-collapsed\", reflect: true, }, endCollapsed: { type: \"boolean\", attribute: \"end-collapsed\", reflect: true, }, startBelow: { attribute: \"start-below\" }, endBelow: { attribute: \"end-below\" }, startShortcut: { attribute: \"start-shortcut\" }, endShortcut: { attribute: \"end-shortcut\" }, storageKey: { attribute: \"storage-key\" }, live: { type: \"boolean\", reflect: true }, closeLabel: { attribute: \"close-label\" }, increaseLabel: { attribute: \"increase-label\" }, decreaseLabel: { attribute: \"decrease-label\" }, resetLabel: { attribute: \"reset-label\" }, }",
+              "default": "{ startLabel: { attribute: \"start-label\" }, endLabel: { attribute: \"end-label\" }, startWidth: { attribute: \"start-width\" }, endWidth: { attribute: \"end-width\" }, startMin: { attribute: \"start-min\" }, endMin: { attribute: \"end-min\" }, startMax: { attribute: \"start-max\" }, endMax: { attribute: \"end-max\" }, mainMin: { attribute: \"main-min\" }, startCollapsed: { type: \"boolean\", attribute: \"start-collapsed\", reflect: true, }, endCollapsed: { type: \"boolean\", attribute: \"end-collapsed\", reflect: true, }, startBelow: { attribute: \"start-below\" }, endBelow: { attribute: \"end-below\" }, startSheetSide: { attribute: \"start-sheet-side\" }, endSheetSide: { attribute: \"end-sheet-side\" }, startSheetOpenAt: { attribute: \"start-sheet-open-at\" }, endSheetOpenAt: { attribute: \"end-sheet-open-at\" }, startSheetResize: { attribute: \"start-sheet-resize\" }, endSheetResize: { attribute: \"end-sheet-resize\" }, startSheetDragFrom: { attribute: \"start-sheet-drag-from\" }, endSheetDragFrom: { attribute: \"end-sheet-drag-from\" }, startSheetAskBeforeClose: { type: \"boolean\", attribute: \"start-sheet-ask-before-close\", }, endSheetAskBeforeClose: { type: \"boolean\", attribute: \"end-sheet-ask-before-close\", }, startShortcut: { attribute: \"start-shortcut\" }, endShortcut: { attribute: \"end-shortcut\" }, storageKey: { attribute: \"storage-key\" }, live: { type: \"boolean\", reflect: true }, closeLabel: { attribute: \"close-label\" }, handleLabel: { attribute: \"handle-label\" }, discardQuestion: { attribute: \"discard-question\" }, keepLabel: { attribute: \"keep-label\" }, discardLabel: { attribute: \"discard-label\" }, increaseLabel: { attribute: \"increase-label\" }, decreaseLabel: { attribute: \"decrease-label\" }, resetLabel: { attribute: \"reset-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -19824,6 +19896,132 @@
               },
               "description": "Where the end pane becomes a sheet, as a CSS length; `\"\"` for `60rem`, `0` never.",
               "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "startSheetSide",
+              "type": {
+                "text": "DockSheetSide"
+              },
+              "description": "Where the start pane's sheet opens from; `edge` is the pane's own side.",
+              "default": "\"edge\""
+            },
+            {
+              "kind": "field",
+              "name": "endSheetSide",
+              "type": {
+                "text": "DockSheetSide"
+              },
+              "description": "Where the end pane's sheet opens from; `edge` is the pane's own side.",
+              "default": "\"edge\""
+            },
+            {
+              "kind": "field",
+              "name": "startSheetOpenAt",
+              "type": {
+                "text": "SheetOpenAt | \"\""
+              },
+              "description": "The start sheet's `open-at`, or `\"\"` for `half`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "endSheetOpenAt",
+              "type": {
+                "text": "SheetOpenAt | \"\""
+              },
+              "description": "The end sheet's `open-at`, or `\"\"` for `half`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "startSheetResize",
+              "type": {
+                "text": "SheetResize | \"\""
+              },
+              "description": "The start sheet's `resize`, or `\"\"` for `snap`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "endSheetResize",
+              "type": {
+                "text": "SheetResize | \"\""
+              },
+              "description": "The end sheet's `resize`, or `\"\"` for `snap`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "startSheetDragFrom",
+              "type": {
+                "text": "\"anywhere\" | \"handle\" | \"\""
+              },
+              "description": "The start sheet's `drag-from`, or `\"\"` for `anywhere`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "endSheetDragFrom",
+              "type": {
+                "text": "\"anywhere\" | \"handle\" | \"\""
+              },
+              "description": "The end sheet's `drag-from`, or `\"\"` for `anywhere`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "startSheetAskBeforeClose",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The start sheet's `ask-before-close`.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "endSheetAskBeforeClose",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The end sheet's `ask-before-close`.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "handleLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "A bottom sheet's bar's name, for an app in another language.",
+              "default": "\"Size\""
+            },
+            {
+              "kind": "field",
+              "name": "discardQuestion",
+              "type": {
+                "text": "string"
+              },
+              "description": "What the sheets ask before discarding, for an app in another language.",
+              "default": "\"Discard your changes?\""
+            },
+            {
+              "kind": "field",
+              "name": "keepLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that goes back to editing, for an app in another language.",
+              "default": "\"Keep editing\""
+            },
+            {
+              "kind": "field",
+              "name": "discardLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The button that discards, for an app in another language.",
+              "default": "\"Discard\""
             },
             {
               "kind": "field",
@@ -20084,6 +20282,20 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#setSheet",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "{ side, sheet }",
+                  "type": {
+                    "text": "Pane"
+                  }
+                }
+              ],
+              "description": "Passes a side's `*-sheet-*` attributes to its sheet."
             },
             {
               "kind": "method",
@@ -20818,6 +21030,76 @@
             },
             {
               "type": {
+                "text": "\"edge\"|\"auto\"|\"bottom\""
+              },
+              "description": "Where the start pane's sheet opens from: `edge`, the pane's own side; `auto`, the bottom where popups open as bottom sheets and the pane's side elsewhere; or `bottom`. Defaults to `edge`.",
+              "name": "start-sheet-side"
+            },
+            {
+              "type": {
+                "text": "\"edge\"|\"auto\"|\"bottom\""
+              },
+              "description": "The same for the end pane's sheet. Defaults to `edge`.",
+              "name": "end-sheet-side"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The start sheet's `open-at`, as a bottom sheet. Defaults to `half`.",
+              "name": "start-sheet-open-at"
+            },
+            {
+              "type": {
+                "text": "\"half\"|\"largest\""
+              },
+              "description": "The end sheet's `open-at`. Defaults to `half`.",
+              "name": "end-sheet-open-at"
+            },
+            {
+              "type": {
+                "text": "\"snap\"|\"free\"|\"none\""
+              },
+              "description": "The start sheet's `resize`, as a bottom sheet. Defaults to `snap`.",
+              "name": "start-sheet-resize"
+            },
+            {
+              "type": {
+                "text": "\"snap\"|\"free\"|\"none\""
+              },
+              "description": "The end sheet's `resize`. Defaults to `snap`.",
+              "name": "end-sheet-resize"
+            },
+            {
+              "type": {
+                "text": "\"anywhere\"|\"handle\""
+              },
+              "description": "The start sheet's `drag-from`, as a bottom sheet. Defaults to `anywhere`.",
+              "name": "start-sheet-drag-from"
+            },
+            {
+              "type": {
+                "text": "\"anywhere\"|\"handle\""
+              },
+              "description": "The end sheet's `drag-from`. Defaults to `anywhere`.",
+              "name": "end-sheet-drag-from"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The start sheet's `ask-before-close`.",
+              "name": "start-sheet-ask-before-close"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "The end sheet's `ask-before-close`.",
+              "name": "end-sheet-ask-before-close"
+            },
+            {
+              "type": {
                 "text": "string"
               },
               "description": "A key that shows or hides the start pane, such as `[`, never while typing. Defaults to none.",
@@ -20850,6 +21132,34 @@
               },
               "description": "The sheets' close button's name, for an app in another language. Defaults to `Close`.",
               "name": "close-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "A bottom sheet's bar's name. Defaults to `Size`.",
+              "name": "handle-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What `*-sheet-ask-before-close` asks. Defaults to `Discard your changes?`.",
+              "name": "discard-question"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Its button that goes back to editing. Defaults to `Keep editing`.",
+              "name": "keep-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Its button that closes without saving. Defaults to `Discard`.",
+              "name": "discard-label"
             },
             {
               "type": {
