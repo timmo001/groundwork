@@ -7,5 +7,6 @@ export default {
     typeCheck: true,
     maxWarnings: 0,
   },
-  ignorePatterns: ["generated/**"],
+  // The example is a page to record, as an app would write it.
+  ignorePatterns: ["generated/**", "examples/**"],
 };

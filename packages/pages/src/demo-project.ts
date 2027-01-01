@@ -7,6 +7,7 @@
  */
 import type { Card } from "./demo-cards.ts";
 import type { Demo } from "./demo-file.ts";
+import type { Cue } from "./demo-outputs.ts";
 import type { Box, Point, Take } from "./demo-record.ts";
 
 export const stage = { width: 1920, height: 1080 };
@@ -83,6 +84,10 @@ export interface Built {
   readonly roles: ReadonlyMap<string, Role>;
   /** Text sizes on the finished picture, per clip. */
   readonly textSizes: ReadonlyMap<string, number>;
+  /** When each caption is on screen, in seconds. */
+  readonly captions: readonly Cue[];
+  /** Per step, the time just before it starts to fade, for the poster. */
+  readonly ends: ReadonlyMap<string, number>;
 }
 
 /** The path the pointer took, one key per picture it moved in. */
@@ -144,13 +149,15 @@ export const buildProject = (
   takes: readonly Take[],
   cards: ReadonlyMap<string, Card>,
   colors: { readonly background: string; readonly border: string },
-  music?: string,
 ): Built => {
   const media: Record<string, Source> = {};
   const clips: Clip[] = [];
   const roles = new Map<string, Role>();
   const textSizes = new Map<string, number>();
   const markers: Record<string, number> = {};
+  const captions: Cue[] = [];
+  const ends = new Map<string, number>();
+  const said = new Map(demo.steps.map((step) => [step.id, step.caption]));
 
   const add = (
     source: Source,
@@ -210,7 +217,7 @@ export const buildProject = (
     add(
       { type: "solid", color: take.background, radius: 24 },
       {
-        id: `${take.view}.panel`,
+        id: `${take.id}.panel`,
         track: 1,
         ...span,
         ...fade,
@@ -238,7 +245,7 @@ export const buildProject = (
       },
     );
     add(take.video, {
-      id: `${take.view}.shot`,
+      id: `${take.id}.shot`,
       track: 2,
       ...span,
       ...fade,
@@ -248,7 +255,7 @@ export const buildProject = (
     const label = cards.get(`label.${take.view}`);
 
     if (label !== undefined) {
-      place(`${take.view}.label`, label.id, x - pad - label.width - 40, y, {
+      place(`${take.id}.label`, label.id, x - pad - label.width - 40, y, {
         track: 8,
         ...span,
         ...fade,
@@ -257,30 +264,59 @@ export const buildProject = (
 
     const at = (t: number) => start + Math.min(frames - 1, seconds(t));
 
+    const opens = (index: number) => {
+      const mark = take.steps[index];
+
+      if (mark === undefined) return start + frames;
+
+      return index === 0 ? start : at(mark.start);
+    };
+
+    let caption: Card | undefined;
+
     take.steps.forEach((mark, index) => {
-      const next = take.steps[index + 1];
-      const from = index === 0 ? start : at(mark.start);
-      const until = next === undefined ? start + frames : at(next.start);
-      const caption = card(`caption.${mark.id}`);
-      const below = band + (stage.height - band - caption.height) / 2;
-      // The caption stays in the middle, with the key caps beside it.
-      const left = (stage.width - caption.width) / 2;
+      const from = opens(index);
+      const until = opens(index + 1);
+      const text = said.get(mark.id);
+      const before = take.steps[index - 1];
 
       markers[mark.id] = from;
-      place(
-        `caption.${mark.id}`,
-        caption.id,
-        left,
-        below,
-        {
-          track: 3,
-          at: from,
-          duration: until - from,
-          fade_in: 6,
-          fade_out: 6,
-        },
-        "caption",
-      );
+      ends.set(mark.id, Math.max(from, until - 12) / rate);
+
+      // A caption stays up over the steps that keep it.
+      if (
+        text !== undefined &&
+        (before === undefined || said.get(before.id) !== text)
+      ) {
+        let last = index + 1;
+
+        while (said.get(take.steps[last]?.id ?? "") === text) last++;
+
+        const to = opens(last);
+
+        caption = card(`caption.${mark.id}`);
+        captions.push({ from: from / rate, to: to / rate, text });
+        place(
+          `caption.${mark.id}`,
+          caption.id,
+          (stage.width - caption.width) / 2,
+          band + (stage.height - band - caption.height) / 2,
+          {
+            track: 3,
+            at: from,
+            duration: to - from,
+            fade_in: 6,
+            fade_out: 6,
+          },
+          "caption",
+        );
+      }
+
+      // The caption stays in the middle, with the key caps beside it.
+      const beside =
+        caption === undefined
+          ? undefined
+          : (stage.width + caption.width) / 2 + 32;
 
       mark.keys.forEach((press, count) => {
         const key = card(`key.${press.key}`);
@@ -297,7 +333,7 @@ export const buildProject = (
         place(
           `key.${mark.id}.${count}`,
           key.id,
-          left + caption.width + 32,
+          beside ?? (stage.width - key.width) / 2,
           band + (stage.height - band - key.height) / 2,
           {
             track: 4,
@@ -379,7 +415,7 @@ export const buildProject = (
     if (!take.touch && first !== undefined) {
       // The arrow's tip is at 5, 2.5 of its 28 unit box, drawn 56 pixels wide.
       place(
-        `${take.view}.pointer`,
+        `${take.id}.pointer`,
         "pointer",
         x + first.x - 10,
         y + first.y - 5,
@@ -396,33 +432,22 @@ export const buildProject = (
     start += frames;
   }
 
-  const endFrames = seconds(2.4);
+  const endFrames = demo.end.length === 0 ? 0 : seconds(2.4);
 
-  markers["end"] = start;
-  place("end", "end", 0, 0, {
-    track: 3,
-    at: start,
-    duration: endFrames,
-    fade_in: 8,
-  });
-
-  const total = start + endFrames;
+  if (endFrames > 0) {
+    markers["end"] = start;
+    place("end", "end", 0, 0, {
+      track: 3,
+      at: start,
+      duration: endFrames,
+      fade_in: 8,
+    });
+  }
 
   add(
     { type: "solid", color: colors.background },
-    { id: "background", track: 0, at: 0, duration: total },
+    { id: "background", track: 0, at: 0, duration: start + endFrames },
   );
-
-  if (music !== undefined) {
-    add(music, {
-      id: "music",
-      track: 20,
-      at: 0,
-      duration: total,
-      gain_db: 5.5,
-      fade_out: 30,
-    });
-  }
 
   return {
     project: {
@@ -435,5 +460,7 @@ export const buildProject = (
     },
     roles,
     textSizes,
+    captions,
+    ends,
   };
 };

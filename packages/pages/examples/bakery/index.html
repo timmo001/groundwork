@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- A made-up bakery's orders, a small app to record demo videos from. -->
+<html lang="en" data-gw-theme="base" data-gw-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orders</title>
+    <link rel="stylesheet" href="../../generated/themes.css" />
+    <style>
+      html { --gw-font-size-multiplier: 1.15; }
+      @media (width < 30rem) {
+        html { --gw-font-size-multiplier: 1.2; }
+        .stats { grid-template-columns: repeat(3, 1fr) !important; gap: var(--gw-space-2) !important; }
+        .stats gw-card { --gw-card-padding: var(--gw-space-2); }
+        .stats strong { font-size: var(--gw-font-size-m) !important; }
+        .detail { padding: var(--gw-space-3) !important; }
+      }
+      html, body { margin: 0; block-size: 100%; overflow: hidden; }
+      body {
+        background: var(--gw-color-surface-default);
+        color: var(--gw-color-text-primary);
+        font-family: var(--gw-font-sans);
+        font-size: var(--gw-font-size-m);
+        line-height: 1.5;
+      }
+      gw-split-layout { block-size: 100%; }
+      .list, .detail { display: grid; gap: var(--gw-space-3); align-content: start; }
+      .list { padding: var(--gw-space-3); }
+      .detail { padding: var(--gw-space-3) var(--gw-space-5); }
+      .stats gw-card { --gw-card-padding: var(--gw-space-3); }
+      .heading { display: flex; flex-wrap: wrap; gap: var(--gw-space-3); align-items: center; justify-content: space-between; }
+      h1, h2, p { margin: 0; }
+      h1 { font-size: var(--gw-font-size-l); padding-inline: var(--gw-space-2); }
+      h2 { font-size: var(--gw-font-size-xl, 1.4rem); line-height: 1.25; }
+      .muted, dt { color: var(--gw-color-text-secondary); }
+      .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--gw-space-3); }
+      .stats strong { display: block; font-size: var(--gw-font-size-l); }
+      gw-split-layout:not([paged]) [data-back] { display: none; }
+      [data-back] { justify-self: start; }
+    </style>
+  </head>
+  <body>
+    <gw-split-layout
+      switchable
+      list-width="19rem"
+      list-min="13rem"
+      list-max="34rem"
+      detail-min="16rem"
+      list-height="15rem"
+      list-min-height="6rem"
+      detail-min-height="6rem"
+      list-label="Orders"
+      detail-label="Order"
+    >
+      <div slot="list" class="list">
+        <h1>Today's orders</h1>
+        <gw-nav-list label="Orders"></gw-nav-list>
+      </div>
+      <div slot="detail" class="detail">
+        <gw-button data-back size="small" appearance="outlined" variant="neutral">Back</gw-button>
+        <div class="heading">
+          <h2 id="name"></h2>
+          <gw-badge id="status"></gw-badge>
+        </div>
+        <p class="muted" id="note"></p>
+        <div class="stats">
+          <gw-card><span class="muted">Items</span><strong id="count"></strong></gw-card>
+          <gw-card><span class="muted">Total</span><strong id="total"></strong></gw-card>
+          <gw-card><span class="muted">Ready</span><strong id="ready"></strong></gw-card>
+        </div>
+        <gw-table label="In this order"></gw-table>
+      </div>
+    </gw-split-layout>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

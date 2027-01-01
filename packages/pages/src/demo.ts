@@ -1,13 +1,15 @@
 /**
- * Makes a demo's video: records it, draws its words, writes the Bloodshot
- * project, checks it, renders, checks the clip and makes its contact sheet.
+ * Makes a demo's video: builds its site, records it, draws its words, writes
+ * the Bloodshot project, checks it, renders, checks the clip, and writes the
+ * clip, captions, poster, contact sheet and manifest entry.
  *
  * @module
  */
-import { mkdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { copyFile, mkdir, rm, stat } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { findBloodshot } from "./bloodshot.ts";
+import { bloodshotVersion, findBloodshot, tryBloodshot } from "./bloodshot.ts";
 import {
   highlightRing,
   keyCaps,
@@ -18,10 +20,29 @@ import {
   type Card,
   type CardSpec,
 } from "./demo-cards.ts";
-import { checkClip, checkProject, type Report } from "./demo-check.ts";
+import {
+  checkClip,
+  checkProject,
+  checkTakes,
+  type Report,
+} from "./demo-check.ts";
 import { parseDemo, type Demo } from "./demo-file.ts";
+import type { DemoEntry } from "./demo-manifest.ts";
+import {
+  address,
+  inputHashes,
+  readManifest,
+  repositoryRoot,
+  sha,
+  slugOf,
+  transcript,
+  vtt,
+  writeEntry,
+} from "./demo-outputs.ts";
 import { buildProject, stage } from "./demo-project.ts";
-import { recordDemo, type Take } from "./demo-record.ts";
+import { recordDemo, type Recording, type Take } from "./demo-record.ts";
+import { must, run, stopOnSignals } from "./demo-run.ts";
+import { checkSound, prepareSound } from "./demo-sound.ts";
 import { launchVideoBrowser } from "./video-browser.ts";
 
 const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
@@ -31,11 +52,16 @@ const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
       ...stage,
       html: [
         words(demo.title, "name"),
-        words(demo.tagline, "tagline"),
+        demo.tagline === undefined ? "" : words(demo.tagline, "tagline"),
         demo.note === undefined ? "" : words(demo.note, "note"),
       ].join(""),
     },
-    {
+    { id: "pointer", html: pointerArrow },
+    { id: "press", html: pressRing },
+  ];
+
+  if (demo.end.length > 0) {
+    specs.push({
       id: "end",
       ...stage,
       html: [
@@ -44,12 +70,12 @@ const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
           words(line, index === 0 ? "tagline" : "note"),
         ),
       ].join(""),
-    },
-    { id: "pointer", html: pointerArrow },
-    { id: "press", html: pressRing },
-  ];
+    });
+  }
 
   for (const step of demo.steps) {
+    if (step.caption === undefined) continue;
+
     specs.push({
       id: `caption.${step.id}`,
       html: words(step.caption, "caption"),
@@ -88,17 +114,6 @@ const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
   return specs;
 };
 
-const run = async (command: readonly string[]) => {
-  const child = Bun.spawn([...command], {
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-
-  if ((await child.exited) !== 0) {
-    throw new Error(`${command.slice(0, 3).join(" ")} failed`);
-  }
-};
-
 const assertClean = (report: Report, what: string) => {
   for (const warning of report.warnings) console.warn(`Warning: ${warning}`);
 
@@ -109,24 +124,60 @@ const assertClean = (report: Report, what: string) => {
   }
 };
 
+/** Where the theme's fonts are: the site's project, or else this package. */
+const fontsFrom = (folders: readonly string[]) => {
+  const found = folders.find((folder) => {
+    try {
+      Bun.resolveSync("@fontsource-variable/mona-sans/package.json", folder);
+
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+  return found ?? fileURLToPath(new URL(".", import.meta.url));
+};
+
+const checkBrowser = async () => {
+  const browser = await launchVideoBrowser(undefined, "recording a demo", [], {
+    keepSignals: true,
+  });
+
+  await browser.close();
+};
+
 export interface MakeDemoOptions {
   /** The demo file. */
   readonly file: string;
-  /** The folder of the built site or demo to record. */
-  readonly build: string;
-  readonly out: string;
-  /** A sound file to play under the clip; silent without one. */
-  readonly music?: string | undefined;
+  /** The address the files will be served from. */
+  readonly base?: string | undefined;
 }
 
-export const makeDemo = async (options: MakeDemoOptions) => {
-  const demo = parseDemo(await Bun.file(options.file).text());
-  const bloodshot = await findBloodshot();
-  const out = resolve(options.out);
-  const build = resolve(options.build);
-  const parts = join(out, "parts");
+export interface MadeDemo {
+  readonly slug: string;
+  readonly entry: DemoEntry;
+  /** The files to upload. */
+  readonly files: readonly string[];
+  readonly sheet: string;
+  readonly manifest: string;
+  /** Addresses outside the site that the page tried to reach. */
+  readonly blocked: readonly string[];
+  readonly timings: Readonly<Record<string, number>>;
+}
 
-  await mkdir(parts, { recursive: true });
+export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
+  stopOnSignals();
+
+  const file = resolve(options.file);
+  const slug = slugOf(file);
+  const text = await Bun.file(file).text();
+  const demo = parseDemo(text);
+  const root = repositoryRoot(file);
+  const hash = await inputHashes(root, text, demo);
+  const folder = dirname(file);
+  const out = join(folder, ".out");
+  const parts = join(out, "parts", slug);
 
   const timings: Record<string, number> = {};
   let from = performance.now();
@@ -134,21 +185,74 @@ export const makeDemo = async (options: MakeDemoOptions) => {
   const timed = (name: string) => {
     timings[name] = (performance.now() - from) / 1000;
     from = performance.now();
+    console.log(`${name}: ${timings[name].toFixed(1)} s`);
   };
 
-  const browser = await launchVideoBrowser(undefined, "recording a demo");
+  await rm(parts, { recursive: true, force: true });
+  await mkdir(parts, { recursive: true });
+  await Bun.write(join(out, ".gitignore"), "*\n");
+
+  const bloodshot = await findBloodshot();
+
+  await tryBloodshot(bloodshot, parts);
+  await checkBrowser();
+
+  if (demo.site.build !== undefined) {
+    const built = await run(["sh", "-c", demo.site.build], {
+      cwd: root,
+      echo: true,
+    });
+
+    if (built.code !== 0) {
+      throw new Error(`site: build: "${demo.site.build}" failed`);
+    }
+
+    timed("build");
+  }
+
+  const site = resolve(root, demo.site.dir);
+
+  if (!(await stat(site).catch(() => undefined))?.isDirectory()) {
+    throw new Error(`site: dir: there's no folder at ${demo.site.dir}`);
+  }
+
+  const failure = join(out, `${slug}-failed.png`);
+
+  await rm(failure, { force: true });
+
+  const recording: Recording = await recordDemo(demo, {
+    site,
+    parts,
+    failure,
+  });
+
+  const { takes, blocked } = recording;
+
+  timed("record");
+
+  if (blocked.length > 0) {
+    console.warn(
+      `The page tried to reach outside its site, and was blocked:\n${blocked.map((url) => `- ${url}`).join("\n")}`,
+    );
+  }
+
+  await Bun.write(join(parts, "markers.json"), JSON.stringify(takes, null, 2));
+
+  const browser = await launchVideoBrowser(
+    undefined,
+    "drawing a demo's words",
+    [],
+    { keepSignals: true },
+  );
+
   const cards = new Map<string, Card>();
-  let takes: Take[];
   let colors: { background: string; border: string };
 
   try {
-    takes = await recordDemo(browser, demo, build, parts);
-    timed("record");
-
     const drawer = await openCards(browser, {
-      theme: demo.theme ?? "glazing",
-      mode: demo.mode ?? "dark",
-      project: build,
+      theme: demo.theme,
+      mode: demo.mode,
+      project: fontsFrom([site, root]),
       dir: parts,
     });
 
@@ -164,55 +268,172 @@ export const makeDemo = async (options: MakeDemoOptions) => {
     await browser.close();
   }
 
-  await Bun.write(join(out, "markers.json"), JSON.stringify(takes, null, 2));
+  const built = buildProject(demo, takes, cards, colors);
+  const project = join(parts, "project.json");
+  const rendered = join(parts, "rendered.mp4");
 
-  /** Renders one project of this take and checks what comes out. */
-  const render = async (name: string, music?: string) => {
-    const built = buildProject(demo, takes, cards, colors, music);
-    const project = join(out, `${name}.json`);
-    const video = join(out, `${name}.mp4`);
+  await Bun.write(project, JSON.stringify(built.project, null, 2));
 
-    await Bun.write(project, JSON.stringify(built.project, null, 2));
+  const report = checkProject(built, cards.values());
 
-    assertClean(checkProject(built, cards.values()), "The project");
-    await run([bloodshot, "project", "validate", project, "--preflight"]);
-    await run([
+  assertClean(
+    { ...report, problems: [...checkTakes(takes), ...report.problems] },
+    "The project",
+  );
+
+  const bloodshotRun = (...args: string[]) =>
+    must(`bloodshot ${bloodshotVersion}, ${args.slice(0, 2).join(" ")},`, [
       bloodshot,
-      "project",
-      "render",
-      project,
-      "-o",
-      video,
-      "--replace",
+      ...args,
     ]);
-    timed(`render ${name}`);
-    assertClean(await checkClip(bloodshot, video), "The clip");
-    await run([
-      bloodshot,
-      "sheet",
-      "--in",
-      video,
-      "--every",
-      "2s",
-      "--cols",
-      "4",
-      "--tile-w",
-      "480",
-      "--labels",
-      "--out",
-      join(out, `${name}-sheet.png`),
-    ]);
-    timed(`check ${name}`);
 
-    return video;
-  };
+  await bloodshotRun("project", "validate", project, "--preflight");
+  await bloodshotRun("project", "render", project, "-o", rendered, "--replace");
+  timed("render");
 
-  // Silent, and the same take again with the music under it if there is one.
-  const videos = [await render("silent")];
+  const clip = join(parts, "clip.mp4");
 
-  if (options.music !== undefined) {
-    videos.push(await render("music", resolve(options.music)));
+  const length =
+    Math.max(...built.project.clips.map((c) => c.at + c.duration)) / 30;
+
+  // The index goes first, so a page can seek before it has the whole file.
+  const sounds =
+    demo.sound === undefined
+      ? ["-i", rendered, "-map", "0:v", "-c", "copy"]
+      : [
+          "-i",
+          rendered,
+          "-i",
+          await prepareSound(join(root, demo.sound), length, parts),
+          "-map",
+          "0:v",
+          "-map",
+          "1:a",
+          "-c:v",
+          "copy",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+        ];
+
+  await must("Putting the clip together", [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-y",
+    ...sounds,
+    "-movflags",
+    "+faststart",
+    clip,
+  ]);
+
+  const sheet = join(out, `${slug}-sheet.png`);
+
+  await bloodshotRun(
+    "sheet",
+    "--in",
+    clip,
+    "--every",
+    "2s",
+    "--cols",
+    "4",
+    "--tile-w",
+    "480",
+    "--labels",
+    "--out",
+    sheet,
+  );
+
+  const checked = await checkClip(bloodshot, clip);
+  const heard = demo.sound === undefined ? undefined : await checkSound(clip);
+
+  if (heard !== undefined) {
+    console.log(`sound: ${heard.loudness} LUFS, peak ${heard.peak} dB`);
   }
 
-  return { videos, timings };
+  assertClean(
+    {
+      warnings: checked.warnings,
+      problems: [...checked.problems, ...(heard?.problems ?? [])],
+    },
+    `The clip (see ${relative(process.cwd(), sheet)})`,
+  );
+
+  const poster = join(parts, "poster.webp");
+
+  await must("Taking the poster", [
+    "ffmpeg",
+    "-v",
+    "error",
+    "-y",
+    "-ss",
+    (built.ends.get(demo.poster) ?? 0).toFixed(3),
+    "-i",
+    clip,
+    "-frames:v",
+    "1",
+    "-quality",
+    "90",
+    poster,
+  ]);
+
+  const captions = join(parts, "captions.vtt");
+
+  await Bun.write(captions, vtt(built.captions));
+
+  // One name for the three, new whenever any of them differs.
+  const stem = `${slug}-${sha(
+    (
+      await Promise.all(
+        [clip, captions, poster].map(async (each) =>
+          sha(await Bun.file(each).bytes()),
+        ),
+      )
+    ).join(" "),
+  )}`;
+
+  const files = [
+    [clip, `${stem}.mp4`],
+    [captions, `${stem}.vtt`],
+    [poster, `${stem}.webp`],
+  ] as const;
+
+  for (const [source, name] of files) await copyFile(source, join(out, name));
+
+  const before = (await readManifest(folder)).demos[slug];
+
+  // Left out, the address stays where the last clip was said to be.
+  const base =
+    options.base ?? before?.src.slice(0, before.src.lastIndexOf("/") + 1) ?? "";
+
+  const listed: DemoEntry = {
+    src: address(base, `${stem}.mp4`),
+    poster: address(base, `${stem}.webp`),
+    captions: address(base, `${stem}.vtt`),
+    ...stage,
+    title: demo.title,
+    transcript: transcript(built.captions),
+    length: Math.round(length * 10) / 10,
+    size: Bun.file(clip).size,
+    made: new Date().toISOString(),
+    hash,
+  };
+
+  const entry: DemoEntry = /^(https?:)?\/\//.test(base)
+    ? { ...listed, crossorigin: "anonymous" }
+    : listed;
+
+  await writeEntry(folder, slug, entry);
+  timed("check and write");
+
+  return {
+    slug,
+    entry,
+    files: files.map(([, name]) => join(out, name)),
+    sheet,
+    manifest: join(folder, "manifest.json"),
+    blocked,
+    timings,
+  };
 };
