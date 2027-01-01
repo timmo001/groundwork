@@ -7374,25 +7374,6 @@
               "readonly": true
             },
             {
-              "kind": "method",
-              "name": "#emit",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "name",
-                  "type": {
-                    "text": "string"
-                  }
-                },
-                {
-                  "name": "detail",
-                  "type": {
-                    "text": "Detail"
-                  }
-                }
-              ]
-            },
-            {
               "kind": "field",
               "name": "shadow",
               "type": {
