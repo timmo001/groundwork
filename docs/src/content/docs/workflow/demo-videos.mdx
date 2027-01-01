@@ -45,27 +45,36 @@ end:
   - example.com
 ```
 
-| Field           | Needed | What it says                                                                                                               |
-| --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `title`         | yes    | The name on the title card, and the video's name                                                                           |
-| `source`        | yes    | `web`                                                                                                                      |
-| `steps`         | yes    | What happens, in order                                                                                                     |
-| `site`          | yes    | `dir`: the built site's folder, from the repository's root. `build`: the command that makes it, run there first when given |
-| `tagline`       | no     | The line under the title                                                                                                   |
-| `note`          | no     | A smaller line under that, such as "Made-up data"                                                                          |
-| `end`           | no     | Up to three lines on the end card. Left out, there's no end card                                                           |
-| `url`           | no     | The page it opens. Defaults to `/`                                                                                         |
-| `theme`, `mode` | no     | The video's own [theme](/design/themes). Defaults to `base` and `dark`                                                     |
-| `views`         | no     | [Views](#views). Left out, one view, `wide`, of the whole page at 1280x800                                                 |
-| `sound`         | no     | A [sound](#sound) file, from the repository's root. Left out, the clip is silent                                           |
-| `poster`        | no     | The step whose end is the poster. Defaults to the first                                                                    |
-| `watch`         | no     | Files, folders or globs, from the repository's root. When they change, the clip is out of date                             |
+| Field           | Needed | What it says                                                                                                                                    |
+| --------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`         | yes    | The name on the title card, and the video's name                                                                                                |
+| `source`        | yes    | `web`                                                                                                                                           |
+| `steps`         | yes    | What happens, in order                                                                                                                          |
+| `site`          | yes    | `dir`: the built site's folder, from the repository's root. `build`: a command that makes it, run first with `sh -c` from the repository's root |
+| `tagline`       | no     | The line under the title                                                                                                                        |
+| `note`          | no     | A smaller line under that, such as "Made-up data"                                                                                               |
+| `end`           | no     | Up to three lines on the end card. Left out, there's no end card                                                                                |
+| `url`           | no     | The page it opens. Defaults to `/`                                                                                                              |
+| `theme`, `mode` | no     | The video's own [theme](/design/themes). Defaults to `base` and `dark`                                                                          |
+| `views`         | no     | [Views](#views). Left out, one view, `wide`, of the whole page at 1280x800                                                                      |
+| `sound`         | no     | A [sound](#sound) file, from the repository's root. Left out, the clip is silent                                                                |
+| `poster`        | no     | The step whose end is the poster. Defaults to the first                                                                                         |
+| `watch`         | no     | Files, folders or globs, from the repository's root. When they change, the clip is out of date                                                  |
 
 An unknown field is an error that names it.
 
 ### Views [#views]
 
-A view is one window on the page.
+A view is one window on the page. `views` names each one, and a step picks it by that name:
+
+```yaml
+views:
+  wide:
+    viewport: 1280x800
+  phone:
+    viewport: 390x780
+    touch: true
+```
 
 | Field      | What it says                                                             |
 | ---------- | ------------------------------------------------------------------------ |
@@ -119,6 +128,8 @@ It writes to `docs/demos/.out/`, which stays out of Git:
 
 The hash is of the three files' contents, so a clip is never overwritten.
 
+`--base` is the address the files will be served from, which the manifest puts before their names. Left out, the manifest keeps the address of the demo's last clip. A first clip left without one gets file names alone, and setting the address means running the command again with `--base`, which records again.
+
 The command fails, naming the step, when text would be too small to read, a caption overlaps or runs off the picture, a picture is blank or flashes, or the file is over 10 MB. When a wait gives up, it says what it was waiting for and leaves a picture of the page in `.out/`. The page can't reach anything outside its own site, and what it tried to reach is listed.
 
 ### What it needs [#needs]
@@ -132,7 +143,7 @@ Nothing is downloaded for you: the command says what's missing.
 
 ### Sound [#sound]
 
-`sound` is music that suits the app, never a voice. It's looped or cut to the clip's length, faded in and out, and mixed quietly under it, around -24 LUFS[^loudness] with no peak over -3 dB, which is checked in the finished file. It never plays by itself on a page. Its license has to allow publishing it in a video.
+`sound` is music that suits the app, never a voice, in a format ffmpeg reads, such as WAV, FLAC, MP3 or Ogg. It's looped or cut to the clip's length, faded in and out, and mixed quietly under it, around -24 LUFS[^loudness] with no peak over -3 dB, which is checked in the finished file. It never plays by itself on a page. Its license has to allow publishing it in a video.
 
 ## Publish it [#publish]
 
