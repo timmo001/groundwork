@@ -1,0 +1,258 @@
+/**
+ * A tear model test for `gw-diff` in Chromium with `@pierre/diffs`. The
+ * library isn't loaded until there's a diff to draw, and without it the patch
+ * shows as it is. Then, in any order, pressing line numbers reports those
+ * lines, and comments sit under their last line while others are added.
+ * `mise run test:browser` runs it.
+ *
+ * @module
+ */
+import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
+import { browser } from "@anomaly/tear-browser";
+
+/** A line of the new file: 1 to 6 are all in the diff. */
+interface Act {
+  readonly kind: "press" | "extend" | "note";
+  readonly line: number;
+}
+
+interface Seen {
+  readonly before: string;
+  readonly event: string;
+  readonly notes: readonly string[];
+}
+
+const page = browser<void, Act, Seen>({
+  viewport: { width: 900, height: 700 },
+  act: async (tab, { kind, line }) => {
+    if (kind === "note") {
+      await tab.evaluate((at) => {
+        const diff = document.querySelector("gw-diff");
+
+        if (!diff || diff.notes.some((note) => note.end === at)) return;
+
+        diff.notes = [
+          ...diff.notes,
+          {
+            id: `n${at}`,
+            path: "a.ts",
+            side: "new",
+            start: Math.max(1, at - 1),
+            end: at,
+          },
+        ];
+      }, line);
+    } else {
+      // The mouse itself: a locator's click waits on the frames tear holds
+      const at = await tab.evaluate((wanted) => {
+        const number = document
+          .querySelector("gw-diff")
+          ?.shadowRoot?.querySelector("diffs-container")
+          ?.shadowRoot?.querySelector(
+            `[data-column-number="${wanted}"]:not([data-line-type="change-deletion"])`,
+          );
+
+        const box = number?.getBoundingClientRect();
+
+        return box ? { x: box.x + box.width / 2, y: box.y + 4 } : null;
+      }, line);
+
+      if (!at) return;
+
+      if (kind === "extend") await tab.keyboard.down("Shift");
+
+      await tab.mouse.click(at.x, at.y);
+
+      if (kind === "extend") await tab.keyboard.up("Shift");
+    }
+  },
+  observe: (tab) =>
+    tab.evaluate(() => {
+      const diff = document.querySelector("gw-diff");
+      const container = diff?.shadowRoot?.querySelector("diffs-container");
+
+      const rows = [
+        ...(container?.shadowRoot?.querySelectorAll<HTMLElement>(
+          '[data-line]:not([data-line-type="change-deletion"])',
+        ) ?? []),
+      ];
+
+      // Which line each comment's top falls under
+      const notes = [
+        ...(diff?.querySelectorAll<HTMLElement>("[data-gw-note]") ?? []),
+      ].map((note) => {
+        const { top } = note.getBoundingClientRect();
+
+        const above = rows.findLast(
+          (row) => row.getBoundingClientRect().bottom <= top + 1,
+        );
+
+        return `${note.dataset.gwNote} under ${above?.dataset.line}`;
+      });
+
+      return {
+        before: document.body.dataset.before ?? "",
+        event: document.body.dataset.event ?? "",
+        notes: notes.toSorted(),
+      };
+    }),
+});
+
+/** An action for the page, routed to its node by the `ui` key. */
+interface Step {
+  readonly ui: Act;
+}
+
+interface Model {
+  // The line a pick started from and the one it reached
+  picked: { start: number; end: number } | null;
+  noted: number[];
+}
+
+const lines = [1, 2, 3, 4, 5, 6];
+
+export default test<Step, Model, { ui: typeof page }>({
+  id: "diff",
+  maxSteps: 6,
+  hosts: { ui: page },
+  state: () => ({ picked: null, noted: [] }),
+  choices: (): Choice<Step>[] =>
+    (["press", "extend", "note"] as const).flatMap((kind) =>
+      lines.map((line) => choice<Step>({ ui: { kind, line } })),
+    ),
+  act(w, { ui }) {
+    const { kind, line } = ui;
+    const { picked } = w.state;
+
+    if (kind === "note") {
+      if (!w.state.noted.includes(line)) w.state.noted.push(line);
+    } else if (kind === "extend" && picked) {
+      // Shift keeps the end of the pick on the far side of the new line
+      const { start, end } = picked;
+      const keepsStart = start <= end ? line >= start : line <= end;
+
+      w.state.picked = { start: keepsStart ? start : end, end: line };
+    } else if (picked?.start === line && picked.end === line) {
+      // A second press on the one picked line lets go of it
+      w.state.picked = null;
+    } else {
+      w.state.picked = { start: line, end: line };
+    }
+
+    w.hosts.ui.send(ui);
+  },
+  check(w) {
+    // Tear hands a browser host's snapshot over untyped
+    const seen: Seen | null = JSON.parse(
+      JSON.stringify(w.snapshots.ui ?? null),
+    );
+
+    if (seen === null) return;
+
+    assert(
+      seen.before ===
+        "loads:0 bare:The diff viewer isn't available, so this is the patch. fail:The diff viewer didn't load, so this is the patch.",
+      "waits-for-a-diff-and-falls-back",
+      seen.before,
+    );
+
+    const { picked, noted } = w.state;
+
+    // Letting go fires nothing, so the last pick stays reported
+    if (picked) {
+      const from = Math.min(picked.start, picked.end);
+      const to = Math.max(picked.start, picked.end);
+      const expected = `a.ts new ${from} new ${to}`;
+
+      assert(
+        seen.event === expected,
+        "reports-the-lines",
+        `wanted ${expected}, got ${seen.event}`,
+      );
+    }
+
+    const expected = noted.map((line) => `n${line} under ${line}`).toSorted();
+
+    assert(
+      JSON.stringify(seen.notes) === JSON.stringify(expected),
+      "comments-on-their-lines",
+      `wanted ${expected.join()}, got ${seen.notes.join()}`,
+    );
+  },
+});
+
+/** Runs in the page: a diff with no library, a failing one, then the real. */
+export async function mount(root: HTMLElement) {
+  // By the package's name, since the build moves this function elsewhere
+  await import("@timmo001/groundwork-ui/define/gw-diff.js");
+
+  const { setDiffsLoader } = await import("@timmo001/groundwork-ui/diffs.js");
+
+  const patch = [
+    "diff --git a/a.ts b/a.ts",
+    "--- a/a.ts",
+    "+++ b/a.ts",
+    "@@ -1,5 +1,6 @@",
+    " const one = 1;",
+    "-const two = 2;",
+    "+const two = 22;",
+    " const three = 3;",
+    " const four = 4;",
+    "+const five = 5;",
+    " const six = 6;",
+    "",
+  ].join("\n");
+
+  const diff = document.createElement("gw-diff");
+  root.append(diff);
+
+  // Updates land on a later tick, so this waits for words it hasn't had
+  const note = async (...had: string[]) => {
+    for (let tries = 0; tries < 100; tries++) {
+      const text = diff.shadowRoot?.querySelector(".note")?.textContent;
+
+      if (text && !["No changes.", ...had].includes(text)) return text;
+
+      await new Promise((done) => setTimeout(done, 20));
+    }
+
+    return "";
+  };
+
+  let loads = 0;
+
+  diff.patch = patch;
+  const bare = await note();
+  diff.patch = "";
+
+  setDiffsLoader(() => {
+    loads++;
+
+    return Promise.reject(new Error("offline"));
+  });
+  const idle = loads;
+  diff.patch = patch;
+  const failed = await note(bare);
+  diff.patch = "";
+
+  setDiffsLoader(() => import("@pierre/diffs"));
+  document.body.dataset.before = `loads:${idle} bare:${bare} fail:${failed}`;
+
+  diff.addEventListener("line-select", (event) => {
+    const { path, side, start, endSide, end } = event.detail;
+
+    document.body.dataset.event = `${path} ${side} ${start} ${endSide} ${end}`;
+  });
+  diff.renderNote = (entry, target) => {
+    target.textContent = entry.id;
+  };
+  diff.patch = patch;
+
+  for (let tries = 0; tries < 200; tries++) {
+    const container = diff.shadowRoot?.querySelector("diffs-container");
+
+    if (container?.shadowRoot?.querySelector("[data-line]")) return;
+
+    await new Promise((done) => setTimeout(done, 20));
+  }
+}

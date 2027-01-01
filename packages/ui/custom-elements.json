@@ -63198,6 +63198,30 @@
         },
         {
           "kind": "js",
+          "name": "setDiffsLoader",
+          "declaration": {
+            "name": "setDiffsLoader",
+            "module": "./diffs.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DiffsLoader",
+          "declaration": {
+            "name": "DiffsLoader",
+            "module": "./diffs.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
+            "module": "src/gw-diff.js"
+          }
+        },
+        {
+          "kind": "js",
           "name": "*",
           "declaration": {
             "name": "*",

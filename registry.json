@@ -329,6 +329,24 @@
       "needs": ["ui-base", "ui-storage", "gw-button"]
     },
     {
+      "name": "gw-diff",
+      "kind": "element",
+      "description": "A change of several files in cards, drawn by @pierre/diffs, with comments on lines",
+      "files": [
+        "packages/ui/src/gw-diff.ts",
+        "packages/ui/src/diffs.ts",
+        "packages/ui/src/diff-files.ts",
+        "packages/ui/src/copy.ts"
+      ],
+      "needs": [
+        "ui-base",
+        "ui-storage",
+        "gw-button",
+        "gw-code",
+        "gw-segmented"
+      ]
+    },
+    {
       "name": "gw-copy",
       "kind": "element",
       "description": "A short value, such as a code, a link or a key, with a Copy button that says when it's copied",

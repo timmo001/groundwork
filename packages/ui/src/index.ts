@@ -113,6 +113,8 @@ export * from "./gw-date-picker.js";
 export * from "./gw-decision.js";
 
 export * from "./gw-diagram.js";
+export { setDiffsLoader, type DiffsLoader } from "./diffs.js";
+export * from "./gw-diff.js";
 
 export * from "./gw-dialog.js";
 

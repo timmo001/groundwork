@@ -1329,9 +1329,9 @@ export class GwDiff extends GwElement {
     }
 
     if (
-      changed.has("view") ||
-      changed.has("lines") ||
-      changed.has("splitWidth")
+      ["view", "lines", "splitWidth", "storageKey"].some((name) =>
+        changed.has(name),
+      )
     ) {
       this.#redraw();
     }
