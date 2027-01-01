@@ -92,6 +92,14 @@ export interface DiffMessages {
   readonly foldedGenerated: string;
   readonly foldedLarge: string;
   readonly keys: string;
+  readonly oneNote: string;
+  readonly notes: string;
+  readonly textsError: string;
+  readonly oldLine: string;
+  readonly newLine: string;
+  readonly lineRange: string;
+  readonly picked: string;
+  readonly cleared: string;
 }
 
 const defaultMessages: DiffMessages = {
@@ -116,6 +124,14 @@ const defaultMessages: DiffMessages = {
   foldedGenerated: "Folded: generated file",
   foldedLarge: "Folded: {count} changed lines",
   keys: "{path}. Up and Down pick a line, Shift extends, Enter selects.",
+  oneNote: "1 note",
+  notes: "{count} notes",
+  textsError: "Couldn't load the file. Press the gap to try again.",
+  oldLine: "old line {line}",
+  newLine: "new line {line}",
+  lineRange: "{first} to {last}",
+  picked: "Picked {lines}",
+  cleared: "Selection cleared",
 };
 
 // One box and two boxes for the columns, and MDI's wrap
@@ -129,7 +145,13 @@ const wrapIcon =
   "M21,5H3V7H21V5M3,19H10V17H3V19M3,13H18C19,13 20,13.43 20,15C20,16.57 19,17 18,17H16V15L12,18L16,21V19H18C20.95,19 22,17.73 22,15C22,12.28 21,11 18,11H3V13Z";
 
 // The narrowest the component shows two columns at all, in pixels
-const twoColumnsFit = 640;
+const twoColumnsFit = 600;
+
+// How long a first load can take before the patch shows while it does
+const aMoment = 200;
+
+// Files this close to the screen are drawn
+const nearby = 800;
 
 const theme = "groundwork";
 
@@ -203,10 +225,21 @@ interface Choice {
   lines?: "wrap" | "scroll";
 }
 
+/** A field that had the focus before a redraw, and the text selected in it. */
+interface HeldFocus {
+  readonly field: HTMLElement;
+  readonly selected: readonly [Node, number, Node, number] | undefined;
+}
+
 /** One file's card and what has been drawn in it. */
 interface Card {
   readonly file: DiffFile;
   readonly parsed: ParsedFile;
+  /** Names this drawing of the file to the library's cache. */
+  readonly key: string;
+  /** Why it starts folded, if it does. */
+  readonly why: string | undefined;
+  readonly failed: HTMLElement;
   readonly section: HTMLElement;
   readonly toggle: HTMLButtonElement;
   readonly reason: HTMLElement;
@@ -218,7 +251,13 @@ interface Card {
   open: boolean;
   view: FileView | undefined;
   annotations: string;
+  /** The notes above the file, as their ids. */
+  above: string;
   cursor: { anchor: number; head: number } | undefined;
+  /** The cursor only shows where the keys start, until one is pressed. */
+  resting: boolean;
+  /** Lines were picked with the pointer. */
+  pointed: boolean;
 }
 
 /**
@@ -232,13 +271,16 @@ interface Card {
  * `@pierre/diffs` draws the lines: syntax colors, changed words, gaps and one
  * or two columns, in the theme's colors. It's an optional package an app
  * passes to `setDiffsLoader`; without it, or if it can't load, the patch is
- * shown as it is with a short note.
+ * shown as it is with a short note. A first load that takes more than a
+ * moment shows the patch until it's done, and a new patch replaces the old
+ * one once it can be drawn.
  *
  * Pressing a line number, or dragging over several, picks them and fires
  * `line-select`; Shift and press extends. From the keyboard, focus a file and
- * use Up and Down, Shift to extend and Enter. An app's comments go in
- * `notes`, each drawn by `renderNote` under its last line, or above the file
- * when that line isn't in the diff.
+ * use Up and Down, Shift to extend and Enter, with each move read out. An
+ * app's comments go in `notes`, each drawn by `renderNote` under its last
+ * line, or above the file while that line isn't shown. A folded file's
+ * heading says how many it holds.
  *
  * @element gw-diff
  * @summary A change of several files, with comments on lines.
@@ -246,7 +288,7 @@ interface Card {
  * @attr {string} patch - The unified diff, of one or many files.
  * @attr {"auto"|"unified"|"split"} view - One column, two, or two when there's room. Defaults to `auto`. The reader's own choice wins where two fit.
  * @attr {"wrap"|"scroll"} lines - Whether long lines wrap or scroll sideways. Defaults to `wrap`.
- * @attr {number} split-width - The component's width, in pixels, from which `auto` shows two columns. Defaults to `1000`. Two columns are never offered below 640.
+ * @attr {number} split-width - The component's width, in pixels, from which `auto` shows two columns. Defaults to `1000`. Two columns are never offered below 600.
  * @attr {number} fold-lines - Files with more changed lines than this start folded. Defaults to `150`; `0` folds none for its size.
  * @attr {string} storage-key - Keeps the reader's columns and wrapping in `localStorage` under this key.
  *
@@ -340,8 +382,29 @@ export class GwDiff extends GwElement {
       .bar[hidden],
       .bar [hidden],
       .body[hidden],
-      .reason[hidden] {
+      .reason[hidden],
+      .failed[hidden] {
         display: none;
+      }
+
+      .live {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .failed {
+        flex-basis: 100%;
+        order: 1;
+        margin: 0;
+        color: color-mix(
+          in oklab,
+          var(--gw-color-danger),
+          var(--gw-color-text-strong) 40%
+        );
       }
 
       .file {
@@ -518,8 +581,10 @@ export class GwDiff extends GwElement {
         color-scheme: inherit;
       }
 
-      .annotation:dir(ltr) {
-        direction: inherit;
+      /* A note sits inside the library's tree, which is left to right, so it
+         takes the page's direction from its own */
+      .annotation:dir(rtl) {
+        direction: rtl;
       }
 
       @media (forced-colors: active) {
@@ -576,6 +641,12 @@ export class GwDiff extends GwElement {
   );
 
   readonly #files = h("div", { class: "files" });
+
+  /** Says what the keys picked. */
+  readonly #live = h("div", { class: "live", role: "status" });
+
+  /** The focus a redraw has yet to give back. */
+  #held: HeldFocus | undefined;
 
   readonly #feedback = new CopyFeedback((state) => this.#showCopy(state));
 
@@ -655,7 +726,14 @@ export class GwDiff extends GwElement {
    * Resolves with whether the patch has that path.
    */
   async openFile(path: string) {
-    await this.#drawing;
+    let drawing: Promise<void>;
+
+    // What was just set draws in a later update, which may be replaced
+    do {
+      await this.updateComplete;
+      drawing = this.#drawing;
+      await drawing;
+    } while (drawing !== this.#drawing);
 
     const card = this.#cards.find((each) => each.file.path === path);
 
@@ -674,10 +752,14 @@ export class GwDiff extends GwElement {
 
   /** Lets go of the picked lines. */
   clearSelection() {
-    for (const card of this.#cards) {
-      card.cursor = undefined;
-      card.view?.select(null);
-    }
+    for (const card of this.#cards) this.#drop(card);
+  }
+
+  #drop(card: Card) {
+    card.cursor = undefined;
+    card.resting = false;
+    card.pointed = false;
+    card.view?.select(null);
   }
 
   #layout(): "unified" | "split" {
@@ -720,8 +802,14 @@ export class GwDiff extends GwElement {
     }[state];
   }
 
+  /** Leaves any drawing in progress and takes down what's drawn. */
   #clear() {
     this.#token++;
+    this.#held = undefined;
+    this.#release();
+  }
+
+  #release() {
     this.#near?.disconnect();
     this.#near = undefined;
 
@@ -741,6 +829,7 @@ export class GwDiff extends GwElement {
   }
 
   #fallback(words: string) {
+    this.#release();
     this.#bar.hidden = true;
     this.#files.replaceChildren(this.#note(words), this.#raw(this.patch));
   }
@@ -748,11 +837,12 @@ export class GwDiff extends GwElement {
   #drawing: Promise<void> = Promise.resolve();
 
   async #draw() {
-    this.#clear();
+    const token = ++this.#token;
 
-    const token = this.#token;
+    this.#live.textContent = "";
 
     if (this.patch.trim() === "") {
+      this.#release();
       this.#bar.hidden = true;
       this.#files.replaceChildren(this.#note(this.#words.noChanges));
 
@@ -768,6 +858,18 @@ export class GwDiff extends GwElement {
       return;
     }
 
+    // What's drawn stays until this is ready. With nothing drawn yet, a slow
+    // load shows the patch meanwhile
+    const slow =
+      this.#cards.length === 0
+        ? setTimeout(() => {
+            if (token !== this.#token) return;
+
+            this.#bar.hidden = true;
+            this.#files.replaceChildren(this.#raw(this.patch));
+          }, aMoment)
+        : undefined;
+
     let viewer: Viewer;
 
     try {
@@ -776,11 +878,30 @@ export class GwDiff extends GwElement {
       if (token === this.#token) this.#fallback(this.#words.loadError);
 
       return;
+    } finally {
+      clearTimeout(slow);
     }
 
     if (token !== this.#token) return;
 
     const box = scrollBoxOf(this);
+    const held = this.#holdFocus();
+
+    const drawn = new Set(
+      this.#cards.filter((card) => card.view).map((card) => card.file.path),
+    );
+
+    // Keeps its height and the scroll while it's drawn again
+    const scroller = box ?? document.scrollingElement;
+    const top = scroller?.scrollTop ?? 0;
+    const height = this.style.minBlockSize;
+    this.style.minBlockSize = `${this.offsetHeight}px`;
+    this.#release();
+    this.#held = held;
+    // Only this drawing gives the focus back, not one scrolled to much later
+    setTimeout(() => {
+      if (this.#held === held) this.#held = undefined;
+    }, 1000);
 
     this.#scroller = viewer.open(box ?? document, theme, themeColors);
     this.#near = new IntersectionObserver(
@@ -793,7 +914,7 @@ export class GwDiff extends GwElement {
           if (entry.isIntersecting && card !== undefined) this.#drawCard(card);
         }
       },
-      { root: box ?? null, rootMargin: "800px 0px" },
+      { root: box ?? null, rootMargin: `${nearby}px 0px` },
     );
 
     const chunks = splitPatch(this.patch);
@@ -806,6 +927,7 @@ export class GwDiff extends GwElement {
 
     if (chunks.length === 0) {
       this.#fallback(this.#words.fileError);
+      this.style.minBlockSize = height;
 
       return;
     }
@@ -814,7 +936,102 @@ export class GwDiff extends GwElement {
     this.#showBar();
     this.#showNotes();
 
+    // The field's note, and its file open to hold it
+    const id = held?.field.closest("[data-gw-note]");
+    const path = this.#noteTargets.get(id?.getAttribute("data-gw-note") ?? "");
+
+    // Draws now what was drawn or is on screen, rather than a frame later, so
+    // the page doesn't blink and a field in a note keeps the focus
+    for (const card of this.#cards) {
+      const holds = path?.note.path === card.file.path;
+
+      if (holds) this.#setOpen(card, true);
+
+      if (holds || drawn.has(card.file.path) || this.#isNear(card, box)) {
+        this.#drawCard(card);
+      }
+    }
+
+    this.style.minBlockSize = height;
+
+    // Firefox otherwise follows a node that moved as it was drawn
+    if (scroller && scroller.scrollTop !== top) scroller.scrollTop = top;
+
+    this.#giveBackFocus();
+
     for (const card of this.#cards) this.#near.observe(card.section);
+  }
+
+  #isNear(card: Card, box: HTMLElement | undefined) {
+    const { top, bottom } = card.section.getBoundingClientRect();
+    const view = box?.getBoundingClientRect();
+
+    return (
+      bottom > (view?.top ?? 0) - nearby &&
+      top < (view?.bottom ?? window.innerHeight) + nearby
+    );
+  }
+
+  /** What has the focus in a note, or in an app's own control in a heading. */
+  #holdFocus(): HeldFocus | undefined {
+    const root = this.getRootNode();
+
+    let field =
+      root instanceof Document || root instanceof ShadowRoot
+        ? root.activeElement
+        : null;
+
+    if (field === this || !this.contains(field)) return undefined;
+
+    while (field?.shadowRoot?.activeElement) {
+      field = field.shadowRoot.activeElement;
+    }
+
+    if (!(field instanceof HTMLElement)) return undefined;
+
+    // A form field keeps its own selection; other editable text doesn't
+    const selection = window.getSelection();
+    const { anchorNode, focusNode } = selection ?? {};
+
+    return {
+      field,
+      selected:
+        selection && anchorNode && focusNode && field.contains(anchorNode)
+          ? [
+              anchorNode,
+              selection.anchorOffset,
+              focusNode,
+              selection.focusOffset,
+            ]
+          : undefined,
+    };
+  }
+
+  /** Focuses the held field again if redrawing lost it and nothing took it. */
+  #giveBackFocus() {
+    const held = this.#held;
+
+    if (held === undefined) return;
+
+    // Not drawn yet, so try again when it is
+    if (held.field.getClientRects().length === 0) return;
+
+    // Once a frame has passed, a field that was hidden has lost the focus
+    requestAnimationFrame(() => {
+      if (this.#held !== held) return;
+
+      this.#held = undefined;
+
+      const active = document.activeElement;
+
+      if (active !== null && active !== document.body) return;
+
+      held.field.focus({ preventScroll: true });
+
+      if (held.selected) {
+        window.getSelection()?.setBaseAndExtent(...held.selected);
+      }
+    });
   }
 
   #parse(chunk: string, key: string, contents?: LibraryBothContents) {
@@ -831,12 +1048,10 @@ export class GwDiff extends GwElement {
 
     const text = texts instanceof Function ? undefined : texts?.[file.path];
 
-    return text && this.#contents(file, text);
+    return text && this.#contents(file, text, `${this.#token}:${file.path}`);
   }
 
-  #contents(file: DiffFile, text: DiffText): LibraryBothContents {
-    const key = `${this.#token}:${file.path}`;
-
+  #contents(file: DiffFile, text: DiffText, key: string): LibraryBothContents {
     return {
       oldFile: {
         name: file.oldPath ?? file.path,
@@ -943,7 +1158,13 @@ export class GwDiff extends GwElement {
     const path =
       file.oldPath === undefined ? file.path : `${file.oldPath} → ${file.path}`;
 
-    const reason = h("span", { class: "reason" }, why ?? "");
+    const reason = h("span", { class: "reason" });
+
+    const failed = h(
+      "p",
+      { class: "failed", part: "note", hidden: "" },
+      words.textsError,
+    );
 
     const toggle = h(
       "button",
@@ -979,6 +1200,7 @@ export class GwDiff extends GwElement {
             : []),
           h("span", { class: "chevron", "aria-hidden": "true" }),
         ),
+        failed,
       ),
       body,
     );
@@ -986,6 +1208,9 @@ export class GwDiff extends GwElement {
     const card: Card = {
       file,
       parsed,
+      key,
+      why,
+      failed,
       section,
       toggle,
       reason,
@@ -997,7 +1222,10 @@ export class GwDiff extends GwElement {
       open: true,
       view: undefined,
       annotations: "",
+      above: "",
       cursor: undefined,
+      resting: false,
+      pointed: false,
     };
 
     toggle.addEventListener("click", () => {
@@ -1006,6 +1234,10 @@ export class GwDiff extends GwElement {
       if (card.open) this.#drawCard(card);
     });
     code?.addEventListener("keydown", (event) => this.#onKey(card, event));
+    code?.addEventListener("focus", () => this.#onFocus(card));
+    code?.addEventListener("blur", () => {
+      if (card.resting) this.#drop(card);
+    });
 
     this.#cards.push(card);
     this.#files.append(section);
@@ -1017,12 +1249,31 @@ export class GwDiff extends GwElement {
     card.body.hidden = !open;
     card.toggle.setAttribute("aria-expanded", String(open));
     card.section.toggleAttribute("data-open", open);
-    card.reason.hidden = open || card.reason.textContent === "";
+    this.#showReason(card);
 
     // Holds its height until it's drawn, so the page scrolls true
     if (card.container && !card.view) {
       card.container.style.minBlockSize = `${card.rows.length * 1.625}rem`;
     }
+  }
+
+  /** A folded file's heading says why, and how many notes it hides. */
+  #showReason(card: Card) {
+    const words = this.#words;
+
+    const count = this.notes.filter(
+      (note) => note.path === card.file.path,
+    ).length;
+
+    const notes =
+      count === 0
+        ? undefined
+        : count === 1
+          ? words.oneNote
+          : fill(words.notes, { count: String(count) });
+
+    card.reason.textContent = [card.why, notes].filter(Boolean).join(" · ");
+    card.reason.hidden = card.open || card.reason.textContent === "";
   }
 
   #options(card: Card): LibraryOptions {
@@ -1050,6 +1301,11 @@ export class GwDiff extends GwElement {
             .split("\n")
             .map((id) => h("slot", { name: `gw-note-${id}` })),
         ),
+      // A gap that opens may show a note's line
+      onPostRender: () => {
+        this.#showAbove(card);
+        this.#giveBackFocus();
+      },
     };
 
     // Texts given whole are read with the patch; only a fetch waits for a gap
@@ -1057,7 +1313,17 @@ export class GwDiff extends GwElement {
 
     return {
       ...options,
-      loadDiffFiles: async () => this.#contents(file, await texts(file)),
+      loadDiffFiles: async () => {
+        card.failed.hidden = true;
+
+        try {
+          return this.#contents(file, await texts(file), card.key);
+        } catch (error) {
+          card.failed.hidden = false;
+
+          throw error;
+        }
+      },
     };
   }
 
@@ -1090,19 +1356,17 @@ export class GwDiff extends GwElement {
     }
   }
 
-  /** The file's notes that sit under a line, one entry for each such line. */
+  /**
+   * The file's notes by the line each sits under. The library draws a line's
+   * notes once it draws the line, such as when its gap is opened.
+   */
   #annotationsOf(card: Card) {
     const lines = new Map<string, LibraryAnnotation>();
 
     for (const note of this.notes) {
       const line = note.end ?? note.start;
 
-      if (
-        note.path !== card.file.path ||
-        !holdsLine(card.parsed.meta, note.side, line)
-      ) {
-        continue;
-      }
+      if (note.path !== card.file.path) continue;
 
       const key = `${note.side}:${line}`;
       const before = lines.get(key)?.metadata;
@@ -1115,6 +1379,40 @@ export class GwDiff extends GwElement {
     }
 
     return [...lines.values()];
+  }
+
+  /** Whether the file draws a line: in a hunk, or in a gap that's open. */
+  #shows(card: Card, side: DiffSide, line: number) {
+    const { meta } = card.parsed;
+
+    if (holdsLine(meta, side, line)) return true;
+
+    const lines = side === "old" ? meta.deletionLines : meta.additionLines;
+
+    return (
+      !meta.isPartial &&
+      line >= 1 &&
+      line <= lines.length &&
+      card.view?.collapsed(line, librarySide(side)) === false
+    );
+  }
+
+  /** Puts above the file the notes whose lines it doesn't show. */
+  #showAbove(card: Card) {
+    const outside = this.notes.filter(
+      (note) =>
+        note.path === card.file.path &&
+        !this.#shows(card, note.side, note.end ?? note.start),
+    );
+
+    const above = JSON.stringify(outside.map((note) => note.id));
+
+    if (above === card.above) return;
+
+    card.above = above;
+    card.outside.replaceChildren(
+      ...outside.map((note) => h("slot", { name: `gw-note-${note.id}` })),
+    );
   }
 
   #showNotes() {
@@ -1150,15 +1448,8 @@ export class GwDiff extends GwElement {
     }
 
     for (const card of this.#cards) {
-      const outside = this.notes.filter(
-        (note) =>
-          note.path === card.file.path &&
-          !holdsLine(card.parsed.meta, note.side, note.end ?? note.start),
-      );
-
-      card.outside.replaceChildren(
-        ...outside.map((note) => h("slot", { name: `gw-note-${note.id}` })),
-      );
+      this.#showAbove(card);
+      this.#showReason(card);
 
       const annotations = this.#annotationsOf(card);
       const signature = JSON.stringify(annotations);
@@ -1190,11 +1481,55 @@ export class GwDiff extends GwElement {
   /** One pick at a time, whichever file it's in. */
   #only(card: Card) {
     for (const other of this.#cards) {
-      if (other === card) continue;
-
-      other.cursor = undefined;
-      other.view?.select(null);
+      if (other !== card) this.#drop(other);
     }
+  }
+
+  /** A line, or a run of them from first to last, in words. */
+  #linesInWords(first: DiffRow, last: DiffRow) {
+    const words = this.#words;
+
+    const name = (row: DiffRow) =>
+      fill(row.side === "deletions" ? words.oldLine : words.newLine, {
+        line: String(row.line),
+      });
+
+    return first === last
+      ? name(first)
+      : fill(words.lineRange, { first: name(first), last: name(last) });
+  }
+
+  /** Shows the cursor's lines and says them. */
+  #showCursor(card: Card) {
+    const { cursor, rows } = card;
+
+    if (!cursor) return;
+
+    const from = rows[cursor.anchor];
+    const to = rows[cursor.head];
+    const first = rows[Math.min(cursor.anchor, cursor.head)];
+    const last = rows[Math.max(cursor.anchor, cursor.head)];
+
+    if (!from || !to || !first || !last) return;
+
+    card.view?.select({
+      start: from.line,
+      side: from.side,
+      end: to.line,
+      endSide: to.side,
+    });
+    this.#live.textContent = this.#linesInWords(first, last);
+  }
+
+  /** Shows where Up and Down start when the keyboard reaches a file's lines. */
+  #onFocus(card: Card) {
+    if (!card.code?.matches(":focus-visible")) return;
+
+    if (card.cursor || card.pointed || card.rows.length === 0) return;
+
+    card.cursor = { anchor: 0, head: 0 };
+    card.resting = true;
+    this.#showCursor(card);
   }
 
   #picked(card: Card, range: LibraryRange | null) {
@@ -1211,6 +1546,8 @@ export class GwDiff extends GwElement {
     if (from > to) [first, last] = [last, first];
 
     this.#only(card);
+    card.resting = false;
+    card.pointed = true;
     this.#emit(card, first, last);
   }
 
@@ -1224,8 +1561,8 @@ export class GwDiff extends GwElement {
 
     if (event.key === "Escape" && cursor) {
       event.preventDefault();
-      card.cursor = undefined;
-      card.view?.select(null);
+      this.#drop(card);
+      this.#live.textContent = this.#words.cleared;
 
       return;
     }
@@ -1236,7 +1573,14 @@ export class GwDiff extends GwElement {
       const first = rows[Math.min(cursor.anchor, cursor.head)];
       const last = rows[Math.max(cursor.anchor, cursor.head)];
 
-      if (first && last) this.#emit(card, first, last);
+      if (first && last) {
+        this.#only(card);
+        card.resting = false;
+        this.#emit(card, first, last);
+        this.#live.textContent = fill(this.#words.picked, {
+          lines: this.#linesInWords(first, last),
+        });
+      }
 
       return;
     }
@@ -1253,18 +1597,10 @@ export class GwDiff extends GwElement {
       : 0;
 
     const anchor = event.shiftKey ? (cursor?.anchor ?? head) : head;
-    const from = rows[anchor];
-    const to = rows[head];
-
-    if (!from || !to) return;
 
     card.cursor = { anchor, head };
-    card.view?.select({
-      start: from.line,
-      side: from.side,
-      end: to.line,
-      endSide: to.side,
-    });
+    card.resting = false;
+    this.#showCursor(card);
     requestAnimationFrame(() => {
       const picked = card.container?.shadowRoot?.querySelectorAll(
         "[data-line][data-selected-line]",
@@ -1289,7 +1625,7 @@ export class GwDiff extends GwElement {
     this.#copy.addEventListener("click", () => {
       void this.#feedback.copy(this.patch);
     });
-    root.append(this.#bar, this.#files);
+    root.append(this.#bar, this.#files, this.#live);
   }
 
   #choose(name: "view" | "lines", value: string) {
