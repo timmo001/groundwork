@@ -1097,6 +1097,24 @@ export class GwAnnotationPicture extends GwElement {
 
     element.addEventListener("pointerup", end, { signal });
     element.addEventListener("pointercancel", end, { signal });
+
+    // A second finger makes it a pinch, which leaves the box where it was
+    this.ownerDocument.addEventListener(
+      "pointerdown",
+      (other) => {
+        if (other.pointerType !== "touch" || other.isPrimary) return;
+
+        dragging.abort();
+        this.#moving = false;
+        this.#dragged = true;
+
+        if (id === undefined) this.#pending = from;
+        else this.#draw(id, from);
+
+        this.#layout();
+      },
+      { capture: true, signal },
+    );
   }
 
   // A handle, or the mark that is its box's corner
@@ -1104,7 +1122,7 @@ export class GwAnnotationPicture extends GwElement {
     element.addEventListener("pointerdown", (event) => {
       this.#dragged = false;
 
-      if (event.button !== 0) return;
+      if (event.button !== 0 || !event.isPrimary) return;
 
       event.stopPropagation();
 
