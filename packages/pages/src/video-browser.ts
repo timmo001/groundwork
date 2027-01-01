@@ -96,6 +96,24 @@ export const launchVideoBrowser = async (
 ): Promise<Browser> => {
   const { chromium } = await import("playwright-core");
 
+  const named = demo
+    ? Object.entries({
+        "The executable path": explicitExecutablePath,
+        GW_VIDEO_BROWSER: process.env.GW_VIDEO_BROWSER,
+        CHROMIUM_PATH: process.env.CHROMIUM_PATH,
+      }).flatMap(([name, path]) =>
+        path === undefined || path === "" ? [] : [{ name, path }],
+      )
+    : [];
+
+  const missing = named.find(({ path }) => !existsSync(path));
+
+  if (missing !== undefined) {
+    throw new Error(
+      `${missing.name} names ${missing.path}, and there's nothing there`,
+    );
+  }
+
   const options = {
     headless: true,
     args: [
@@ -111,11 +129,7 @@ export const launchVideoBrowser = async (
   };
 
   const systemPath = demo
-    ? [
-        explicitExecutablePath,
-        process.env.GW_VIDEO_BROWSER,
-        process.env.CHROMIUM_PATH,
-      ].find((each) => each !== undefined && each !== "" && existsSync(each))
+    ? named[0]?.path
     : findSystemChromium(explicitExecutablePath);
 
   if (systemPath !== undefined) {
