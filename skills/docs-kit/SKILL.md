@@ -77,7 +77,7 @@ When you write a page, credit other people's work and cite what a sentence
 rests on in plain Markdown footnotes, following
 [Sources and footnotes](https://github.com/timmo001/groundwork/blob/main/packages/docs-kit/README.md#sources-and-footnotes).
 
-7. For a landing page, a home page where the app's demo works, follow
+1. For a landing page, a home page where the app's demo works, follow
    [Landing pages](https://groundwork.timmo.dev/workflow/landing-pages): a
    `mode: custom` page built from `LandingOpening`, `DemoStage`,
    `InstallSwitch`, `FeatureGrid` and `Question`, with the demo joining the
