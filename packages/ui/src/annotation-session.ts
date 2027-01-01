@@ -29,7 +29,10 @@ export interface AnnotationSessionOptions {
    * for one with no place, whose card opens in the middle.
    */
   readonly anchor: (id: string) => Element | null | undefined;
-  /** An empty new comment was closed, and its mark is gone: put the focus back. */
+  /**
+   * A comment's mark is gone, deleted or closed while empty: put the focus
+   * back somewhere.
+   */
   readonly discarded?: (comment: Comment) => void;
 }
 
@@ -124,18 +127,19 @@ export const annotationSession = ({
   card.addEventListener(
     "annotation-close",
     () => {
-      const started = pending;
+      const closed = card.comment;
 
       pending = undefined;
 
+      // Its mark is gone when it was deleted or left empty
       void store.flush().then(async () => {
         await render();
 
         if (
-          started !== undefined &&
-          !store.comments.some(({ id }) => id === started.comment.id)
+          closed !== undefined &&
+          !store.comments.some(({ id }) => id === closed.id)
         ) {
-          discarded?.(started.comment);
+          discarded?.(closed);
         }
       });
     },

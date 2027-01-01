@@ -1354,7 +1354,7 @@ ${String.raw({raw:e},...t)}
     /* With the list open and large text, the list gives way first */
     max-height: 100dvh;
     overflow-y: auto;
-    padding: var(--gw-space-3) min(var(--gw-space-4), 4vw);
+    padding: var(--gw-space-3) min(var(--gw-space-4), 4%);
     padding-block-end: calc(var(--gw-space-3) + env(safe-area-inset-bottom));
     border-block-start: 1px solid var(--gw-color-border-normal);
     background: var(
