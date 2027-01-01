@@ -9,6 +9,8 @@ import { cloudflare } from "blume/deploy";
 import { filesystem, githubReleases } from "blume/sources";
 import type { GithubReleasesOptions } from "blume/sources";
 
+import { landingMarkdown } from "./landing-markdown.ts";
+
 /**
  * How {@link docsConfig} reads the repository's GitHub releases into the
  * changelog: Blume's `githubReleases()` options, with the repository taken
@@ -116,6 +118,7 @@ export const docsConfig = ({
     webmcp: true,
     ...agents,
     markdownComponents: {
+      ...landingMarkdown,
       // A framed demo means nothing as text, so it's a plain link to the page
       DemoFrame: ({ props: { src, title } }) =>
         // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Blume hands a prop over as whatever value the page wrote
