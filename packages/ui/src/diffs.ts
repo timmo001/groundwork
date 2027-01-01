@@ -50,21 +50,31 @@ export interface LibraryAnnotation {
   readonly metadata: string;
 }
 
-export interface LibraryInstance {
+/** How the library draws a file. */
+export interface LibraryOptions {
+  readonly theme: string;
+  readonly themeType: "system";
+  readonly diffStyle: "unified" | "split";
+  readonly diffIndicators: "classic";
+  readonly lineDiffType: "word-alt";
+  readonly hunkSeparators: "line-info";
+  readonly overflow: "wrap" | "scroll";
+  readonly disableFileHeader: boolean;
+}
+
+export interface LibraryInstance<File extends LibraryFile> {
   render(props: {
-    fileDiff: LibraryFile;
+    fileDiff: File;
     fileContainer: HTMLElement;
-    lineAnnotations?: LibraryAnnotation[];
-    forceRender?: boolean;
+    lineAnnotations: LibraryAnnotation[];
+    forceRender: boolean;
   }): boolean;
-  setOptions(options: object): void;
-  setLineAnnotations(annotations: LibraryAnnotation[]): void;
+  setOptions(options: LibraryOptions): void;
   setSelectedLines(range: LibraryRange | null): void;
   getLineIndex(
     line: number,
     side?: LibrarySide,
   ): readonly [number, number] | undefined;
-  rerender(): void;
   cleanUp(): void;
 }
 
@@ -74,32 +84,131 @@ export interface LibraryVirtualizer {
 }
 
 /** The module, as `import("@pierre/diffs")` gives it. */
-export interface Diffs {
-  readonly processFile: (
+export interface Diffs<
+  Virtualizer extends LibraryVirtualizer,
+  File extends LibraryFile,
+> {
+  processFile(
     patch: string,
     options: {
       cacheKey: string;
       isGitDiff: boolean;
       throwOnError: boolean;
     },
-  ) => LibraryFile | undefined;
-  readonly registerCustomCSSVariableTheme: (
+  ): File | undefined;
+  registerCustomCSSVariableTheme(
     name: string,
     defaults: Record<string, string>,
-  ) => void;
-  readonly Virtualizer: new () => LibraryVirtualizer;
+  ): void;
+  readonly Virtualizer: new () => Virtualizer;
   readonly VirtualizedFileDiff: new (
-    // The library's own option and metric types, which only it can check
-    options: never,
-    virtualizer: never,
-    metrics?: never,
-  ) => unknown;
+    options: LibraryOptions,
+    virtualizer: Virtualizer,
+  ) => LibraryInstance<File>;
 }
 
 /** Loads the library, as `() => import("@pierre/diffs")` does. */
-export type DiffsLoader = () => Promise<Diffs>;
+export type DiffsLoader<
+  Virtualizer extends LibraryVirtualizer,
+  File extends LibraryFile,
+> = () => Promise<Diffs<Virtualizer, File>>;
 
-let diffsLoader: DiffsLoader | undefined;
+/** One file drawn into its container. */
+export interface FileView {
+  readonly draw: (
+    container: HTMLElement,
+    annotations: LibraryAnnotation[],
+  ) => void;
+  readonly setOptions: (options: LibraryOptions) => void;
+  readonly select: (range: LibraryRange | null) => void;
+  /** Where a line sits among the rows, in one column. */
+  readonly row: (line: number, side: LibrarySide) => number | undefined;
+  readonly close: () => void;
+}
+
+/** One file read from its part of the patch. */
+export interface ParsedFile {
+  readonly meta: LibraryFile;
+  readonly view: (options: LibraryOptions) => FileView;
+}
+
+/** One scroll container's worth of files, drawn only near the screen. */
+export interface Scroller {
+  /** Reads a file's part of the patch, and throws when it can't be read. */
+  readonly parse: (chunk: string, cacheKey: string) => ParsedFile | undefined;
+  readonly close: () => void;
+}
+
+/** A loaded library, with its own types kept inside. */
+export interface Viewer {
+  /** Registers the colors, once for each build of the library, and starts. */
+  readonly open: (
+    root: HTMLElement | Document,
+    theme: string,
+    colors: Record<string, string>,
+  ) => Scroller;
+}
+
+// Keyed by the library's own registry function, one for each build of it
+const registered = new WeakSet();
+
+const viewer = <
+  Virtualizer extends LibraryVirtualizer,
+  File extends LibraryFile,
+>(
+  diffs: Diffs<Virtualizer, File>,
+): Viewer => ({
+  open: (root, theme, colors) => {
+    if (!registered.has(diffs.Virtualizer)) {
+      diffs.registerCustomCSSVariableTheme(theme, colors);
+      registered.add(diffs.Virtualizer);
+    }
+
+    const virtualizer = new diffs.Virtualizer();
+
+    virtualizer.setup(root);
+
+    return {
+      parse: (chunk, cacheKey) => {
+        const file = diffs.processFile(chunk, {
+          cacheKey,
+          isGitDiff: chunk.startsWith("diff --git "),
+          throwOnError: true,
+        });
+
+        if (file === undefined) return undefined;
+
+        return {
+          meta: file,
+          view: (options) => {
+            const instance = new diffs.VirtualizedFileDiff(
+              options,
+              virtualizer,
+            );
+
+            return {
+              draw: (container, annotations) => {
+                instance.render({
+                  fileDiff: file,
+                  fileContainer: container,
+                  lineAnnotations: annotations,
+                  forceRender: true,
+                });
+              },
+              setOptions: (next) => instance.setOptions(next),
+              select: (range) => instance.setSelectedLines(range),
+              row: (line, side) => instance.getLineIndex(line, side)?.[0],
+              close: () => instance.cleanUp(),
+            };
+          },
+        };
+      },
+      close: () => virtualizer.cleanUp(),
+    };
+  },
+});
+
+let load: (() => Promise<Viewer>) | undefined;
 
 /** Components that found no library, drawn again once a loader is set. */
 export const waitingForDiffs = new Set<{
@@ -116,8 +225,13 @@ export const waitingForDiffs = new Set<{
  * setDiffsLoader(() => import("@pierre/diffs"));
  * ```
  */
-export const setDiffsLoader = (loader: DiffsLoader) => {
-  diffsLoader = loader;
+export const setDiffsLoader = <
+  Virtualizer extends LibraryVirtualizer,
+  File extends LibraryFile,
+>(
+  loader: DiffsLoader<Virtualizer, File>,
+) => {
+  load = () => loader().then(viewer);
 
   for (const diff of waitingForDiffs) diff.requestUpdate("patch");
 
@@ -125,4 +239,4 @@ export const setDiffsLoader = (loader: DiffsLoader) => {
 };
 
 /** The library, or `undefined` straight away when there's no loader yet. */
-export const loadDiffs = () => diffsLoader?.();
+export const loadDiffs = () => load?.();
