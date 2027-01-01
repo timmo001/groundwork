@@ -9582,6 +9582,1061 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/gw-choice-group.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Picks one answer, or several with `multiple`, from choices that each have a\nlabel and can have a description and a picture. Native radios or checkboxes\ndo the picking, so arrow keys and Space work as the browser has them, and a\nform submits what's picked under `name`, once for each with `multiple`. A\nform's reset puts back what it first showed with, and a disabled fieldset\naround it disables it and leaves it out. A disabled choice is never sent.\n\nPressing anywhere on a choice picks it, except on its picture. The picture\nis a button that fires `gw-image-open`, for the app to show in a\n`gw-image-viewer`. Pictured choices sit side by side while each has\n`--gw-choice-group-picture-min`, and stack otherwise. Where the component is\nnarrower than `picture-inside-below`, such as in a narrow side pane, every\npicture moves inside its choice, under the description, behind a button that\nshows and hides it. What's picked, shown and focused holds across the two.\nChoices without pictures are always a stacked list.",
+          "name": "GwChoiceGroup",
+          "cssProperties": [
+            {
+              "description": "The least width of a pictured choice before they stack. Defaults to `12rem`.",
+              "name": "--gw-choice-group-picture-min"
+            },
+            {
+              "description": "The shape of a picture's room, which shows all of the picture. Defaults to `16 / 9`.",
+              "name": "--gw-choice-group-picture-ratio"
+            },
+            {
+              "description": "Scales the choices, around 1 for medium.",
+              "name": "--gw-choice-group-scale"
+            },
+            {
+              "description": "The least hit area of the button that shows a folded picture. The theme sets it, larger on a touch screen; `0px` turns it off.",
+              "name": "--gw-target-min"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "The fieldset.",
+              "name": "group"
+            },
+            {
+              "description": "The group's name.",
+              "name": "label"
+            },
+            {
+              "description": "Each choice.",
+              "name": "choice"
+            },
+            {
+              "description": "Its radio or checkbox.",
+              "name": "control"
+            },
+            {
+              "description": "Its label's text.",
+              "name": "option-label"
+            },
+            {
+              "description": "The chip on a recommended choice.",
+              "name": "recommended"
+            },
+            {
+              "description": "Its description.",
+              "name": "description"
+            },
+            {
+              "description": "Why it's disabled.",
+              "name": "reason"
+            },
+            {
+              "description": "Its picture.",
+              "name": "picture"
+            },
+            {
+              "description": "The button that shows a folded picture.",
+              "name": "picture-toggle"
+            },
+            {
+              "description": "The hint.",
+              "name": "hint"
+            },
+            {
+              "description": "The error.",
+              "name": "error"
+            }
+          ],
+          "slots": [
+            {
+              "description": "More of the app's own under the description of the choice with that value.",
+              "name": "detail-{value}"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "formAssociated",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true"
+            },
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ options: { type: \"json\" }, label: {}, labelHidden: { type: \"boolean\", attribute: \"label-hidden\" }, name: {}, value: { reflect: true }, multiple: { type: \"boolean\", reflect: true }, values: { type: \"json\" }, hint: {}, error: { reflect: true }, disabled: { type: \"boolean\", reflect: true }, size: { reflect: true }, pictureInsideBelow: { type: \"number\", attribute: \"picture-inside-below\" }, recommendedLabel: { attribute: \"recommended-label\" }, openPictureLabel: { attribute: \"open-picture-label\" }, showPictureLabel: { attribute: \"show-picture-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[ base, controlSizes(\"choice-group\"), targetArea(\"summary\"), css` :host { display: block; min-width: 0; inline-size: 100%; interpolate-size: allow-keywords; } fieldset { --_gw-pad: calc(var(--gw-space-3) * var(--gw-choice-group-scale, 1)); --_gw-control: calc(1.125rem * var(--gw-choice-group-scale, 1)); min-inline-size: 0; padding: 0; margin: 0; border: 0; } legend { padding: 0; margin-block-end: var(--gw-space-2); font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } /* Only its width is watched, so what the pictures do to the height can't set the observer off again */ .measure { block-size: 0; } .choices { display: flex; flex-direction: column; gap: var(--gw-space-2); } /* Large pictures sit side by side, never in more columns than there are pictured choices, and a choice without one takes a whole row */ .choices[data-pictured]:not([data-inside]) { display: grid; grid-template-columns: repeat( auto-fill, minmax( min( 100%, max( var(--gw-choice-group-picture-min, 12rem), (100% - (var(--_gw-columns) - 1) * var(--gw-space-2)) / var(--_gw-columns) - 0.5px ) ), 1fr ) ); > .choice:not([data-pictured]) { grid-column: 1 / -1; } } .choice { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 3rem; overflow: clip; cursor: pointer; background: var(--gw-color-surface-raised); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); transition: border-color var(--gw-motion-fast) var(--gw-motion-easing), background-color var(--gw-motion-fast) var(--gw-motion-easing); } .choice:hover { border-color: var(--gw-color-border-loud); } .choice:has(input:checked) { background: linear-gradient( var(--gw-color-fill-accent-quiet), var(--gw-color-fill-accent-quiet) ), var(--gw-color-surface-raised); } /* On the tint, the gray and in some themes the text itself drop under 4.5:1, so a picked choice's words take the full colors, a little darker where light */ .choice:has(input:checked:enabled) .name { color: light-dark( color-mix(in oklab, var(--gw-color-text-strong), black 25%), var(--gw-color-text-strong) ); } .choice:has(input:checked:enabled) :is(.description, .detail) { color: light-dark( color-mix(in oklab, var(--gw-color-text-primary), black 25%), var(--gw-color-text-primary) ); } /* The chip's own tint would stack on the choice's */ gw-chip::part(chip) { color: light-dark( color-mix(in oklab, var(--gw-color-text-strong), black 25%), var(--gw-color-text-strong) ); } .choice:has(input:checked:enabled) gw-chip::part(chip) { background: transparent; } fieldset[aria-invalid] .choice { border-color: var(--gw-color-border-danger); } label { display: flex; gap: var(--_gw-pad); align-items: flex-start; padding: var(--_gw-pad); font-size: calc( var(--gw-font-size-s) * var(--gw-choice-group-scale, 1) ); line-height: 1.45; cursor: pointer; } input { flex: none; inline-size: var(--_gw-control); block-size: var(--_gw-control); margin: 0; margin-block-start: calc((1lh - var(--_gw-control)) / 2); font: inherit; cursor: pointer; accent-color: var(--gw-color-fill-accent-resting); } .text { display: flex; flex: 1; flex-direction: column; gap: var(--gw-space-1); min-inline-size: 0; overflow-wrap: anywhere; } /* The chip ends the label's row, and drops under a label left with less than 6rem beside it */ .row { display: flex; flex-wrap: wrap; gap: var(--gw-space-1) var(--gw-space-2); align-items: flex-start; } .name { flex: 1 1 6rem; min-inline-size: 0; font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } gw-chip { flex: none; max-inline-size: 100%; margin-block: calc((1lh - 1.6rem * var(--gw-control-scale, 1)) / 2); } .description, .reason { font-size: calc( var(--gw-font-size-xs) * var(--gw-choice-group-scale, 1) ); color: var(--gw-color-text-secondary); } .choice:has(input:disabled) { cursor: not-allowed; background: transparent; border-color: var(--gw-color-border-normal); border-style: dashed; } .choice:has(input:disabled) :is(label, input) { cursor: not-allowed; } .choice:has(input:disabled) .name { color: var(--gw-color-text-disabled); } .picture { position: relative; display: block; flex: none; inline-size: 100%; aspect-ratio: var(--gw-choice-group-picture-ratio, 16 / 9); padding: 0; margin: 0; font: inherit; color: inherit; background: none; border: 0; } button.picture { cursor: zoom-in; } /* Over the image, which would otherwise cover an inset outline */ .picture:focus-visible { outline: none; } .picture:focus-visible::after { position: absolute; inset: 0; content: \"\"; outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(var(--gw-focus-width) * -1); } .choice > .picture::after { border-start-start-radius: var(--gw-radius-panel); border-start-end-radius: var(--gw-radius-panel); } .fold > .picture::after { border-end-start-radius: var(--gw-radius-panel); border-end-end-radius: var(--gw-radius-panel); } img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; } /* A failed picture is its alternative text, and picks like the rest */ .picture.failed { display: grid; place-items: center; padding: var(--_gw-pad); overflow: auto; font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); text-align: center; } /* Dark behind light whatever the theme, as it sits on the picture */ .cue { position: absolute; inset-block-end: 0.375rem; inset-inline-end: 0.375rem; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; color: #fff; background: oklch(15% 0 0 / 72%); border: 1px solid oklch(100% 0 0 / 45%); border-radius: 50%; } .cue > .icon { inline-size: 0.875rem; block-size: 0.875rem; } .fold[hidden] { display: none; } .fold::details-content { block-size: 0; overflow: clip; transition: block-size var(--gw-motion-normal) var(--gw-motion-easing), content-visibility var(--gw-motion-normal) allow-discrete; } .fold[open]::details-content { block-size: auto; } summary { position: relative; display: flex; gap: var(--gw-space-1); align-items: center; justify-content: center; inline-size: max-content; block-size: calc( 2rem * var(--gw-choice-group-scale, 1) * var(--gw-control-scale, 1) ); padding-inline: var(--gw-space-2); margin-block-end: var(--_gw-pad); margin-inline-start: calc(var(--_gw-pad) * 2 + var(--_gw-control)); list-style: none; cursor: pointer; user-select: none; border: var(--gw-border-width) solid var(--gw-color-border-loud); border-radius: var(--gw-radius-pill); } summary::-webkit-details-marker { display: none; } summary:hover { background: var(--gw-color-fill-neutral-hovered); } summary:active { background: var(--gw-color-fill-neutral-pressed); } summary > .icon { inline-size: 1.125rem; block-size: 1.125rem; } summary > .icon:last-child { transition: rotate var(--gw-motion-normal) var(--gw-motion-easing); } .fold[open] summary > .icon:last-child { rotate: 180deg; } .choice:has(.fold:not([hidden])) label { padding-block-end: var(--gw-space-2); } .detail { padding: 0 var(--_gw-pad) var(--_gw-pad); padding-inline-start: calc(var(--_gw-pad) * 2 + var(--_gw-control)); font-size: calc( var(--gw-font-size-xs) * var(--gw-choice-group-scale, 1) ); overflow-wrap: anywhere; cursor: auto; } .detail[hidden] { display: none; } p { margin: 0; margin-block-start: var(--gw-space-2); font-size: var(--gw-font-size-xs); } p[hidden], legend[hidden] { display: none; } .hint { color: var(--gw-color-text-secondary); } .error { color: var(--gw-color-danger); } .hidden-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* Forced colors drop the tint, so the picked ones take a heavier border, which the others leave room for so nothing moves */ @media (forced-colors: active) { .choice { padding: 2px; } .choice:has(input:checked) { padding: 0; background: Canvas; border: calc(var(--gw-border-width) + 2px) solid Highlight; } .choice:has(input:disabled), .choice:has(input:disabled) .name { color: GrayText; border-color: GrayText; } .cue { border-color: CanvasText; } } `, ]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "options",
+              "type": {
+                "text": "readonly ChoiceItem[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "labelHidden",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Keeps the label as the accessible name without showing it.",
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "multiple",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "values",
+              "type": {
+                "text": "readonly string[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "hint",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"xs\" | \"small\" | \"medium\" | \"large\" | \"xl\""
+              },
+              "default": "\"medium\""
+            },
+            {
+              "kind": "field",
+              "name": "pictureInsideBelow",
+              "type": {
+                "text": "number"
+              },
+              "description": "The component width in pixels below which pictures fold inside.",
+              "default": "256"
+            },
+            {
+              "kind": "field",
+              "name": "recommendedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Recommended\""
+            },
+            {
+              "kind": "field",
+              "name": "openPictureLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Open picture\""
+            },
+            {
+              "kind": "field",
+              "name": "showPictureLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Show picture\""
+            },
+            {
+              "kind": "field",
+              "name": "#internals",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#ownName",
+              "privacy": "private",
+              "readonly": true,
+              "default": "`gw-choice-group-${Math.random().toString(36).slice(2)}`",
+              "description": "The name that keeps its radios together until the app gives one."
+            },
+            {
+              "kind": "field",
+              "name": "#initial",
+              "privacy": "private",
+              "type": {
+                "text": "{ value: string; values: readonly string[] } | null"
+              },
+              "default": "null",
+              "description": "What it first showed with, which a form's reset puts back."
+            },
+            {
+              "kind": "field",
+              "name": "#formDisabled",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether a disabled fieldset or form around it disables it."
+            },
+            {
+              "kind": "field",
+              "name": "#drawn",
+              "privacy": "private",
+              "type": {
+                "text": "Drawn[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#shown",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "description": "The values of the choices whose folded picture is shown."
+            },
+            {
+              "kind": "field",
+              "name": "#width",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The width it has, or 0 before it's laid out."
+            },
+            {
+              "kind": "field",
+              "name": "#inside",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether pictures are inside their choices."
+            },
+            {
+              "kind": "field",
+              "name": "#measure",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#legend",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#choices",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#fieldset",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#hint",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#error",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver(([entry]) => { // Hidden, such as in a closed dialog, it keeps what it had if (entry === undefined || entry.contentRect.width === 0) return; this.#width = entry.contentRect.width; // A frame later, as folding changes the page's height, which other // observers can't take while this one is running cancelAnimationFrame(this.#frame); this.#frame = requestAnimationFrame(() => this.#fit()); })"
+            },
+            {
+              "kind": "field",
+              "name": "#frame",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "method",
+              "name": "formResetCallback"
+            },
+            {
+              "kind": "method",
+              "name": "formDisabledCallback",
+              "parameters": [
+                {
+                  "name": "disabled",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "description": "Focuses the picked choice's control, or the first that can be picked."
+            },
+            {
+              "kind": "field",
+              "name": "#picked",
+              "privacy": "private",
+              "type": {
+                "text": "ReadonlySet<string>"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#choose",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "input",
+                  "type": {
+                    "text": "HTMLInputElement"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#pick",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "input",
+                  "type": {
+                    "text": "HTMLInputElement"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#pickByKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "input",
+                  "type": {
+                    "text": "HTMLInputElement"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#openPicture",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#picture",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "drawn",
+                  "type": {
+                    "text": "Drawn"
+                  }
+                },
+                {
+                  "name": "picture",
+                  "type": {
+                    "text": "ChoicePicture"
+                  }
+                },
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#draw",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Drawn"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "item",
+                  "type": {
+                    "text": "ChoiceItem"
+                  }
+                },
+                {
+                  "name": "index",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#describe",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "{ item, input, reason, detail }",
+                  "type": {
+                    "text": "Drawn"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#placePicture",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "{ card, fold, picture }",
+                  "type": {
+                    "text": "Drawn"
+                  }
+                }
+              ],
+              "description": "Where a picture goes: above the words, or inside the fold under them\nwhere there's no room for that."
+            },
+            {
+              "kind": "method",
+              "name": "#fit",
+              "privacy": "private",
+              "description": "Moves every picture across when the width crosses the line."
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "change",
+              "type": {
+                "text": "Event"
+              },
+              "description": "When what's picked changes."
+            },
+            {
+              "name": "pick",
+              "type": {
+                "text": "CustomEvent<{ value: string }>"
+              },
+              "description": "When a choice is pressed or picked with the keyboard, the picked one included, after any `change`, with its `value` in `detail`."
+            },
+            {
+              "name": "gw-image-open",
+              "type": {
+                "text": "CustomEvent<{ images: readonly GwImage[], index: number }>"
+              },
+              "description": "When a picture is pressed. `images` is every choice's picture in order, without any that failed, and `index` the pressed one's place in it, ready for `gw-image-viewer`'s `show()`."
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "ChoiceItem[]"
+              },
+              "description": "The choices, as JSON.",
+              "name": "options"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The group's name, shown above it.",
+              "name": "label"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the label but keeps it for assistive technology.",
+              "name": "label-hidden"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The form field name.",
+              "name": "name"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The picked choice's value.",
+              "name": "value"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Picks several, as checkboxes, kept in `values`.",
+              "name": "multiple"
+            },
+            {
+              "type": {
+                "text": "string[]"
+              },
+              "description": "The picked choices' values with `multiple`, as JSON.",
+              "name": "values"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "One line of help under the choices.",
+              "name": "hint"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "An error under the choices, which marks them invalid and is announced.",
+              "name": "error"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Disables every choice.",
+              "name": "disabled"
+            },
+            {
+              "type": {
+                "text": "\"xs\"|\"small\"|\"medium\"|\"large\"|\"xl\""
+              },
+              "description": "The size. Defaults to `medium`.",
+              "name": "size"
+            },
+            {
+              "type": {
+                "text": "number"
+              },
+              "description": "The component width in pixels below which pictures fold inside their choices; `0` keeps them large. Defaults to `256`.",
+              "name": "picture-inside-below"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The chip on a recommended choice, for an app in another language. Defaults to `Recommended`.",
+              "name": "recommended-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What a picture's button is named, before the choice's label. Defaults to `Open picture`.",
+              "name": "open-picture-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What the button that shows a folded picture is named, before the choice's label. Defaults to `Show picture`.",
+              "name": "show-picture-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-choice-group",
+          "customElement": true,
+          "summary": "One or several answers from choices with descriptions and pictures."
+        },
+        {
+          "kind": "variable",
+          "name": "input"
+        },
+        {
+          "kind": "variable",
+          "name": "reason"
+        },
+        {
+          "kind": "variable",
+          "name": "slot"
+        },
+        {
+          "kind": "variable",
+          "name": "detail"
+        },
+        {
+          "kind": "variable",
+          "name": "toggle"
+        },
+        {
+          "kind": "variable",
+          "name": "fold"
+        },
+        {
+          "kind": "variable",
+          "name": "card"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwChoiceGroup",
+          "declaration": {
+            "name": "GwChoiceGroup",
+            "module": "src/gw-choice-group.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/gw-code.ts",
       "declarations": [
         {
@@ -61872,6 +62927,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-choice-group.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-code.js"
           }
         },
@@ -68616,6 +69679,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-chip.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-choice-group.ts",
       "declarations": [],
       "exports": []
     },
