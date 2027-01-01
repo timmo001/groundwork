@@ -5,11 +5,11 @@
  */
 import { join } from "node:path";
 
-import { slugOf } from "./demo-outputs.ts";
+import { demosFolder, slugOf } from "./demo-outputs.ts";
 
 export const demoTemplate = (slug: string) => `---
 # A demo video of a web page. Make it with:
-#   groundwork-pages demo docs/demos/<this file> --base <address>
+#   groundwork-pages demo docs/demos/${slug}.demo.yml --base <address>
 # Every field: https://groundwork.timmo.dev/workflow/demo-videos
 
 title: Example app
@@ -76,7 +76,7 @@ end:
 `;
 
 export const newDemo = async (slug: string) => {
-  const path = resolve(join("docs", "demos", `${slug}.demo.yml`));
+  const path = join(demosFolder(process.cwd()), `${slug}.demo.yml`);
 
   slugOf(path);
 
@@ -84,7 +84,7 @@ export const newDemo = async (slug: string) => {
     throw new Error(`${path} is already there`);
   }
 
-  await Bun.write(path, demoTemplate);
+  await Bun.write(path, demoTemplate(slug));
 
   return path;
 };
