@@ -1,0 +1,100 @@
+---
+/**
+ * `<LandingOpening>`: the top of a docs landing page, on a page with
+ * `mode: custom`, which has no sidebar, page contents or title of its own. One
+ * headline, with the stage right under it in the default slot, and links in
+ * the `actions` slot beside the headline on wide screens.
+ *
+ * It takes the page's full width, and keeps what follows it on the page to a
+ * readable one.
+ */
+interface Props {
+  /** The page's one heading. */
+  headline: string;
+}
+
+const { headline } = Astro.props;
+---
+
+<div class="gw-landing not-prose">
+  <div class="gw-landing-head">
+    <h1>{headline}</h1>
+    {
+      Astro.slots.has("actions") && (
+        <div class="gw-landing-actions">
+          <slot name="actions" />
+        </div>
+      )
+    }
+  </div>
+  <slot />
+</div>
+
+<style>
+  .gw-landing {
+    max-inline-size: 76rem;
+    margin: -0.5rem auto 0;
+  }
+
+  .gw-landing-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    margin-block-end: 0.25rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 3.2vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    color: var(--blume-foreground);
+  }
+
+  .gw-landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .gw-landing-actions :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--blume-border);
+    border-radius: var(--blume-radius);
+    color: var(--blume-foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .gw-landing-actions :global(a:first-child) {
+    border-color: var(--blume-action);
+    background: var(--blume-action);
+    color: var(--blume-action-foreground);
+  }
+
+  .gw-landing-actions :global(a:focus-visible) {
+    outline: 2px solid var(--blume-accent);
+    outline-offset: 2px;
+  }
+
+  /* A phone shows the stage sooner without them */
+  @media (max-width: 52rem) {
+    .gw-landing-actions {
+      display: none;
+    }
+  }
+
+  /* The sections under the opening */
+  :global(:has(> .gw-landing) > :not(.gw-landing, style, script)) {
+    max-inline-size: 48rem;
+    margin-inline: auto;
+  }
+</style>
