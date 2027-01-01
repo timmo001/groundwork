@@ -67,6 +67,12 @@ on `main`, follow the installed release.
    The deploy workflow also runs on `release: published`, so each release
    reaches the changelog.
 
+## Credit and sources
+
+When you write a page, credit other people's work and cite what a sentence
+rests on in plain Markdown footnotes, following
+[Sources and footnotes](https://github.com/timmo001/groundwork/blob/main/packages/docs-kit/README.md#sources-and-footnotes).
+
 ## Change the package
 
 Make shared changes in the [Groundwork repository](https://github.com/timmo001/groundwork)

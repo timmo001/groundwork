@@ -309,6 +309,41 @@ the site's Blume `logo` config, at its own aspect ratio;
 }
 ```
 
+## Sources and footnotes
+
+Credit people and cite sources with plain Markdown footnotes, in `.md` and
+`.mdx` alike. They also render on GitHub[^github] and stay in the Markdown that
+agents read. The theme gives the list a heading, gives each number and its link
+back 24px to press[^target] and marks where a jump landed.
+
+Add a footnote when:
+
+- a sentence rests on a particular source: a quote, a number, a finding or a
+  claim someone could doubt
+- something on the page is someone else's work: code, an idea, a design, a
+  picture or a pull request
+
+A link that already names its tool or page in the text needs none, and nor do
+your own pages.
+
+A footnote says who, which part is theirs, and links straight to it, with the
+year where it matters. Claim only what the source shows, so open it before you
+write. Put one number in a place: where a sentence has two sources, one
+footnote names both.
+
+A References section stays for what a whole page is based on, and doesn't
+repeat a source a footnote names. Where every entry in it backs one particular
+sentence, make them all footnotes and drop the section. A footnote doesn't
+replace a notice a license asks for.
+
+Put `[^name]` in the sentence and what it says at the end of the file:
+
+```md
+Text links in a sentence are exempt from the 24px minimum.[^target]
+
+[^target]: W3C, [Understanding Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), WCAG 2.2.
+```
+
 ## Deploy
 
 `docsConfig` builds a Cloudflare Worker into `dist/`: Blume wraps Astro's
@@ -381,3 +416,7 @@ repository; upload it under the repository settings.
 ## Development
 
 See the [repository README](https://github.com/timmo001/groundwork#development).
+
+[^github]: GitHub, [Footnotes now supported in Markdown fields](https://github.blog/changelog/2021-09-30-footnotes-now-supported-in-markdown-fields/), 2021.
+
+[^target]: W3C, [Understanding Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html): WCAG 2.2 asks for 24 by 24 CSS pixels and exempts links in a sentence.
