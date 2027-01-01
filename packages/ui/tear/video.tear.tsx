@@ -4,7 +4,8 @@
  * the same time, playing or paused as it was; addresses that keep failing end
  * in the failure with no more asking; and an address that arrives after the
  * source changed or the player was removed is dropped. With `autoplay` it
- * never starts with sound, and with less motion it keeps its poster. `bun
+ * never starts with sound, a pause made with under half of it showing stays,
+ * and with less motion it keeps its poster. `bun
  * scripts/test.ts browser video` runs it. Its clip is `video-clip.ts` beside
  * it.
  *
@@ -22,6 +23,7 @@ type Op =
   | "changed"
   | "removed"
   | "alone"
+  | "held"
   | "still";
 
 interface Act {
@@ -58,18 +60,24 @@ const expected: Readonly<Record<Op, (snap: Snap) => boolean>> = {
   changed: (s) => s.src === null && !s.failed,
   removed: (s) => s.src === null && s.paused && !s.failed,
   alone: (s) => s.muted === "true,true" && !s.paused && !s.failed,
+  held: (s) => s.paused && !s.failed,
   still: (s) => s.src === null && s.paused && s.cover && !s.failed,
 };
 
 /**
  * Runs in the page: an `autoplay` player, on screen. With less motion it's
- * left to itself; otherwise the person gives it sound, scrolls away and comes
- * back.
+ * left to itself. Otherwise the person either gives it sound, scrolls away and
+ * comes back, or, with under half of it showing, plays and pauses it with the
+ * browser's controls and scrolls it back in.
  */
-const runAlone = async ([quiet, data]: readonly [boolean, string]) => {
+const runAlone = async ([kind, data]: readonly [
+  "alone" | "still" | "held",
+  string,
+]) => {
   const root = document.querySelector("#videos");
   const player = document.createElement("gw-video");
   const muted: boolean[] = [];
+  const quiet = kind === "still";
 
   // Asking for sound, which `autoplay` is to overrule
   player.muted = false;
@@ -82,14 +90,9 @@ const runAlone = async ([quiet, data]: readonly [boolean, string]) => {
       player.video.addEventListener(name, resolve, { once: true });
     });
 
-  const started = next("playing");
-
-  root?.replaceChildren(player);
-
-  if (quiet) {
-    // Past the player's own observer, which was made first
-    await player.updateComplete;
-    await new Promise<void>((resolve) => {
+  // Past the player's own observer, which was made first
+  const observed = () =>
+    new Promise<void>((resolve) => {
       const seen = new IntersectionObserver(() => {
         seen.disconnect();
         resolve();
@@ -97,6 +100,34 @@ const runAlone = async ([quiet, data]: readonly [boolean, string]) => {
 
       seen.observe(player);
     });
+
+  const started = next("playing");
+
+  root?.replaceChildren(player);
+
+  if (quiet) {
+    await player.updateComplete;
+    await observed();
+  } else if (kind === "held") {
+    await started;
+
+    const stopped = next("pause");
+
+    // Less than half left showing, at the bottom of the window
+    player.style.marginTop = `${window.innerHeight - 100}px`;
+    await stopped;
+
+    const played = next("playing");
+
+    await player.video.play();
+    await played;
+
+    const paused = next("pause");
+
+    player.video.pause();
+    await paused;
+    player.style.marginTop = "0";
+    await observed();
   } else {
     await started;
     muted.push(player.video.muted);
@@ -119,7 +150,7 @@ const runAlone = async ([quiet, data]: readonly [boolean, string]) => {
 
   Object.assign(window, {
     snap: JSON.stringify({
-      op: quiet ? "still" : "alone",
+      op: kind,
       muted: muted.join(","),
       src: quiet ? player.video.getAttribute("src") : null,
       paused: player.video.paused,
@@ -132,11 +163,11 @@ const runAlone = async ([quiet, data]: readonly [boolean, string]) => {
 const page = browser<void, Act, string>({
   viewport: { width: 900, height: 700 },
   act: async (tab, { op }) => {
-    if (op === "alone" || op === "still") {
+    if (op === "alone" || op === "still" || op === "held") {
       await tab.emulateMedia({
         reducedMotion: op === "still" ? "reduce" : "no-preference",
       });
-      await tab.evaluate(runAlone, [op === "still", clip] as const);
+      await tab.evaluate(runAlone, [op, clip] as const);
 
       return;
     }
@@ -303,6 +334,7 @@ export default test<Step, { last: Op | null }, { ui: typeof page }>({
         "changed",
         "removed",
         "alone",
+        "held",
         "still",
       ] as const
     ).map((op) => choice<Step>({ ui: { op } })),

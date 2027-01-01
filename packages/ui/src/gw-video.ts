@@ -1029,8 +1029,7 @@ export class GwVideo extends GwElement {
 
     return (
       this.#elsewhere() ||
-      (this.#seen &&
-        box.bottom > 0 &&
+      (box.bottom > 0 &&
         box.top < window.innerHeight &&
         box.right > 0 &&
         box.left < window.innerWidth)
