@@ -480,10 +480,11 @@ export interface MenuHooks {
   /** Places it once it shows, unless it's a sheet. */
   readonly place?: (popover: HTMLElement) => void;
   /**
-   * An item or action was chosen; the menu closes straight after, unless this
-   * returns `true`, having closed it and placed the focus itself.
+   * An item or action was chosen; the menu has closed and the focus is back
+   * where it opened from, so what this opens gives it back there, and one that
+   * moves it keeps it.
    */
-  readonly select: (value: string) => void | true;
+  readonly select: (value: string) => void;
   /** A checkbox item was toggled, with the state it should change to; the menu stays open. */
   readonly check: (value: string, checked: boolean) => void;
   /**
@@ -872,8 +873,9 @@ export class Menu {
     button.addEventListener("click", () => {
       if (checkbox) {
         this.#hooks.check(item.value, item.checked !== true);
-      } else if (this.#hooks.select(item.value) !== true) {
+      } else {
         this.#dismiss();
+        this.#hooks.select(item.value);
       }
     });
 

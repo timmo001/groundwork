@@ -92,7 +92,7 @@ handle.addEventListener("reset", (event) => {
 
 The menu opens beside the bar, from the spot it was pressed along it, so on a tall bar, such as one the height of the window beside a side panel, it opens by the pointer rather than past the bar's far end. A press on a flat bar opens it from the spot pressed across. From Enter, Space or a screen reader's click, it opens from the middle of the bar's part in view. It flips to whichever side has room, and stays inside the window, as a [popover](/components/popover) does; focus goes back to the handle when it closes.
 
-`items` replaces the menu's entries, in order. `increase`, `decrease` and `reset` are the handle's own and act by themselves; give any other value and pressing it fires `menu-select` with it. `separator` draws a line above an entry, and `keepOpen` keeps the menu open after it, as Wider and Narrower do. `double-click` names the entry a double click runs (`reset`), or `none`. A [table](/components/table)'s handles add Fit to content and Reset all widths, and fit on a double click:
+`items` replaces the menu's entries, in order. `increase`, `decrease` and `reset` are the handle's own and act by themselves; give any other value and pressing it fires `menu-select` with it. The menu closes and focus goes back to the handle first, so a sheet or dialog your handler opens gives focus back there. `separator` draws a line above an entry, and `keepOpen` keeps the menu open after it, as Wider and Narrower do. `double-click` names the entry a double click runs (`reset`), or `none`. A [table](/components/table)'s handles add Fit to content and Reset all widths, and fit on a double click:
 
 ```ts
 handle.items = [

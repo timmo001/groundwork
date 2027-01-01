@@ -521,14 +521,12 @@ export class GwMenuButton extends GwElement {
     select: (value) => {
       const control = this.#mirrored.get(value);
 
-      // Closed with the focus on the button first, so what the control opens
-      // takes it from there and gives it back there
+      // What the control opens takes the focus from the button, and gives it
+      // back there
       if (control !== undefined) {
-        this.#menu.close();
-        this.#trigger.focus({ preventScroll: true });
         workControl(control);
 
-        return true;
+        return;
       }
 
       this.dispatchEvent(
@@ -538,8 +536,6 @@ export class GwMenuButton extends GwElement {
           composed: true,
         }),
       );
-
-      return undefined;
     },
     // A checkbox keeps the menu open, so several can be changed in a row
     check: (value, checked) => {

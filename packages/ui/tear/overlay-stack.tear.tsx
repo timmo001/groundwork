@@ -486,20 +486,6 @@ export default test<Step, State, { ui: typeof page }>({
       `${said}, and send close from [${closes.join(", ")}], not [${snap.closes.join(", ")}]`,
     );
 
-    // A menu's `select` listener opens a sheet or dialog while the focus is
-    // still on the item, which has gone by the time it closes
-    if (
-      (way === "escape" ||
-        way === "watcher" ||
-        way === "shell" ||
-        way === "outside" ||
-        way === "discard") &&
-      /\/menu\/(sheet|dialog)$/.test(closed) &&
-      snap.focus === "body"
-    ) {
-      knownBug("menu-select-loses-focus", { issue: "overlay-stack-3" });
-    }
-
     // The docs promise the nav menu's button the focus only after Esc, and
     // what a menu's item opens holds it instead of the menu's button
     if (

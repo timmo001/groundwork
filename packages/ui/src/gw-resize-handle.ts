@@ -893,7 +893,11 @@ export class GwResizeHandle extends GwElement {
       );
 
       button.addEventListener("click", () => {
-        if (!item.keepOpen) this.closeMenu();
+        if (!item.keepOpen) {
+          this.closeMenu();
+          // Before `menu-select`, so what it opens gives the focus back here
+          this.#handle.focus({ preventScroll: true });
+        }
 
         this.#run(item.value);
       });
