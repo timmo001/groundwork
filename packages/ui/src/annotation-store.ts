@@ -46,6 +46,24 @@ interface Kept {
 
 const decodeComment = Schema.decodeUnknownOption(CommentSchema);
 
+const copy = async (stored: Blob) =>
+  new Blob([await stored.arrayBuffer()], { type: stored.type });
+
+// WebKit refuses to store again a Blob it read back, as every later change to
+// a comment would, so what's read is kept as copies
+const copied = async (record: Kept): Promise<Kept> => {
+  const { pictures } = record;
+
+  if (pictures === undefined) return record;
+
+  const [crop, whole] = await Promise.all([
+    copy(pictures.crop),
+    copy(pictures.whole),
+  ]);
+
+  return { ...record, pictures: { ...pictures, crop, whole } };
+};
+
 const request = <T>(wanted: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
     wanted.onsuccess = () => {
@@ -408,13 +426,15 @@ export class CommentStore extends EventTarget {
     // After a refused write, what's in memory is newer than what's stored
     if (this.#db === undefined || this.state === "unavailable") return;
 
-    const records: Kept[] = await request(
+    const stored: Kept[] = await request(
       this.#db
         .transaction("comments")
         .objectStore("comments")
         .index("subject")
         .getAll(this.subject),
     );
+
+    const records = await Promise.all(stored.map(copied));
 
     this.#kept.clear();
 
