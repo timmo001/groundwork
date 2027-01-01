@@ -470,7 +470,7 @@
             {
               "name": "loader",
               "type": {
-                "text": "DiffsLoader"
+                "text": "DiffsLoader<Virtualizer, File>"
               }
             }
           ],
@@ -19303,10 +19303,10 @@
             },
             {
               "kind": "field",
-              "name": "#virtualizer",
+              "name": "#scroller",
               "privacy": "private",
               "type": {
-                "text": "LibraryVirtualizer | undefined"
+                "text": "ReturnType<Viewer[\"open\"]> | undefined"
               }
             },
             {
@@ -19314,7 +19314,7 @@
               "name": "#instances",
               "privacy": "private",
               "type": {
-                "text": "LibraryInstance[]"
+                "text": "FileView[]"
               },
               "default": "[]"
             },

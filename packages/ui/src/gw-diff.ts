@@ -8,10 +8,8 @@
 import {
   loadDiffs,
   waitingForDiffs,
-  type Diffs,
-  type LibraryFile,
-  type LibraryInstance,
-  type LibraryVirtualizer,
+  type FileView,
+  type Viewer,
 } from "./diffs.js";
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-code.js";
@@ -34,8 +32,6 @@ const themeColors = {
   "token-comment": "var(--gw-color-text-secondary)",
   "token-link": "var(--gw-color-accent)",
 };
-
-const registered = new WeakSet<Diffs>();
 
 const splitPatch = (patch: string) => {
   const git = /^diff --git /m.test(patch);
@@ -110,9 +106,9 @@ export class GwDiff extends GwElement {
 
   #token = 0;
 
-  #virtualizer: LibraryVirtualizer | undefined;
+  #scroller: ReturnType<Viewer["open"]> | undefined;
 
-  #instances: LibraryInstance[] = [];
+  #instances: FileView[] = [];
 
   constructor() {
     super();
@@ -127,17 +123,18 @@ export class GwDiff extends GwElement {
 
   override connectedCallback() {
     super.connectedCallback();
+
     if (this.#token > 0) this.requestUpdate("patch");
   }
 
   #clear() {
     this.#token++;
 
-    for (const instance of this.#instances) instance.cleanUp();
+    for (const instance of this.#instances) instance.close();
 
     this.#instances = [];
-    this.#virtualizer?.cleanUp();
-    this.#virtualizer = undefined;
+    this.#scroller?.close();
+    this.#scroller = undefined;
   }
 
   #fallback(note: string) {
@@ -159,7 +156,7 @@ export class GwDiff extends GwElement {
       return;
     }
 
-    let diffs: Diffs;
+    let diffs: Viewer;
 
     try {
       diffs = await loading;
@@ -173,23 +170,13 @@ export class GwDiff extends GwElement {
 
     if (token !== this.#token) return;
 
-    if (!registered.has(diffs)) {
-      diffs.registerCustomCSSVariableTheme(theme, themeColors);
-      registered.add(diffs);
-    }
+    const scroller = diffs.open(document, theme, themeColors);
 
-    const virtualizer = new diffs.Virtualizer();
-
-    virtualizer.setup(document);
-    this.#virtualizer = virtualizer;
+    this.#scroller = scroller;
     this.#view.replaceChildren();
 
     for (const [index, chunk] of splitPatch(this.patch).entries()) {
-      const file: LibraryFile | undefined = diffs.processFile(chunk, {
-        cacheKey: `${token}-${index}`,
-        isGitDiff: chunk.startsWith("diff --git "),
-        throwOnError: false,
-      });
+      const file = scroller.parse(chunk, `${token}-${index}`);
 
       if (file === undefined) continue;
 
@@ -199,27 +186,24 @@ export class GwDiff extends GwElement {
         h(
           "section",
           { class: "file", part: "file" },
-          h("div", { class: "head", part: "header" }, file.name),
+          h("div", { class: "head", part: "header" }, file.meta.name),
           container,
         ),
       );
 
-      const instance = new diffs.VirtualizedFileDiff(
-        {
-          theme,
-          themeType: "system",
-          diffStyle: "unified",
-          diffIndicators: "classic",
-          lineDiffType: "word-alt",
-          hunkSeparators: "line-info",
-          overflow: "wrap",
-          disableFileHeader: true,
-        } as never,
-        virtualizer as never,
-      ) as LibraryInstance;
+      const view = file.view({
+        theme,
+        themeType: "system",
+        diffStyle: "unified",
+        diffIndicators: "classic",
+        lineDiffType: "word-alt",
+        hunkSeparators: "line-info",
+        overflow: "wrap",
+        disableFileHeader: true,
+      });
 
-      this.#instances.push(instance);
-      instance.render({ fileDiff: file, fileContainer: container });
+      this.#instances.push(view);
+      view.draw(container, []);
     }
   }
 
