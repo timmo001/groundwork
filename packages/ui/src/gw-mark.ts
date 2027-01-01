@@ -225,7 +225,8 @@ export class GwMark extends GwElement {
         }
 
         /* An icon takes the row's text color: the system's, a selected row's
-           included */
+           included. The host too, which the base styles color */
+        :host,
         .mark[data-kind="icon"] {
           color: inherit;
         }
