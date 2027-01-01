@@ -19,7 +19,7 @@ Text after the skill names narrows the run to those areas, or adds goals to chec
 
 ## The goals
 
-The sources of truth are `AGENTS.md`, the [Principles page](../../../docs/src/content/docs/principles.md) and `skills/groundwork-changes/SKILL.md`. Read all three first and judge against them, not against this list. The ones to press hardest on:
+The sources of truth are `AGENTS.md`, the [Principles page](../../../docs/src/content/docs/principles.mdx) and `skills/groundwork-changes/SKILL.md`. Read all three first and judge against them, not against this list. The ones to press hardest on:
 
 - **A base, not a framework.** Every part is a starting point an app builds on its own way. Nothing locks a choice in for every app: today's behavior is the default and there's a way to change it.
 - **Customizable.** Attributes for common choices, a `--gw-*` property with the default as its fallback for anything between, a documented part for every rendered piece, a `*-label` attribute for every word shown, styles in Groundwork's cascade layers with no `!important`. Outside the web components: tokens take overrides, docs-kit takes options, TUI and QML pieces take props.
