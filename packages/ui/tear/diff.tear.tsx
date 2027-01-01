@@ -2,7 +2,8 @@
  * A tear model test for `gw-diff` in Chromium with `@pierre/diffs`. The
  * library isn't loaded until there's a diff to draw, and without it the patch
  * shows as it is. Then, in any order, pressing line numbers reports those
- * lines, and comments sit under their last line while others are added.
+ * lines, comments sit under their last line while others are added, and a
+ * field in one keeps the focus when the patch changes.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -12,20 +13,34 @@ import { browser } from "@anomaly/tear-browser";
 
 /** A line of the new file: 1 to 6 are all in the diff. */
 interface Act {
-  readonly kind: "press" | "extend" | "note";
+  readonly kind: "press" | "extend" | "note" | "redraw";
   readonly line: number;
 }
 
 interface Seen {
   readonly before: string;
   readonly event: string;
+  readonly focused: string;
   readonly notes: readonly string[];
 }
 
 const page = browser<void, Act, Seen>({
   viewport: { width: 900, height: 700 },
   act: async (tab, { kind, line }) => {
-    if (kind === "note") {
+    if (kind === "redraw") {
+      // Types in the first comment's field, then changes a line's text
+      await tab.evaluate(() => {
+        const diff = document.querySelector("gw-diff");
+        const field = diff?.querySelector("[data-gw-note] input");
+
+        if (!diff || !(field instanceof HTMLInputElement)) return;
+
+        field.focus();
+        diff.patch = diff.patch.includes("const six = 6;")
+          ? diff.patch.replace("const six = 6;", "const six = 60;")
+          : diff.patch.replace("const six = 60;", "const six = 6;");
+      });
+    } else if (kind === "note") {
       await tab.evaluate((at) => {
         const diff = document.querySelector("gw-diff");
 
@@ -94,6 +109,7 @@ const page = browser<void, Act, Seen>({
       return {
         before: document.body.dataset.before ?? "",
         event: document.body.dataset.event ?? "",
+        focused: document.activeElement?.getAttribute("aria-label") ?? "",
         notes: notes.sort(),
       };
     }),
@@ -108,6 +124,8 @@ interface Model {
   // The line a pick started from and the one it reached
   picked: { start: number; end: number } | null;
   noted: number[];
+  // The comment whose field was typed in when the patch last changed
+  focused: string | null;
 }
 
 const lines = [1, 2, 3, 4, 5, 6];
@@ -116,17 +134,27 @@ export default test<Step, Model, { ui: typeof page }>({
   id: "diff",
   maxSteps: 6,
   hosts: { ui: page },
-  state: () => ({ picked: null, noted: [] }),
+  state: () => ({ picked: null, noted: [], focused: null }),
   choices: (): Choice<Step>[] =>
-    (["press", "extend", "note"] as const).flatMap((kind) =>
+    (["press", "extend", "note", "redraw"] as const).flatMap((kind) =>
       lines.map((line) => choice<Step>({ ui: { kind, line } })),
     ),
   act(w, { ui }) {
     const { kind, line } = ui;
-    const { picked } = w.state;
+    const { picked, noted } = w.state;
+    const [first] = noted;
 
-    if (kind === "note") {
-      if (!w.state.noted.includes(line)) w.state.noted.push(line);
+    // Anything else may move the focus
+    w.state.focused = null;
+
+    if (kind === "redraw") {
+      // The new patch lets go of the picked lines
+      if (first !== undefined) {
+        w.state.focused = `n${first}`;
+        w.state.picked = null;
+      }
+    } else if (kind === "note") {
+      if (!noted.includes(line)) noted.push(line);
     } else if (kind === "extend" && picked) {
       // Shift keeps the end of the pick on the far side of the new line
       const { start, end } = picked;
@@ -152,12 +180,18 @@ export default test<Step, Model, { ui: typeof page }>({
 
     assert(
       seen.before ===
-        "loads:0 bare:The diff viewer isn't available, so this is the patch. fail:The diff viewer didn't load, so this is the patch.",
+        "loads:0 bare:The diff viewer isn't available, so this is the patch. fail:The diff viewer didn't load, so this is the patch. opened:true",
       "waits-for-a-diff-and-falls-back",
       seen.before,
     );
 
-    const { picked, noted } = w.state;
+    const { picked, noted, focused } = w.state;
+
+    assert(
+      focused === null || seen.focused === focused,
+      "keeps-a-field's-focus",
+      `wanted ${focused}, got ${seen.focused || "nothing"}`,
+    );
 
     // Letting go fires nothing, so the last pick stays reported
     if (picked) {
@@ -248,10 +282,16 @@ export async function mount(root: HTMLElement) {
   });
 
   diff.renderNote = (entry, target) => {
-    target.textContent = entry.id;
+    const field = document.createElement("input");
+
+    field.setAttribute("aria-label", entry.id);
+    target.replaceChildren(entry.id, field);
   };
 
   diff.patch = patch;
+
+  // Asked for before the update that draws it has run
+  document.body.dataset.before += ` opened:${await diff.openFile("a.ts")}`;
 
   for (let tries = 0; tries < 200; tries++) {
     const container = diff.shadowRoot?.querySelector("diffs-container");

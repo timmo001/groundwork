@@ -1600,7 +1600,7 @@
               }
             }
           ],
-          "description": "Where `gw-diff` loads `@pierre/diffs` from. An app that installs the\noptional package passes its own import, so only its bundle names it and an\napp without it builds unchanged. It's called when a diff is first drawn.\nDiffs already on the page that found no library draw again.\n\n```ts\nsetDiffsLoader(() => import(\"@pierre/diffs\"));\n```"
+          "description": "Where `gw-diff` loads `@pierre/diffs` from. An app that installs the\noptional package passes its own import, so only its bundle names it and an\napp without it builds unchanged. It's called when a diff is first drawn,\nand what it loads is kept; one that fails is called again at the next draw.\nDiffs already on the page that found no library draw again.\n\n```ts\nsetDiffsLoader(() => import(\"@pierre/diffs\"));\n```"
         },
         {
           "kind": "function",
@@ -25221,7 +25221,7 @@
         },
         {
           "kind": "class",
-          "description": "A change of one or many files, from a unified patch. Each file is a card\nwith its path, how many lines it adds and removes, and room for an app's\nown badge or buttons in a slot named `actions:` then the file's path. It\nfolds, and its heading stays at the top while its file scrolls. Files with\nmany changed lines, lockfiles and generated files start folded and say\nwhy, and only open files near the screen are drawn.\n\n`@pierre/diffs` draws the lines: syntax colors, changed words, gaps and one\nor two columns, in the theme's colors. It's an optional package an app\npasses to `setDiffsLoader`; without it, or if it can't load, the patch is\nshown as it is with a short note.\n\nPressing a line number, or dragging over several, picks them and fires\n`line-select`; Shift and press extends. From the keyboard, focus a file and\nuse Up and Down, Shift to extend and Enter. An app's comments go in\n`notes`, each drawn by `renderNote` under its last line, or above the file\nwhen that line isn't in the diff.",
+          "description": "A change of one or many files, from a unified patch. Each file is a card\nwith its path, how many lines it adds and removes, and room for an app's\nown badge or buttons in a slot named `actions:` then the file's path. It\nfolds, and its heading stays at the top while its file scrolls. Files with\nmany changed lines, lockfiles and generated files start folded and say\nwhy, and only open files near the screen are drawn.\n\n`@pierre/diffs` draws the lines: syntax colors, changed words, gaps and one\nor two columns, in the theme's colors. It's an optional package an app\npasses to `setDiffsLoader`; without it, or if it can't load, the patch is\nshown as it is with a short note. A first load that takes more than a\nmoment shows the patch until it's done, and a new patch replaces the old\none once it can be drawn.\n\nPressing a line number, or dragging over several, picks them and fires\n`line-select`; Shift and press extends. From the keyboard, focus a file and\nuse Up and Down, Shift to extend and Enter, with each move read out. An\napp's comments go in `notes`, each drawn by `renderNote` under its last\nline, or above the file while that line isn't shown. A folded file's\nheading says how many it holds.",
           "name": "GwDiff",
           "cssProperties": [
             {
@@ -25282,7 +25282,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: flex; flex-direction: column; gap: var(--gw-diff-gap, var(--gw-space-3)); min-width: 0; --diffs-font-family: var(--gw-font-mono); --diffs-font-size: var(--gw-font-size-s); --diffs-line-height: 1.625rem; --diffs-addition-color-override: var(--gw-color-success); --diffs-deletion-color-override: var(--gw-color-danger); --diffs-bg-addition-emphasis-override: color-mix( in oklch, var(--gw-color-success) 14%, transparent ); --diffs-bg-deletion-emphasis-override: color-mix( in oklch, var(--gw-color-danger) 14%, transparent ); --diffs-bg-separator-override: var(--gw-color-surface-default); --diffs-fg-number-override: var(--gw-color-text-secondary); --diffs-fg-number-addition-override: color-mix( in oklab, var(--gw-color-success), var(--gw-color-text-strong) 60% ); --diffs-fg-number-deletion-override: color-mix( in oklab, var(--gw-color-danger), var(--gw-color-text-strong) 60% ); } .bar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; justify-content: flex-end; } .bar gw-segmented { margin-inline-end: auto; } .files { display: contents; } .bar[hidden], .bar [hidden], .body[hidden], .reason[hidden] { display: none; } .file { overflow: clip; background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .head { position: sticky; inset-block-start: var(--gw-diff-sticky-top, 0px); z-index: 3; display: flex; flex-wrap: wrap; gap: var(--gw-space-1) var(--gw-space-3); align-items: center; min-height: 3.5rem; padding: var(--gw-space-2) var(--gw-space-3) var(--gw-space-2) var(--gw-space-4); background: var(--gw-color-surface-raised); font-size: var(--gw-font-size-s); } .file[data-open] .head { border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); } /* The whole heading folds the file; an app's own controls sit over it */ .toggle { display: flex; flex: 1 1 10rem; flex-direction: column; gap: var(--gw-space-0-5); align-items: flex-start; min-width: 0; padding: 0; font: inherit; color: var(--gw-color-text-strong); text-align: start; cursor: pointer; background: none; border: 0; } .toggle::after { position: absolute; inset: 0; content: \"\"; } .toggle:focus-visible { outline: none; } .toggle:focus-visible::after { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .path { max-width: 100%; font-family: var(--gw-font-mono); font-weight: var(--gw-font-weight-strong); overflow-wrap: anywhere; } .reason { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .actions { position: relative; display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .end { display: flex; gap: var(--gw-space-3); align-items: center; margin-inline-start: auto; pointer-events: none; } .counts { display: flex; gap: var(--gw-space-2); font-family: var(--gw-font-mono); direction: ltr; } .added { color: color-mix( in oklab, var(--gw-color-success), var(--gw-color-text-strong) 40% ); } .removed { color: color-mix( in oklab, var(--gw-color-danger), var(--gw-color-text-strong) 40% ); } .chevron { display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--gw-color-fill-neutral-resting); border-radius: 50%; } .chevron::before { width: 0.45rem; height: 0.45rem; content: \"\"; border-right: 1.5px solid var(--gw-color-text-primary); border-bottom: 1.5px solid var(--gw-color-text-primary); rotate: 45deg; translate: 0 -0.125rem; } .file[data-open] .chevron::before { rotate: 225deg; translate: 0 0.125rem; } .head:has(.toggle:hover) .chevron { background: var(--gw-color-fill-neutral-pressed); } .note { margin: 0; padding: var(--gw-space-3) var(--gw-space-4); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .outside:empty { display: none; } .outside, .annotation { display: flex; flex-direction: column; gap: var(--gw-space-2); padding: var(--gw-space-2); font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s); line-height: 1.5; white-space: normal; } .code:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* Code reads left to right in any page, and follows the page's mode rather than the library's own */ diffs-container { display: block; direction: ltr; color-scheme: inherit; } .annotation:dir(ltr) { direction: inherit; } @media (forced-colors: active) { .chevron { border: var(--gw-border-width) solid ButtonBorder; } } `, ]",
+              "default": "[ base, css` :host { display: flex; flex-direction: column; gap: var(--gw-diff-gap, var(--gw-space-3)); min-width: 0; --diffs-font-family: var(--gw-font-mono); --diffs-font-size: var(--gw-font-size-s); --diffs-line-height: 1.625rem; --diffs-addition-color-override: var(--gw-color-success); --diffs-deletion-color-override: var(--gw-color-danger); --diffs-bg-addition-emphasis-override: color-mix( in oklch, var(--gw-color-success) 14%, transparent ); --diffs-bg-deletion-emphasis-override: color-mix( in oklch, var(--gw-color-danger) 14%, transparent ); --diffs-bg-separator-override: var(--gw-color-surface-default); --diffs-fg-number-override: var(--gw-color-text-secondary); --diffs-fg-number-addition-override: color-mix( in oklab, var(--gw-color-success), var(--gw-color-text-strong) 60% ); --diffs-fg-number-deletion-override: color-mix( in oklab, var(--gw-color-danger), var(--gw-color-text-strong) 60% ); } .bar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; justify-content: flex-end; } .bar gw-segmented { margin-inline-end: auto; } .files { display: contents; } .bar[hidden], .bar [hidden], .body[hidden], .reason[hidden], .failed[hidden] { display: none; } .live { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .failed { flex-basis: 100%; order: 1; margin: 0; color: color-mix( in oklab, var(--gw-color-danger), var(--gw-color-text-strong) 40% ); } .file { overflow: clip; background: var(--gw-color-surface-lower); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .head { position: sticky; inset-block-start: var(--gw-diff-sticky-top, 0px); z-index: 3; display: flex; flex-wrap: wrap; gap: var(--gw-space-1) var(--gw-space-3); align-items: center; min-height: 3.5rem; padding: var(--gw-space-2) var(--gw-space-3) var(--gw-space-2) var(--gw-space-4); background: var(--gw-color-surface-raised); font-size: var(--gw-font-size-s); } .file[data-open] .head { border-block-end: var(--gw-border-width) solid var(--gw-color-border-normal); } /* The whole heading folds the file; an app's own controls sit over it */ .toggle { display: flex; flex: 1 1 10rem; flex-direction: column; gap: var(--gw-space-0-5); align-items: flex-start; min-width: 0; padding: 0; font: inherit; color: var(--gw-color-text-strong); text-align: start; cursor: pointer; background: none; border: 0; } .toggle::after { position: absolute; inset: 0; content: \"\"; } .toggle:focus-visible { outline: none; } .toggle:focus-visible::after { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } .path { max-width: 100%; font-family: var(--gw-font-mono); font-weight: var(--gw-font-weight-strong); overflow-wrap: anywhere; } .reason { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .actions { position: relative; display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .end { display: flex; gap: var(--gw-space-3); align-items: center; margin-inline-start: auto; pointer-events: none; } .counts { display: flex; gap: var(--gw-space-2); font-family: var(--gw-font-mono); direction: ltr; } .added { color: color-mix( in oklab, var(--gw-color-success), var(--gw-color-text-strong) 40% ); } .removed { color: color-mix( in oklab, var(--gw-color-danger), var(--gw-color-text-strong) 40% ); } .chevron { display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--gw-color-fill-neutral-resting); border-radius: 50%; } .chevron::before { width: 0.45rem; height: 0.45rem; content: \"\"; border-right: 1.5px solid var(--gw-color-text-primary); border-bottom: 1.5px solid var(--gw-color-text-primary); rotate: 45deg; translate: 0 -0.125rem; } .file[data-open] .chevron::before { rotate: 225deg; translate: 0 0.125rem; } .head:has(.toggle:hover) .chevron { background: var(--gw-color-fill-neutral-pressed); } .note { margin: 0; padding: var(--gw-space-3) var(--gw-space-4); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } .outside:empty { display: none; } .outside, .annotation { display: flex; flex-direction: column; gap: var(--gw-space-2); padding: var(--gw-space-2); font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s); line-height: 1.5; white-space: normal; } .code:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); } /* Code reads left to right in any page, and follows the page's mode rather than the library's own */ diffs-container { display: block; direction: ltr; color-scheme: inherit; } /* A note sits inside the library's tree, which is left to right, so it takes the page's direction from its own */ .annotation:dir(rtl) { direction: rtl; } @media (forced-colors: active) { .chevron { border: var(--gw-border-width) solid ButtonBorder; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -25413,6 +25413,22 @@
             },
             {
               "kind": "field",
+              "name": "#live",
+              "privacy": "private",
+              "readonly": true,
+              "description": "Says what the keys picked."
+            },
+            {
+              "kind": "field",
+              "name": "#held",
+              "privacy": "private",
+              "type": {
+                "text": "HeldFocus | undefined"
+              },
+              "description": "The focus a redraw has yet to give back."
+            },
+            {
+              "kind": "field",
               "name": "#feedback",
               "privacy": "private",
               "readonly": true,
@@ -25524,6 +25540,19 @@
             },
             {
               "kind": "method",
+              "name": "#drop",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "#layout",
               "privacy": "private",
               "return": {
@@ -25558,6 +25587,12 @@
             {
               "kind": "method",
               "name": "#clear",
+              "privacy": "private",
+              "description": "Leaves any drawing in progress and takes down what's drawn."
+            },
+            {
+              "kind": "method",
+              "name": "#release",
               "privacy": "private"
             },
             {
@@ -25611,6 +25646,42 @@
               "kind": "method",
               "name": "#draw",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#isNear",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                },
+                {
+                  "name": "box",
+                  "type": {
+                    "text": "HTMLElement | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#holdFocus",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "HeldFocus | undefined"
+                }
+              },
+              "description": "What has the focus in a note, or in an app's own control in a heading."
+            },
+            {
+              "kind": "method",
+              "name": "#giveBackFocus",
+              "privacy": "private",
+              "description": "Focuses the held field again if redrawing lost it and nothing took it."
             },
             {
               "kind": "method",
@@ -25673,6 +25744,12 @@
                   "type": {
                     "text": "DiffText"
                   }
+                },
+                {
+                  "name": "key",
+                  "type": {
+                    "text": "string"
+                  }
                 }
               ]
             },
@@ -25713,6 +25790,20 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#showReason",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ],
+              "description": "A folded file's heading says why, and how many notes it hides."
             },
             {
               "kind": "method",
@@ -25763,7 +25854,47 @@
                   }
                 }
               ],
-              "description": "The file's notes that sit under a line, one entry for each such line."
+              "description": "The file's notes by the line each sits under. The library draws a line's\nnotes once it draws the line, such as when its gap is opened."
+            },
+            {
+              "kind": "method",
+              "name": "#shows",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                },
+                {
+                  "name": "side",
+                  "type": {
+                    "text": "DiffSide"
+                  }
+                },
+                {
+                  "name": "line",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "Whether the file draws a line: in a hunk, or in a gap that's open."
+            },
+            {
+              "kind": "method",
+              "name": "#showAbove",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ],
+              "description": "Puts above the file the notes whose lines it doesn't show."
             },
             {
               "kind": "method",
@@ -25808,6 +25939,54 @@
                 }
               ],
               "description": "One pick at a time, whichever file it's in."
+            },
+            {
+              "kind": "method",
+              "name": "#linesInWords",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "first",
+                  "type": {
+                    "text": "DiffRow"
+                  }
+                },
+                {
+                  "name": "last",
+                  "type": {
+                    "text": "DiffRow"
+                  }
+                }
+              ],
+              "description": "A line, or a run of them from first to last, in words."
+            },
+            {
+              "kind": "method",
+              "name": "#showCursor",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ],
+              "description": "Shows the cursor's lines and says them."
+            },
+            {
+              "kind": "method",
+              "name": "#onFocus",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "card",
+                  "type": {
+                    "text": "Card"
+                  }
+                }
+              ],
+              "description": "Shows where Up and Down start when the keyboard reaches a file's lines."
             },
             {
               "kind": "method",
@@ -26230,7 +26409,7 @@
               "type": {
                 "text": "number"
               },
-              "description": "The component's width, in pixels, from which `auto` shows two columns. Defaults to `1000`. Two columns are never offered below 640.",
+              "description": "The component's width, in pixels, from which `auto` shows two columns. Defaults to `1000`. Two columns are never offered below 600.",
               "name": "split-width"
             },
             {
@@ -26255,10 +26434,6 @@
           "tagName": "gw-diff",
           "customElement": true,
           "summary": "A change of several files, with comments on lines."
-        },
-        {
-          "kind": "variable",
-          "name": "side"
         }
       ],
       "exports": [

@@ -35,6 +35,10 @@ export interface LibraryFile {
   readonly mode?: string;
   readonly prevMode?: string;
   readonly hunks: readonly LibraryHunk[];
+  /** Whether it holds the patch's lines alone, not the file's whole text. */
+  readonly isPartial: boolean;
+  readonly additionLines: readonly string[];
+  readonly deletionLines: readonly string[];
 }
 
 export interface LibraryRange {
@@ -65,6 +69,8 @@ export interface LibraryOptions {
   readonly unsafeCSS: string;
   readonly onLineSelectionEnd: (range: LibraryRange | null) => void;
   readonly renderAnnotation: (annotation: LibraryAnnotation) => HTMLElement;
+  /** Runs after each time the file is drawn, as when a gap opens. */
+  readonly onPostRender: () => void;
   readonly loadDiffFiles?: () => Promise<LibraryBothContents>;
 }
 
@@ -102,6 +108,8 @@ export interface LibraryInstance<File extends LibraryFile> {
     line: number,
     side?: LibrarySide,
   ): readonly [number, number] | undefined;
+  /** Whether a line is hidden in a gap that hasn't been opened. */
+  isLineInCollapsedContext(line: number, side?: LibrarySide): boolean;
   cleanUp(): void;
 }
 
@@ -153,6 +161,7 @@ export interface FileView {
   readonly select: (range: LibraryRange | null) => void;
   /** Where a line sits among the rows, in one column. */
   readonly row: (line: number, side: LibrarySide) => number | undefined;
+  readonly collapsed: (line: number, side: LibrarySide) => boolean;
   readonly close: () => void;
 }
 
@@ -234,6 +243,8 @@ const viewer = <
               setOptions: (next) => instance.setOptions(next),
               select: (range) => instance.setSelectedLines(range),
               row: (line, side) => instance.getLineIndex(line, side)?.[0],
+              collapsed: (line, side) =>
+                instance.isLineInCollapsedContext(line, side),
               close: () => instance.cleanUp(),
             };
           },
@@ -254,7 +265,8 @@ export const waitingForDiffs = new Set<{
 /**
  * Where `gw-diff` loads `@pierre/diffs` from. An app that installs the
  * optional package passes its own import, so only its bundle names it and an
- * app without it builds unchanged. It's called when a diff is first drawn.
+ * app without it builds unchanged. It's called when a diff is first drawn,
+ * and what it loads is kept; one that fails is called again at the next draw.
  * Diffs already on the page that found no library draw again.
  *
  * ```ts
@@ -267,7 +279,19 @@ export const setDiffsLoader = <
 >(
   loader: DiffsLoader<Virtualizer, File>,
 ) => {
-  load = () => loader().then(viewer);
+  let loading: Promise<Viewer> | undefined;
+
+  load = () => {
+    if (loading === undefined) {
+      loading = loader().then(viewer);
+      // One that fails is let go, so the next draw calls the loader again
+      loading.catch(() => {
+        loading = undefined;
+      });
+    }
+
+    return loading;
+  };
 
   for (const diff of waitingForDiffs) diff.requestUpdate("patch");
 

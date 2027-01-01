@@ -32,7 +32,7 @@ diff.patch = patch;
 
 ## The library is optional
 
-An app that wants it installs `@pierre/diffs` beside Groundwork and hands its import to `setDiffsLoader`, so only that app's bundle names it and an app without it builds unchanged. It's loaded when a diff is first drawn, and it doesn't need React. The loader takes any build with the same API, such as a fork. Without a loader, or if the library can't load, the patch shows as it is in a [code](/components/code) block with a short note.
+An app that wants it installs `@pierre/diffs` beside Groundwork and hands its import to `setDiffsLoader`, so only that app's bundle names it and an app without it builds unchanged. It's loaded when a diff is first drawn, and it doesn't need React. The loader takes any build with the same API, such as a fork. Without a loader, or if the library can't load, the patch shows as it is in a [code](/components/code) block with a short note. A first load that takes more than a moment shows the patch the same way, without the note, and a new patch replaces the drawn one only once it can be drawn.
 
 ## Files
 
@@ -66,15 +66,15 @@ diff.texts = async ({ path, oldPath }) => ({
 });
 ```
 
-With a function, nothing knows how long a file is until it's fetched, so each file also offers more lines after its last change.
+With a function, nothing knows how long a file is until it's fetched, so each file also offers more lines after its last change. If the function fails, the file's heading says so, and pressing the gap again calls it again.
 
 ## Columns and wrapping
 
-`view` starts as `auto`: two columns when the component is at least `split-width` pixels wide (1000), else one. The toolbar switches between them, and isn't offered below 640 pixels, where two don't fit. Long lines wrap unless `lines` is `scroll`. The reader's choice wins over both, and `storage-key` keeps it. The toolbar also copies the patch.
+`view` starts as `auto`: two columns when the component is at least `split-width` pixels wide (1000), else one. The toolbar switches between them, and isn't offered below 600 pixels, where two don't fit. Long lines wrap unless `lines` is `scroll`. The reader's choice wins over both, and `storage-key` keeps it. The toolbar also copies the patch.
 
 ## Picking lines
 
-Press a line number, or drag over several, and `line-select` fires at once with the lines picked. Shift and press extends the pick. With a finger, a drag on the numbers picks and a drag on the code scrolls the page. From the keyboard, focus a file's lines, move with Up and Down, extend with Shift and press Enter. Escape lets go, as does `clearSelection()`.
+Press a line number, or drag over several, and `line-select` fires at once with the lines picked. Shift and press extends the pick. With a finger, a drag on the numbers picks and a drag on the code scrolls the page. From the keyboard, focus a file's lines, move with Up and Down from the first, extend with Shift and press Enter. Escape lets go, as does `clearSelection()`. A screen reader hears each move, the pick and the letting go, in the words `messages` gives them.
 
 ```ts
 diff.addEventListener("line-select", ({ detail }) => {
@@ -86,7 +86,7 @@ diff.addEventListener("line-select", ({ detail }) => {
 
 ## Comments
 
-`notes` are an app's comments, by path, side and lines, and `renderNote` draws each one. A note sits under its last line, or above the file when that line isn't in the diff. Each is drawn once into an element in the page's own tree, so the app's styles reach it, and it stays as it is while other notes come and go.
+`notes` are an app's comments, by path, side and lines, and `renderNote` draws each one. A note sits under its last line, or above the file while that line isn't shown, and moves to it when its gap is opened. A folded file's heading says how many notes it holds. Each is drawn once into an element in the page's own tree, so the app's styles reach it, and it stays as it is while other notes come and go. A field in a note keeps the focus when the patch changes.
 
 ```ts
 diff.renderNote = (note, target) => {
