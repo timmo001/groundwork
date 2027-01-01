@@ -11,6 +11,7 @@ import { join } from "node:path";
 import type { Browser, Locator } from "playwright-core";
 
 import type { Demo, DemoStep, DemoView } from "./demo-file.ts";
+import { launchVideoBrowser } from "./video-browser.ts";
 
 /** A box in the clip's own pixels. */
 export interface Box {
@@ -44,7 +45,7 @@ export interface Take {
   readonly height: number;
   readonly duration: number;
   readonly touch: boolean;
-  /** The page's color behind the demo, for the panel around the clip. */
+  /** The clip's own color at its edge, for the panel around it. */
   readonly background: string;
   readonly pointer: readonly Point[];
   readonly steps: readonly StepMark[];
@@ -105,6 +106,8 @@ const open = async (
   const frame = page.locator(view.frame);
 
   await frame.waitFor();
+
+  if (view.css !== undefined) await page.addStyleTag({ content: view.css });
   await frame.evaluate((element) =>
     element.scrollIntoView({ block: "center", behavior: "instant" }),
   );
@@ -128,36 +131,36 @@ const center = (box: Box, at: readonly [number, number] = [0.5, 0.5]) => ({
 
 const ease = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
 
-/** The background that shows behind an element, through shadow roots. */
-const backgroundOf = (element: Element) => {
-  let node: Node | null = element;
+/**
+ * The color at a clip's lower left corner, as the clip has it, so the panel
+ * around it is the same shade whatever the page paints behind the demo.
+ */
+const edgeColor = async (video: string, height: number) => {
+  const ffmpeg = Bun.spawn(
+    [
+      "ffmpeg",
+      "-v",
+      "error",
+      "-i",
+      video,
+      "-frames:v",
+      "1",
+      "-vf",
+      `format=rgb24,crop=1:1:6:${height - 8}`,
+      "-f",
+      "rawvideo",
+      "-",
+    ],
+    { stderr: "inherit" },
+  );
 
-  while (node !== null) {
-    if (node instanceof Element) {
-      const color = getComputedStyle(node).backgroundColor;
-      const canvas = document.createElement("canvas").getContext("2d");
+  const pixel = new Uint8Array(await new Response(ffmpeg.stdout).arrayBuffer());
 
-      if (canvas !== null) {
-        canvas.fillStyle = color;
-        canvas.fillRect(0, 0, 1, 1);
-
-        const [r = 0, g = 0, b = 0, a = 0] = canvas.getImageData(
-          0,
-          0,
-          1,
-          1,
-        ).data;
-
-        if (a === 255) {
-          return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-        }
-      }
-    }
-
-    node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null);
+  if ((await ffmpeg.exited) !== 0 || pixel.length < 3) {
+    throw new Error(`ffmpeg couldn't read ${video}`);
   }
 
-  return "#000000";
+  return `#${pixel.subarray(0, 3).toHex()}`;
 };
 
 const recordView = async (
@@ -181,12 +184,23 @@ const recordView = async (
     footageRoom.height / size.height,
   );
 
-  const { context, page, frame } = await open(browser, demo, view, url, scale);
+  // The screencast's pictures are only this size when the whole browser is.
+  const recorder = await launchVideoBrowser(undefined, "recording a demo", [
+    `--force-device-scale-factor=${scale}`,
+  ]);
+
+  const { context, page, frame } = await open(recorder, demo, view, url, scale);
   const touch = view.touch === true;
 
   for (const action of view.before ?? []) {
     await page.locator(action.press).click();
     await sleep(0.6);
+  }
+
+  for (const selector of view.hide ?? []) {
+    await page.locator(selector).evaluate((element) => {
+      element.setAttribute("style", "display: none");
+    });
   }
 
   await page.evaluate(() => {
@@ -195,7 +209,6 @@ const recordView = async (
     }
   });
 
-  const background = await frame.evaluate(backgroundOf);
   const box = await boxOf(frame);
 
   const crop = {
@@ -219,13 +232,19 @@ const recordView = async (
   const writes: Promise<number>[] = [];
   const cdp = await context.newCDPSession(page);
 
-  cdp.on("Page.screencastFrame", (event) => {
-    const file = join(frames, `${String(shots.length).padStart(5, "0")}.png`);
+  const onFrame = (event: {
+    data: string;
+    sessionId: number;
+    metadata: { timestamp?: number };
+  }) => {
+    const file = join(frames, `${String(shots.length).padStart(5, "0")}.jpg`);
 
     shots.push({ t: event.metadata.timestamp ?? Date.now() / 1000, file });
     writes.push(Bun.write(file, Buffer.from(event.data, "base64")));
     void cdp.send("Page.screencastFrameAck", { sessionId: event.sessionId });
-  });
+  };
+
+  cdp.on("Page.screencastFrame", onFrame);
 
   // The pointer rests low in the middle, where it covers nothing.
   let mouse = { x: box.x + box.width * 0.6, y: box.y + box.height * 0.8 };
@@ -233,7 +252,8 @@ const recordView = async (
 
   if (!touch) await page.mouse.move(mouse.x, mouse.y);
 
-  await cdp.send("Page.startScreencast", { format: "png" });
+  // PNG is too slow to keep up at these sizes.
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 95 });
   await sleep(0.3);
 
   const zero = Date.now() / 1000;
@@ -284,8 +304,9 @@ const recordView = async (
       };
     }
 
-    // Long enough to read the caption's first words before anything moves.
-    await sleep(0.5);
+    // Long enough to read the caption's first words before anything moves,
+    // and to see what's highlighted before it's pressed.
+    await sleep(highlight === undefined ? 0.5 : 1.2);
 
     for (const selector of step.press ?? []) {
       const target = page.locator(selector);
@@ -359,9 +380,11 @@ const recordView = async (
 
   const duration = now();
 
+  // A picture arriving after the browser closes can't be answered.
+  cdp.off("Page.screencastFrame", onFrame);
   await cdp.send("Page.stopScreencast");
   await Promise.all(writes);
-  await context.close();
+  await recorder.close();
 
   // The screencast only sends a picture when the page changes, so each one
   // lasts until the next.
@@ -434,7 +457,7 @@ const recordView = async (
     height: crop.height,
     duration,
     touch,
-    background,
+    background: await edgeColor(video, crop.height),
     pointer,
     steps,
   };

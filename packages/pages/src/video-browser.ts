@@ -77,29 +77,27 @@ export const findSystemChromium = (explicit?: string): string | undefined => {
 export const launchVideoBrowser = async (
   explicitExecutablePath?: string,
   purpose = "video rendering",
+  extra: readonly string[] = [],
 ): Promise<Browser> => {
   const { chromium } = await import("playwright-core");
   const systemPath = findSystemChromium(explicitExecutablePath);
+
+  const args = [
+    "--font-render-hinting=none",
+    "--autoplay-policy=no-user-gesture-required",
+    ...extra,
+  ];
 
   if (systemPath !== undefined) {
     return chromium.launch({
       executablePath: systemPath,
       headless: true,
-      args: [
-        "--font-render-hinting=none",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
+      args,
     });
   }
 
   try {
-    return await chromium.launch({
-      headless: true,
-      args: [
-        "--font-render-hinting=none",
-        "--autoplay-policy=no-user-gesture-required",
-      ],
-    });
+    return await chromium.launch({ headless: true, args });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
 

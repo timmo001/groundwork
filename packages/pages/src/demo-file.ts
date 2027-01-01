@@ -14,6 +14,10 @@ const View = Schema.Struct({
   touch: Schema.optionalKey(Schema.Boolean),
   frame: Schema.String,
   label: Schema.optionalKey(Schema.String),
+  /** CSS added while recording, such as a phone's height for a demo's box. */
+  css: Schema.optionalKey(Schema.String),
+  /** Things of the page's own to hide, such as a demo frame's event note. */
+  hide: Schema.optionalKey(Schema.Array(Schema.String)),
   before: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({
