@@ -74,8 +74,12 @@ const fullWidth =
 // Scripts that join their letters, which two initials mustn't
 const joining = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Nko}]/u;
 
+// Made once, as every mark uses them
+const segmenter = new Intl.Segmenter();
+const encoder = new TextEncoder();
+
 const graphemes = (word: string) =>
-  Array.from(new Intl.Segmenter().segment(word), ({ segment }) => segment);
+  Array.from(segmenter.segment(word), ({ segment }) => segment);
 
 const capital = (grapheme: string) =>
   graphemes(grapheme.toUpperCase())[0] ?? "";
@@ -110,9 +114,7 @@ export const markLetters = (name: string) => {
 export const markHue = (name: string): MarkHue => {
   let hash = 0x811c9dc5;
 
-  for (const byte of new TextEncoder().encode(
-    name.normalize().trim().toLowerCase(),
-  )) {
+  for (const byte of encoder.encode(name.normalize().trim().toLowerCase())) {
     hash = Math.imul(hash ^ byte, 0x01000193);
   }
 
