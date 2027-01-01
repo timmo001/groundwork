@@ -7,6 +7,8 @@ description: Change or extend Groundwork itself, its components, tokens, themes,
 
 Groundwork is a starting point each app builds on in its own way. A change to it adds a choice without taking one away: whatever it picks becomes the default, and every app can still pick differently or add its own.
 
+[How fast to move](https://groundwork.timmo.dev/principles#pace) applies here too. A change in a package or a synced copy reaches every app that takes it, so it's **Check first**; a docs or skill change is **Try first**. Take the newest thing that works best, name the way back in the change, and don't keep something only because it's always been there.
+
 ## 1. Move the session into Groundwork
 
 Never change Groundwork from a session working in the app. Move the same session into a local Groundwork checkout before reading or editing it: OpenCode's session move does this in place and keeps the conversation, and a harness without one starts its work there instead. Only then do Groundwork's `AGENTS.md` and its own skills, such as `groundwork-release`, load.

@@ -1,6 +1,6 @@
 ---
 name: groundwork-conventions
-description: Apply the Groundwork repository conventions to timmo001 repositories, from a repository's kind and Discussions to the label scheme. Use when creating or inducting a repository, choosing or changing its kind, adding area labels, labeling issues or pull requests, or editing the manifest in timmo001/groundwork's conventions/.
+description: Apply the Groundwork repository conventions to timmo001 repositories, from a repository's kind and Discussions to the label scheme. Use when creating or inducting a repository, choosing or changing its kind or pace, adding area labels, labeling issues or pull requests, or editing the manifest in timmo001/groundwork's conventions/.
 license: Apache-2.0
 compatibility: Reads the manifest from a timmo001/groundwork checkout, or from https://groundwork.timmo.dev/workflow/conventions when there isn't one. Checking it needs Bun and mise.
 ---
@@ -19,6 +19,16 @@ Every repository of mine has a kind and takes its labels from one manifest, so i
 | Community | Open to ideas and contributions                   | Community labels, a bug form, a stale bot |
 
 Move a repository up a kind only when it's used more widely, and ask before moving one. Discussions go by size, not kind: only a big community project turns them on. The kind sets issues, labels and Discussions; it doesn't decide what agents ask.
+
+## Pace
+
+How much checking comes before a change depends on who a bad one would reach, not on the kind, and the manifest doesn't record it:
+
+- Only you depend on the project: **Try first**.
+- It's yours, and other people depend on it: **Check first**.
+- It's someone else's, or a fork you send changes back from: **Suggest first**.
+
+If you're not sure, take the more careful one. The pace doesn't decide what agents ask either. [How fast to move](https://groundwork.timmo.dev/principles#pace) says how a change goes at each.
 
 ## Add or change a repository
 

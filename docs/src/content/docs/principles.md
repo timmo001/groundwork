@@ -1,6 +1,6 @@
 ---
 title: Principles
-description: What Groundwork apps share, what each app chooses and how to check a screen against the interface rules.
+description: What Groundwork apps share, what each app chooses, how to check a screen against the interface rules and how fast to move.
 search:
   keywords:
     - design rules
@@ -12,6 +12,10 @@ search:
     - groundwork-interfaces
     - agent tools
     - breaking changes
+    - pace
+    - try first
+    - check first
+    - suggest first
 ---
 
 Use the same data and behavior rules across [platforms](/platforms). Give each app its own look and use the controls people know on their device.
@@ -42,6 +46,21 @@ Use these rules to review a screen, or have the `groundwork-interfaces` skill ch
 - **Share the layout.** When several views share a layout, [build one element](/components/install#building-from-parts) with slots and properties for what varies.
 - **Cite the pattern.** Base each value and pattern on a design system, standard or research. List sources under References on each page and explain any differences in the text.
 
+## How fast to move [#pace]
+
+Use the newest thing that works best, and know how you'd go back before you switch. How much checking comes first depends on who a bad change would reach. The pace doesn't decide what agents ask you, or which changes get a review.
+
+| Pace | When | How a change goes |
+| --- | --- | --- |
+| **Try first** | Only you depend on the project | Pass its checks, use the change for real, then fix it or go back. |
+| **Check first** | It's yours, and other people depend on it | Test the change and what it could break, then ship. Good tests are what make this fast. |
+| **Suggest first** | It's someone else's | Make the case in an issue, a discussion or a pull request, at the project's pace. Its maintainers decide. |
+
+- **Standards hold at every pace.** Moving fast never skips them, whether they're Groundwork's own or shared ones such as WCAG. Replace one when a better one turns up, and say why.
+- **Habit isn't a standard.** In 1976, Computerworld reported Grace Hopper calling "We've always done it that way" the most dangerous phrase a data processing manager can use. Ask what a choice is for and what the evidence says. That holds in someone else's project too: being careful there doesn't mean leaving things as they are.
+- **Keep a way back.** Go back to an earlier commit or release, or to an alternative the standard lists. That's a way to restore, not old code to keep: [support only the latest release](#systems-and-updates). When a change can't be undone, such as deleting people's data, check before you make it, whatever the pace.
+- **Make your own suggestions.** In someone else's project, the person suggests the change, not their agent. An agent can help prepare it, and posts only what they've asked for and read.
+
 ## Systems and updates
 
 - **Share operations across tools.** Use the latest [Effect](/systems/effect) versions for SDKs, CLIs, servers and MCP, and [Atoms](/systems/effect/lit) for app state.
@@ -54,3 +73,4 @@ Use these rules to review a screen, or have the `groundwork-interfaces` skill ch
 
 - Home Assistant: [Principles](https://contributors.home-assistant.io/design/principles/) · [Code](https://github.com/home-assistant/frontend)
 - Web Awesome: [Docs](https://webawesome.com/docs/) · [Code](https://github.com/shoelace-style/webawesome)
+- Computerworld, January 26, 1976, page 9: [Quote Investigator](https://quoteinvestigator.com/2014/11/27/always-done/)
