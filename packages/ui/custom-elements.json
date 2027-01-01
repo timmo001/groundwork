@@ -58981,7 +58981,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A video in a quiet frame, with the browser's own controls. With `preload`\nat its default, `none`, it shows a play button over its `poster` and fetches\nno video until that's pressed. `width` and `height` reserve its exact box,\nso nothing moves as it loads; without them `--gw-video-aspect` holds until\nthe real size is known. A small one isn't enlarged.\n\nFor an address an app has to fetch, set `resolveSrc`: it's asked when the\nvideo is played (`load`), when the address it gave stops working\n(`expired`) and on Save (`save`). Then nothing is requested from `src`,\nwhich is only passed to it. A new address carries on from the same time,\nwith its speed, volume, mute, captions and playing state, over the last\nframe. Two new addresses in a row that fail, or a corrupt file, show the\nfailure with Try again, out of full screen if the video itself was in it. A\nslow connection is waited for. Linux WebKit can lose one mid-play and say\nnothing, so it waits until a seek finds out. The app owns any `blob:`\naddress it returns.\n\nSave downloads `download`, or else `src`, without reading it into memory.\nA browser can't play every codec, H.265 in many, and Save still works\nthen. Playing one pauses the others, and it pauses when the page is hidden\nunless it's in picture in picture. Once the play button or Try again hands\nthe focus to the video, Space plays and pauses, Left and Right move 5\nseconds and Up and Down change the volume.",
+          "description": "A video in a quiet frame, with the browser's own controls. With `preload`\nat its default, `none`, it shows a play button over its `poster` and fetches\nno video until that's pressed. `width` and `height` reserve its exact box,\nso nothing moves as it loads; without them `--gw-video-aspect` holds until\nthe real size is known. A small one isn't enlarged.\n\nFor an address an app has to fetch, set `resolveSrc`: it's asked when the\nvideo is played (`load`), when the address it gave stops working\n(`expired`) and on Save (`save`). Then nothing is requested from `src`,\nwhich is only passed to it. A new address carries on from the same time,\nwith its speed, volume, mute, captions and playing state, over the last\nframe. Two new addresses in a row that fail, or a corrupt file, show the\nfailure with Try again, out of full screen if the video itself was in it. A\nslow connection is waited for. Linux WebKit can lose one mid-play and say\nnothing, so it waits until a seek finds out. The app owns any `blob:`\naddress it returns.\n\nSave downloads `download`, or else `src`, without reading it into memory.\nA browser can't play every codec, H.265 in many, and Save still works\nthen. Playing one pauses the others, and it pauses when the page is hidden\nunless it's in picture in picture. Once the play button or Try again hands\nthe focus to the video, Space plays and pauses, Left and Right move 5\nseconds and Up and Down change the volume.\n\nWith `autoplay` it's a silent loop that starts alone: always muted, playing\nwhile at least half of it is on screen, with a Pause button over its corner.\nA pause by the person stays. With less motion or data saver on, or when the\nbrowser refuses, it waits on its poster with the play button, and follows a\nchange of either setting. It leaves other videos playing, and they leave it\nplaying while it's silent.",
           "name": "GwVideo",
           "cssProperties": [
             {
@@ -59029,6 +59029,10 @@
             {
               "description": "The icon on it.",
               "name": "play-icon"
+            },
+            {
+              "description": "The Pause button over a video that has `autoplay`, a `gw-button`, which reads Play while it's paused.",
+              "name": "pause"
             },
             {
               "description": "The spinner, a `gw-spinner`.",
@@ -59081,7 +59085,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ src: {}, poster: {}, label: {}, name: {}, width: { type: \"number\" }, height: { type: \"number\" }, preload: { reflect: true }, loop: { type: \"boolean\" }, muted: { type: \"boolean\" }, noSave: { type: \"boolean\", attribute: \"no-save\", reflect: true }, allowConcurrent: { type: \"boolean\", attribute: \"allow-concurrent\" }, size: { reflect: true }, videoLabel: { attribute: \"video-label\" }, playLabel: { attribute: \"play-label\" }, saveLabel: { attribute: \"save-label\" }, saveFailedLabel: { attribute: \"save-failed-label\" }, retryLabel: { attribute: \"retry-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, resolveSrc: { attribute: false }, }",
+              "default": "{ src: {}, poster: {}, label: {}, name: {}, width: { type: \"number\" }, height: { type: \"number\" }, preload: { reflect: true }, loop: { type: \"boolean\" }, muted: { type: \"boolean\" }, autoplay: { type: \"boolean\" }, crossOrigin: {}, noSave: { type: \"boolean\", attribute: \"no-save\", reflect: true }, allowConcurrent: { type: \"boolean\", attribute: \"allow-concurrent\" }, size: { reflect: true }, videoLabel: { attribute: \"video-label\" }, playLabel: { attribute: \"play-label\" }, pauseLabel: { attribute: \"pause-label\" }, saveLabel: { attribute: \"save-label\" }, saveFailedLabel: { attribute: \"save-failed-label\" }, retryLabel: { attribute: \"retry-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, resolveSrc: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -59094,7 +59098,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, controlSizes(\"video-tools\"), css` :host { display: block; max-inline-size: 100%; } .frame { display: flex; flex-direction: column; inline-size: min( 100%, var(--_gw-video-natural, 100vmax) + 2 * var(--gw-border-width), var(--gw-video-max-height, 24rem) * var(--_gw-video-ratio, (var(--gw-video-aspect, 16 / 9))) + 2 * var(--gw-border-width) ); overflow: hidden; border: var(--gw-border-width) solid var(--gw-video-border, var(--gw-color-border-quiet)); border-radius: var(--gw-video-radius, var(--gw-radius-panel)); } .stage { position: relative; aspect-ratio: var(--_gw-video-ratio, var(--gw-video-aspect, 16 / 9)); background: var(--gw-video-background, var(--gw-color-surface-lower)); } video, canvas, .cover, .wait { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; } video, canvas { object-fit: contain; } /* With no poster, Android draws a play icon of its own behind the cover */ video:not([poster]):has(~ .cover:not([hidden])) { opacity: 0; } canvas { pointer-events: none; } /* Inside, since the frame clips what reaches past its edge */ .stage :focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .cover { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--gw-color-text-primary); cursor: pointer; } .cover .icon { box-sizing: content-box; inline-size: 2rem; block-size: 2rem; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); } .cover:hover .icon { background: var(--gw-color-surface-lower); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); pointer-events: none; } .error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--gw-space-2); overflow: auto; padding: var(--gw-space-3) var(--gw-space-4); background: var(--gw-video-background, var(--gw-color-surface-lower)); text-align: center; } /* Kept in the tree while nothing's wrong, so filling it is announced */ .error:not([data-failed]) { inset: auto; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } .error p { margin: 0; } .bar { --_gw-video-tools-reach: calc( var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8) ); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: max(var(--gw-space-1), var(--_gw-video-tools-reach)); padding: max(var(--gw-space-1), var(--_gw-video-tools-reach) / 2) var(--gw-space-2); background: var(--gw-color-surface-default); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } /* The tools take a line of their own before the name gets shorter */ .name { flex: 1 1 8rem; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name:empty { flex-basis: 0; } .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: inherit; margin-inline-start: auto; } .save-failed:not(:empty) { color: var(--gw-color-text-secondary); } .bar gw-button { --gw-button-scale: var(--gw-video-tools-scale, 0.8); } :host([size=\"medium\"]) { --gw-video-tools-scale: 1; } .bar[hidden], .bar [hidden], canvas[hidden], .cover[hidden], .wait[hidden], gw-spinner[hidden] { display: none; } @media (forced-colors: active) { .cover { color: ButtonText; } .cover .icon { border-color: ButtonText; background: ButtonFace; } } `, ]",
+              "default": "[ base, controlSizes(\"video-tools\"), css` :host { display: block; max-inline-size: 100%; } .frame { display: flex; flex-direction: column; inline-size: min( 100%, var(--_gw-video-natural, 100vmax) + 2 * var(--gw-border-width), var(--gw-video-max-height, 24rem) * var(--_gw-video-ratio, (var(--gw-video-aspect, 16 / 9))) + 2 * var(--gw-border-width) ); overflow: hidden; border: var(--gw-border-width) solid var(--gw-video-border, var(--gw-color-border-quiet)); border-radius: var(--gw-video-radius, var(--gw-radius-panel)); } .stage { position: relative; aspect-ratio: var(--_gw-video-ratio, var(--gw-video-aspect, 16 / 9)); background: var(--gw-video-background, var(--gw-color-surface-lower)); } video, canvas, .cover, .wait { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; } video, canvas { object-fit: contain; } /* With no poster, Android draws a play icon of its own behind the cover */ video:not([poster]):has(~ .cover:not([hidden])) { opacity: 0; } canvas { pointer-events: none; } .toggle { --gw-button-scale: var(--gw-video-tools-scale, 0.8); position: absolute; inset-block-start: var(--gw-space-2); inset-inline-end: var(--gw-space-2); z-index: 1; } /* Solid, since it sits over the picture */ .toggle::part(button) { background: var(--gw-color-surface-default); } .toggle:hover::part(button) { background: var(--gw-color-surface-lower); } /* Inside, since the frame clips what reaches past its edge */ .stage :focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .cover { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--gw-color-text-primary); cursor: pointer; } .cover .icon { box-sizing: content-box; inline-size: 2rem; block-size: 2rem; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); } .cover:hover .icon { background: var(--gw-color-surface-lower); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); pointer-events: none; } .error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--gw-space-2); overflow: auto; padding: var(--gw-space-3) var(--gw-space-4); background: var(--gw-video-background, var(--gw-color-surface-lower)); text-align: center; } /* Kept in the tree while nothing's wrong, so filling it is announced */ .error:not([data-failed]) { inset: auto; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } .error p { margin: 0; } .bar { --_gw-video-tools-reach: calc( var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8) ); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: max(var(--gw-space-1), var(--_gw-video-tools-reach)); padding: max(var(--gw-space-1), var(--_gw-video-tools-reach) / 2) var(--gw-space-2); background: var(--gw-color-surface-default); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } /* The tools take a line of their own before the name gets shorter */ .name { flex: 1 1 8rem; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name:empty { flex-basis: 0; } .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: inherit; margin-inline-start: auto; } .save-failed:not(:empty) { color: var(--gw-color-text-secondary); } .bar gw-button { --gw-button-scale: var(--gw-video-tools-scale, 0.8); } :host([size=\"medium\"]) { --gw-video-tools-scale: 1; } .bar[hidden], .bar [hidden], canvas[hidden], .cover[hidden], .wait[hidden], .toggle[hidden], gw-spinner[hidden] { display: none; } @media (forced-colors: active) { .cover { color: ButtonText; } .cover .icon { border-color: ButtonText; background: ButtonFace; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -59174,6 +59178,22 @@
             },
             {
               "kind": "field",
+              "name": "autoplay",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "crossOrigin",
+              "type": {
+                "text": "\"\" | \"anonymous\" | \"use-credentials\" | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
               "name": "noSave",
               "type": {
                 "text": "boolean"
@@ -59211,6 +59231,14 @@
                 "text": "string"
               },
               "default": "\"Play video\""
+            },
+            {
+              "kind": "field",
+              "name": "pauseLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Pause video\""
             },
             {
               "kind": "field",
@@ -59366,6 +59394,34 @@
             },
             {
               "kind": "field",
+              "name": "#toggle",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElementTagNameMap[\"gw-button\"] | undefined"
+              },
+              "description": "The Pause button, there only with `autoplay`."
+            },
+            {
+              "kind": "field",
+              "name": "#watching",
+              "privacy": "private",
+              "type": {
+                "text": "AbortController | undefined"
+              },
+              "description": "Watches what decides whether it plays by itself, with `autoplay`."
+            },
+            {
+              "kind": "field",
+              "name": "#seen",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether enough of it is on screen to play by itself."
+            },
+            {
+              "kind": "field",
               "name": "#request",
               "privacy": "private",
               "type": {
@@ -59452,6 +59508,62 @@
                 "name": "GwElement",
                 "module": "src/element.ts"
               }
+            },
+            {
+              "kind": "method",
+              "name": "#watch",
+              "privacy": "private",
+              "description": "Watches the screen and the settings, for a video that plays by itself."
+            },
+            {
+              "kind": "method",
+              "name": "#unwatch",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onRestraint",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#follow",
+              "privacy": "private",
+              "description": "Starts or stops a video that plays by itself, from what's true now."
+            },
+            {
+              "kind": "method",
+              "name": "#elsewhere",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#inPicture",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#onScreen",
+              "privacy": "private",
+              "description": "Whether a pause now can be the person's: some of it is there to press."
+            },
+            {
+              "kind": "method",
+              "name": "#toPoster",
+              "privacy": "private",
+              "description": "Back to the poster and the play button, as it was before it started."
+            },
+            {
+              "kind": "method",
+              "name": "#showToggle",
+              "privacy": "private",
+              "description": "The Pause button shows once it has started, and reads Play while paused."
+            },
+            {
+              "kind": "method",
+              "name": "#onToggle",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -60080,6 +60192,20 @@
               "type": {
                 "text": "boolean"
               },
+              "description": "Starts by itself when it's on screen and stops when it isn't, always muted, with a Pause button. Add `loop` for a loop.",
+              "name": "autoplay"
+            },
+            {
+              "type": {
+                "text": "\"\"|\"anonymous\"|\"use-credentials\""
+              },
+              "description": "The `<video>`'s `crossorigin`, which tracks from another origin need. The server must then allow the page's origin for the video too, or it won't play.",
+              "name": "crossorigin"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
               "description": "Hides Save, and leaves the browser's own download.",
               "name": "no-save"
             },
@@ -60110,6 +60236,13 @@
               },
               "description": "The play button's name, followed by `label` or `name`. Defaults to `Play video`.",
               "name": "play-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The Pause button's name with `autoplay`, followed by `label` or `name`. Defaults to `Pause video`.",
+              "name": "pause-label"
             },
             {
               "type": {
