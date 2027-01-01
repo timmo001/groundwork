@@ -1,0 +1,39 @@
+---
+/**
+ * `<Feature>`: one thing the app does, with a short title, a sentence in its
+ * body and a link into the docs.
+ */
+interface Props {
+  title: string;
+  /** The docs page about it. */
+  href: string;
+  /** The link's words. Defaults to the title. */
+  link?: string;
+}
+
+const { title, href, link = title } = Astro.props;
+---
+
+<div class="gw-feature">
+  <h3>{title}</h3>
+  <slot />
+  <a href={href}>{link}</a>
+</div>
+
+<style>
+  .gw-feature h3 {
+    margin-block: 0 0.25rem;
+    font-size: 1.05rem;
+  }
+
+  .gw-feature :global(p) {
+    margin-block: 0.4rem;
+  }
+
+  .gw-feature > a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+</style>

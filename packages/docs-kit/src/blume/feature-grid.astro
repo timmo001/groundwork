@@ -1,0 +1,17 @@
+---
+/**
+ * `<FeatureGrid>`: what the app does, as a grid of `<Feature>` cards.
+ */
+---
+
+<div class="gw-features">
+  <slot />
+</div>
+
+<style>
+  .gw-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+    gap: 1.5rem 2rem;
+  }
+</style>
