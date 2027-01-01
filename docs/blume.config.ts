@@ -194,6 +194,7 @@ export default defineConfig(
                   "/components/code",
                   "/components/video",
                   "/components/diagram",
+                  "/components/diff",
                   "/components/pairing",
                   "/components/status",
                   "/components/mark",

@@ -29,6 +29,7 @@ import "./gw-copy.js";
 import "./gw-date-picker.js";
 import "./gw-decision.js";
 import "./gw-diagram.js";
+import "./gw-diff.js";
 import "./gw-dialog.js";
 import "./gw-divider.js";
 import "./gw-dock-layout.js";
