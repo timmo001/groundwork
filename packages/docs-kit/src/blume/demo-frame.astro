@@ -77,23 +77,13 @@ const {
 </div>
 
 <script>
+  import { onDocsTheme } from "./docs-theme.ts";
   import {
-    hostModeParam,
-    hostModes,
-    hostThemeMessage,
-    hostThemeParam,
-    type HostThemeMessage,
-  } from "@timmo001/groundwork-tokens/choices";
-
-  import { docsTheme, onDocsTheme } from "./docs-theme.ts";
-
-  type Look = ReturnType<typeof docsTheme>;
-
-  // What each frame was last given, so only a change is sent
-  const given = new WeakMap<
-    HTMLIFrameElement,
-    { look: string; loaded: boolean }
-  >();
+    clearStorage,
+    followView,
+    fullScreenAddress,
+    mountView,
+  } from "./demo-view.ts";
 
   const demos = () =>
     [...document.querySelectorAll("div[data-gw-demo-frame]")].filter(
@@ -118,112 +108,11 @@ const {
 
   const follows = (demo: HTMLElement) => demo.dataset.followTheme !== undefined;
 
-  const address = (url: string, look: Look) => {
-    const next = new URL(url, location.href);
-
-    if (look.theme !== undefined) {
-      next.searchParams.set(hostThemeParam, look.theme);
-    }
-
-    next.searchParams.set(hostModeParam, look.mode);
-
-    return next.href;
-  };
-
-  // A new element each time: it leaves nothing in the page's history, and
-  // the old app is gone before `between` runs
   const mount = (demo: HTMLElement, between?: () => void) => {
     const old = viewOf(demo);
-    const view = old?.cloneNode();
-    const parent = old?.parentElement;
 
-    if (!(view instanceof HTMLIFrameElement) || !parent) return;
-
-    old?.remove();
-    between?.();
-
-    const look = docsTheme();
-    const src = demo.dataset.src ?? "";
-
-    delete view.dataset.loaded;
-    view.src = follows(demo) ? address(src, look) : src;
-    given.set(view, { look: JSON.stringify(look), loaded: false });
-
-    view.addEventListener("load", () => {
-      const state = given.get(view);
-
-      if (state === undefined) return;
-
-      state.loaded = true;
-      view.dataset.loaded = "";
-    });
-
-    parent.prepend(view);
-  };
-
-  const follow = (demo: HTMLElement) => {
-    const view = viewOf(demo);
-    const state = view && given.get(view);
-
-    if (!view || !state || !follows(demo)) return;
-
-    const look = docsTheme();
-
-    if (state.look === JSON.stringify(look)) return;
-
-    // Nothing shows until it loads, so it starts again in the new theme
-    if (!state.loaded) {
-      mount(demo);
-
-      return;
-    }
-
-    state.look = JSON.stringify(look);
-    view.contentWindow?.postMessage(
-      { type: hostThemeMessage, ...look } satisfies HostThemeMessage,
-      location.origin,
-    );
-  };
-
-  /** Where the visitor is in the demo, when the frame can be read. */
-  const where = (view: HTMLIFrameElement, src: string) => {
-    try {
-      const href = view.contentWindow?.location.href;
-
-      return href === undefined || href === "about:blank" ? src : href;
-    } catch {
-      return src;
-    }
-  };
-
-  /** The theme the visitor sees: the demo's own pick, or else the page's. */
-  const seen = (view: HTMLIFrameElement): Look => {
-    const data = view.contentDocument?.documentElement.dataset;
-
-    if (data?.gwTheme === undefined) return docsTheme();
-
-    return {
-      theme: data.gwTheme,
-      mode:
-        hostModes.find((mode) => mode === data.gwMode) ??
-        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
-    };
-  };
-
-  // Storage is shared with the whole site, so only the demo's own keys go
-  const clear = (prefix: string) => {
-    if (prefix === "") return;
-
-    for (const name of ["localStorage", "sessionStorage"] as const) {
-      try {
-        const storage = window[name];
-
-        for (const key of Object.keys(storage)) {
-          if (key.startsWith(prefix)) storage.removeItem(key);
-        }
-      } catch {
-        // Blocked storage holds nothing to remove
-      }
+    if (old) {
+      mountView(old, demo.dataset.src ?? "", follows(demo), between);
     }
   };
 
@@ -234,9 +123,11 @@ const {
 
     if (!hit || !view || !(hit.control instanceof HTMLAnchorElement)) return;
 
-    const url = where(view, hit.demo.dataset.src ?? "");
-
-    hit.control.href = follows(hit.demo) ? address(url, seen(view)) : url;
+    hit.control.href = fullScreenAddress(
+      view,
+      hit.demo.dataset.src ?? "",
+      follows(hit.demo),
+    );
   };
 
   for (const type of ["pointerdown", "click", "auxclick", "contextmenu"]) {
@@ -246,7 +137,9 @@ const {
   document.addEventListener("click", (event) => {
     const demo = pressed(event, ".gw-demo-frame-reset")?.demo;
 
-    if (demo) mount(demo, () => clear(demo.dataset.storagePrefix ?? ""));
+    if (demo) {
+      mount(demo, () => clearStorage(demo.dataset.storagePrefix ?? ""));
+    }
   });
 
   const setup = () => {
@@ -256,7 +149,11 @@ const {
   };
 
   onDocsTheme(() => {
-    for (const demo of demos()) follow(demo);
+    for (const demo of demos()) {
+      const view = viewOf(demo);
+
+      if (view && follows(demo)) followView(view, () => mount(demo));
+    }
   });
 
   setup();

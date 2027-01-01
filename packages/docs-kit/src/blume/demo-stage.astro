@@ -1,0 +1,618 @@
+---
+/**
+ * `<DemoStage>`: one or more frames of an app's own demo on a landing page,
+ * where what's changed in one shows up in the others. Above them a status
+ * line says what to do and then what happened, and under them are Reset and a
+ * link to the full demo. A demo takes its side with `joinStage` from
+ * `@timmo001/groundwork-tokens/stage`, and the frames follow the docs' theme
+ * and mode as `<DemoFrame>` does.
+ *
+ * The `note` slot adds a line under the frames, and `clip` a recorded clip
+ * under the stage. Size the frames with `--gw-demo-stage-height`.
+ */
+interface Frame {
+  /** The frame's name on the stage, passed to the demo as `gw-stage`. */
+  name: string;
+  /** The page to frame, such as `/embeds/demo/#/media`. */
+  src: string;
+  /** Names the frame for screen readers. */
+  title: string;
+  /** The name shown above the frame. */
+  label: string;
+  /** A short note beside the name. */
+  note?: string;
+  /**
+   * The width in pixels the app is drawn at in less room than that: drawn
+   * whole and scaled down, and only for watching below 75%. Under 600, the
+   * frame is a narrow one, like a phone. Without it the app fills the frame.
+   */
+  width?: number;
+  /** Scale it only below this much room, when the app can draw narrower. */
+  scaleBelow?: number;
+  /** The height in pixels the app is drawn at once scaled down. */
+  scaledHeight?: number;
+}
+
+interface Props {
+  frames: Frame[];
+  /** The status line before the first press: what to do. */
+  hint: string;
+  /**
+   * The `name` of the frame asked to show the first thing to press, and that
+   * the full demo link opens. The first by default.
+   */
+  invite?: string;
+  /** Defaults to `Open the full demo`. */
+  openLabel?: string;
+  /** Defaults to `Reset`. */
+  resetLabel?: string;
+  /**
+   * Reset removes the local and session storage keys starting with this,
+   * such as `my-app-demo:`. The site shares storage with the frames, so
+   * nothing is removed without it.
+   */
+  storagePrefix?: string;
+  /** The same as `storagePrefix`. */
+  "storage-prefix"?: string;
+}
+
+const {
+  frames,
+  hint,
+  invite,
+  openLabel = "Open the full demo",
+  resetLabel = "Reset",
+  storagePrefix = Astro.props["storage-prefix"] ?? "",
+} = Astro.props;
+
+const lead = frames.find((frame) => frame.name === invite) ?? frames[0];
+
+if (!lead) throw new Error("<DemoStage> needs at least one frame");
+
+const narrow = ({ width }: Frame) => width !== undefined && width < 600;
+
+// A narrow frame's column takes its width and its thick border
+const columns = frames
+  .map((frame) =>
+    narrow(frame)
+      ? `minmax(0, min(${(frame.width ?? 0) + 32}px, 42%))`
+      : "minmax(0, 1fr)",
+  )
+  .join(" ");
+
+// The drawn width, the room it's scaled below and its height once scaled
+const sizing = ({ width, scaleBelow, scaledHeight }: Frame) =>
+  width === undefined
+    ? undefined
+    : [width, scaleBelow ?? width, scaledHeight ?? 0].map(Number).join("-");
+
+// In CSS rather than the script, so nothing moves once the page is drawn: a
+// scaled frame's own height, and one only for watching going above the rest
+// when they're stacked
+const sizingRules = frames
+  .flatMap((frame) => {
+    const key = sizing(frame);
+
+    if (key === undefined) return [];
+
+    const [width = 0, below = 0, height = 0] = key.split("-").map(Number);
+    const selector = `[data-gw-stage-size="${key}"]`;
+
+    return [
+      height > 0
+        ? `@container gw-stage-frame (width < ${below + 2}px) { ${selector} > .gw-stage-screen { box-sizing: content-box; block-size: calc((100cqi - 2px) * ${height} / ${width}) !important; } }`
+        : "",
+      frames.length > 1
+        ? `@container gw-stage (width < 48rem) and (width < ${Math.min(below, width * 0.75)}px) { ${selector} { order: -1; } }`
+        : "",
+    ];
+  })
+  .join("\n");
+---
+
+{/* Before the stage, so its rules are there for the first paint */}
+<style is:inline set:html={sizingRules}></style>
+<div
+  class:list={[
+    "gw-stage not-prose",
+    { "gw-stage-single": frames.length === 1 },
+  ]}
+  data-gw-stage
+  data-storage-prefix={storagePrefix}
+>
+  <p class="gw-stage-status" role="status" data-gw-stage-hint={hint}>{hint}</p>
+  <div class="gw-stage-jump">
+    <button type="button" data-gw-stage-go>Go to the demo</button>
+    <button type="button" data-gw-stage-skip>Skip the demo</button>
+  </div>
+  <div class="gw-stage-frames" style={`--gw-stage-columns: ${columns}`}>
+    {
+      frames.map((frame) => (
+        <figure
+          class:list={[{ "gw-stage-narrow": narrow(frame) }]}
+          style={narrow(frame) && `--gw-stage-width: ${frame.width}px`}
+          data-gw-stage-frame
+          data-gw-stage-lead={frame === lead ? "" : undefined}
+          data-gw-stage-size={sizing(frame)}
+          data-name={frame.name}
+          data-src={frame.src}
+        >
+          <figcaption>
+            <strong>{frame.label}</strong>
+            {frame.note && <span>· {frame.note}</span>}
+          </figcaption>
+          <div class="gw-stage-screen">
+            {/* The script sets its address, with the run it belongs to */}
+            <iframe title={frame.title} loading="lazy" />
+          </div>
+        </figure>
+      ))
+    }
+    <span class="gw-stage-parsed" hidden></span>
+  </div>
+  <div class="gw-stage-under">
+    {
+      Astro.slots.has("note") && (
+        <p>
+          <slot name="note" />
+        </p>
+      )
+    }
+    <button type="button" data-gw-stage-reset>{resetLabel}</button>
+    <a href={lead.src} target="_blank" rel="noopener" data-gw-stage-open>
+      {openLabel}
+    </a>
+  </div>
+  {
+    Astro.slots.has("clip") && (
+      <div class="gw-stage-clip">
+        <slot name="clip" />
+      </div>
+    )
+  }
+  <span class="gw-stage-end" tabindex="-1"></span>
+</div>
+
+<script>
+  import {
+    stageParam,
+    stageStartParam,
+    type StageDemoMessage,
+  } from "@timmo001/groundwork-tokens/stage";
+
+  import { onDocsTheme } from "./docs-theme.ts";
+  import {
+    clearStorage,
+    followView,
+    fullScreenAddress,
+    mountView,
+  } from "./demo-view.ts";
+  import { stageHost } from "./stage-host.ts";
+
+  /** How long the other frames wait for a lead that never says it's ready. */
+  const leadWaitMs = 5000;
+
+  /** Under this a scaled frame is too small to press. */
+  const pressableScale = 0.75;
+
+  const htmlElements = (root: ParentNode, selector: string) =>
+    [...root.querySelectorAll(selector)].filter(
+      (element) => element instanceof HTMLElement,
+    );
+
+  const closest = (from: Element, selector: string) => {
+    const found = from.closest(selector);
+
+    return found instanceof HTMLElement ? found : undefined;
+  };
+
+  const viewOf = (frame: Element) => {
+    const view = frame.querySelector("iframe");
+
+    if (!view) throw new Error("A stage frame without its iframe");
+
+    return view;
+  };
+
+  // A frame wider than its room is drawn whole and scaled down
+  const fit = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      const frame = closest(target, "[data-gw-stage-size]");
+
+      const [width = 0, below = 0] = (frame?.dataset.gwStageSize ?? "")
+        .split("-")
+        .map(Number);
+
+      const view = viewOf(target);
+      const small = contentRect.width > 0 && contentRect.width < below;
+      const scale = small ? contentRect.width / width : 1;
+
+      view.style.width = small ? `${width}px` : "";
+      view.style.height = small ? `${contentRect.height / scale}px` : "";
+      view.style.transform = small ? `scale(${scale})` : "";
+      view.inert = scale < pressableScale;
+    }
+  });
+
+  const runStage = (stage: HTMLElement) => {
+    const frames = htmlElements(stage, "[data-gw-stage-frame]");
+
+    const lead =
+      frames.find((frame) => frame.dataset.gwStageLead !== undefined) ??
+      frames[0];
+
+    const [status] = htmlElements(stage, "[data-gw-stage-hint]");
+
+    if (!lead || !status) return;
+
+    let host: ReturnType<typeof stageHost<HTMLElement>>;
+    let start = 0;
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+
+    const address = (frame: HTMLElement) => {
+      const url = new URL(frame.dataset.src ?? "", location.href);
+
+      url.searchParams.set(stageParam, frame.dataset.name ?? "");
+      url.searchParams.set(stageStartParam, String(start));
+
+      return url.href;
+    };
+
+    const mount = (frame: HTMLElement) => {
+      mountView(viewOf(frame), address(frame), true);
+    };
+
+    // The rest wait for the lead, so the first press isn't held up by them
+    const mountRest = () => {
+      clearTimeout(waiting);
+
+      for (const frame of frames) {
+        if (!viewOf(frame).hasAttribute("src")) mount(frame);
+      }
+    };
+
+    const run = () => {
+      clearTimeout(waiting);
+      start = Date.now();
+      status.textContent = status.dataset.gwStageHint ?? "";
+
+      // Every old app is gone before what it stored is cleared
+      for (const frame of frames) {
+        const old = viewOf(frame);
+        const empty = old.cloneNode();
+
+        if (!(empty instanceof HTMLIFrameElement)) continue;
+
+        empty.removeAttribute("src");
+        delete empty.dataset.loaded;
+        old.replaceWith(empty);
+      }
+
+      clearStorage(stage.dataset.storagePrefix ?? "");
+
+      host = stageHost<HTMLElement>({
+        origin: location.origin,
+        start,
+        frames,
+        lead,
+        windowOf: (frame) => viewOf(frame).contentWindow,
+        send: (frame, message) => {
+          viewOf(frame).contentWindow?.postMessage(message, location.origin);
+        },
+        onReady: (frame) => {
+          const current = host;
+
+          viewOf(frame).contentWindow?.addEventListener(
+            "pagehide",
+            () => current.dropped(frame),
+            { once: true },
+          );
+
+          if (frame === lead) mountRest();
+        },
+        onChange: (say) => {
+          status.textContent = say;
+        },
+      });
+
+      mount(lead);
+      waiting = setTimeout(mountRest, leadWaitMs);
+    };
+
+    run();
+
+    return {
+      stage,
+      receive: (event: MessageEvent<StageDemoMessage | null>) =>
+        host.receive(event),
+      run,
+      go: () => {
+        viewOf(lead).focus();
+        host.focus();
+      },
+      open: (link: HTMLAnchorElement) => {
+        link.href = fullScreenAddress(
+          viewOf(lead),
+          lead.dataset.src ?? "",
+          true,
+          [stageParam, stageStartParam],
+        );
+      },
+      follow: () => {
+        for (const frame of frames) {
+          const view = viewOf(frame);
+
+          if (view.hasAttribute("src")) followView(view, () => mount(frame));
+        }
+      },
+    };
+  };
+
+  type Running = NonNullable<ReturnType<typeof runStage>>;
+
+  let running: Running[] = [];
+  const known = new WeakSet<Element>();
+
+  const setup = () => {
+    running = running.filter(({ stage }) => stage.isConnected);
+
+    for (const stage of htmlElements(document, "[data-gw-stage]")) {
+      if (known.has(stage)) continue;
+
+      known.add(stage);
+
+      const next = runStage(stage);
+
+      if (next) running.push(next);
+
+      for (const screen of stage.querySelectorAll(
+        "[data-gw-stage-size] > .gw-stage-screen",
+      )) {
+        fit.observe(screen);
+      }
+    }
+  };
+
+  /** The running stage `selector` was pressed in, with what matched it. */
+  const pressed = (event: Event, selector: string) => {
+    if (!(event.target instanceof Element)) return;
+
+    const control = closest(event.target, selector);
+
+    const hit =
+      control && running.find(({ stage }) => stage.contains(control));
+
+    return control && hit ? { control, hit } : undefined;
+  };
+
+  addEventListener("message", (event) => {
+    for (const stage of running) stage.receive(event);
+  });
+
+  // The link's address is set as it's pressed, however it's opened
+  const aim = (event: Event) => {
+    const press = pressed(event, "a[data-gw-stage-open]");
+
+    if (press?.control instanceof HTMLAnchorElement) {
+      press.hit.open(press.control);
+    }
+  };
+
+  for (const type of ["pointerdown", "click", "auxclick", "contextmenu"]) {
+    document.addEventListener(type, aim, true);
+  }
+
+  document.addEventListener("click", (event) => {
+    pressed(event, "[data-gw-stage-reset]")?.hit.run();
+    pressed(event, "[data-gw-stage-go]")?.hit.go();
+
+    const skip = pressed(event, "[data-gw-stage-skip]");
+
+    if (skip) htmlElements(skip.hit.stage, ".gw-stage-end")[0]?.focus();
+  });
+
+  onDocsTheme(() => {
+    for (const stage of running) stage.follow();
+  });
+
+  setup();
+
+  document.addEventListener("astro:after-swap", setup);
+</script>
+
+<style>
+  .gw-stage {
+    container: gw-stage / inline-size;
+  }
+
+  /* Room for the longest sentence, so a press doesn't move the frames */
+  .gw-stage-status {
+    min-block-size: 1lh;
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--blume-accent);
+  }
+
+  .gw-stage-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* Out of sight until the keyboard reaches them */
+  .gw-stage-jump button:not(:focus-visible) {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gw-stage-jump button:focus-visible {
+    margin-block-end: 0.75rem;
+  }
+
+  .gw-stage-frames {
+    display: grid;
+    grid-template-columns: var(--gw-stage-columns);
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  /* A frame that goes above another when stacked would move it if it were
+     drawn before both are there */
+  .gw-stage-frames:not(:has(> .gw-stage-parsed)) {
+    visibility: hidden;
+  }
+
+  figure {
+    --gw-stage-border: 1px;
+
+    container: gw-stage-frame / inline-size;
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.4em;
+    margin-block-end: 0.4rem;
+  }
+
+  figcaption span {
+    color: var(--blume-muted-foreground);
+  }
+
+  /* The room is kept before the frame loads, so nothing jumps. Left to right
+     whatever the page reads, as the script scales from the left */
+  .gw-stage-screen {
+    overflow: hidden;
+    direction: ltr;
+    block-size: var(
+      --gw-demo-stage-height,
+      clamp(30rem, calc(100vh - 15.5rem), 43rem)
+    );
+    border: var(--gw-stage-border) solid var(--blume-border);
+    border-radius: 0.9rem;
+  }
+
+  .gw-stage-narrow {
+    --gw-stage-border: 0.5rem;
+  }
+
+  .gw-stage-narrow .gw-stage-screen {
+    border-radius: 2rem;
+  }
+
+  iframe {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    transform-origin: 0 0;
+  }
+
+  /* An empty frame can paint white in a dark page, so it stays unseen until
+     its page is there */
+  iframe:not([data-loaded]) {
+    opacity: 0;
+  }
+
+  .gw-stage-under {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-block-start: 0.75rem;
+  }
+
+  .gw-stage-under p {
+    margin: 0;
+    color: var(--blume-muted-foreground);
+  }
+
+  button,
+  a[data-gw-stage-open] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--blume-border);
+    border-radius: var(--blume-radius);
+    background: transparent;
+    color: var(--blume-foreground);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a[data-gw-stage-open]:focus-visible {
+    outline: 2px solid var(--blume-accent);
+    outline-offset: 2px;
+  }
+
+  .gw-stage-clip {
+    margin-block-start: 1.5rem;
+  }
+
+  .gw-stage-end {
+    display: block;
+  }
+
+  @container gw-stage (width < 48rem) {
+    .gw-stage-status {
+      min-block-size: 2lh;
+    }
+
+    .gw-stage-frames {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.6rem;
+    }
+
+    .gw-stage-screen {
+      block-size: var(--gw-demo-stage-height, 22rem);
+    }
+
+    /* As close to the app's own width as the page allows */
+    .gw-stage-narrow {
+      --gw-stage-border: 0.15rem;
+
+      justify-self: center;
+      inline-size: calc(100% + 1rem);
+      max-inline-size: calc(var(--gw-stage-width) + 0.3rem);
+    }
+
+    .gw-stage-narrow .gw-stage-screen {
+      block-size: var(
+        --gw-demo-stage-height,
+        clamp(20rem, calc(100svh - 30rem), 40rem)
+      );
+      border-radius: 1rem;
+    }
+
+    .gw-stage-single .gw-stage-screen {
+      block-size: var(
+        --gw-demo-stage-height,
+        clamp(20rem, calc(100svh - 16rem), 40rem)
+      );
+    }
+  }
+
+  @media (scripting: none) {
+    .gw-stage-frames,
+    .gw-stage-jump,
+    button {
+      display: none;
+    }
+  }
+</style>
