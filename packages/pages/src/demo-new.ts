@@ -3,11 +3,11 @@
  *
  * @module
  */
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { slugOf } from "./demo-outputs.ts";
 
-export const demoTemplate = `---
+export const demoTemplate = (slug: string) => `---
 # A demo video of a web page. Make it with:
 #   groundwork-pages demo docs/demos/<this file> --base <address>
 # Every field: https://groundwork.timmo.dev/workflow/demo-videos

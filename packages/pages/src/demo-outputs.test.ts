@@ -11,6 +11,7 @@ import type { Card } from "./demo-cards.ts";
 import { parseDemo } from "./demo-file.ts";
 import {
   address,
+  demosFolder,
   inputHashes,
   outOfDate,
   readManifest,
@@ -117,6 +118,13 @@ describe("the manifest", () => {
       "its sound changed",
       "a file it watches changed",
     ]);
+  });
+
+  test("demo files are found from anywhere in the repository", () => {
+    expect(demosFolder(join(root, "docs/demos"))).toBe(
+      join(root, "docs/demos"),
+    );
+    expect(demosFolder(root)).toBe(join(root, "docs/demos"));
   });
 
   test("only takes names that are safe in an address", () => {

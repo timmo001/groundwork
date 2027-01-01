@@ -4,10 +4,11 @@
  *
  * @module
  */
-import { join, relative, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { relative, resolve } from "node:path";
 
 import { newDemo } from "./demo-new.ts";
-import { outOfDate } from "./demo-outputs.ts";
+import { demosFolder, outOfDate } from "./demo-outputs.ts";
 
 export const demoUsage = `Usage:
   groundwork-pages demo <docs/demos/slug.demo.yml> [--base <address>]
@@ -23,7 +24,9 @@ and Bloodshot. See https://groundwork.timmo.dev/workflow/demo-videos`;
 const shown = (path: string) => relative(process.cwd(), path);
 
 const check = async (folder: string) => {
-  const { checked, stale } = await outOfDate(resolve(folder));
+  if (!existsSync(folder)) throw new Error(`There's no folder at ${folder}`);
+
+  const { checked, stale } = await outOfDate(folder);
 
   for (const [slug, reasons] of stale) {
     console.log(`${slug}: out of date`);
@@ -35,7 +38,7 @@ const check = async (folder: string) => {
 
   console.log(
     checked === 0
-      ? `No demo files in ${folder}`
+      ? `No demo files in ${shown(folder) || "."}`
       : `Demo clips checked: ${checked}, all up to date`,
   );
 };
@@ -70,7 +73,9 @@ export const runDemo = async (
   const [first, second, third] = args;
 
   if (first === "check" && third === undefined) {
-    return check(second ?? join("docs", "demos"));
+    return check(
+      second === undefined ? demosFolder(process.cwd()) : resolve(second),
+    );
   }
 
   if (first === "new" && second !== undefined && third === undefined) {

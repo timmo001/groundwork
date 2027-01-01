@@ -70,13 +70,13 @@ export const slugOf = (file: string) => {
   return slug;
 };
 
-/** The folder with `.git` above the demo file, which its paths start from. */
-export const repositoryRoot = (file: string) => {
-  let folder = dirname(resolve(file));
+/** The nearest folder with `.git`, this one or above it. */
+const repositoryOf = (path: string) => {
+  let folder = resolve(path);
 
   while (!existsSync(join(folder, ".git"))) {
     if (dirname(folder) === folder) {
-      throw new Error(`${file} isn't in a Git repository`);
+      throw new Error(`${path} isn't in a Git repository`);
     }
 
     folder = dirname(folder);
@@ -84,6 +84,13 @@ export const repositoryRoot = (file: string) => {
 
   return folder;
 };
+
+/** The folder with `.git` above the demo file, which its paths start from. */
+export const repositoryRoot = (file: string) => repositoryOf(dirname(file));
+
+/** Where a repository's demo files are, asked from anywhere inside it. */
+export const demosFolder = (from: string) =>
+  join(repositoryOf(from), "docs", "demos");
 
 export const sha = (data: string | Uint8Array) =>
   new Bun.CryptoHasher("sha256").update(data).digest("hex").slice(0, 12);
