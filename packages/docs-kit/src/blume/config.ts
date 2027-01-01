@@ -126,7 +126,12 @@ export const docsConfig = ({
       DemoVideo: ({ props: { src, title, caption }, children }) =>
         // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Blume hands a prop over as whatever value the page wrote
         typeof src === "string" && typeof title === "string"
-          ? [`[${title}](${src})`, caption, children]
+          ? [
+              `[${title}](${src})`,
+              // oxlint-disable-next-line anti-slop/no-runtime-typeof -- as above
+              typeof caption === "string" ? caption : "",
+              children,
+            ]
               .filter(Boolean)
               .join("\n\n")
           : null,
