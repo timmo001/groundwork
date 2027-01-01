@@ -23,7 +23,7 @@ Show the result of a press immediately, or show that work has started. Whether a
 
 | Action | Feedback | Another press |
 | --- | --- | --- |
-| Finishes in under a tenth of a second | Show the result. No extra indicator needed. | Acts on the new state |
+| Finishes in under a tenth of a second[^response-times] | Show the result. No extra indicator needed. | Acts on the new state |
 | Waits for a device or server, such as moving a camera one step | [`pending`](/components/button#pending) pulses gently, or dims under [reduced motion](/design/foundations/motion#reduced-motion). | Count every press. `button.waitFor(request)` keeps `gw-button` pending until all requests settle. |
 | Must run only once, such as saving or signing in | [`loading`](/components/button#loading) shows a ring. | Ignore until the action finishes. |
 
@@ -61,5 +61,7 @@ A mode changes what a drag or key does. In Move, for example, dragging the pictu
 
 ## References
 
-- Nielsen Norman Group: [Response times: the 3 important limits](https://www.nngroup.com/articles/response-times-3-important-limits/), [Modes in user interfaces](https://www.nngroup.com/articles/modes/)
+- Nielsen Norman Group: [Modes in user interfaces](https://www.nngroup.com/articles/modes/)
 - MDN: [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)
+
+[^response-times]: Jakob Nielsen, [Response times: the 3 important limits](https://www.nngroup.com/articles/response-times-3-important-limits/), Nielsen Norman Group, 1993: under about 0.1 seconds feels instantaneous, so showing the result is enough.

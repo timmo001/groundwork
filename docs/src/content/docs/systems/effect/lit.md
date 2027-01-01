@@ -95,7 +95,7 @@ The browser can't cancel Back or Forward. The router restores the current page w
 
 ## Storage
 
-Use `@storage` on an `accessor` with standard decorators rather than TypeScript's experimental decorators. It defaults to `localStorage`. Choose `sessionStorage` for a preference that belongs to the current tab.
+Use `@storage` on an `accessor` with standard decorators rather than TypeScript's experimental decorators.[^storage] It defaults to `localStorage`. Choose `sessionStorage` for a preference that belongs to the current tab.
 
 ```ts
 import { Schema } from "effect";
@@ -119,4 +119,5 @@ By default, a connected component also redraws when another component or `getSto
 
 - [Lit: Decorators](https://lit.dev/docs/components/decorators/)
 - [MDN: Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API)
-- [Home Assistant frontend: `src/common/decorators/storage.ts`](https://github.com/home-assistant/frontend/blob/dev/src/common/decorators/storage.ts)
+
+[^storage]: `@storage` and `getStorage` are adapted from the Home Assistant frontend's [storage decorator](https://github.com/home-assistant/frontend/blob/dev/src/common/decorators/storage.ts), Apache-2.0.

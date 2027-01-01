@@ -26,7 +26,7 @@ Start each record with `scopes: ["all"]`. The key can do anything the service do
 
 ## Key format [#the-key]
 
-`<service>_<kind>_<random><checksum>`, for example `kestrel_key_…`:
+`<service>_<kind>_<random><checksum>`,[^github-format] for example `kestrel_key_…`:
 
 | Part | Format | Purpose |
 | --- | --- | --- |
@@ -38,9 +38,9 @@ Start each record with `scopes: ["all"]`. The key can do anything the service do
 
 Use `generateKey`, `parseKey`, `hashKey` and `findByKey` from `@timmo001/groundwork-auth`. The `@timmo001/groundwork-auth/client` entry point provides the `ClientRecord`, `NewKey`, `KeyExchangeRequest` and `SocketAuth` [schemas](/systems/effect/schema). In other languages, check your implementation against the shared [test vectors](https://github.com/timmo001/groundwork/blob/main/packages/auth/test-vectors.json): sample keys, checksums, hashes and keys to reject.
 
-- Store only the SHA-256 hash in the client record. One round is enough for a random key of this length. Slow hashes such as Argon2 are for guessable passwords.
+- Store only the SHA-256 hash in the client record. One round is enough for a random key of this length. Slow hashes such as Argon2 are for guessable passwords.[^password-hashing]
 - Restrict the records file to the service's user. Reject a bad checksum before looking up a key, then compare hashes in constant time.
-- Keep keys out of logs, errors and analytics, just like [pairing codes](/systems/behavior/pairing#security).
+- Keep keys out of logs, errors and analytics, just like [pairing codes](/systems/behavior/pairing#security).[^secrets]
 
 Check the key in each route or API group, or refuse every request except an exact list of open routes. Never decide by how a path starts. A router may ignore capitals and doubled slashes and decode percent-encoding, so a check such as `path.startsWith("/api/")` can miss a request that still reaches an API route.
 
@@ -109,8 +109,8 @@ Use the `Authorization: Bearer <key>` header on every request that supports it.
 
 | When a header isn't available | How the client signs in |
 | --- | --- |
-| Browser WebSocket | Send `{ "type": "auth", "key": "<key>" }` as the first message. The service closes the socket if the message or key is invalid. |
-| `<img>`, `<video>` or download link | Ask the service to sign the path in a request authenticated with the key. Put the signature in the URL with an expiry of a few minutes. Keep the key out of the URL. |
+| Browser WebSocket | Send `{ "type": "auth", "key": "<key>" }` as the first message. The service closes the socket if the message or key is invalid.[^ha-auth] |
+| `<img>`, `<video>` or download link | Ask the service to sign the path in a request authenticated with the key. Put the signature in the URL with an expiry of a few minutes. Keep the key out of the URL.[^rfc-urls] |
 | A client that accepts only a server URL, such as a manually configured Home Assistant [MCP](/systems/agents) integration | Accept `?key=<key>` only on the route the client needs, such as the MCP endpoint. Reject it on every other route. |
 
 For the URL-only exception, never log the URL or its query. Mark keys used in a URL in [Devices](/systems/behavior/pairing#devices) so the owner knows which to revoke if the URL leaks.
@@ -137,10 +137,13 @@ Keep the exchange open for one release, following [only the latest version](/pri
   </Step>
 </Steps>
 
-## References
+[^github-format]: GitHub, [Behind GitHub's new authentication token formats](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/), 2021: a readable prefix that secret scanners can match, and a CRC32 checksum encoded in base62.
 
-- [RFC 6750: Bearer tokens and URL handling (§5.3)](https://datatracker.ietf.org/doc/html/rfc6750)
-- [GitHub: Authentication token formats](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/)
-- [OWASP: Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
-- [OWASP: Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
-- [Home Assistant: WebSocket API authentication](https://developers.home-assistant.io/docs/api/websocket/#authentication-phase)
+[^password-hashing]: OWASP, [Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html): protect passwords with slow hashes such as Argon2id.
+
+[^secrets]: OWASP, [Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html): never log secrets in plain text.
+
+[^ha-auth]: Home Assistant's [WebSocket API](https://developers.home-assistant.io/docs/api/websocket/#authentication-phase) authenticates this way: an auth message first, and the server closes the connection if it's invalid.
+
+[^rfc-urls]: [RFC 6750, §5.3](https://datatracker.ietf.org/doc/html/rfc6750#section-5.3), 2012: don't pass bearer tokens in page URLs.
+

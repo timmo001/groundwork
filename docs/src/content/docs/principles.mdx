@@ -44,7 +44,7 @@ Use these rules to review a screen, or have the `groundwork-interfaces` skill ch
 - **One press does one thing.** [Show the result immediately](/design/interfaces/responding). Closing an overlay never activates what's underneath. [Page shortcuts](/design/interfaces/keys) leave keys to the field or control using them.
 - **Things travel, they don't jump.** Use [motion](/design/foundations/motion) to show a change of position, size or container. Show where something came from and send it back the same way, like a menu opening from its button.
 - **Share the layout.** When several views share a layout, [build one element](/components/install#building-from-parts) with slots and properties for what varies.
-- **Cite the pattern.** Base each value and pattern on a design system, standard or research. List sources under References on each page and explain any differences in the text.
+- **Cite the pattern.** Base each value and pattern on a design system, standard or research. List sources under References on each page and explain any differences in the text. Where one sentence rests on a source, or the page uses someone else's work, [credit it in a footnote](https://github.com/timmo001/groundwork/tree/main/packages/docs-kit#sources-and-footnotes).
 
 ## How fast to move [#pace]
 
@@ -57,7 +57,7 @@ Use the newest thing that works best, and know how you'd go back before you swit
 | **Suggest first** | It's someone else's | Make the case in an issue, a discussion or a pull request, at the project's pace. Its maintainers decide. |
 
 - **Standards hold at every pace.** Moving fast never skips them, whether they're Groundwork's own or shared ones such as WCAG. Replace one when a better one turns up, and say why.
-- **Habit isn't a standard.** Grace Hopper banned "we've always done it that way" from her office. She called it "the most dangerous phrase you can use in a computer installation" in the 1982 lecture below. Ask what a choice is for and what the evidence says. That holds in someone else's project too: being careful there doesn't mean leaving things as they are.
+- **Habit isn't a standard.** Grace Hopper banned "we've always done it that way" from her office. She called it "the most dangerous phrase you can use in a computer installation" in the 1982 lecture below.[^hopper] Ask what a choice is for and what the evidence says. That holds in someone else's project too: being careful there doesn't mean leaving things as they are.
 - **Keep a way back.** Go back to an earlier commit or release, or to an alternative the standard lists. That's a way to restore, not old code to keep: [support only the latest release](#systems-and-updates). When a change can't be undone, such as deleting people's data, check before you make it, whatever the pace.
 - **Make your own suggestions.** In someone else's project, the person suggests the change, not their agent. An agent can help prepare it, and posts only what they've asked for and read.
 
@@ -79,4 +79,5 @@ Use the newest thing that works best, and know how you'd go back before you swit
 
 - Home Assistant: [Principles](https://contributors.home-assistant.io/design/principles/) · [Code](https://github.com/home-assistant/frontend)
 - Web Awesome: [Docs](https://webawesome.com/docs/) · [Code](https://github.com/shoelace-style/webawesome)
-- Grace Hopper, Future Possibilities: Data, Hardware, Software, and People, 1982: [National Security Agency](https://www.youtube.com/watch?v=si9iqF5uTFk) · [Where the phrase comes from](https://quoteinvestigator.com/2014/11/27/always-done/)
+
+[^hopper]: Grace Hopper, both quotes, from 23:42 in part one of her 1982 lecture Future Possibilities: Data, Hardware, Software, and People, published by the [National Security Agency](https://www.youtube.com/watch?v=si9iqF5uTFk&t=1422s). [Quote Investigator](https://quoteinvestigator.com/2014/11/27/always-done/) found her using the saying as early as 1976.

@@ -215,7 +215,7 @@ withViewTransition(() => {
 
 ## Forms
 
-Use one `DirtyState` per form to track [unsaved changes](/design/interfaces/content#unsaved-changes). Call `start(value)` on load, `update(value)` on each edit and `markClean()` after saving. `subscribe(listener)` tells you when the form gains or loses changes, so you can enable Save only when needed.
+Use one `DirtyState` per form to track [unsaved changes](/design/interfaces/content#unsaved-changes).[^dirty-state] Call `start(value)` on load, `update(value)` on each edit and `markClean()` after saving. `subscribe(listener)` tells you when the form gains or loses changes, so you can enable Save only when needed.
 
 ```ts
 import { DirtyState, confirmLeave } from "@timmo001/groundwork-ui";
@@ -233,3 +233,5 @@ const router = makeRouter(routes, { beforeLeave: () => confirmLeave() });
 While any form has edits, Groundwork asks the browser to warn before closing or reloading the tab. In a [router](/systems/effect/lit#router), call `confirmLeave()` before changing pages. It asks in a [dialog](/components/dialog), or uses the browser's confirmation prompt if `gw-dialog` isn't defined. If the person leaves, each changed form's `discard` callback restores its saved values.
 
 Listen for `gw-unsaved-changes` on `window` and read `hasUnsavedChanges()` for the whole page. Call `dirty.dispose()` when you remove the form.
+
+[^dirty-state]: `DirtyState` is adapted from the Home Assistant frontend's [`DirtyStateProviderMixin`](https://github.com/home-assistant/frontend/blob/dev/src/mixins/dirty-state-provider-mixin.ts), Apache-2.0.

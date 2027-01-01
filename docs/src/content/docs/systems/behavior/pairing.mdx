@@ -44,8 +44,8 @@ Show all three ways to connect at once:
 
 | Control | What to show |
 | --- | --- |
-| [`gw-qr`](/components/text-keys-and-codes#qr-code) | The link as a QR code, even on phones, since laptops can scan too. Keep it at least `10rem` across, black on white with a four-module quiet zone on every side, in every theme, mode and forced colors. |
-| Text | The code in large monospace type, grouped in fours with a small gap that isn't copied, such as `4F9C 82KD`, for devices without a camera. |
+| [`gw-qr`](/components/text-keys-and-codes#qr-code) | The link as a QR code, even on phones, since laptops can scan too. Keep it at least `10rem` across,[^module-size] black on white with a four-module quiet zone on every side,[^quiet-zone] in every theme, mode and forced colors. |
+| Text | The code in large monospace type, grouped in fours[^dashes] with a small gap that isn't copied, such as `4F9C 82KD`, for devices without a camera. |
 | [`gw-copy`](/components/text-keys-and-codes#copy) | Copy the link to send in a message. Show `Copied` briefly and announce it. |
 
 Count down beside the code: `Works once. Expires in 4:07`. At expiry, hide the code, say it expired and offer **Make a new code**. A new code invalidates the last one.
@@ -56,7 +56,7 @@ When a device connects, replace the code with its name, for example `Paired with
 
 Use one field for a pasted link or a typed code. `parsePairingInput(text, service)` uses the service in a link or, for a bare code, the service the app already knows. `normalizePairingCode` uppercases typed codes and removes spaces and dashes, so `4f9c 82kd` becomes `4F9C82KD`.
 
-Use Crockford's base32: digits and capital letters except I, L, O and U. Eight characters give 40 bits. A service can also accept I and L as 1 and O as 0 to handle misread codes.
+Use Crockford's base32: digits and capital letters except I, L, O and U.[^base32] Eight characters give 40 bits. A service can also accept I and L as 1 and O as 0 to handle misread codes.
 
 ## Service routes and responses [#the-services-side]
 
@@ -84,17 +84,27 @@ List each device's name and kind, when it paired and when the service last saw i
 
 ## Security
 
-- Generate codes with a cryptographically secure random number generator (CSPRNG). Invalidate each code on use, on replacement or after five minutes, whichever comes first. That gives someone time to fetch a phone and limits how long a code seen over a shoulder or in a screenshot works.
-- After repeated wrong codes, for example 10 in 5 minutes, invalidate open codes and temporarily stop accepting new attempts. Count attempts across the service rather than per address. Together with 40-bit codes, this makes guessing a live code impractical.
-- Keep codes, links containing codes and keys out of logs, errors and analytics. A URL fragment stays out of the server's request log. Remove the code from the address bar once read.
+- Generate codes with a cryptographically secure random number generator (CSPRNG). Invalidate each code on use, on replacement or after five minutes, whichever comes first. That gives someone time to fetch a phone and limits how long a code seen over a shoulder or in a screenshot works.[^single-use]
+- After repeated wrong codes, for example 10 in 5 minutes, invalidate open codes and temporarily stop accepting new attempts.[^guessing] Count attempts across the service rather than per address.[^lockout] Together with 40-bit codes, this makes guessing a live code impractical.
+- Keep codes, links containing codes and keys out of logs, errors and analytics.[^logs] A URL fragment stays out of the server's request log. Remove the code from the address bar once read.
 - Give each client its own key and [store only its hash](/systems/behavior/client-keys#keeping-and-checking-keys).
-- Show the paired device's name so the person who made the code can check which device used it.
+- Show the paired device's name so the person who made the code can check which device used it.[^phishing]
 
-## References
+[^quiet-zone]: DENSO WAVE, who invented the QR code, [ask for a four-module margin on every side](https://www.qrcode.com/en/howto/code.html).
 
-- [RFC 8628: Device codes, brute forcing, phishing and lifetime (§5.1, §5.4), characters and dashes (§6.1)](https://www.rfc-editor.org/rfc/rfc8628)
-- [OWASP: Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
-- [OWASP: Authentication and account lockout](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout)
-- [OWASP: Logging and data to exclude](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude)
-- [DENSO WAVE: QR quiet zone (ISO/IEC 18004)](https://www.qrcode.com/en/howto/code.html)
-- [ML Kit: Barcode scanning and module size](https://developers.google.com/ml-kit/vision/barcode-scanning/android#input-image-guidelines)
+[^module-size]: Google's ML Kit asks for each module to cover [at least 2 by 2 pixels](https://developers.google.com/ml-kit/vision/barcode-scanning/android#input-image-guidelines) of the camera image, so a smaller code has to be held closer.
+
+[^dashes]: [RFC 8628, §6.1](https://www.rfc-editor.org/rfc/rfc8628#section-6.1), 2019: punctuation added to a code helps people read it.
+
+[^base32]: Douglas Crockford, [Base 32](https://www.crockford.com/base32.html).
+
+[^single-use]: OWASP, [Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html): reset codes work once and expire after an appropriate period.
+
+[^guessing]: [RFC 8628, §5.1](https://www.rfc-editor.org/rfc/rfc8628#section-5.1), 2019: rate-limit code attempts, and give codes enough entropy that guessing isn't feasible.
+
+[^lockout]: OWASP, [Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#account-lockout): count failed attempts against the account rather than the address they come from.
+
+[^logs]: OWASP, [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude): keep secrets such as access tokens and passwords out of logs.
+
+[^phishing]: [RFC 8628, §5.4](https://www.rfc-editor.org/rfc/rfc8628#section-5.4), 2019: show details of the device, so the person can notice one that isn't theirs.
+

@@ -42,8 +42,8 @@ A finger covers what it presses and points less precisely than a mouse. Give eve
 
 | Pointer | `--gw-target-min` |
 | --- | --- |
-| Mouse, trackpad or pen only | `1.5rem` (24px) |
-| Wherever a finger can point, `(any-pointer: coarse)` | `2.75rem` (44px) |
+| Mouse, trackpad or pen only | `1.5rem` (24px)[^target-24] |
+| Wherever a finger can point, `(any-pointer: coarse)` | `2.75rem` (44px)[^target-44] |
 
 Use padding or an empty `::after` to extend the hit area. A 32px toggle option can then take a press across 44px, beyond its track. With a mouse alone the visible control can be the target, down to 24px.
 
@@ -65,7 +65,7 @@ A row with `scroll` also leaves room above and below its children so the track d
 
 ### Set a custom target
 
-For 48px targets, set `--gw-target-min: 3rem` under `(any-pointer: coarse)`. Set `--gw-target-min: 0px` to remove that minimum. Segmented controls also have their own `--gw-segmented-touch-size`. For a custom control use `targetArea(selector)` from `@timmo001/groundwork-ui` in a shadow root, or extend its hit area yourself:
+For 48px targets,[^target-48] set `--gw-target-min: 3rem` under `(any-pointer: coarse)`. Set `--gw-target-min: 0px` to remove that minimum. Segmented controls also have their own `--gw-segmented-touch-size`. For a custom control use `targetArea(selector)` from `@timmo001/groundwork-ui` in a shadow root, or extend its hit area yourself:
 
 ```css
 .my-control {
@@ -88,7 +88,11 @@ Leave at least `--gw-space-2` between controls for the [focus ring](/design/foun
 - Home Assistant: [Spacing](https://contributors.home-assistant.io/design/foundations/spacing/) · [Code](https://github.com/home-assistant/frontend/tree/dev/src/resources/theme)
 - Web Awesome: [Space](https://webawesome.com/docs/tokens/space) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/styles)
 - Primer: [Size](https://primer.style/product/primitives/size/) · [Code](https://github.com/primer/primitives)
-- WCAG 2.2: [Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [Target Size (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)
-- Apple Human Interface Guidelines: [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)
-- Material Design 3: [Accessibility designing](https://m3.material.io/foundations/designing/structure) · Android: [Touch target size](https://developer.android.com/guide/topics/ui/accessibility/apps)
+- Material Design 3: [Accessibility designing](https://m3.material.io/foundations/designing/structure)
 - web.dev: [Accessible tap targets](https://web.dev/articles/accessible-tap-targets)
+
+[^target-24]: W3C, [Understanding Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), WCAG 2.2: targets of at least 24 by 24 CSS pixels, with exceptions.
+
+[^target-44]: W3C, [Understanding Target Size (Enhanced)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html), WCAG 2.2, asks for 44 by 44 CSS pixels. Apple's [accessibility guidelines](https://developer.apple.com/design/human-interface-guidelines/accessibility) give 44 by 44 pt as the default control size on iOS and iPadOS.
+
+[^target-48]: Android Developers, [Make apps more accessible](https://developer.android.com/guide/topics/ui/accessibility/apps): touch targets of at least 48 by 48 dp.

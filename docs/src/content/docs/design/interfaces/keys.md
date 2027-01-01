@@ -35,7 +35,7 @@ player.addEventListener("keydown", (event) => {
 });
 ```
 
-A single letter, number or symbol can fire accidentally during speech input. Keep shortcuts such as `k` and `?` inside the region they control. If they work page-wide, offer a setting that passes `singleKeys: false` to turn them off.
+A single letter, number or symbol can fire accidentally during speech input.[^speech-input] Keep shortcuts such as `k` and `?` inside the region they control. If they work page-wide, offer a setting that passes `singleKeys: false` to turn them off.
 
 ## Which keys to leave alone
 
@@ -53,5 +53,6 @@ Esc closes only the topmost overlay. Once all overlays are closed, Esc ends the 
 ## References
 
 - WAI-ARIA Authoring Practices: [Developing a keyboard interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/)
-- WCAG 2.2: [Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html)
 - GitHub: [Keyboard shortcuts](https://docs.github.com/en/get-started/accessibility/keyboard-shortcuts)
+
+[^speech-input]: W3C, [Understanding Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html), WCAG 2.2: speech input can set off single-key shortcuts, so people must be able to turn them off or remap them, or they work only while their control has the focus.

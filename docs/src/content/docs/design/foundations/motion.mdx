@@ -51,7 +51,7 @@ Under `prefers-reduced-motion: reduce`, replace travel and resizing with a cross
 - **An animation the tokens don't time**, such as a loop, needs its own `@media (prefers-reduced-motion: reduce)` rule, and turns into a still state there, such as a dim in place of a pulse, so what it showed is still there.
 - **A drag still follows the finger.** It's the person moving it, not an animation.
 
-Opacity isn't motion: WCAG's Animation from Interactions counts what changes an element's size, shape or position, and Apple's guidance for Reduce Motion replaces sliding transitions with fades rather than dropping them. A view that changed at once with nothing to show it is easy to miss. Set `--gw-motion-fade` to `1ms` for no fade at all.
+Opacity isn't motion: WCAG's Animation from Interactions counts what changes an element's size, shape or position,[^wcag-motion] and Apple's guidance for Reduce Motion replaces sliding transitions with fades rather than dropping them.[^apple-motion] A view that changed at once with nothing to show it is easy to miss. Set `--gw-motion-fade` to `1ms` for no fade at all.
 
 ## Things travel, they don't jump
 
@@ -64,7 +64,7 @@ Opacity isn't motion: WCAG's Animation from Interactions counts what changes an 
 
 Animate a [control bar](/components/control-bar) opening extra rows or adding a row after a press. When the window resizes or the device turns, snap to the new layout. Animating a bar folding controls into More or a [row](/components/stack-row-and-grid) dropping labels would lag behind the resize.
 
-Keep one motion per press. Don't animate unrelated changes or animate while the page is hidden. A second press takes effect immediately: CSS transitions can reverse midway, while a new view transition skips the running one to its end and starts there.
+Keep one motion per press. Don't animate unrelated changes or animate while the page is hidden. A second press takes effect immediately: CSS transitions can reverse midway, while a new view transition skips the running one to its end and starts there.[^view-transitions]
 
 ## Inside a component
 
@@ -156,7 +156,7 @@ A site of separate pages with no client router of its own gets the same with one
 
 ### Lists
 
-A list's items make room and close their gaps with `animateLayout()`. It measures each child of the container before and after a change, then slides each one that stays from where it was to its new place on `--gw-motion-normal` and `--gw-motion-easing`, in translate only, so nothing lays out again while it moves. A new item fades in at its place. Fade an item out before the change that removes it. A second change while items slide starts each from where it is. Under reduced motion the change just happens.
+A list's items make room and close their gaps with `animateLayout()`. It measures each child of the container before and after a change, then slides each one that stays from where it was to its new place on `--gw-motion-normal` and `--gw-motion-easing`, in translate only, so nothing lays out again while it moves.[^flip] A new item fades in at its place. Fade an item out before the change that removes it. A second change while items slide starts each from where it is. Under reduced motion the change just happens.
 
 ```ts
 import { animateLayout } from "@timmo001/groundwork-ui";
@@ -176,15 +176,22 @@ Follow the finger without easing. On release, settle with `--gw-motion-easing` o
 | --- | --- |
 | Faster than 500px/s toward closing | Close |
 | At least 500px/s in the opposite direction | Spring back |
-| Anything else | Close if the projected position 100ms later is past halfway. Otherwise spring back. |
+| Anything else | Close if the projected position 100ms later is past halfway.[^bottom-sheet] Otherwise spring back. |
 
 ## References
 
-- Material Design 3: [Easing and duration](https://m3.material.io/styles/motion/easing-and-duration), [Transitions](https://m3.material.io/styles/motion/transitions) · [Code](https://github.com/material-components/material-web/blob/main/tokens/versions/v0_192/_md-sys-motion.scss), [Android transitions](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md), [Bottom sheet drag](https://github.com/material-components/material-components-android/blob/master/lib/java/com/google/android/material/bottomsheet/BottomSheetBehavior.java)
-- Apple Human Interface Guidelines: [Motion](https://developer.apple.com/design/human-interface-guidelines/motion), [Accessibility: Motion](https://developer.apple.com/design/human-interface-guidelines/accessibility#Motion)
+- Material Design 3: [Easing and duration](https://m3.material.io/styles/motion/easing-and-duration), [Transitions](https://m3.material.io/styles/motion/transitions) · [Code](https://github.com/material-components/material-web/blob/main/tokens/versions/v0_192/_md-sys-motion.scss), [Android transitions](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md)
+- Apple Human Interface Guidelines: [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
 - Home Assistant: [Motion](https://contributors.home-assistant.io/design/foundations/motion/) · [Code](https://github.com/home-assistant/frontend/tree/dev/src/resources/theme)
 - Web Awesome: [Transitions](https://webawesome.com/docs/tokens/transitions) · [Code](https://github.com/shoelace-style/webawesome/tree/next/packages/webawesome/src/styles)
-- WCAG 2.2: [Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html)
 - MDN: [View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API), [`view-transition-class`](https://developer.mozilla.org/en-US/docs/Web/CSS/view-transition-class), [View transition types](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API/Using_types), [`@view-transition`](https://developer.mozilla.org/en-US/docs/Web/CSS/@view-transition), [`Element.startViewTransition()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/startViewTransition), [`interpolate-size`](https://developer.mozilla.org/en-US/docs/Web/CSS/interpolate-size)
-- CSS View Transitions: [Starting a transition skips the running one](https://drafts.csswg.org/css-view-transitions-1/#dom-document-startviewtransition)
-- Paul Lewis: [FLIP your animations](https://aerotwist.com/blog/flip-your-animations/)
+
+[^wcag-motion]: W3C, [Understanding Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html), WCAG 2.2: changes of color, blur or opacity that don't change an element's size, shape or position aren't motion.
+
+[^apple-motion]: Apple, [Human Interface Guidelines: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility): with Reduce Motion on, replace transitions that move in x, y or z with fades.
+
+[^view-transitions]: W3C, [CSS View Transitions](https://drafts.csswg.org/css-view-transitions-1/#dom-document-startviewtransition): starting a view transition skips the one that's running.
+
+[^flip]: Paul Lewis named this way of animating FLIP (First, Last, Invert, Play) in [FLIP your animations](https://aerotwist.com/blog/flip-your-animations/), 2015.
+
+[^bottom-sheet]: Material Components for Android's [bottom sheet](https://github.com/material-components/material-components-android/blob/master/lib/java/com/google/android/material/bottomsheet/BottomSheetBehavior.java) decides the same way, projecting its position by 0.1 of the release velocity against a threshold of 0.5.
