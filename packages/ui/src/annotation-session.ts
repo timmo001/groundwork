@@ -240,6 +240,18 @@ export const annotationSession = ({
       // What was typed to start it is already something to keep
       if (added.text) await store.save(comment);
     },
+    /** Adds to the open comment what was typed before its field had the cursor. */
+    type: async (text: string) => {
+      const open = card.comment;
+
+      if (!card.open || open === undefined) return;
+
+      const comment = { ...open, text: open.text + text };
+      const added = pending?.comment.id === open.id;
+
+      card.comment = comment;
+      await store.save(comment, added ? pending?.with.pictures : undefined);
+    },
     /** Puts a comment somewhere else, such as a resized box, and keeps it. */
     move: async (id: string, target: Comment["target"], pictures?: Cut) => {
       const comment = shown().find((each) => each.id === id);

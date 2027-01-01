@@ -88,6 +88,8 @@ export * from "./gw-annotation-card.js";
 
 export * from "./gw-annotation-mark.js";
 
+export * from "./gw-annotation-picture.js";
+
 export * from "./gw-action-button.js";
 
 export * from "./gw-app-bar.js";
