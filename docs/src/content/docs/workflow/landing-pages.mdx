@@ -1,0 +1,192 @@
+---
+title: Landing pages
+description: A docs home page where the app's own demo works, with install, features and questions under it.
+mode: wide
+---
+
+A landing page opens with one headline and the app itself: one or more frames of its demo, sharing what you change in them. Press something in one frame here and the other follows.
+
+<DemoStage
+  hint="Try it: turn the lamp on, on the phone."
+  frames={[
+    {
+      name: "phone",
+      src: "/embeds/stage/",
+      title: "The lamp demo on a phone, with made-up data",
+      label: "Your phone",
+      width: 360,
+    },
+    {
+      name: "wall",
+      src: "/embeds/stage/",
+      title: "The lamp demo on a wall panel, with made-up data",
+      label: "Wall panel",
+      note: "Kitchen",
+    },
+  ]}
+>
+  <span slot="note">A made-up lamp. Nothing leaves this page.</span>
+</DemoStage>
+
+## Set up a page
+
+Register the parts the page uses, then give it `mode: custom`, which drops the sidebar, contents list, breadcrumbs and title, and keeps the header. The home banner isn't shown on a `mode: custom` home page. Pages without it are unchanged.
+
+```ts
+import DemoStage from "@timmo001/docs-kit/blume/demo-stage.astro";
+import Feature from "@timmo001/docs-kit/blume/feature.astro";
+import FeatureGrid from "@timmo001/docs-kit/blume/feature-grid.astro";
+import InstallOption from "@timmo001/docs-kit/blume/install-option.astro";
+import InstallSwitch from "@timmo001/docs-kit/blume/install-switch.astro";
+import LandingOpening from "@timmo001/docs-kit/blume/landing-opening.astro";
+import Question from "@timmo001/docs-kit/blume/question.astro";
+import { defineComponents } from "blume";
+
+export default defineComponents({
+  mdx: {
+    DemoStage,
+    Feature,
+    FeatureGrid,
+    InstallOption,
+    InstallSwitch,
+    LandingOpening,
+    Question,
+  },
+});
+```
+
+A page then reads like this. A site supplies the headline, the hint, the demo's frames, the commands, the features and the questions:
+
+````mdx
+---
+title: My app
+description: What it is, in one sentence.
+mode: custom
+---
+
+<LandingOpening headline="Control your lamp from anywhere.">
+  <a slot="actions" href="#install">Install</a>
+  <a slot="actions" href="/start">Read the docs</a>
+  <DemoStage
+    hint="Try it: turn the lamp on, on the phone."
+    storagePrefix="my-app-demo:"
+    frames={[
+      { name: "phone", src: "/embeds/demo/", title: "My app on a phone, with made-up data", label: "Your phone", width: 376 },
+      { name: "computer", src: "/embeds/demo/", title: "My app on a computer, with made-up data", label: "Your computer", width: 720, scaleBelow: 600, scaledHeight: 420 },
+    ]}
+  >
+    <span slot="note">Made-up data. Nothing leaves this page.</span>
+  </DemoStage>
+</LandingOpening>
+
+## Install it [#install]
+
+<InstallSwitch href="/install">
+  <InstallOption platform="Linux" variant="Arch">
+
+```sh
+yay -S my-app
+```
+
+  </InstallOption>
+  <InstallOption platform="Windows">
+
+```sh
+winget install my-app
+```
+
+  </InstallOption>
+</InstallSwitch>
+
+## What it does
+
+<FeatureGrid>
+  <Feature title="Controls it" href="/control" link="Remote control">
+    Turn it on, off and down.
+  </Feature>
+</FeatureGrid>
+
+## Questions
+
+<Question question="Does it work without the internet?">
+  Yes. It talks to the lamp over your own network.
+</Question>
+````
+
+Agents reading the page's Markdown get the headline, a link to the demo, each command under its platform, and the features and questions in full.
+
+## The stage
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `frames` | Required | The frames, as below |
+| `hint` | Required | The status line before the first press |
+| `invite` | The first frame | The `name` of the frame asked to show the first press, which the full demo link opens |
+| `storagePrefix` or `storage-prefix` | None | The storage keys Reset removes |
+| `openLabel` | `Open the full demo` | The link's text |
+| `resetLabel` | `Reset` | The button's text |
+
+Each frame takes:
+
+| Field | What it says |
+| --- | --- |
+| `name` | Its name, which the demo reads |
+| `src` | The page to frame, with the view to start on, such as `/embeds/demo/#/media` |
+| `title` | Names the frame for screen readers |
+| `label` and `note` | The name above the frame, and a short note beside it |
+| `width` | The width in pixels the app is drawn at. With less room it's drawn whole and scaled down, and below 75% it's only for watching. Under 600 the frame is a narrow one, like a phone. Without it the app fills the frame |
+| `scaleBelow` | Scales only below this much room, for an app that can draw narrower than `width` first |
+| `scaledHeight` | The height in pixels the app is drawn at once scaled |
+
+The `note` slot adds a line under the frames and `clip` takes a recorded clip under the stage. `--gw-demo-stage-height` sets the frames' height.
+
+Two frames sit side by side with room for them and stack without it, with a frame that's only for watching on top. The second frame loads once the first says it's ready, or after five seconds, so the first press isn't held up.
+
+## What a demo does
+
+A demo joins with `joinStage`, which returns nothing when the demo isn't on a stage, so it works as before by itself and in a [framed demo](/workflow/app-demos).
+
+```ts
+import { joinStage } from "@timmo001/groundwork-tokens/stage";
+
+const stage = joinStage<Change>({
+  // Make the change. Return the control it belongs to, to ring it briefly
+  apply: (change, { at, replay }) => controlFor(change),
+  // The first thing to press
+  first: () => playButton(),
+});
+
+stage?.name; // "phone"
+stage?.start; // count made-up readings from this, so frames agree
+stage?.ready(); // once drawn
+stage?.changed(change, "Playing Greensleeves, from the phone.", at);
+stage?.leave();
+```
+
+The sentence in `changed` is one short plain line on what happened. The page shows it in the status line, where screen readers hear it. `apply` and `first` may return an element inside a shadow root, or a promise of one.
+
+On a stage, a demo:
+
+- starts paused, with nothing moving or playing before the first press, and the same in every frame
+- counts made-up readings and time from `start`, at shared moments, so two frames show the same figures
+- keeps the state of a stage in memory, as frames of one site share its storage
+- leaves out its own demo banner and timed notices
+- gives the controls it returns from `first` and `apply` hooks of their own, not their visible words
+- brings the controls into view at the frame's size, and again on `resize`
+- works with one frame
+
+It follows the theme as a [framed demo does](/workflow/app-demos#theme), and reads `prefers-reduced-motion` itself.
+
+## The messages
+
+`joinStage` handles these. They're plain objects sent with `postMessage` to the site's own origin. A frame's address carries its name as `gw-stage` and when the run began as `gw-stage-start`, and Reset loads every frame again with a new one.
+
+| From | `type` | Fields | When |
+| --- | --- | --- | --- |
+| Demo | `gw-stage-ready` | `start` | It's drawn and can take changes. Sent again if the frame reloads |
+| Demo | `gw-stage-change` | `start`, `at`, `change`, `say` | You changed something in it |
+| Page | `gw-stage-apply` | `start`, `at`, `change`, `replay` | Another frame made a change, or this one missed it |
+| Page | `gw-stage-invite` | `start` | Show the first thing to press |
+| Page | `gw-stage-focus` | `start` | Focus the first thing to press |
+
+Each side ignores a message from another origin or window, with another `start`, or of a `type` it doesn't know. There's no version number: fields may be added, and a message whose meaning changes gets a new `type`.

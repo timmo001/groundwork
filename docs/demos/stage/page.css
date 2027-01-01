@@ -1,0 +1,28 @@
+/* The stage demo's page: one card of controls, small enough for a phone. */
+html {
+  background: var(--gw-color-surface-default);
+  color: var(--gw-color-text-primary);
+  font-family: var(--gw-font-sans, system-ui, sans-serif);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--gw-space-4);
+}
+
+#state {
+  margin: 0 0 var(--gw-space-3);
+  font-size: 2rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-3);
+}
