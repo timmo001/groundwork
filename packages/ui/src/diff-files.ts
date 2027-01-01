@@ -64,7 +64,7 @@ export const describeFile = (chunk: string, meta: LibraryFile): DiffFile => {
 
 /** The old and new mode of a file whose mode changed. */
 export const modeChange = (chunk: string) => {
-  const [, from, to] = /^old mode (\d+)\nnew mode (\d+)/m.exec(chunk) ?? [];
+  const [, from, to] = /^old mode (\d+)\r?\nnew mode (\d+)/m.exec(chunk) ?? [];
 
   return from === undefined || to === undefined ? undefined : { from, to };
 };
