@@ -191,15 +191,15 @@ A finger swipes a row to the left, and the list closes the gap.
 A landing page is a page with `mode: custom` built from these, each imported
 from `@timmo001/docs-kit/blume/<file>.astro` and added to `mdx` the same way:
 
-| Component | File | What it is |
-| --- | --- | --- |
-| `LandingOpening` | `landing-opening` | The headline, with links beside it and the stage under it |
-| `DemoStage` | `demo-stage` | Frames of the app's demo that share what you change in them |
-| `InstallSwitch` | `install-switch` | Install commands by platform and variant |
-| `InstallOption` | `install-option` | One of its panels |
-| `FeatureGrid` | `feature-grid` | What the app does, in a grid |
-| `Feature` | `feature` | One of its entries, with a link into the docs |
-| `Question` | `question` | A question and its answer, as a details element |
+| Component        | File              | What it is                                                  |
+| ---------------- | ----------------- | ----------------------------------------------------------- |
+| `LandingOpening` | `landing-opening` | The headline, with links beside it and the stage under it   |
+| `DemoStage`      | `demo-stage`      | Frames of the app's demo that share what you change in them |
+| `InstallSwitch`  | `install-switch`  | Install commands by platform and variant                    |
+| `InstallOption`  | `install-option`  | One of its panels                                           |
+| `FeatureGrid`    | `feature-grid`    | What the app does, in a grid                                |
+| `Feature`        | `feature`         | One of its entries, with a link into the docs               |
+| `Question`       | `question`        | A question and its answer, as a details element             |
 
 `HomeBanner` renders nothing on a `mode: custom` home page. A demo takes its
 side of the stage with `joinStage` from `@timmo001/groundwork-tokens/stage`.
