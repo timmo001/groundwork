@@ -163,6 +163,31 @@ the demo and lists its props, slots and CSS properties.
 />
 ```
 
+`DemoVideo` shows a recording of an app: a `gw-video` without Save, with a
+caption under it and the transcript, which is its content, folded away. `loop`
+makes it a silent loop that starts when it's on screen and stays still for
+someone who asks for less motion. `width` and `height` hold its space, and
+without JavaScript it's a plain video. Import it from
+`@timmo001/docs-kit/blume/demo-video.astro` in `components.ts`, as
+`DemoFrame`. [App demos](https://groundwork.timmo.dev/workflow/app-demos#video)
+lists its props and says which of the two to use.
+
+```mdx
+<DemoVideo
+  src="/videos/swipe.mp4"
+  poster="/videos/swipe.jpg"
+  captions="/videos/swipe.vtt"
+  width="390"
+  height="844"
+  title="Swiping a row away"
+  loop
+>
+
+A finger swipes a row to the left, and the list closes the gap.
+
+</DemoVideo>
+```
+
 All use scoped CSS, so they don't rely on Tailwind scanning `node_modules`.
 
 ### Theme

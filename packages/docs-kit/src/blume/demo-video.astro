@@ -1,0 +1,245 @@
+---
+/**
+ * `<DemoVideo>`: a recording of an app on a docs page, in a `gw-video` with its
+ * caption under it and its transcript folded away. The content is the
+ * transcript. With `loop` it's a silent loop that starts alone. The player
+ * follows the docs' theme and mode, and without JavaScript it's a plain video.
+ *
+ * `width` and `height` hold its space before any script runs. It fills the
+ * page's column, no taller than `--gw-demo-video-max-height`, and a tall one
+ * is never enlarged. Other attributes, such as `play-label`, go to `gw-video`.
+ */
+import "@timmo001/groundwork-tokens/themes.css";
+
+interface Props {
+  /** The video's address. */
+  src: string;
+  /** The picture shown before it plays. */
+  poster: string;
+  /** The video's width in pixels. */
+  width: number | string;
+  /** The video's height in pixels. */
+  height: number | string;
+  /** Names the video, and links to it in the page's Markdown. */
+  title: string;
+  /** A WebVTT file of captions. */
+  captions?: string;
+  /** A line under the video. */
+  caption?: string;
+  /** A silent loop that starts when it's on screen. */
+  loop?: boolean;
+  /** For captions or a video on another origin, which must allow this one. */
+  crossorigin?: "" | "anonymous" | "use-credentials";
+  /** Defaults to `Transcript`. */
+  transcriptLabel?: string;
+  /** The captions track's name. Defaults to `English`. */
+  captionsLabel?: string;
+  /** The captions' language. Defaults to `en`. */
+  captionsLang?: string;
+  "play-label"?: string;
+  "pause-label"?: string;
+  "loading-label"?: string;
+  "retry-label"?: string;
+  "failed-label"?: string;
+}
+
+const {
+  src,
+  poster,
+  width,
+  height,
+  title,
+  captions,
+  caption,
+  loop = false,
+  crossorigin,
+  transcriptLabel = "Transcript",
+  captionsLabel = "English",
+  captionsLang = "en",
+  ...labels
+} = Astro.props;
+
+const ratio = Number(width) / Number(height);
+const transcript = Astro.slots.has("default");
+---
+
+<figure
+  class="gw-demo-video"
+  aria-label={title}
+  data-tall={ratio < 1 ? "" : undefined}
+  style={`--_gw-demo-video-ratio: ${ratio}; --_gw-demo-video-natural: ${width}px`}
+>
+  <div class="gw-demo-video-player not-prose">
+    <gw-video
+      {...labels}
+      data-gw-demo-video
+      data-gw-theme="base"
+      src={src}
+      poster={poster}
+      label={title}
+      width={width}
+      height={height}
+      crossorigin={crossorigin}
+      autoplay={loop || undefined}
+      loop={loop || undefined}
+      no-save
+    >
+      {
+        captions && (
+          <track
+            kind="captions"
+            src={captions}
+            srclang={captionsLang}
+            label={captionsLabel}
+          />
+        )
+      }
+    </gw-video>
+    <noscript>
+      <video
+        controls
+        playsinline
+        preload="none"
+        src={src}
+        poster={poster}
+        width={width}
+        height={height}
+        crossorigin={crossorigin}
+        aria-label={title}
+        loop={loop}
+      >
+        {
+          captions && (
+            <track
+              kind="captions"
+              src={captions}
+              srclang={captionsLang}
+              label={captionsLabel}
+            />
+          )
+        }
+      </video>
+    </noscript>
+  </div>
+  {
+    (caption || transcript) && (
+      <figcaption>
+        {caption && <p>{caption}</p>}
+        {transcript && (
+          <details>
+            <summary>{transcriptLabel}</summary>
+            <div class="gw-demo-video-transcript">
+              <slot />
+            </div>
+          </details>
+        )}
+      </figcaption>
+    )
+  }
+</figure>
+
+<script>
+  import "@timmo001/groundwork-ui/define/gw-video.ts";
+
+  import { docsTheme, onDocsTheme } from "./docs-theme.ts";
+
+  const follow = () => {
+    const { theme, mode } = docsTheme();
+
+    for (const player of document.querySelectorAll("[data-gw-demo-video]")) {
+      if (theme !== undefined) player.setAttribute("data-gw-theme", theme);
+
+      player.setAttribute("data-gw-mode", mode);
+    }
+  };
+
+  onDocsTheme(follow);
+  follow();
+</script>
+
+<style>
+  .gw-demo-video {
+    margin: 1.5rem 0;
+  }
+
+  /* As wide as the column, unless that would make it too tall for the window */
+  gw-video {
+    --gw-video-max-height: var(--gw-demo-video-max-height, min(70svh, 40rem));
+    --_gw-demo-video-size: min(
+      100%,
+      var(--gw-video-max-height) * var(--_gw-demo-video-ratio) + 2 *
+        var(--gw-border-width)
+    );
+
+    display: block;
+  }
+
+  .gw-demo-video[data-tall] gw-video {
+    --_gw-demo-video-size: min(
+      100%,
+      var(--_gw-demo-video-natural) + 2 * var(--gw-border-width),
+      var(--gw-video-max-height) * var(--_gw-demo-video-ratio) + 2 *
+        var(--gw-border-width)
+    );
+  }
+
+  gw-video::part(frame) {
+    inline-size: var(--_gw-demo-video-size);
+  }
+
+  /* The same box before the script runs, so nothing moves */
+  .gw-demo-video gw-video:not(:defined) {
+    box-sizing: content-box;
+    inline-size: calc(
+      var(--_gw-demo-video-size) - 2 * var(--gw-border-width)
+    );
+    max-inline-size: none;
+    max-block-size: none;
+    aspect-ratio: var(--_gw-demo-video-ratio);
+    padding: 0;
+    border: var(--gw-border-width) solid transparent;
+  }
+
+  video {
+    display: block;
+    inline-size: min(
+      100%,
+      var(--gw-demo-video-max-height, min(70svh, 40rem)) *
+        var(--_gw-demo-video-ratio)
+    );
+    block-size: auto;
+    aspect-ratio: var(--_gw-demo-video-ratio);
+  }
+
+  figcaption {
+    margin-block-start: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--blume-muted-foreground);
+  }
+
+  figcaption p {
+    margin: 0;
+  }
+
+  summary {
+    padding-block: 0.75rem;
+    color: var(--blume-foreground);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--blume-accent);
+    outline-offset: 2px;
+  }
+
+  .gw-demo-video-transcript {
+    color: var(--blume-foreground);
+  }
+
+  @media (scripting: none) {
+    .gw-demo-video gw-video {
+      display: none;
+    }
+  }
+</style>

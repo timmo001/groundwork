@@ -55,7 +55,11 @@ on `main`, follow the installed release.
    `HeaderSearch`. To show the app itself on the site, frame it with
    `@timmo001/docs-kit/blume/demo-frame.astro` on a `mode: wide` page, built
    and set up as
-   [App demos](https://groundwork.timmo.dev/workflow/app-demos) lays out.
+   [App demos](https://groundwork.timmo.dev/workflow/app-demos) lays out. To
+    show a recording of it instead, use
+    `@timmo001/docs-kit/blume/demo-video.astro`, whose content is the
+    transcript and whose `loop` is a silent loop; the same page says which to
+    use.
 5. Generate brand images with `writeBrandImages` from a site script rather than
    a copied generator. Commit the PNGs it writes. Remind the user that GitHub's
    social preview needs a manual upload.

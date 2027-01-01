@@ -1,10 +1,13 @@
 ---
 title: App demos
-description: Put an app's real interface, running on made-up data, on its own docs site.
+description: Show an app on its own docs site, with its real interface running on made-up data or a recording of it.
 search:
   keywords:
     - live demo
     - DemoFrame
+    - DemoVideo
+    - video
+    - transcript
     - followHost
     - gw-host-theme
     - iframe
@@ -13,6 +16,77 @@ search:
 An app's docs site can show the app itself, built with made-up data, so people can try it without installing anything. The demo is a static page on the same site, framed by [`DemoFrame`](#frame-it) on a docs page.
 
 <DemoFrame src="/embeds/demo/" title="Groundwork demo app" storage-prefix="groundwork-demo:" />
+
+## A demo or a video [#demo-or-video]
+
+Use a demo frame when the point is to try the app: its screens, controls and themes. Use a [video block](#video) when the point is to watch something happen, such as a gesture on a phone, a terminal, a desktop panel or anything made-up data can't act out. A video also works where the demo can't be built, costs less to load and shows the same thing to everyone.
+
+## Show a video [#video]
+
+`DemoVideo` shows a recording with its caption under it and its transcript folded away. Its content is the transcript, in Markdown.
+
+<DemoVideo
+  src="/videos/sample-clip.mp4"
+  poster="/videos/sample-clip-poster.jpg"
+  captions="/videos/sample-clip.vtt"
+  width="640"
+  height="360"
+  title="Test pattern"
+  caption="A test pattern counting up, as a silent loop."
+  loop
+>
+
+A test pattern counts from 0 to 12 seconds.
+
+1. A steady tone plays under it, which you hear only if you unmute it.
+2. The clip ends after twelve seconds and starts again.
+
+</DemoVideo>
+
+Add it to `mdx` in `components.ts`, as [`DemoFrame`](#frame-it) is:
+
+```ts
+import DemoVideo from "@timmo001/docs-kit/blume/demo-video.astro";
+import { defineComponents } from "blume";
+
+export default defineComponents({
+  mdx: { DemoVideo },
+});
+```
+
+```mdx
+<DemoVideo
+  src="/videos/swipe.mp4"
+  poster="/videos/swipe.jpg"
+  captions="/videos/swipe.vtt"
+  width="390"
+  height="844"
+  title="Swiping a row away"
+  caption="Swipe left to remove a row."
+  loop
+>
+
+A finger swipes a row to the left, and the list closes the gap.
+
+</DemoVideo>
+```
+
+The player is a [`gw-video`](/components/video) without Save. `width` and `height` hold its space before any script runs. It fills the page's column, no taller than `--gw-demo-video-max-height` (`min(70svh, 40rem)`), and a tall recording is never enlarged, so a phone keeps room to scroll past it. With `loop` it's [a silent loop that plays itself](/components/video#a-loop-that-plays-itself), which stays still for someone who asks for less motion. It follows the docs' theme, and without JavaScript it's a plain video with controls and captions. Agents reading the page's Markdown get the title as a link to the video, the caption and the transcript.
+
+| Prop | Default | What it does |
+| --- | --- | --- |
+| `src` | Required | The video |
+| `poster` | Required | The picture shown before it plays |
+| `width`, `height` | Required | The video's size in pixels |
+| `title` | Required | Names the video, and links to it in Markdown |
+| `captions` | None | A WebVTT file |
+| `caption` | None | A line under the video |
+| `loop` | `false` | A silent loop that starts when it's on screen |
+| `crossorigin` | None | For [another address](/components/video#captions-from-another-address), which must allow the site |
+| `transcriptLabel` | `Transcript` | What opens the transcript |
+| `captionsLabel`, `captionsLang` | `English`, `en` | The captions' name and language |
+
+`play-label`, `pause-label`, `loading-label`, `retry-label` and `failed-label` go to the player, for a site in another language.
 
 ## Build the demo [#build-it]
 

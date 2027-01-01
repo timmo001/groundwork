@@ -5,6 +5,7 @@
  * @module
  */
 import DemoFrame from "@timmo001/docs-kit/blume/demo-frame.astro";
+import DemoVideo from "@timmo001/docs-kit/blume/demo-video.astro";
 import HomeBanner from "@timmo001/docs-kit/blume/home-banner.astro";
 import { defineComponents } from "blume";
 import AppTones from "./components/app-tones.astro";
@@ -37,6 +38,7 @@ export default defineComponents({
     Demo,
     DemoApp,
     DemoFrame,
+    DemoVideo,
     ElementApi,
     FontSpecimen,
     HomeSample,

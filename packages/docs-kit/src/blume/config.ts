@@ -122,6 +122,14 @@ export const docsConfig = ({
         typeof src === "string" && typeof title === "string"
           ? `[${title}](${src})`
           : null,
+      // A video is its link, its caption and the transcript, which is its body
+      DemoVideo: ({ props: { src, title, caption }, children }) =>
+        // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Blume hands a prop over as whatever value the page wrote
+        typeof src === "string" && typeof title === "string"
+          ? [`[${title}](${src})`, caption, children]
+              .filter(Boolean)
+              .join("\n\n")
+          : null,
       ...agents?.markdownComponents,
     },
   },
