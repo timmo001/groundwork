@@ -52,6 +52,9 @@ const least = 24;
 const roomy = 96;
 
 // The attributes passed on to each mark, by the mark's own names
+/** The viewer's own zoom keys, which don't start a comment over its picture. */
+const viewerZoomKeys = "zZ+=-_0";
+
 const markLabels = [
   ["comment-label", "label"],
   ["draft-label", "draft-label"],
@@ -1377,7 +1380,8 @@ export class GwAnnotationPicture extends GwElement {
     } else if (
       pending !== undefined &&
       event.key.length === 1 &&
-      event.key !== " "
+      event.key !== " " &&
+      !(this.slot === "layer" && viewerZoomKeys.includes(event.key))
     ) {
       this.#start(event.key);
       event.stopPropagation();
