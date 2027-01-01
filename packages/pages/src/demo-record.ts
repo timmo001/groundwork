@@ -416,8 +416,9 @@ const edgeShades = async (
   for (let at = 0; at * 12 < stdout.length; at += 1) {
     const frame = stdout.subarray(at * 12, at * 12 + 12);
 
+    // The picture of a step's last change can arrive a few frames after it.
     const theming = themed.some(
-      ({ start, end }) => at >= start * 30 && at <= end * 30,
+      ({ start, end }) => at >= start * 30 && at <= end * 30 + 5,
     );
 
     // A theme changes the corners in one go, which a toast or a hover doesn't.
