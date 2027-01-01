@@ -59,7 +59,8 @@ on `main`, follow the installed release.
     show a recording of it instead, use
     `@timmo001/docs-kit/blume/demo-video.astro`, whose content is the
     transcript and whose `loop` is a silent loop; the same page says which to
-    use.
+    use. A clip in `docs/demos/manifest.json` needs only its name, as
+    `<DemoVideo demo="example" />`.
 5. Generate brand images with `writeBrandImages` from a site script rather than
    a copied generator. Commit the PNGs it writes. Remind the user that GitHub's
    social preview needs a manual upload.
