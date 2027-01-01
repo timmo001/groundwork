@@ -60,6 +60,29 @@ export interface LibraryOptions {
   readonly hunkSeparators: "line-info";
   readonly overflow: "wrap" | "scroll";
   readonly disableFileHeader: boolean;
+  readonly enableLineSelection: true;
+  readonly lineHoverHighlight: "number";
+  readonly unsafeCSS: string;
+  readonly onLineSelectionEnd: (range: LibraryRange | null) => void;
+  readonly renderAnnotation: (annotation: LibraryAnnotation) => HTMLElement;
+  readonly loadDiffFiles?: () => Promise<{
+    oldFile: LibraryContents;
+    newFile: LibraryContents;
+  }>;
+}
+
+export interface LibraryContents {
+  name: string;
+  contents: string;
+  cacheKey: string;
+}
+
+/** The sizes the library estimates with before it measures. */
+export interface LibraryMetrics {
+  readonly hunkLineCount: number;
+  readonly lineHeight: number;
+  readonly diffHeaderHeight: number;
+  readonly spacing: number;
 }
 
 export interface LibraryInstance<File extends LibraryFile> {
@@ -104,6 +127,7 @@ export interface Diffs<
   readonly VirtualizedFileDiff: new (
     options: LibraryOptions,
     virtualizer: Virtualizer,
+    metrics: LibraryMetrics,
   ) => LibraryInstance<File>;
 }
 
@@ -129,7 +153,7 @@ export interface FileView {
 /** One file read from its part of the patch. */
 export interface ParsedFile {
   readonly meta: LibraryFile;
-  readonly view: (options: LibraryOptions) => FileView;
+  readonly view: (options: LibraryOptions, metrics: LibraryMetrics) => FileView;
 }
 
 /** One scroll container's worth of files, drawn only near the screen. */
@@ -180,10 +204,11 @@ const viewer = <
 
         return {
           meta: file,
-          view: (options) => {
+          view: (options, metrics) => {
             const instance = new diffs.VirtualizedFileDiff(
               options,
               virtualizer,
+              metrics,
             );
 
             return {
