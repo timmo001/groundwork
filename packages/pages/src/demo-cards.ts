@@ -38,16 +38,16 @@ const css = `
   #card p { margin: 0; white-space: nowrap; text-align: center; }
   .name { font-size: 148px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
   .tagline { font-size: 50px; color: var(--gw-color-text-secondary); line-height: 1.5; margin-top: 16px !important; }
-  .note { font-size: 34px; color: var(--gw-color-accent-text); margin-top: 56px !important; }
-  .caption { font-size: 46px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; padding: 8px 12px; }
+  .note { font-size: 44px; color: var(--gw-color-accent); margin-top: 56px !important; }
+  .caption { font-size: 58px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.4; padding: 8px 12px; }
   .label { font-size: 30px; color: var(--gw-color-text-secondary); line-height: 1.5; padding: 4px 12px; }
   .keys { display: flex; align-items: center; gap: 14px; padding: 14px; }
-  kbd { display: flex; align-items: center; justify-content: center; min-width: 84px; height: 80px; padding: 0 20px; box-sizing: border-box;
-    font: 600 36px/1 var(--gw-font-mono); color: var(--gw-color-text-primary); background: var(--gw-color-surface-raised);
+  kbd { display: flex; align-items: center; justify-content: center; min-width: 96px; height: 92px; padding: 0 22px; box-sizing: border-box;
+    font: 600 44px/1 var(--gw-font-mono); color: var(--gw-color-text-primary); background: var(--gw-color-surface-raised);
     border: 2px solid var(--gw-color-border-normal); border-bottom-width: 7px; border-radius: 16px; }
   .mark { box-sizing: border-box; width: 100%; height: 100%; padding: 10px; }
-  .mark > div { box-sizing: border-box; width: 100%; height: 100%; border: 5px solid var(--gw-color-accent-solid); border-radius: 22px;
-    box-shadow: 0 0 0 5px color-mix(in oklab, var(--gw-color-accent-solid) 35%, transparent); }
+  .mark > div { box-sizing: border-box; width: 100%; height: 100%; border: 5px solid var(--gw-color-accent); border-radius: 999px;
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--gw-color-accent) 35%, transparent); }
 `;
 
 export const keyName = (key: string) =>
