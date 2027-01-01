@@ -64,6 +64,12 @@ const finished = (transaction: IDBTransaction) =>
     transaction.onabort = () => {
       reject(transaction.error ?? new Error("Storage refused"));
     };
+
+    // WebKit completes a committed transaction whose write failed, as a
+    // throwaway session's does for a Blob, so the error counts by itself
+    transaction.onerror = () => {
+      reject(transaction.error ?? new Error("Storage refused"));
+    };
   });
 
 const open = (name: string) => {
