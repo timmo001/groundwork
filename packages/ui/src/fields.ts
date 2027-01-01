@@ -219,6 +219,16 @@ export const fieldStyles = css`
     font-family: var(--gw-font-mono);
   }
 
+  /* One that grows with its text is sized for it, not by its corner */
+  :where(gw-input[grow]) textarea {
+    max-height: var(
+      --gw-input-grow-max,
+      calc(12lh + 2 * var(--gw-space-2) * var(--gw-field-size) + 2px)
+    );
+    overflow-y: auto;
+    resize: none;
+  }
+
   :where(gw-input) .gw-optional {
     font-weight: var(--gw-font-weight-regular);
     color: var(--gw-color-text-secondary);
