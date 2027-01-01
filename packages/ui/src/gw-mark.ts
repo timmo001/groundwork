@@ -9,8 +9,10 @@ import {
   markHue,
   markHueNames,
   markHues,
+  markIconLightness,
   markLetters,
   markLightness,
+  type MarkHue,
 } from "./mark.js";
 import { base, createIcon, setIconPath } from "./styles.js";
 
@@ -56,24 +58,43 @@ const watchScheme = (run: () => void) => {
   };
 };
 
-const hueRules = markHueNames
-  .map((hue) => {
-    const { roles, chroma } = markHues[hue];
-    const colors = roles.map((role) => `var(--gw-color-${role})`);
+// A mark color as the theme's roles draw it
+const mix = (hue: MarkHue) => {
+  const [first, second] = markHues[hue].roles.map(
+    (role) => `var(--gw-color-${role})`,
+  );
 
-    return `.mark[data-hue="${hue}"] {
-      --_hue: ${colors.length === 1 ? colors[0] : `color-mix(in oklch, ${colors.join(", ")})`};
-      --_chroma: ${chroma};
-    }`;
-  })
-  .join("\n");
+  return second === undefined
+    ? String(first)
+    : `color-mix(in oklch, ${String(first)}, ${second})`;
+};
+
+// A color attribute's value: a mark color's name, a CSS color of the app's,
+// or undefined when it's neither
+const paint = (value: string) => {
+  const hue = markHueNames.find((name) => name === value);
+
+  if (hue !== undefined) {
+    return { own: undefined, from: mix(hue), chroma: markHues[hue].chroma };
+  }
+
+  return value && CSS.supports("color", value)
+    ? { own: value, from: value, chroma: 0.12 }
+    : undefined;
+};
+
+type Paint = NonNullable<ReturnType<typeof paint>>;
+
+const drawn = ({ from, chroma }: Paint, lightness: number) =>
+  `oklch(from ${from} ${lightness} min(c, ${chroma}) h)`;
 
 /**
- * A small rounded square beside a name: its logo, else its icon, else two
- * letters from the name, on a color from the name. A logo shows once it
- * loads, so the box holds the icon or letters until then, and keeps them if
- * it fails. Screen readers skip it, as the name stands beside it, unless
- * it's given a `label`.
+ * A small square beside a name: its logo, else its icon, else two letters
+ * from the name. An icon is its plain shape in its color, filling the square,
+ * and letters sit on a tile of theirs. A logo shows once it loads, so the
+ * square holds the icon or letters until then, and keeps them if it fails.
+ * Screen readers skip it, as the name stands beside it, unless it's given a
+ * `label`.
  *
  * @element gw-mark
  * @summary A small square beside a name, with its logo, icon or letters.
@@ -81,20 +102,21 @@ const hueRules = markHueNames
  * @attr {string} name - What the letters and the color come from.
  * @attr {string} logo - An image's URL, for light themes, and dark ones without `logo-dark`.
  * @attr {string} logo-dark - An image's URL for dark themes.
- * @attr {string} icon - SVG path data, in place of the letters.
- * @attr {"blue"|"teal"|"green"|"purple"|"slate"|string} color - A mark color or any CSS color, drawn at the mark's own lightness so the letters stay readable, and behind a logo too. From the name by default.
+ * @attr {string} icon - SVG path data on a 24 by 24 box, in place of the letters.
+ * @attr {"blue"|"teal"|"green"|"purple"|"slate"|string} color - A mark color or any CSS color. An icon draws a CSS color exactly as given; the letters' tile draws it at its own lightness. From the name by default.
+ * @attr {string} color-dark - The color for dark themes. `color` by default.
  * @attr {string} label - Names the mark for screen readers, which skip it without one.
  * @attr {"small"|"medium"|"large"} size - 16px for a dense row, 20px for a list item and 28px for a heading. Defaults to `medium`.
  *
- * @csspart mark - The box.
+ * @csspart mark - The square.
  * @csspart letters - The letters.
  * @csspart icon - The icon.
  * @csspart logo - The logo's image.
  *
- * @cssprop --gw-mark-size - The box's width and height, over `size`.
- * @cssprop --gw-mark-radius - Its corners. The theme's control radius, up to a quarter of the box.
- * @cssprop --gw-mark-fill - Its fill, over `color`. Keep the letters readable on it.
- * @cssprop --gw-mark-color - The letters' and icon's color. White by default.
+ * @cssprop --gw-mark-size - The square's width and height, over `size`.
+ * @cssprop --gw-mark-radius - The letters' tile's corners. The theme's control radius, up to a quarter of the square.
+ * @cssprop --gw-mark-fill - The letters' tile, over `color`. Keep the letters readable on it.
+ * @cssprop --gw-mark-color - The letters' color. White by default.
  */
 export class GwMark extends GwElement {
   static override properties = {
@@ -103,6 +125,7 @@ export class GwMark extends GwElement {
     logoDark: { attribute: "logo-dark" },
     icon: {},
     color: {},
+    colorDark: { attribute: "color-dark" },
     label: {},
     size: { reflect: true },
   } as const;
@@ -129,23 +152,24 @@ export class GwMark extends GwElement {
         --_size: 1.75rem;
       }
 
-      /* A quarter of the box at most, so a theme's pill controls don't turn
-         the square into a circle */
       .mark {
         position: relative;
         display: grid;
         place-items: center;
         width: 100%;
         height: 100%;
+      }
+
+      .mark[data-kind="icon"] {
+        color: var(--_color);
+      }
+
+      /* Only the letters have a tile. A quarter of the square at most, so a
+         theme's pill controls don't turn it into a circle */
+      .mark[data-kind="letters"]:not([data-logo="loaded"]) {
         overflow: hidden;
         color: var(--gw-mark-color, oklch(1 0 0));
-        background: var(
-          --gw-mark-fill,
-          oklch(
-            from var(--_hue) ${String(markLightness)}
-              min(c, var(--_chroma, 0.12)) h
-          )
-        );
+        background: var(--gw-mark-fill, var(--_color));
         border-radius: var(
           --gw-mark-radius,
           min(var(--gw-radius-control, 8px), 25%)
@@ -155,7 +179,10 @@ export class GwMark extends GwElement {
         outline-offset: -1px;
       }
 
+      /* Drawn from an attribute, so a link or button's text is only its name,
+         and left to right in a right-to-left page, as a name's letters run */
       .letters {
+        direction: ltr;
         font-size: 56cqmin;
         font-weight: var(--gw-font-weight-strong, 600);
         line-height: 1;
@@ -163,9 +190,13 @@ export class GwMark extends GwElement {
         white-space: nowrap;
       }
 
+      .letters::before {
+        content: attr(data-letters);
+      }
+
       .icon {
-        width: 70%;
-        height: 70%;
+        width: 100%;
+        height: 100%;
         fill: currentColor;
       }
 
@@ -186,20 +217,19 @@ export class GwMark extends GwElement {
         visibility: hidden;
       }
 
-      .mark[data-logo="loaded"]:not([data-given]) {
-        background: var(--gw-mark-fill, transparent);
-      }
-
-      /* Forced colors drop the fill, so the box keeps its edge, in a row that
-         keeps its own colors too */
       @media (forced-colors: active) {
-        .mark {
+        /* The tile keeps its edge, in a row that keeps its own colors too */
+        .mark[data-kind="letters"]:not([data-logo="loaded"]) {
           forced-color-adjust: auto;
           outline-color: CanvasText;
         }
-      }
 
-      ${hueRules}
+        /* An icon takes the row's text color: the system's, a selected row's
+           included */
+        .mark[data-kind="icon"] {
+          color: inherit;
+        }
+      }
     `,
   ];
 
@@ -208,17 +238,13 @@ export class GwMark extends GwElement {
   declare logoDark: string;
   declare icon: string;
   declare color: string;
+  declare colorDark: string;
   declare label: string;
   declare size: "small" | "medium" | "large";
 
   readonly #mark = h("span", { class: "mark", part: "mark" });
 
-  // Left to right in a right-to-left page, as a name's own letters run
-  readonly #letters = h("span", {
-    class: "letters",
-    part: "letters",
-    dir: "auto",
-  });
+  readonly #letters = h("span", { class: "letters", part: "letters" });
 
   readonly #icon = createIcon("", { part: "icon" });
 
@@ -235,6 +261,7 @@ export class GwMark extends GwElement {
     this.logoDark = "";
     this.icon = "";
     this.color = "";
+    this.colorDark = "";
     this.label = "";
     this.size = "medium";
   }
@@ -271,22 +298,35 @@ export class GwMark extends GwElement {
     setAttribute(this.#mark, "aria-label", this.label || null);
     setAttribute(this.#mark, "aria-hidden", this.label ? null : "true");
 
-    this.#letters.textContent = this.icon ? "" : markLetters(name);
+    this.#mark.dataset.kind = this.icon ? "icon" : "letters";
+    this.#letters.dataset["letters"] = this.icon ? "" : markLetters(name);
     setIconPath(this.#icon, this.icon || "");
     this.#icon.style.display = this.icon ? "" : "none";
-
-    const named = markHueNames.some((hue) => hue === this.color);
-    const own = !named && this.color && CSS.supports("color", this.color);
-
-    setAttribute(
-      this.#mark,
-      "data-hue",
-      own ? null : named ? this.color : markHue(name),
-    );
-    this.#mark.style.setProperty("--_hue", own ? this.color : "");
-    this.#mark.toggleAttribute("data-given", named || Boolean(own));
+    this.#mark.style.setProperty("--_color", this.#colors(markHue(name)));
 
     this.#showLogo();
+  }
+
+  // Both modes' colors, which the theme's scheme picks between
+  #colors(named: MarkHue) {
+    const fallback = {
+      own: undefined,
+      from: mix(named),
+      chroma: markHues[named].chroma,
+    };
+
+    const light = paint(this.color || "") ?? fallback;
+    const dark = paint(this.colorDark || "") ?? light;
+
+    // An app's own color is drawn as given on an icon, which has no tile
+    const [first, second] = this.icon
+      ? [
+          light.own ?? drawn(light, markIconLightness.light),
+          dark.own ?? drawn(dark, markIconLightness.dark),
+        ]
+      : [drawn(light, markLightness), drawn(dark, markLightness)];
+
+    return `light-dark(${first}, ${second})`;
   }
 
   #showLogo() {

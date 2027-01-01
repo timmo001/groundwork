@@ -492,7 +492,7 @@
     {
       "name": "gw-mark",
       "kind": "element",
-      "description": "A small rounded square beside a name, with its logo, icon or two letters, on a color from the name",
+      "description": "A small square beside a name, with its logo, an icon in its color or two letters on a tile of theirs",
       "files": ["packages/ui/src/gw-mark.ts", "packages/ui/src/mark.ts"],
       "needs": ["ui-base"]
     },

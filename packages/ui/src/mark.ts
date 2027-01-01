@@ -16,8 +16,13 @@ export interface MarkData {
   readonly logoDark?: string;
   /** SVG path data for an icon, in place of the letters. */
   readonly icon?: string;
-  /** A mark color, such as `teal`, or any CSS color. From the name by default. */
+  /**
+   * A mark color, such as `teal`, or any CSS color. An icon draws a CSS color
+   * exactly as given. From the name by default.
+   */
   readonly color?: string;
+  /** The color for dark themes. `color` by default. */
+  readonly colorDark?: string;
   /** Names the mark for screen readers, which skip it without one. */
   readonly label?: string;
 }
@@ -50,10 +55,17 @@ export const markHues = {
 >;
 
 /**
- * Every mark's fill has this OKLCH lightness, whatever color it starts from,
+ * The letters' tile has this OKLCH lightness, whatever color it starts from,
  * so white on it keeps 4.5:1.
  */
 export const markLightness = 0.52;
+
+/**
+ * An icon with no CSS color of its own takes the name's, or a mark color, at
+ * these lightnesses in light and dark, which keep 3:1 on the page, a card and
+ * a hovered or selected row.
+ */
+export const markIconLightness = { light: 0.5, dark: 0.78 } as const;
 
 // Scripts that fill a square each, so only one fits a small mark
 const fullWidth =
@@ -114,5 +126,6 @@ export const markAttributes = (mark: MarkData, label: string) => ({
   "logo-dark": mark.logoDark,
   icon: mark.icon,
   color: mark.color,
+  "color-dark": mark.colorDark,
   label: mark.label,
 });

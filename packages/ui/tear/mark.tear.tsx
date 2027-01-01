@@ -55,8 +55,9 @@ const ui = browser<void, Logo, string>({
 
       return JSON.stringify({
         letters:
-          letters != null && getComputedStyle(letters).visibility === "visible"
-            ? letters.textContent
+          letters instanceof HTMLElement &&
+          getComputedStyle(letters).visibility === "visible"
+            ? letters.dataset["letters"]
             : null,
         size: `${box?.width}x${box?.height}`,
       });

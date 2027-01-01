@@ -1,13 +1,19 @@
 /**
- * White text on every `gw-mark` color, in every built-in theme and mode and
- * on any color an app gives, and no name landing on a warning or danger hue.
- * Here rather than beside the element, as the themes are.
+ * White letters on every `gw-mark` tile and on any color an app gives it, an
+ * icon of a mark color on the page, a card and a hovered or selected row, in
+ * every built-in theme and mode, and no name landing on a warning or danger
+ * hue. Here rather than beside the element, as the themes are.
  *
  * @module
  */
 import { expect, test } from "bun:test";
 import { Schema } from "effect";
-import { markHueNames, markHues, markLightness } from "../../ui/src/mark.ts";
+import {
+  markHueNames,
+  markHues,
+  markIconLightness,
+  markLightness,
+} from "../../ui/src/mark.ts";
 import base from "../themes/base.json" with { type: "json" };
 import bridge from "../themes/bridge.json" with { type: "json" };
 import glazing from "../themes/glazing.json" with { type: "json" };
@@ -15,7 +21,7 @@ import slate from "../themes/slate.json" with { type: "json" };
 import snag from "../themes/snag.json" with { type: "json" };
 import survey from "../themes/survey.json" with { type: "json" };
 import { optionalThemeDocuments } from "./choices.ts";
-import { contrast, inGamut, type Oklch } from "./color.ts";
+import { contrast, fromHex, inGamut, toHex, type Oklch } from "./color.ts";
 import { SolvedTheme, Theme } from "./schema.ts";
 import { modes, resolve } from "./solve.ts";
 
@@ -68,7 +74,51 @@ const onMark = (color: Oklch) =>
 
 const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
-test("white letters and icons read on every mark color", () => {
+// A translucent fill as it paints over a surface, mixed in sRGB
+const over = (top: Oklch, under: Oklch) => {
+  const alpha = top.alpha ?? 1;
+
+  const channels = (color: Oklch) =>
+    [1, 3, 5].map((at) =>
+      Number.parseInt(toHex({ ...color, alpha: 1 }).slice(at, at + 2), 16),
+    );
+
+  const below = channels(under);
+
+  return fromHex(
+    `#${channels(top)
+      .map((channel, at) =>
+        Math.round(channel * alpha + (below[at] ?? 0) * (1 - alpha))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")}`,
+  );
+};
+
+// The page and a card, and each under a hovered, selected or current row
+const backgrounds = (roles: Partial<Record<string, Oklch>>) =>
+  ["surface-low", "surface-default", "surface-raised"].flatMap((name) => {
+    const surface = roles[name] ?? white;
+
+    // The option list's active row is its text color, faded
+    const fills = {
+      "fill-neutral-hovered": roles["fill-neutral-hovered"],
+      "fill-neutral-selected": roles["fill-neutral-selected"],
+      "fill-accent-quiet": roles["fill-accent-quiet"],
+      active: { ...(roles["text-primary"] ?? white), alpha: 0.12 },
+    };
+
+    return [
+      [name, surface] as const,
+      ...Object.entries(fills).map(
+        ([fill, color]) =>
+          [`${name} ${fill}`, over(color ?? surface, surface)] as const,
+      ),
+    ];
+  });
+
+test("letters and icons read on every mark color", () => {
   const failures: string[] = [];
 
   for (const theme of themes) {
@@ -101,6 +151,21 @@ test("white letters and icons read on every mark color", () => {
           if (meant && fill.c > 0.05 && apart(fill.h, meant.h) < 25) {
             failures.push(`${at} looks like ${status}`);
           }
+        }
+
+        // An icon stands on the page, a card or a row, with no tile under it
+        const icon = {
+          ...fill,
+          l: markIconLightness[mode === "light" ? "light" : "dark"],
+        };
+
+        for (const [where, behind] of backgrounds(roles)) {
+          const ratio = Math.min(
+            contrast(icon, behind),
+            contrast(inGamut(icon), behind),
+          );
+
+          if (ratio < 3) failures.push(`${at} icon on ${where}: ${ratio}`);
         }
       }
     }

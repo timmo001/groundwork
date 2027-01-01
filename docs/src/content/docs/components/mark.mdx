@@ -8,7 +8,7 @@ search:
     - project icon
     - initials
     - monogram
-description: A small square beside a name, with its logo, an icon or two letters, on a color from the name.
+description: A small square beside a name, with its logo, an icon in its color or two letters on a tile of theirs.
 ---
 
 A mark sits beside a name, such as a project's, so it can be found at a glance in a list. It shows a logo, an icon or two letters from the name, in that order, and the name always stands beside it.
@@ -31,34 +31,43 @@ A mark sits beside a name, such as a project's, so it can be found at a glance i
 <gw-mark name="Lantern" logo="/no-such-logo.png"></gw-mark>
 ```
 
-`logo` is for light themes, and for dark ones too unless `logo-dark` is given. Which one shows follows the theme's mode, not the system's. The logo is drawn as an image, so nothing in an SVG runs. The icon or letters show until it loads, and stay if it fails, as Lantern's do. The box keeps its size throughout.
+- **A logo** keeps its own look. The whole image is fitted in the square, so a wide one comes out thin, with nothing behind it and no corners cut from it. `logo` is for light themes, and for dark ones too unless `logo-dark` is given, so give a very light one a darker `logo` for light. It's drawn as an image, so nothing in an SVG runs. The icon or letters show until it loads, and stay if it fails, as Lantern's do.
+- **An icon** stands by itself in its color, with no tile behind it. It's SVG path data on a 24 by 24 box, which fills the mark's square.
+- **Letters** sit white on a tile of their color, for what has neither.
 
-A logo is drawn on nothing, so give a very light one a `logo-dark` and a darker `logo`, or a `color` to sit on.
+Which logo and color show follows the theme's mode, not the system's.
 
 ### When to use an icon
 
 Give an icon to what has a shape people know, or to tell kinds apart, such as a cloud for weather or a book for docs. It needs no artwork. Use a logo where the project has one of its own, and leave the letters where no icon says more than the name does.
 
-## Letters and color
+## Letters
 
 The letters are the first of each of a name's first two words (**HN** for Harbor Notes), or else the first two of its one word (**Ki** for Kite). Hyphens, underscores, dots and spaces all part words. Only what follows the last `/` counts, so `acme/weather-station` is **WS** and an owner's projects don't all start alike. Chinese, Japanese and Korean names take one character, as two don't read at 16px.
 
-The color comes from the whole name, whatever its case, so a name always gets the same one: `blue`, `teal`, `green`, `purple` or `slate`, mixed from the theme's [status colors](/design/foundations/color) and its secondary text. Warning and danger colors mean something, and a theme's accent can be either, so no name gets them. Every fill has the same lightness, so the white letters and icon keep 4.5:1 in every theme and mode.
+## Color
 
-`color` picks one of the five, or takes any CSS color of your own, drawn at that same lightness.
+Without a `color`, it comes from the whole name, whatever its case, so a name always gets the same one: `blue`, `teal`, `green`, `purple` or `slate`, mixed from the theme's [status colors](/design/foundations/color) and its secondary text. Warning and danger colors mean something, and a theme's accent can be either, so no name gets them. These keep their contrast in every theme and mode: white letters 4.5:1 on a tile, and an icon 3:1 on the page, a card and a hovered or selected row.
+
+`color` picks one of the five, or takes any CSS color of your own, and `color-dark` gives dark themes another. With only `color`, both modes use it.
+
+- **An icon draws your CSS color exactly as given,** so its contrast is yours to check, in light and in dark.
+- **A letters' tile** keeps its own lightness whatever you give, so the letters stay readable: a light yellow comes out olive.
 
 <Demo id="mark-colors">
-  <gw-mark name="Blue" color="blue"></gw-mark>
-  <gw-mark name="Teal" color="teal"></gw-mark>
-  <gw-mark name="Green" color="green"></gw-mark>
-  <gw-mark name="Purple" color="purple"></gw-mark>
-  <gw-mark name="Slate" color="slate"></gw-mark>
-  <gw-mark name="My own" color="#7a3cff"></gw-mark>
+  <gw-mark name="Blue" color="blue" icon="M12 3L21 12L12 21L3 12Z"></gw-mark>
+  <gw-mark name="Teal" color="teal" icon="M12 3L21 12L12 21L3 12Z"></gw-mark>
+  <gw-mark name="Green" color="green" icon="M12 3L21 12L12 21L3 12Z"></gw-mark>
+  <gw-mark name="Purple" color="purple" icon="M12 3L21 12L12 21L3 12Z"></gw-mark>
+  <gw-mark name="Slate" color="slate" icon="M12 3L21 12L12 21L3 12Z"></gw-mark>
+  <gw-mark name="My own" color="#a21caf" color-dark="#e879f9" icon="M12 3L21 12L12 21L3 12Z"></gw-mark>
+  <gw-mark name="Kite" color="blue"></gw-mark>
+  <gw-mark name="Orchard" color="#a21caf"></gw-mark>
 </Demo>
 
 ```html
+<gw-mark name="Weather Station" icon="M19 18H6…" color="#a21caf" color-dark="#e879f9"></gw-mark>
 <gw-mark name="Kite" color="teal"></gw-mark>
-<gw-mark name="Orchard" color="#7a3cff"></gw-mark>
 ```
 
 ## Sizes
@@ -66,7 +75,7 @@ The color comes from the whole name, whatever its case, so a name always gets th
 `small` is 16px for a dense row, `medium` (the default) 20px for a list item and `large` 28px beside a heading. They're in `rem`, so they grow with the text.
 
 <Demo id="mark-sizes" layout="stack">
-  <h3 style="display: flex; gap: var(--gw-space-2); align-items: center; margin: 0"><gw-mark name="Harbor Notes" size="large"></gw-mark>Harbor Notes</h3>
+  <div style="display: flex; gap: var(--gw-space-2); align-items: center; font-size: 1.5rem; font-weight: var(--gw-font-weight-strong)"><gw-mark name="Harbor Notes" size="large"></gw-mark>Harbor Notes</div>
   <span style="display: inline-flex; gap: var(--gw-space-2); align-items: center"><gw-mark name="Harbor Notes"></gw-mark>Harbor Notes</span>
   <small style="display: inline-flex; gap: var(--gw-space-2); align-items: center"><gw-mark name="Harbor Notes" size="small"></gw-mark>Harbor Notes</small>
 </Demo>
@@ -79,7 +88,7 @@ The color comes from the whole name, whatever its case, so a name always gets th
 
 ## In lists, selects and chips
 
-An item of a [nav list](/components/nav-list#marks), an [option list](/components/option-list#marks), a [select](/components/select) or a [command menu](/components/command-menu) takes a `mark`, with the same fields as the element: `name`, `logo`, `logoDark`, `icon`, `color` and `label`. `name` is the item's label unless given, so `"mark": {}` is enough for letters. A mark takes the place of the item's `icon`, and in a list with any mark, the other rows keep its width, so labels line up.
+An item of a [nav list](/components/nav-list#marks), an [option list](/components/option-list#marks), a [select](/components/select) or a [command menu](/components/command-menu) takes a `mark`, with the same fields as the element: `name`, `logo`, `logoDark`, `icon`, `color`, `colorDark` and `label`. `name` is the item's label unless given, so `"mark": {}` is enough for letters. A mark takes the place of the item's `icon`, and in a list with any mark, the other rows keep its width, so labels line up.
 
 <Demo id="mark-list" layout="stack">
   <gw-nav-list label="Projects" current="#kite" style="max-width: 16rem" items='[{"label":"Groundwork","href":"#groundwork","mark":{"logo":"/logo-light.svg","logoDark":"/logo-dark.svg"}},{"label":"Kite","href":"#kite","mark":{}},{"label":"Weather Station","href":"#weather","mark":{"icon":"M19 18H6A5 5 0 0 1 6 8A7 7 0 0 1 19 9A4.5 4.5 0 0 1 19 18Z"}},{"label":"Saved","href":"#saved","icon":"M5 3H19V21L12 17L5 21Z"},{"label":"Everything else","href":"#else"}]'></gw-nav-list>
@@ -109,20 +118,21 @@ In a [chip](/components/status#chip-and-dot), put the element in the `icon` slot
 
 ## Styling
 
-| Property | Sets |
-| --- | --- |
-| `--gw-mark-size` | The box's width and height, over `size` |
-| `--gw-mark-radius` | Its corners: the theme's control radius, up to a quarter of the box |
-| `--gw-mark-fill` | Its fill. Keep the letters readable on it |
-| `--gw-mark-color` | The letters' and icon's color |
+| Property | Logo | Icon | Letters |
+| --- | --- | --- | --- |
+| `--gw-mark-size`, over `size` | The square the image fits in | The square the shape's box fills | The tile's width and height |
+| `--gw-mark-radius` | Nothing | Nothing | The tile's corners: the theme's control radius, up to a quarter of the square |
+| `--gw-mark-fill` | Nothing | Nothing | The tile, over `color`. Keep the letters readable on it |
+| `--gw-mark-color` | Nothing | Nothing | The letters' color, white by default |
 
-Its parts are `mark`, `letters`, `icon` and `logo`. Lists expose the element as their `mark` part.
+Its parts are `mark`, `letters`, `icon` and `logo`. Set `::part(icon)`'s `color` for an icon color of your own. Lists expose the element as their `mark` part.
 
 ## Accessibility
 
 - **Screen readers skip it**, as the name stands beside it. Give it a `label` only where the mark says something the text doesn't.
-- **Keep the name beside it.** Letters and colors repeat between names.
-- In forced colors, which drop its fill, it keeps an edge and its letters, icon or logo.
+- **Keep the name beside it.** Icons, letters and colors repeat between names.
+- **Check your own icon colors** for 3:1 on what's behind them, in light and in dark.
+- In forced colors an icon takes the row's text color, a selected row's included, and a letters' tile keeps an edge.
 
 ## API reference
 

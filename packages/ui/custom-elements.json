@@ -30715,29 +30715,29 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A small rounded square beside a name: its logo, else its icon, else two\nletters from the name, on a color from the name. A logo shows once it\nloads, so the box holds the icon or letters until then, and keeps them if\nit fails. Screen readers skip it, as the name stands beside it, unless\nit's given a `label`.",
+          "description": "A small square beside a name: its logo, else its icon, else two letters\nfrom the name. An icon is its plain shape in its color, filling the square,\nand letters sit on a tile of theirs. A logo shows once it loads, so the\nsquare holds the icon or letters until then, and keeps them if it fails.\nScreen readers skip it, as the name stands beside it, unless it's given a\n`label`.",
           "name": "GwMark",
           "cssProperties": [
             {
-              "description": "The box's width and height, over `size`.",
+              "description": "The square's width and height, over `size`.",
               "name": "--gw-mark-size"
             },
             {
-              "description": "Its corners. The theme's control radius, up to a quarter of the box.",
+              "description": "The letters' tile's corners. The theme's control radius, up to a quarter of the square.",
               "name": "--gw-mark-radius"
             },
             {
-              "description": "Its fill, over `color`. Keep the letters readable on it.",
+              "description": "The letters' tile, over `color`. Keep the letters readable on it.",
               "name": "--gw-mark-fill"
             },
             {
-              "description": "The letters' and icon's color. White by default.",
+              "description": "The letters' color. White by default.",
               "name": "--gw-mark-color"
             }
           ],
           "cssParts": [
             {
-              "description": "The box.",
+              "description": "The square.",
               "name": "mark"
             },
             {
@@ -30761,7 +30761,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ name: {}, logo: {}, logoDark: { attribute: \"logo-dark\" }, icon: {}, color: {}, label: {}, size: { reflect: true }, }",
+              "default": "{ name: {}, logo: {}, logoDark: { attribute: \"logo-dark\" }, icon: {}, color: {}, colorDark: { attribute: \"color-dark\" }, label: {}, size: { reflect: true }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30774,7 +30774,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { --_size: 1.25rem; display: inline-block; flex: none; width: var(--gw-mark-size, var(--_size)); height: var(--gw-mark-size, var(--_size)); vertical-align: middle; container-type: size; } :host([size=\"small\"]) { --_size: 1rem; } :host([size=\"large\"]) { --_size: 1.75rem; } /* A quarter of the box at most, so a theme's pill controls don't turn the square into a circle */ .mark { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--gw-mark-color, oklch(1 0 0)); background: var( --gw-mark-fill, oklch( from var(--_hue) ${String(markLightness)} min(c, var(--_chroma, 0.12)) h ) ); border-radius: var( --gw-mark-radius, min(var(--gw-radius-control, 8px), 25%) ); /* Seen only in forced colors, which drop the fill */ outline: 1px solid transparent; outline-offset: -1px; } .letters { font-size: 56cqmin; font-weight: var(--gw-font-weight-strong, 600); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; } .icon { width: 70%; height: 70%; fill: currentColor; } img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .mark[data-logo=\"loaded\"] img { visibility: visible; } .mark[data-logo=\"loaded\"] :is(.letters, .icon) { visibility: hidden; } .mark[data-logo=\"loaded\"]:not([data-given]) { background: var(--gw-mark-fill, transparent); } /* Forced colors drop the fill, so the box keeps its edge, in a row that keeps its own colors too */ @media (forced-colors: active) { .mark { forced-color-adjust: auto; outline-color: CanvasText; } } ${hueRules} `, ]",
+              "default": "[ base, css` :host { --_size: 1.25rem; display: inline-block; flex: none; width: var(--gw-mark-size, var(--_size)); height: var(--gw-mark-size, var(--_size)); vertical-align: middle; container-type: size; } :host([size=\"small\"]) { --_size: 1rem; } :host([size=\"large\"]) { --_size: 1.75rem; } .mark { position: relative; display: grid; place-items: center; width: 100%; height: 100%; } .mark[data-kind=\"icon\"] { color: var(--_color); } /* Only the letters have a tile. A quarter of the square at most, so a theme's pill controls don't turn it into a circle */ .mark[data-kind=\"letters\"]:not([data-logo=\"loaded\"]) { overflow: hidden; color: var(--gw-mark-color, oklch(1 0 0)); background: var(--gw-mark-fill, var(--_color)); border-radius: var( --gw-mark-radius, min(var(--gw-radius-control, 8px), 25%) ); /* Seen only in forced colors, which drop the fill */ outline: 1px solid transparent; outline-offset: -1px; } /* Drawn from an attribute, so a link or button's text is only its name, and left to right in a right-to-left page, as a name's letters run */ .letters { direction: ltr; font-size: 56cqmin; font-weight: var(--gw-font-weight-strong, 600); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; } .letters::before { content: attr(data-letters); } .icon { width: 100%; height: 100%; fill: currentColor; } img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .mark[data-logo=\"loaded\"] img { visibility: visible; } .mark[data-logo=\"loaded\"] :is(.letters, .icon) { visibility: hidden; } @media (forced-colors: active) { /* The tile keeps its edge, in a row that keeps its own colors too */ .mark[data-kind=\"letters\"]:not([data-logo=\"loaded\"]) { forced-color-adjust: auto; outline-color: CanvasText; } /* An icon takes the row's text color: the system's, a selected row's included */ .mark[data-kind=\"icon\"] { color: inherit; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30815,6 +30815,14 @@
             {
               "kind": "field",
               "name": "color",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "colorDark",
               "type": {
                 "text": "string"
               },
@@ -30912,6 +30920,19 @@
                 "name": "GwElement",
                 "module": "src/element.ts"
               }
+            },
+            {
+              "kind": "method",
+              "name": "#colors",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "named",
+                  "type": {
+                    "text": "MarkHue"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -31237,15 +31258,22 @@
               "type": {
                 "text": "string"
               },
-              "description": "SVG path data, in place of the letters.",
+              "description": "SVG path data on a 24 by 24 box, in place of the letters.",
               "name": "icon"
             },
             {
               "type": {
                 "text": "\"blue\"|\"teal\"|\"green\"|\"purple\"|\"slate\"|string"
               },
-              "description": "A mark color or any CSS color, drawn at the mark's own lightness so the letters stay readable, and behind a logo too. From the name by default.",
+              "description": "A mark color or any CSS color. An icon draws a CSS color exactly as given; the letters' tile draws it at its own lightness. From the name by default.",
               "name": "color"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The color for dark themes. `color` by default.",
+              "name": "color-dark"
             },
             {
               "type": {
@@ -64317,7 +64345,16 @@
             "text": "number"
           },
           "default": "0.52",
-          "description": "Every mark's fill has this OKLCH lightness, whatever color it starts from,\nso white on it keeps 4.5:1."
+          "description": "The letters' tile has this OKLCH lightness, whatever color it starts from,\nso white on it keeps 4.5:1."
+        },
+        {
+          "kind": "variable",
+          "name": "markIconLightness",
+          "type": {
+            "text": "{ light: 0.5, dark: 0.78 }"
+          },
+          "default": "{ light: 0.5, dark: 0.78 }",
+          "description": "An icon with no CSS color of its own takes the name's, or a mark color, at\nthese lightnesses in light and dark, which keep 3:1 on the page, a card and\na hovered or selected row."
         },
         {
           "kind": "function",
@@ -64392,6 +64429,14 @@
           "name": "markLightness",
           "declaration": {
             "name": "markLightness",
+            "module": "src/mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "markIconLightness",
+          "declaration": {
+            "name": "markIconLightness",
             "module": "src/mark.ts"
           }
         },
