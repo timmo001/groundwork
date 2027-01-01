@@ -24,7 +24,7 @@ const chevronIcon =
  * The component width, in pixels, below which pictures fold inside their
  * choices: narrower than a 320px phone's page leaves it, even inside a card.
  */
-const defaultPictureInsideBelow = 256;
+const defaultPictureInsideBelow = 220;
 
 export interface ChoicePicture {
   /** Where the picture comes from. */
@@ -50,6 +50,8 @@ export interface ChoiceItem {
 /** What one choice has drawn. */
 interface Drawn {
   readonly item: ChoiceItem;
+  /** Its place among the choices, which its ids end with. */
+  readonly index: number;
   readonly card: HTMLDivElement;
   readonly input: HTMLInputElement;
   readonly reason: HTMLSpanElement | null;
@@ -57,8 +59,17 @@ interface Drawn {
   readonly slot: HTMLSlotElement;
   readonly fold: HTMLDetailsElement | null;
   readonly toggle: HTMLElement | null;
+  /** The words in its recommended chip. */
+  readonly chip: HTMLSpanElement | null;
   picture: HTMLElement | null;
   failed: boolean;
+}
+
+/** Where the focus is among the choices. */
+interface Focused {
+  readonly value: string;
+  readonly index: number;
+  readonly part: "input" | "picture" | "toggle";
 }
 
 // What a press on a choice leaves to itself, rather than picking
@@ -96,7 +107,7 @@ const ownsPress =
  * @attr {string} error - An error under the choices, which marks them invalid and is announced.
  * @attr {boolean} disabled - Disables every choice.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The size. Defaults to `medium`.
- * @attr {number} picture-inside-below - The component width in pixels below which pictures fold inside their choices; `0` keeps them large. Defaults to `256`.
+ * @attr {number} picture-inside-below - The component width in pixels below which pictures fold inside their choices; `0` keeps them large. Defaults to `220`.
  * @attr {string} recommended-label - The chip on a recommended choice, for an app in another language. Defaults to `Recommended`.
  * @attr {string} open-picture-label - What a picture's button is named, before the choice's label. Defaults to `Open picture`.
  * @attr {string} show-picture-label - What the button that shows a folded picture is named, before the choice's label. Defaults to `Show picture`.
@@ -273,9 +284,12 @@ export class GwChoiceGroup extends GwElement {
         border-color: var(--gw-color-border-danger);
       }
 
+      /* The words drop under the control where the chip has no room
+         beside it */
       label {
         display: flex;
-        gap: var(--_gw-pad);
+        flex-wrap: wrap;
+        gap: var(--gw-space-1) var(--_gw-pad);
         align-items: flex-start;
         padding: var(--_gw-pad);
         font-size: calc(
@@ -298,10 +312,10 @@ export class GwChoiceGroup extends GwElement {
 
       .text {
         display: flex;
-        flex: 1;
+        flex: 1 1 0;
         flex-direction: column;
         gap: var(--gw-space-1);
-        min-inline-size: 0;
+        max-inline-size: 100%;
         overflow-wrap: anywhere;
       }
 
@@ -321,10 +335,37 @@ export class GwChoiceGroup extends GwElement {
         color: var(--gw-color-text-strong);
       }
 
+      /* It stays whole, a single word using some of the padding after it,
+         before one too long for any line breaks */
       gw-chip {
         flex: none;
         max-inline-size: 100%;
         margin-block: calc((1lh - 1.6rem * var(--gw-control-scale, 1)) / 2);
+        overflow-wrap: break-word;
+      }
+
+      gw-chip[data-one-word] {
+        max-inline-size: calc(100% + var(--_gw-pad) * 0.875);
+      }
+
+      /* The pill grows with a label that wraps. Stacked, its words stretch
+         to the pill's width, so one too long for it breaks. On a narrow
+         screen its sides don't grow with the text */
+      gw-chip::part(chip) {
+        flex-direction: column;
+        justify-content: center;
+        align-items: stretch;
+        min-inline-size: 0;
+        block-size: auto;
+        min-block-size: calc(
+          2rem * var(--gw-chip-scale, 1) * var(--gw-control-scale, 1)
+        );
+        padding-block: 0.125rem;
+        padding-inline: min(var(--gw-space-3) * var(--gw-chip-scale, 1), 3vw);
+      }
+
+      .chip-text {
+        min-inline-size: 0;
       }
 
       .description,
@@ -446,6 +487,18 @@ export class GwChoiceGroup extends GwElement {
         block-size: auto;
       }
 
+      label,
+      summary {
+        --_gw-toggle: calc(
+          2rem * var(--gw-choice-group-scale, 1) * var(--gw-control-scale, 1)
+        );
+        /* How far the button's press area reaches above and below it */
+        --_gw-reach: max(
+          0px,
+          (var(--gw-target-min, 0px) - var(--_gw-toggle)) / 2
+        );
+      }
+
       summary {
         position: relative;
         display: flex;
@@ -453,17 +506,21 @@ export class GwChoiceGroup extends GwElement {
         align-items: center;
         justify-content: center;
         inline-size: max-content;
-        block-size: calc(
-          2rem * var(--gw-choice-group-scale, 1) * var(--gw-control-scale, 1)
-        );
+        block-size: var(--_gw-toggle);
         padding-inline: var(--gw-space-2);
-        margin-block-end: var(--_gw-pad);
+        /* Its press area stays off the label above and the picture below */
+        margin-block: var(--_gw-reach) max(var(--_gw-pad), var(--_gw-reach));
         margin-inline-start: calc(var(--_gw-pad) * 2 + var(--_gw-control));
         list-style: none;
         cursor: pointer;
         user-select: none;
         border: var(--gw-border-width) solid var(--gw-color-border-loud);
         border-radius: var(--gw-radius-pill);
+      }
+
+      /* Room for the press area of a control in the app's detail too */
+      .fold:has(+ .detail:not([hidden])) summary {
+        margin-block-end: max(var(--_gw-pad), var(--_gw-reach) * 2);
       }
 
       summary::-webkit-details-marker {
@@ -492,7 +549,7 @@ export class GwChoiceGroup extends GwElement {
       }
 
       .choice:has(.fold:not([hidden])) label {
-        padding-block-end: var(--gw-space-2);
+        padding-block-end: max(0px, var(--gw-space-2) - var(--_gw-reach));
       }
 
       .detail {
@@ -502,7 +559,6 @@ export class GwChoiceGroup extends GwElement {
           var(--gw-font-size-xs) * var(--gw-choice-group-scale, 1)
         );
         overflow-wrap: anywhere;
-        cursor: auto;
       }
 
       .detail[hidden] {
@@ -787,9 +843,9 @@ export class GwChoiceGroup extends GwElement {
     );
   }
 
-  #picture(drawn: Drawn, picture: ChoicePicture, index: number) {
+  #picture(drawn: Drawn, picture: ChoicePicture) {
     const image = h("img", {
-      id: `image-${index}`,
+      id: `image-${drawn.index}`,
       src: picture.src,
       alt: picture.alt,
       loading: "lazy",
@@ -801,7 +857,6 @@ export class GwChoiceGroup extends GwElement {
         type: "button",
         class: "picture",
         part: "picture",
-        "aria-label": `${this.openPictureLabel}: ${drawn.item.label}`,
         "aria-describedby": image.id,
       },
       image,
@@ -846,10 +901,17 @@ export class GwChoiceGroup extends GwElement {
     const reason = item.reason
       ? h(
           "span",
-          { class: "reason", part: "reason", id: `reason-${index}` },
+          {
+            class: "reason",
+            part: "reason",
+            id: `reason-${index}`,
+            hidden: item.disabled !== true,
+          },
           item.reason,
         )
       : null;
+
+    const chip = item.recommended ? h("span", { class: "chip-text" }) : null;
 
     const label = h(
       "label",
@@ -866,7 +928,7 @@ export class GwChoiceGroup extends GwElement {
             { class: "name", part: "option-label", id: `name-${index}` },
             item.label,
           ),
-          item.recommended
+          chip
             ? h(
                 "gw-chip",
                 {
@@ -875,7 +937,7 @@ export class GwChoiceGroup extends GwElement {
                   size: "small",
                   id: `recommended-${index}`,
                 },
-                this.recommendedLabel,
+                chip,
               )
             : null,
         ),
@@ -905,10 +967,7 @@ export class GwChoiceGroup extends GwElement {
     const toggle = item.picture
       ? h(
           "summary",
-          {
-            part: "picture-toggle",
-            "aria-label": `${this.showPictureLabel}: ${item.label}`,
-          },
+          { part: "picture-toggle" },
           createIcon(pictureIcon),
           createIcon(chevronIcon),
         )
@@ -937,6 +996,7 @@ export class GwChoiceGroup extends GwElement {
 
     const drawn: Drawn = {
       item,
+      index,
       card,
       input,
       reason,
@@ -944,13 +1004,17 @@ export class GwChoiceGroup extends GwElement {
       slot,
       fold,
       toggle,
+      chip,
       picture: null,
       failed: false,
     };
 
     if (item.picture !== undefined) {
-      drawn.picture = this.#picture(drawn, item.picture, index);
+      drawn.picture = this.#picture(drawn, item.picture);
     }
+
+    this.#word(drawn);
+    this.#describe(drawn);
 
     input.addEventListener("change", () => this.#choose(input, item.value));
     input.addEventListener("click", () => this.#pick(input, item.value));
@@ -989,9 +1053,34 @@ export class GwChoiceGroup extends GwElement {
     return drawn;
   }
 
-  #describe({ item, input, reason, detail }: Drawn) {
-    const index = input.getAttribute("aria-labelledby")?.split("-")[1] ?? "";
+  /** Puts the words the app can change on a choice's chip and buttons. */
+  #word({ item, chip, toggle, picture, failed }: Drawn) {
+    if (chip !== null) {
+      chip.textContent = this.recommendedLabel;
+      chip.parentElement?.toggleAttribute(
+        "data-one-word",
+        !/\s/.test(this.recommendedLabel.trim()),
+      );
+    }
 
+    if (toggle !== null) {
+      setAttribute(
+        toggle,
+        "aria-label",
+        `${this.showPictureLabel}: ${item.label}`,
+      );
+    }
+
+    if (picture !== null && !failed) {
+      setAttribute(
+        picture,
+        "aria-label",
+        `${this.openPictureLabel}: ${item.label}`,
+      );
+    }
+  }
+
+  #describe({ item, index, input, reason, detail }: Drawn) {
     const ids = [
       item.recommended ? `recommended-${index}` : "",
       item.description ? `description-${index}` : "",
@@ -1049,6 +1138,44 @@ export class GwChoiceGroup extends GwElement {
     }
   }
 
+  #focused(): Focused | null {
+    const active = this.shadowRoot?.activeElement;
+
+    if (!active) return null;
+
+    for (const [index, drawn] of this.#drawn.entries()) {
+      const part =
+        active === drawn.input
+          ? "input"
+          : active === drawn.picture
+            ? "picture"
+            : active === drawn.toggle
+              ? "toggle"
+              : null;
+
+      if (part !== null) return { value: drawn.item.value, index, part };
+    }
+
+    return null;
+  }
+
+  /**
+   * Puts the focus a redraw dropped back on the same part of the same choice,
+   * else on the control of the nearest one that can be picked.
+   */
+  #refocus({ value, index, part }: Focused) {
+    const at = this.#drawn.findIndex(({ item }) => item.value === value);
+    const own = part === "input" ? null : this.#drawn[at]?.[part];
+    const from = at < 0 ? index : at;
+
+    const nearest = this.#drawn
+      .map(({ input }, place) => ({ input, away: Math.abs(place - from) }))
+      .filter(({ input }) => !input.disabled)
+      .sort((a, b) => a.away - b.away)[0];
+
+    (own ?? nearest?.input)?.focus({ preventScroll: true });
+  }
+
   protected override create(root: ShadowRoot) {
     root.append(this.#measure, this.#fieldset, this.#hint, this.#error);
   }
@@ -1056,13 +1183,8 @@ export class GwChoiceGroup extends GwElement {
   protected override update(changed: ReadonlySet<string>) {
     this.#initial ??= { value: this.value, values: this.values };
 
-    const redraw = [
-      "options",
-      "multiple",
-      "recommendedLabel",
-      "openPictureLabel",
-      "showPictureLabel",
-    ].some((property) => changed.has(property));
+    const redraw = changed.has("options") || changed.has("multiple");
+    const focused = redraw ? this.#focused() : null;
 
     if (redraw) {
       const options = Array.isArray(this.options) ? this.options : [];
@@ -1080,6 +1202,14 @@ export class GwChoiceGroup extends GwElement {
       );
     }
 
+    if (
+      ["recommendedLabel", "openPictureLabel", "showPictureLabel"].some(
+        (property) => changed.has(property),
+      )
+    ) {
+      for (const drawn of this.#drawn) this.#word(drawn);
+    }
+
     // Read as it first draws, so a narrow one never paints its pictures large
     this.#width ||= this.#measure.offsetWidth;
     this.#fit();
@@ -1087,17 +1217,11 @@ export class GwChoiceGroup extends GwElement {
     const picked = this.#picked;
     const disabled = this.disabled || this.#formDisabled;
 
-    for (const drawn of this.#drawn) {
-      const { item, input, reason } = drawn;
-
+    for (const { item, input } of this.#drawn) {
       input.name = this.name;
       input.checked = picked.has(item.value);
       input.disabled = item.disabled === true || disabled;
-
-      if (reason !== null) reason.hidden = item.disabled !== true;
-
       setAttribute(input, "aria-invalid", this.error ? "true" : null);
-      this.#describe(drawn);
     }
 
     // One Tab stop for a single answer. Browsers group radios by themselves
@@ -1109,6 +1233,8 @@ export class GwChoiceGroup extends GwElement {
     for (const { input } of this.#drawn) {
       input.tabIndex = this.multiple || input === stop?.input ? 0 : -1;
     }
+
+    if (focused !== null) this.#refocus(focused);
 
     this.#legend.textContent = this.label;
     this.#legend.hidden = !this.label;
