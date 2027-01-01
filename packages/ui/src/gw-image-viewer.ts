@@ -41,6 +41,13 @@ import { base } from "./styles.js";
 import { onSwipe } from "./swipe.js";
 
 /** One picture for `gw-image-viewer`. */
+/** Detail of `gw-image-press`: a press on the picture that didn't move. */
+export interface PicturePress {
+  readonly clientX: number;
+  readonly clientY: number;
+  readonly pointerType: string;
+}
+
 export interface GwImage {
   /** Where the picture comes from: a `data:`, `blob:` or `http(s):` address. */
   readonly src: string;
@@ -135,6 +142,12 @@ const toImage = (image: GwImage | string): GwImage =>
  * @attr {string} controls-label - The handle that brings the controls back over the picture on a phone. Defaults to `Show the controls`.
  *
  * @slot actions - Buttons beside the others in the header, such as Share or Delete.
+ * @slot layer - What goes over the picture and follows it, such as a
+ *   `gw-annotation-picture`. Each element here is given `image`, the `<img>`
+ *   showing, and `pictures`, what the viewer steps through.
+ * @slot footer - What stays under the picture, inside the viewer, such as a
+ *   `gw-annotation-bar` and `gw-annotation-card`.
+ * @csspart footer - What holds the `footer` slot, there only when it's filled.
  *
  * @csspart dialog - The dialog, covering the window.
  * @csspart header - The bar with the heading, count and buttons.
@@ -159,6 +172,7 @@ const toImage = (image: GwImage | string): GwImage =>
  *
  * @fires {CustomEvent<{ index: number }>} gw-image-change - When someone steps to another picture; `index` is the new one's.
  * @fires {Event} close - When it closes.
+ * @fires {CustomEvent<{ clientX: number, clientY: number, pointerType: string }>} gw-image-press - A press on the picture that didn't move, from the `layer` slot's first element. Cancel it to keep the zoom and controls as they are.
  */
 export class GwImageViewer extends GwElement {
   static override properties = {
@@ -369,6 +383,31 @@ export class GwImageViewer extends GwElement {
         padding: 0;
       }
 
+      /* Under the stage, so a phone's controls over the picture stay clear */
+      .foot {
+        flex: none;
+        min-inline-size: 0;
+      }
+
+      dialog:not([data-footer]) > .foot {
+        display: none;
+      }
+
+      dialog[open][data-footer] {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gw-space-2);
+      }
+
+      dialog[data-footer] > .stage {
+        flex: 1 1 0;
+        block-size: auto;
+      }
+
+      dialog[data-footer][data-placement="phone"] {
+        gap: 0;
+      }
+
       [data-placement="phone"] .stage {
         position: relative;
         display: block;
@@ -512,6 +551,8 @@ export class GwImageViewer extends GwElement {
     this.#message,
   );
 
+  readonly #foot = h("div", { class: "foot", part: "footer" });
+
   readonly #bar = h(
     "header",
     { class: "bar", part: "header" },
@@ -542,7 +583,12 @@ export class GwImageViewer extends GwElement {
       part: "dialog",
     },
     this.#stage,
+    this.#foot,
   );
+
+  readonly #layerSlot = h("slot", { name: "layer" });
+
+  readonly #footerSlot = h("slot", { name: "footer" });
 
   /** The picture showing, or the last that did while the next loads. */
   #picture: HTMLImageElement | undefined;
@@ -590,8 +636,11 @@ export class GwImageViewer extends GwElement {
   /** Steps to the picture `by` away, if there is one, and shows it whole. */
   #go(by: ImageStep) {
     const count = this.images.length;
-    const next = stepIndex(this.#clamped(count), by, count);
 
+    this.#to(stepIndex(this.#clamped(count), by, count));
+  }
+
+  #to(next: number | undefined) {
     if (next === undefined) return;
 
     this.#zoom?.whole();
@@ -833,13 +882,64 @@ export class GwImageViewer extends GwElement {
     this.#press = undefined;
 
     if (
-      this.#dialog.dataset.placement === "phone" ||
       Math.hypot(event.clientX - press.x, event.clientY - press.y) > pressSlack
     ) {
       return;
     }
 
+    const detail: PicturePress = {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      pointerType: event.pointerType,
+    };
+
+    const taken = !(this.#layers()[0] ?? this).dispatchEvent(
+      new CustomEvent("gw-image-press", {
+        detail,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }),
+    );
+
+    if (taken || this.#dialog.dataset.placement === "phone") return;
+
     this.#toggleActual(this.#fromMiddle(event.clientX, event.clientY));
+  };
+
+  #layers() {
+    return this.#layerSlot.assignedElements();
+  }
+
+  // Gives each layer the picture showing, once it's defined enough to take it
+  #handLayers() {
+    for (const layer of this.#layers()) {
+      void customElements.whenDefined(layer.localName).then(() => {
+        Object.assign(layer, {
+          pictures: this.#items,
+          image: this.#picture,
+        });
+      });
+    }
+  }
+
+  // A sheet over the viewer, such as a gw-annotation-card's, takes its bottom,
+  // so the picture shrinks to stay whole above it
+  readonly #onCovered = (event: Event) => {
+    if (!(event instanceof CustomEvent) || !this.#dialog.open) return;
+
+    event.preventDefault();
+
+    const { style } = this.#surface;
+    const taken = Number.parseFloat(style.marginBlockEnd) || 0;
+    const top = document.documentElement.clientHeight - event.detail.covered;
+    const bottom = this.#surface.getBoundingClientRect().bottom + taken;
+
+    style.marginBlockEnd = `${Math.max(0, bottom - top)}px`;
+  };
+
+  readonly #onUncovered = () => {
+    this.#surface.style.marginBlockEnd = "";
   };
 
   #clearLoad() {
@@ -903,6 +1003,7 @@ export class GwImageViewer extends GwElement {
 
     this.#zoom?.whole();
     this.#fit();
+    this.#handLayers();
   }
 
   #fail() {
@@ -987,6 +1088,8 @@ export class GwImageViewer extends GwElement {
     this.#stopControls = undefined;
     this.#picture?.remove();
     this.#picture = undefined;
+    this.#handLayers();
+    this.#onUncovered();
     this.#loading = undefined;
     this.#natural = { width: 0, height: 0 };
     this.#zoom?.whole();
@@ -1019,6 +1122,28 @@ export class GwImageViewer extends GwElement {
   protected override create(root: ShadowRoot) {
     const dialog = this.#dialog;
     const surface = this.#surface;
+
+    this.#surface.append(this.#layerSlot);
+    this.#foot.append(this.#footerSlot);
+    this.#layerSlot.addEventListener("slotchange", () => {
+      this.#handLayers();
+    });
+    this.#footerSlot.addEventListener("slotchange", () => {
+      this.#dialog.toggleAttribute(
+        "data-footer",
+        this.#footerSlot.assignedElements().length > 0,
+      );
+    });
+    this.addEventListener("gw-image-show", (event) => {
+      if (
+        event instanceof CustomEvent &&
+        event.detail.index !== this.#clamped(this.images.length)
+      ) {
+        this.#to(event.detail.index);
+      }
+    });
+    this.addEventListener("annotation-reveal", this.#onCovered);
+    this.addEventListener("annotation-close", this.#onUncovered);
 
     dialog.addEventListener("close", this.#onClose);
     // A press on the margin, or on the empty space around a picture that
