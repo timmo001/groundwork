@@ -13,6 +13,7 @@
     "./blume/demo-stage.astro": "./src/blume/demo-stage.astro",
     "./blume/header-search.astro": "./src/blume/header-search.astro",
     "./blume/home-banner.astro": "./src/blume/home-banner.astro",
+    "./blume/landing-opening.astro": "./src/blume/landing-opening.astro",
     "./blume/theme-picker.astro": "./src/blume/theme-picker.astro",
     "./blume/theme.css": "./src/blume/theme.css",
     "./blume/themes/*.css": "./src/blume/themes/*.css",
