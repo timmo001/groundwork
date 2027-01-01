@@ -150,6 +150,7 @@ const styles = css`
     content: "";
     position: absolute;
     inset: min(-4px, (100% - var(--gw-target-min, 0px)) / 2);
+    translate: var(--shift-x, 0) var(--shift-y, 0);
   }
 
   .handle[data-corner="nw"],
@@ -775,8 +776,33 @@ export class GwAnnotationPicture extends GwElement {
 
       const rect = within(handled.box);
 
-      handle.style.left = `${rect.x + (corner.endsWith("e") ? rect.width : 0)}px`;
-      handle.style.top = `${rect.y + (corner.startsWith("s") ? rect.height : 0)}px`;
+      const size = handle.offsetWidth || 14;
+      const reach =
+        Number.parseFloat(getComputedStyle(handle, "::after").width) || size;
+
+      // Kept whole inside the picture, and its hit area moved in from the edge:
+      // what hangs over is clipped, and not every browser lets it be pressed
+      const kept = (value: number, room: number) => {
+        const at = clamp(value, size / 2, Math.max(size / 2, room - size / 2));
+        const shift =
+          Math.max(0, reach / 2 - at) - Math.max(0, reach / 2 - (room - at));
+
+        return [at, shift] as const;
+      };
+
+      const [x, across] = kept(
+        rect.x + (corner.endsWith("e") ? rect.width : 0),
+        this.clientWidth,
+      );
+      const [y, down] = kept(
+        rect.y + (corner.startsWith("s") ? rect.height : 0),
+        this.clientHeight,
+      );
+
+      handle.style.left = `${x}px`;
+      handle.style.top = `${y}px`;
+      handle.style.setProperty("--shift-x", `${across}px`);
+      handle.style.setProperty("--shift-y", `${down}px`);
     }
 
     this.#here.hidden = pending === undefined;
