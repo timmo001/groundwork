@@ -166,38 +166,45 @@ export const makeDemo = async (options: MakeDemoOptions) => {
 
   await Bun.write(join(out, "markers.json"), JSON.stringify(takes, null, 2));
 
-  const music =
-    options.music === undefined ? undefined : resolve(options.music);
+  /** Renders one project of this take and checks what comes out. */
+  const render = async (name: string, music?: string) => {
+    const built = buildProject(demo, takes, cards, colors, music);
+    const project = join(out, `${name}.json`);
+    const video = join(out, `${name}.mp4`);
 
-  const built = buildProject(demo, takes, cards, colors, music);
-  const project = join(out, "project.json");
+    await Bun.write(project, JSON.stringify(built.project, null, 2));
 
-  await Bun.write(project, JSON.stringify(built.project, null, 2));
+    assertClean(checkProject(built, cards.values()), "The project");
+    await run([bloodshot, "project", "validate", project, "--preflight"]);
+    await run([bloodshot, "project", "render", project, "-o", video]);
+    timed(`render ${name}`);
+    assertClean(await checkClip(bloodshot, video), "The clip");
+    await run([
+      bloodshot,
+      "sheet",
+      "--in",
+      video,
+      "--every",
+      "2s",
+      "--cols",
+      "4",
+      "--tile-w",
+      "480",
+      "--labels",
+      "--out",
+      join(out, `${name}-sheet.png`),
+    ]);
+    timed(`check ${name}`);
 
-  assertClean(checkProject(built, cards.values()), "The project");
-  await run([bloodshot, "project", "validate", project, "--preflight"]);
+    return video;
+  };
 
-  const video = join(out, "out.mp4");
+  // Silent, and the same take again with the music under it if there is one.
+  const videos = [await render("silent")];
 
-  await run([bloodshot, "project", "render", project, "-o", video]);
-  timed("render");
-  assertClean(await checkClip(bloodshot, video), "The clip");
-  await run([
-    bloodshot,
-    "sheet",
-    "--in",
-    video,
-    "--every",
-    "2s",
-    "--cols",
-    "4",
-    "--tile-w",
-    "480",
-    "--labels",
-    "--out",
-    join(out, "sheet.png"),
-  ]);
-  timed("check");
+  if (options.music !== undefined) {
+    videos.push(await render("music", resolve(options.music)));
+  }
 
-  return { video, project, timings };
+  return { videos, timings };
 };
