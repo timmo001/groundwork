@@ -43,6 +43,64 @@
   color: var(--gw-docs-link, var(--blume-foreground));
 }
 
+/* Footnotes: a footnote number and its link back grow to 24px to press. A link
+   in a sentence keeps the line's height, so it stays there on touch screens too
+   rather than reaching the line below. The number grows by padding, so the text
+   around it doesn't move */
+.prose a[data-footnote-ref] {
+  padding-block: calc((1.5rem - 1em) / 2);
+  padding-inline: calc(0.75rem - 0.15em);
+  margin-inline: calc(0.15em - 0.75rem);
+}
+
+.prose a[data-footnote-backref] {
+  display: inline-block;
+  min-inline-size: 1.5rem;
+  line-height: 1.5rem;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+/* Blume hides the section's heading, so the list reads as part of the text */
+.prose section[data-footnotes] {
+  margin-block-start: 3rem;
+  border-block-start: 1px solid var(--blume-border);
+}
+
+.prose section[data-footnotes] > h2.sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 1.5rem 0 0.75rem;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+/* Show where a jump landed, on the footnote or back on its number */
+.prose section[data-footnotes] li:target {
+  position: relative;
+  z-index: 0;
+}
+
+.prose section[data-footnotes] li:target::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.25rem -0.5rem -0.25rem -2rem;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--blume-accent) 14%, transparent);
+}
+
+.prose sup:has(> a[data-footnote-ref]:target) {
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--blume-accent) 24%, transparent);
+  box-shadow: 0 0 0 0.25rem
+    color-mix(in oklab, var(--blume-accent) 24%, transparent);
+}
+
 /* Even out the lines of a heading that wraps. :where keeps it at no
    specificity, so a site's own rule wins */
 :where(main) :where(h1, h2, h3, h4, h5, h6) {
