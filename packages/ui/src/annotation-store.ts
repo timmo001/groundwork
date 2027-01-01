@@ -142,8 +142,8 @@ export class CommentStore extends EventTarget {
       },
     );
 
-    this.ready = this.#writing;
-    void this.ready.then(() => this.#recover());
+    // Loaded, and a send a closed page left behind put right
+    this.ready = this.#writing.then(() => this.#recover());
   }
 
   /** The comments, in the order of their numbers. */
@@ -216,15 +216,27 @@ export class CommentStore extends EventTarget {
         return;
       }
 
+      // A changed comment is a new thing to send, so it leaves its batch and a
+      // server doesn't drop it as a repeat
+      const { batch: _, ...fresh } = comment;
+
+      const next: Comment = {
+        ...fresh,
+        // A number is taken for good when it's first kept
+        number: kept?.comment.number ?? (await this.#number(comment.number)),
+        updated: Date.now(),
+        state: "draft",
+      };
+
+      const unchanged =
+        kept?.comment.text === comment.text &&
+        kept.comment.thumbsUp === comment.thumbsUp;
+
+      const batch = unchanged ? kept.comment.batch : undefined;
+
       await this.#put({
         subject: this.subject,
-        comment: {
-          ...comment,
-          // A number is taken for good when it's first kept
-          number: kept?.comment.number ?? (await this.#number(comment.number)),
-          updated: Date.now(),
-          state: "draft",
-        },
+        comment: batch === undefined ? next : { ...next, batch },
         pictures: pictures ?? kept?.pictures,
       });
     });
@@ -255,6 +267,8 @@ export class CommentStore extends EventTarget {
     this.#changed();
 
     try {
+      await this.ready;
+
       if (navigator.locks === undefined) return await this.#send(send);
 
       return await navigator.locks.request(
@@ -277,6 +291,10 @@ export class CommentStore extends EventTarget {
   // A send a closed page never finished reads as failed, once no tab holds
   // the lock
   async #recover() {
+    // The lock is only taken where there's something to put right, so a send
+    // elsewhere never finds it busy for nothing
+    if (!this.comments.some(({ state }) => state === "sending")) return;
+
     await navigator.locks?.request(
       `${this.#database}:${this.subject}`,
       { ifAvailable: true },
@@ -315,27 +333,35 @@ export class CommentStore extends EventTarget {
 
     const mark = (state: Comment["state"]) =>
       this.#queue(async () => {
-        for (const { comment, pictures } of unsent) {
+        for (const { comment } of unsent) {
+          const kept = this.#kept.get(comment.id);
+
           // One removed while it was on its way stays removed
-          if (state !== "sending" && !this.#kept.has(comment.id)) continue;
+          if (kept === undefined) continue;
 
           await this.#put({
-            subject: this.subject,
-            comment: { ...comment, state, batch: id },
-            pictures,
+            ...kept,
+            comment: { ...kept.comment, state, batch: id },
           });
         }
       });
 
     await mark("sending");
 
+    // As it's now kept, which nothing changes while it's sending
+    const going = unsent.flatMap(({ comment }) => {
+      const kept = this.#kept.get(comment.id);
+
+      return kept === undefined ? [] : [kept];
+    });
+
     const pictures = new Map(
-      unsent.flatMap(({ comment, pictures }) =>
+      going.flatMap(({ comment, pictures }) =>
         pictures === undefined ? [] : [[comment.id, pictures] as const],
       ),
     );
 
-    const comments = unsent
+    const comments = going
       .map(({ comment }) => comment)
       .toSorted((a, b) => a.number - b.number);
 
