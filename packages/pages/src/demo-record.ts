@@ -1021,11 +1021,14 @@ const recordTake = async (
 
   const shown = shots.slice(first);
 
+  // A quote in the path would otherwise end the name early.
+  const listed = (file: string) => `file '${file.replaceAll("'", "'\\''")}'`;
+
   const list = shown.flatMap((shot, index) => {
     const from = Math.max(0, shot.t - zero);
     const to = (shown[index + 1]?.t ?? zero + duration) - zero;
 
-    return [`file '${shot.file}'`, `duration ${Math.max(0.001, to - from)}`];
+    return [listed(shot.file), `duration ${Math.max(0.001, to - from)}`];
   });
 
   const last = shown.at(-1);
@@ -1033,7 +1036,7 @@ const recordTake = async (
   if (last === undefined) throw new Error(`${where}: nothing was recorded`);
 
   // The join drops the last duration unless its picture is listed again.
-  list.push(`file '${last.file}'`);
+  list.push(listed(last.file));
 
   await Bun.write(join(frames, "list.txt"), list.join("\n"));
 
