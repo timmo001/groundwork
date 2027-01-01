@@ -10,7 +10,7 @@ search:
     - Bloodshot
 ---
 
-`groundwork-pages demo` records an app's web page from a file that says what to press, and makes a video with a title card, captions, the pointer and key caps. The app's real controls are pressed in a headless browser, so the clip is made again after a change rather than recorded again by hand.
+`groundwork-pages demo` records an app's web page from a file that says what to press, and makes a video with a title card, captions, the pointer and key caps. The app's real controls are pressed in a headless browser[^playwright], so the clip is made again after a change rather than recorded again by hand.
 
 ## Video or live demo [#when]
 
@@ -113,7 +113,7 @@ bunx @timmo001/groundwork-pages demo docs/demos/example.demo.yml --base https://
 It writes to `docs/demos/.out/`, which stays out of Git:
 
 - `example-<hash>.mp4`, the clip, 1920x1080.
-- `example-<hash>.vtt`, its captions, timed from when each step really happened.
+- `example-<hash>.vtt`, its captions[^webvtt], timed from when each step really happened.
 - `example-<hash>.webp`, the poster.
 - `example-sheet.png`, a contact sheet to look at.
 
@@ -123,16 +123,16 @@ The command fails, naming the step, when text would be too small to read, a capt
 
 ### What it needs [#needs]
 
-- Bun, and Chromium or Chrome.
+- Bun, and Chromium: Playwright's own (`bunx playwright-core install chromium`), a real Chromium or Chrome binary, or the one `CHROMIUM_PATH` names.
 - ffmpeg.
-- [Bloodshot](https://github.com/anomalyco/bloodshot) 0.1.2 exactly, such as with `mise use github:anomalyco/bloodshot@0.1.2`.
+- [Bloodshot](https://github.com/anomalyco/bloodshot)[^bloodshot] 0.1.2 exactly, such as with `mise use github:anomalyco/bloodshot@0.1.2`.
 - A graphics card with a Vulkan driver, or a software one such as `vulkan-swrast`.
 
 Nothing is downloaded for you: the command says what's missing.
 
 ### Sound [#sound]
 
-`sound` is music that suits the app, never a voice. It's looped or cut to the clip's length, faded in and out, and mixed quietly under it, around -24 LUFS with no peak over -3 dB, which is checked in the finished file. It never plays by itself on a page. Its license has to allow publishing it in a video.
+`sound` is music that suits the app, never a voice. It's looped or cut to the clip's length, faded in and out, and mixed quietly under it, around -24 LUFS[^loudness] with no peak over -3 dB, which is checked in the finished file. It never plays by itself on a page. Its license has to allow publishing it in a video.
 
 ## Publish it [#publish]
 
@@ -177,3 +177,11 @@ bunx @timmo001/groundwork-pages demo check
 ```
 
 It names each clip whose demo file, sound or watched files changed since it was made, and each demo file with no clip, without recording anything. It exits with an error when there's one. A change that `watch` doesn't cover isn't seen.
+
+[^playwright]: The browser is driven with [Playwright](https://playwright.dev), by Microsoft.
+
+[^webvtt]: [WebVTT](https://www.w3.org/TR/webvtt1/), the W3C's caption format.
+
+[^bloodshot]: [Bloodshot](https://github.com/anomalyco/bloodshot), by Anomaly, lays out and renders the video.
+
+[^loudness]: Loudness as [EBU R 128](https://tech.ebu.ch/publications/r128) measures it, with [FFmpeg's ebur128 filter](https://ffmpeg.org/ffmpeg-filters.html#ebur128-1).

@@ -70,6 +70,15 @@ export const findSystemChromium = (explicit?: string): string | undefined => {
   return undefined;
 };
 
+/** Chromium's own binaries, where `/usr/bin` holds a wrapper script. */
+const chromiumBinaries = [
+  "/usr/lib/chromium/chromium",
+  "/usr/lib64/chromium-browser/chromium-browser",
+  "/opt/google/chrome/chrome",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+];
+
 /**
  * Launches headless Chromium via dynamically imported `playwright-core`,
  * preferring an installed Chromium binary and falling back to Playwright's own.
@@ -78,23 +87,36 @@ export const launchVideoBrowser = async (
   explicitExecutablePath?: string,
   purpose = "video rendering",
   extra: readonly string[] = [],
-  /** `keepSignals` leaves Ctrl+C to the caller, which cleans up more. */
-  { keepSignals = false }: { readonly keepSignals?: boolean } = {},
+  /**
+   * `demo` records as it will anywhere: Playwright's own Chromium or a real
+   * binary, never a wrapper that adds the user's flags and extensions, video
+   * decoded in software, and Ctrl+C left to the caller, which cleans up more.
+   */
+  { demo = false }: { readonly demo?: boolean } = {},
 ): Promise<Browser> => {
   const { chromium } = await import("playwright-core");
-  const systemPath = findSystemChromium(explicitExecutablePath);
 
   const options = {
     headless: true,
     args: [
       "--font-render-hinting=none",
       "--autoplay-policy=no-user-gesture-required",
+      // Hardware decoding fails in headless Chromium on some graphics cards.
+      ...(demo ? ["--disable-accelerated-video-decode"] : []),
       ...extra,
     ],
-    handleSIGINT: !keepSignals,
-    handleSIGTERM: !keepSignals,
-    handleSIGHUP: !keepSignals,
+    handleSIGINT: !demo,
+    handleSIGTERM: !demo,
+    handleSIGHUP: !demo,
   };
+
+  const systemPath = demo
+    ? [
+        explicitExecutablePath,
+        process.env.GW_VIDEO_BROWSER,
+        process.env.CHROMIUM_PATH,
+      ].find((each) => each !== undefined && each !== "" && existsSync(each))
+    : findSystemChromium(explicitExecutablePath);
 
   if (systemPath !== undefined) {
     return chromium.launch({ ...options, executablePath: systemPath });
@@ -103,6 +125,14 @@ export const launchVideoBrowser = async (
   try {
     return await chromium.launch(options);
   } catch (error) {
+    const real = demo
+      ? chromiumBinaries.find((each) => existsSync(each))
+      : undefined;
+
+    if (real !== undefined) {
+      return chromium.launch({ ...options, executablePath: real });
+    }
+
     const detail = error instanceof Error ? error.message : String(error);
 
     throw new Error(
