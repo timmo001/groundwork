@@ -176,7 +176,15 @@ export const makeDemo = async (options: MakeDemoOptions) => {
 
     assertClean(checkProject(built, cards.values()), "The project");
     await run([bloodshot, "project", "validate", project, "--preflight"]);
-    await run([bloodshot, "project", "render", project, "-o", video]);
+    await run([
+      bloodshot,
+      "project",
+      "render",
+      project,
+      "-o",
+      video,
+      "--replace",
+    ]);
     timed(`render ${name}`);
     assertClean(await checkClip(bloodshot, video), "The clip");
     await run([
