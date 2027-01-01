@@ -1,0 +1,152 @@
+---
+title: Comments
+description: Numbered marks on what someone is looking at, a card to write in, and a bar that sends them all at once.
+---
+
+Comments are for saying what's wrong or right with a thing where it is, then
+sending everything together. Each one has a numbered mark, a card to write it
+in, and a place in the list on the bar at the bottom. They're kept in the
+browser until they're sent.
+
+## Try it
+
+Press the picture, or **Comment in the middle**, type, and press **Comment** or
+Ctrl+Enter (Cmd+Enter on a Mac). The order screen is made up, and the send only
+pretends. **Change the picture** shows what happens to a comment whose picture
+is gone: it says it couldn't be placed and shows what you marked.
+
+<Demo id="annotations" layout="stack">
+  <div data-annotation-demo>
+    <div data-annotation-stage style={{ position: "relative", maxWidth: "25rem" }}>
+      <img data-no-zoom="" alt="A made-up order screen" style={{ display: "block", width: "100%", margin: 0 }} />
+    </div>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--gw-space-2)", alignItems: "center", marginBlock: "var(--gw-space-3)" }}>
+      <gw-button data-annotation-add="">Comment in the middle</gw-button>
+      <gw-button data-annotation-change="" appearance="outlined" variant="neutral">Change the picture</gw-button>
+      <gw-checkbox label="Fail the next send"></gw-checkbox>
+    </div>
+    <gw-annotation-card></gw-annotation-card>
+    <gw-annotation-bar></gw-annotation-bar>
+  </div>
+</Demo>
+
+## The parts
+
+| Element | What it is |
+| --- | --- |
+| `gw-annotation-mark` | The number, a button on what the comment is about |
+| `gw-annotation-card` | The text, a thumbs up, Delete and Comment |
+| `gw-annotation-bar` | How many aren't sent, Previous and Next, the list and Send |
+
+```html
+<gw-annotation-mark number="1"></gw-annotation-mark>
+<gw-annotation-mark number="2" state="sent"></gw-annotation-mark>
+<gw-annotation-mark number="3" state="failed"></gw-annotation-mark>
+<gw-annotation-mark number="4" state="unplaced"></gw-annotation-mark>
+```
+
+<Demo id="annotation-marks">
+  <gw-annotation-mark number="1"></gw-annotation-mark>
+  <gw-annotation-mark number="2" state="sent"></gw-annotation-mark>
+  <gw-annotation-mark number="3" state="failed"></gw-annotation-mark>
+  <gw-annotation-mark number="4" state="unplaced"></gw-annotation-mark>
+</Demo>
+
+A state never rests on color alone: sent, failed and unplaced marks have a sign
+in their corner, and each says its state in its name. The badge has a light and
+a dark stroke, so it shows on any picture.
+
+The card opens beside its mark, on the side with room. On a narrow or short
+screen it's a bottom sheet, and the page scrolls so the mark stays in view
+above it, on-screen keyboard included. Closing it keeps what's typed, and a new
+comment left empty leaves no mark.
+
+The bar sticks to the bottom of what scrolls, so put it last there. It takes
+its own room, so it never covers the end of the page.
+
+## In an app
+
+`annotationSession` joins a store to the card and bar. The app draws the marks
+where its comments are, and sends them.
+
+```ts
+import "@timmo001/groundwork-ui/define/gw-annotation-bar.js";
+import "@timmo001/groundwork-ui/define/gw-annotation-card.js";
+import "@timmo001/groundwork-ui/define/gw-annotation-mark.js";
+import { annotationSession } from "@timmo001/groundwork-ui/annotation-session.js";
+import { CommentStore } from "@timmo001/groundwork-ui/annotation-store.js";
+
+const session = annotationSession({
+  store: new CommentStore(`orders:${order.id}`),
+  card: document.querySelector("gw-annotation-card"),
+  bar: document.querySelector("gw-annotation-bar"),
+  draw: (comments) => drawMarks(comments),
+  anchor: (id) => markFor(id),
+  send: async (batch) => {
+    const response = await fetch("/comments", {
+      method: "POST",
+      headers: { "Idempotency-Key": batch.id },
+      body: toForm(batch),
+    });
+
+    return response.ok ? "sent" : "failed";
+  },
+});
+
+await session.start({
+  target: { _tag: "picture-box", picture: await pictureOf(image), box },
+  where: "Box on order.png",
+  pictures: await commentPictures(image, box),
+});
+```
+
+The store needs `effect`, an optional peer dependency. The elements don't.
+
+### Where a comment points
+
+A box is four numbers from 0 to 1 of the picture's own size, with the picture's
+hash and size, so it stays put at any size. `paintedIn` gives where an `<img>`
+paints its picture under `object-fit`, and `pointOnPicture` and `boxRect` turn
+window points into those numbers and back.
+
+A box goes back only on the same bytes: `samePicture` compares the hashes.
+Anything else couldn't be placed, which the app tells the store with
+`place(id, false)`. A picture from another site that can't be read has no hash,
+so its comments are only placed until the page is closed, and it sends the
+numbers without a crop.
+
+### What you do yourself
+
+- **Draw the marks**, and keep each element while its comment lasts, as the
+  card opens beside it and gives it the focus back.
+- **Send.** `send` gets a batch with an id, the comments, their pictures and
+  the whole thing as plain text. Answer `sent` or `failed`. A second press, or
+  a second tab, never sends while one is under way, and a retry of the same
+  comments has the same id, so a server can drop a repeat.
+- **Keep them on a server**, if they should follow the person to another
+  device. The store keeps them in this browser, which can drop a site's data,
+  such as Safari after a week away.
+- **Choose the subject**, what the comments are on, such as a page or a file.
+
+## What an agent gets
+
+`batch.text`, from `agentText`, is plain text with one block for each comment:
+
+```text
+[1/2 · picture box · placed]
+Picture: order-screen.png (400x260)
+Box: left 35%, top 25%, 30% x 35%
+Attached: the marked part, and the whole picture with the box on it
+Comment: Put Rye first.
+```
+
+## Accessibility and other languages
+
+Every mark is a button in the page, named with its number and state, and the
+list says the same. Sent and failed sends are announced. Esc closes the card,
+which gives the focus back to the mark. Every word is a `*-label` attribute on
+its element.
+
+## API reference
+
+<ElementApi tags={["gw-annotation-mark", "gw-annotation-card", "gw-annotation-bar"]} />

@@ -5,6 +5,9 @@
  */
 import "./gw-action-button.js";
 import "./gw-alert.js";
+import "./gw-annotation-bar.js";
+import "./gw-annotation-card.js";
+import "./gw-annotation-mark.js";
 import "./gw-app-bar.js";
 import "./gw-badge.js";
 import "./gw-banner.js";

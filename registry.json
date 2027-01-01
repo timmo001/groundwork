@@ -253,6 +253,48 @@
       "needs": ["ui-base"]
     },
     {
+      "name": "ui-annotation",
+      "kind": "element",
+      "description": "What a comment is, boxes on pictures, the IndexedDB store and plain text for an agent. The store needs effect",
+      "files": [
+        "packages/ui/src/annotation.ts",
+        "packages/ui/src/annotation-box.ts",
+        "packages/ui/src/annotation-picture.ts",
+        "packages/ui/src/annotation-schema.ts",
+        "packages/ui/src/annotation-session.ts",
+        "packages/ui/src/annotation-store.ts",
+        "packages/ui/src/annotation-text.ts"
+      ],
+      "needs": ["gw-annotation-bar", "gw-annotation-card"]
+    },
+    {
+      "name": "gw-annotation-mark",
+      "kind": "element",
+      "description": "A comment's number in a round badge, on what it's about",
+      "files": ["packages/ui/src/gw-annotation-mark.ts"],
+      "needs": ["ui-base"]
+    },
+    {
+      "name": "gw-annotation-card",
+      "kind": "element",
+      "description": "Where a comment is written, beside its mark or in a bottom sheet",
+      "files": [
+        "packages/ui/src/annotation.ts",
+        "packages/ui/src/gw-annotation-card.ts"
+      ],
+      "needs": ["ui-base", "gw-button", "gw-input", "gw-popover"]
+    },
+    {
+      "name": "gw-annotation-bar",
+      "kind": "element",
+      "description": "How many comments aren't sent, their list and one Send",
+      "files": [
+        "packages/ui/src/annotation.ts",
+        "packages/ui/src/gw-annotation-bar.ts"
+      ],
+      "needs": ["ui-base", "gw-annotation-mark", "gw-button"]
+    },
+    {
       "name": "gw-banner",
       "kind": "element",
       "description": "A slim bar across the top for app-wide state, such as a lost connection, a needed restart or a new version",
