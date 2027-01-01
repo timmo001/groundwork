@@ -118,7 +118,12 @@ describe("joinStage", () => {
   test("isn't on a stage without both parameters and a parent", () => {
     const options = { apply: () => null, first: () => null };
 
-    for (const search of ["", "?gw-stage=phone", "?gw-stage-start=5"]) {
+    for (const search of [
+      "",
+      "?gw-stage=phone",
+      "?gw-stage-start=5",
+      "?gw-stage=phone&gw-stage-start=",
+    ]) {
       fakeFrame(search);
       expect(joinStage(options)).toBeUndefined();
     }

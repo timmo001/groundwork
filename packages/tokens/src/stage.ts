@@ -130,7 +130,8 @@ export const joinStage = <Change>(
 ): Stage<Change> | undefined => {
   const params = new URLSearchParams(location.search);
   const name = params.get(stageParam);
-  const start = Number(params.get(stageStartParam) ?? Number.NaN);
+  // An empty one would read as 0, a run that began in 1970
+  const start = Number(params.get(stageStartParam)?.trim() || Number.NaN);
 
   if (!name || !Number.isFinite(start) || window.parent === window) return;
 
@@ -186,8 +187,16 @@ export const joinStage = <Change>(
       if (control && !left) then(control);
     };
 
-    if (found && "then" in found) void found.then(take);
-    else take(found);
+    if (found && "then" in found) {
+      void found.then(take, (reason) => {
+        console.error(
+          "joinStage: the demo's `first` or `apply` promise failed",
+          reason,
+        );
+      });
+    } else {
+      take(found);
+    }
   };
 
   const listen = (event: MessageEvent) => {
