@@ -323,7 +323,7 @@ Add a footnote when:
 - something on the page is someone else's work: code, an idea, a design, a
   picture or a pull request
 
-A link that already names its tool or page in the text needs none, and nor do
+A link that already names its tool or page in the text needs none, nor do
 your own pages.
 
 A footnote says who, which part is theirs, and links straight to it, with the
