@@ -1131,6 +1131,11 @@ export class GwImageViewer extends GwElement {
       button.hidden = count < 2;
     }
 
+    // Emptied, the group would still draw its border, as a dot
+    this.#previous
+      .closest("gw-control-group")
+      ?.toggleAttribute("hidden", count < 2);
+
     // A button that disables while it has focus hands it to the picture, so
     // the keys still work
     const refocus = [
