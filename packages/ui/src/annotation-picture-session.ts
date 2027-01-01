@@ -1,0 +1,152 @@
+/**
+ * Joins `gw-annotation-picture`s to a comment store, card and bar: new boxes
+ * open the card, moved ones are kept with new pictures of what they mark, and
+ * each comment goes back on the picture it was made on, or couldn't be placed.
+ *
+ * @module
+ */
+import { PictureBoxSchema } from "./annotation-schema.js";
+import { annotationSession } from "./annotation-session.js";
+import type { AnnotationSessionOptions } from "./annotation-session.js";
+import { commentPictures } from "./annotation-picture.js";
+import type { Comment } from "./annotation.js";
+import type {
+  BoxDetail,
+  GwAnnotationPicture,
+  StartDetail,
+} from "./gw-annotation-picture.js";
+
+export interface PictureAnnotationsOptions
+  extends Pick<AnnotationSessionOptions, "store" | "card" | "bar" | "send"> {
+  /**
+   * The pictures the store's comments are on. Give each set of pictures, such
+   * as a page's and a viewer's, a store of its own.
+   */
+  readonly pictures: readonly GwAnnotationPicture[];
+}
+
+/** Wires pictures to the shared parts. `stop` undoes it. */
+export const pictureAnnotations = ({
+  pictures,
+  store,
+  card,
+  bar,
+  send,
+}: PictureAnnotationsOptions) => {
+  const listening = new AbortController();
+  const { signal } = listening;
+  let last = pictures[0];
+
+  const showing = (id: string) =>
+    pictures.find((picture) => picture.boxOf(id) !== undefined);
+
+  const session = annotationSession({
+    store,
+    card,
+    bar,
+    send,
+    draw: async (comments) => {
+      for (const picture of pictures) picture.comments = comments;
+
+      // Nothing is lost until every picture has been read
+      if (pictures.some((picture) => picture.picture === undefined)) return;
+
+      await Promise.all(pictures.map((picture) => picture.updateComplete));
+
+      for (const comment of comments) {
+        store.place(
+          comment.id,
+          showing(comment.id) !== undefined ||
+            pictures.some((picture) => picture.elsewhere(comment)),
+        );
+      }
+    },
+    reveal: async (comment: Comment) => {
+      if (showing(comment.id) !== undefined) return;
+
+      await pictures
+        .find((picture) => picture.elsewhere(comment))
+        ?.reveal(comment);
+    },
+    anchor: (id) => showing(id)?.boxOf(id),
+    focus: (id) => showing(id)?.markOf(id),
+    discarded: () => last?.focus(),
+  });
+
+  for (const picture of pictures) {
+    picture.addEventListener(
+      "annotation-load",
+      () => void session.render(),
+      { signal },
+    );
+
+    picture.addEventListener(
+      "annotation-start",
+      (event) => {
+        if (!(event instanceof CustomEvent)) return;
+
+        const { box, text }: StartDetail = event.detail;
+        const { image, picture: shown } = picture;
+
+        if (image === undefined || shown === undefined) return;
+
+        last = picture;
+        void session.start({
+          target: PictureBoxSchema.make({ picture: shown, box }),
+          where: picture.where,
+          pictures: commentPictures(image, box),
+          text,
+        });
+      },
+      { signal },
+    );
+
+    picture.addEventListener(
+      "annotation-typed",
+      (event) => {
+        if (!(event instanceof CustomEvent)) return;
+
+        void session.type(event.detail.text);
+      },
+      { signal },
+    );
+
+    picture.addEventListener(
+      "annotation-open",
+      (event) => {
+        if (!(event instanceof CustomEvent)) return;
+
+        last = picture;
+        void session.open(event.detail.id);
+      },
+      { signal },
+    );
+
+    picture.addEventListener(
+      "annotation-box",
+      (event) => {
+        if (!(event instanceof CustomEvent)) return;
+
+        const { id, box }: BoxDetail = event.detail;
+        const { image, picture: shown } = picture;
+
+        if (image === undefined || shown === undefined) return;
+
+        void session.move(
+          id,
+          PictureBoxSchema.make({ picture: shown, box }),
+          commentPictures(image, box),
+        );
+      },
+      { signal },
+    );
+  }
+
+  return {
+    ...session,
+    stop: () => {
+      listening.abort();
+      session.stop();
+    },
+  };
+};

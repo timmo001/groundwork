@@ -89,6 +89,25 @@ Under **600px wide or 500px tall**, the same sizes as [every overlay](/component
 | Pinch | The browser's own zoom, which the viewer never blocks |
 | Drag | Pans a picture at actual size |
 
+## Comments
+
+The viewer can take [comments on its pictures](/components/annotations#in-the-image-viewer),
+off unless asked for. Its `layer` slot is for what goes over the picture and
+follows it, and its `footer` slot for what stays under it:
+
+```html
+<gw-image-viewer>
+  <gw-annotation-picture slot="layer"></gw-annotation-picture>
+  <gw-annotation-card slot="footer"></gw-annotation-card>
+  <gw-annotation-bar slot="footer"></gw-annotation-bar>
+</gw-image-viewer>
+```
+
+Something of your own can go in `layer` too. It's given `image`, the `<img>`
+showing, and `pictures`, what the viewer steps through. A press on the picture
+that doesn't move fires `gw-image-press` on it: cancel it to keep the zoom as it
+is.
+
 ## Keys
 
 Help lists them as a [key list](/components/text-keys-and-codes#key-list), and the dialog names them in `aria-keyshortcuts`.

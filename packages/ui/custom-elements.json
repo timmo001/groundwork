@@ -480,8 +480,50 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/annotation-picture-session.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "pictureAnnotations",
+          "parameters": [
+            {
+              "name": "{\n  pictures,\n  store,\n  card,\n  bar,\n  send,\n}",
+              "type": {
+                "text": "PictureAnnotationsOptions"
+              }
+            }
+          ],
+          "description": "Wires pictures to the shared parts. `stop` undoes it."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "pictureAnnotations",
+          "declaration": {
+            "name": "pictureAnnotations",
+            "module": "src/annotation-picture-session.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/annotation-picture.ts",
       "declarations": [
+        {
+          "kind": "function",
+          "name": "pictureName",
+          "parameters": [
+            {
+              "name": "url",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "The name a picture's address gives it."
+        },
         {
           "kind": "function",
           "name": "pictureOf",
@@ -537,6 +579,14 @@
         }
       ],
       "exports": [
+        {
+          "kind": "js",
+          "name": "pictureName",
+          "declaration": {
+            "name": "pictureName",
+            "module": "src/annotation-picture.ts"
+          }
+        },
         {
           "kind": "js",
           "name": "pictureOf",
@@ -632,7 +682,7 @@
           "name": "annotationSession",
           "parameters": [
             {
-              "name": "{\n  store,\n  card,\n  bar,\n  send,\n  draw,\n  anchor,\n  discarded,\n}",
+              "name": "{\n  store,\n  card,\n  bar,\n  send,\n  draw,\n  anchor,\n  focus,\n  reveal,\n  discarded,\n}",
               "type": {
                 "text": "AnnotationSessionOptions"
               }
@@ -780,7 +830,7 @@
               },
               "parameters": [
                 {
-                  "name": "{ target, where }",
+                  "name": "{ target, where, text = \"\" }",
                   "type": {
                     "text": "NewComment"
                   }
@@ -5023,7 +5073,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, styles, css` gw-popover { --gw-popover-width: var(--gw-annotation-card-width, 20rem); /* Light, so the mark and what's around it stay readable */ --gw-popover-backdrop: rgb(0 0 0 / 15%); /* Room over the sheet for the mark, at any text size */ --gw-adaptive-sheet-top-gap: calc( var(--gw-annotation-mark-size, 1.75rem) + 1.5rem ); } gw-button { --gw-button-scale: var(--gw-annotation-card-button-scale, 1); } /* A gap at the mark's side too, where it isn't a sheet */ @media (min-width: 600px) and (min-height: 500px) { gw-popover[data-beside]::part(surface) { margin-inline: var(--gw-space-2); } } `, ]",
+              "default": "[ base, styles, css` gw-popover { --gw-popover-width: var(--gw-annotation-card-width, 20rem); /* Light, so the mark and what's around it stay readable */ --gw-popover-backdrop: rgb(0 0 0 / 15%); /* Room over the sheet for the mark, at any text size */ --gw-adaptive-sheet-top-gap: calc( var(--gw-annotation-mark-size, 1.75rem) + 1.5rem ); } gw-button { --gw-button-scale: var(--gw-annotation-card-button-scale, 1); } /* Clear of a badge centred on the edge it opens beside, where it isn't a sheet */ @media (min-width: 600px) and (min-height: 500px) { gw-popover[data-beside] { --gw-popover-gap: calc( var(--gw-annotation-mark-size, 1.75rem) / 2 + var(--gw-space-2) ); } gw-popover[data-beside]::part(surface) { margin-inline: var(--gw-popover-gap); } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -5203,6 +5253,14 @@
             },
             {
               "kind": "field",
+              "name": "#back",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElement | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#cropUrl",
               "privacy": "private",
               "type": {
@@ -5242,9 +5300,16 @@
                   "type": {
                     "text": "Element"
                   }
+                },
+                {
+                  "name": "back",
+                  "optional": true,
+                  "type": {
+                    "text": "HTMLElement"
+                  }
                 }
               ],
-              "description": "Opens it for `comment`, beside `anchor`, its mark, or in the middle."
+              "description": "Opens it for `comment`, beside `anchor`, its mark or what's marked, or\nin the middle. Closing it focuses `back`, when that isn't the anchor."
             },
             {
               "kind": "method",
@@ -6385,6 +6450,1378 @@
           "declaration": {
             "name": "GwAnnotationMark",
             "module": "src/gw-annotation-mark.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/gw-annotation-picture.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A picture that takes comments. A mouse drags a box, or clicks one into\nplace and presses Comment here; a finger taps, while a swipe still scrolls.\nFrom the keyboard, Enter places a box, the arrows move it, Shift with them\nsizes it, typing or Enter writes the comment and Esc drops it. A box keeps\nits handles after its mark is pressed, and moves and resizes until it's\nsent.\n\nPut the `<img>` inside it. In a `gw-image-viewer`, put it empty in the\n`layer` slot, and it follows the picture through zoom and pan. It draws the\ncomments it's given and says what someone asked for; `pictureAnnotations`,\nfrom `annotation-picture-session.js`, joins it to a store, card and bar.",
+          "name": "GwAnnotationPicture",
+          "cssProperties": [
+            {
+              "description": "A box's light line and a handle's fill. Defaults to `#fff`.",
+              "name": "--gw-annotation-picture-line"
+            },
+            {
+              "description": "The dark line around them. Defaults to `#000`.",
+              "name": "--gw-annotation-picture-halo"
+            },
+            {
+              "description": "A handle's size. Defaults to `0.875rem`.",
+              "name": "--gw-annotation-picture-handle-size"
+            },
+            {
+              "description": "Scales Comment here. Defaults to `1`.",
+              "name": "--gw-annotation-picture-button-scale"
+            }
+          ],
+          "cssParts": [
+            {
+              "description": "What's drawn over the picture.",
+              "name": "layer"
+            },
+            {
+              "description": "The keyboard's button for a new box, around the picture.",
+              "name": "target"
+            },
+            {
+              "description": "A marked box.",
+              "name": "box"
+            },
+            {
+              "description": "A corner handle.",
+              "name": "handle"
+            },
+            {
+              "description": "A comment's `gw-annotation-mark`.",
+              "name": "mark"
+            },
+            {
+              "description": "The Comment here `gw-button`.",
+              "name": "here"
+            }
+          ],
+          "slots": [
+            {
+              "description": "The `<img>`. Empty in a viewer.",
+              "name": ""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "properties",
+              "type": {
+                "text": "Properties"
+              },
+              "static": true,
+              "default": "{ comments: { attribute: false }, disabled: { type: \"boolean\", reflect: true }, name: {}, targetLabel: { attribute: \"target-label\" }, hereLabel: { attribute: \"here-label\" }, whereLabel: { attribute: \"where-label\" }, positionLabel: { attribute: \"position-label\" }, placedLabel: { attribute: \"placed-label\" }, movedLabel: { attribute: \"moved-label\" }, droppedLabel: { attribute: \"dropped-label\" }, commentLabel: { attribute: \"comment-label\" }, draftLabel: { attribute: \"draft-label\" }, sendingLabel: { attribute: \"sending-label\" }, sentLabel: { attribute: \"sent-label\" }, failedLabel: { attribute: \"failed-label\" }, }",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "styles",
+              "type": {
+                "text": "readonly CSSStyleSheet[]"
+              },
+              "static": true,
+              "default": "[base, styles]",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "comments",
+              "type": {
+                "text": "readonly Comment[]"
+              },
+              "description": "The comments to draw, those on other pictures left out by their hash.",
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "targetLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Mark a spot on {name}\""
+            },
+            {
+              "kind": "field",
+              "name": "hereLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Comment here\""
+            },
+            {
+              "kind": "field",
+              "name": "whereLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Box on {name}\""
+            },
+            {
+              "kind": "field",
+              "name": "positionLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"{left}% from the left, {top}% from the top, {width}% wide, {height}% tall\""
+            },
+            {
+              "kind": "field",
+              "name": "placedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Box placed, {position}. Arrows move it, Shift with arrows sizes it. Type or press Enter to comment, Escape to drop it.\""
+            },
+            {
+              "kind": "field",
+              "name": "movedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Moved: {position}\""
+            },
+            {
+              "kind": "field",
+              "name": "droppedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Box removed\""
+            },
+            {
+              "kind": "field",
+              "name": "commentLabel",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "draftLabel",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "sendingLabel",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "sentLabel",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "failedLabel",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "#slot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#target",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#here",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#status",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#handles",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#layer",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#boxes",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, HTMLElement>()"
+            },
+            {
+              "kind": "field",
+              "name": "#marks",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, GwAnnotationMark>()"
+            },
+            {
+              "kind": "field",
+              "name": "#pending",
+              "privacy": "private",
+              "type": {
+                "text": "Promise<void> | undefined"
+              },
+              "description": "A box placed but not yet asked for a comment.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#pendingBox",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#active",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "The comment whose box has the handles."
+            },
+            {
+              "kind": "field",
+              "name": "#given",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLImageElement | undefined"
+              },
+              "description": "Given by a viewer, rather than found in the slot."
+            },
+            {
+              "kind": "field",
+              "name": "#image",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLImageElement | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#picture",
+              "privacy": "private",
+              "type": {
+                "text": "Picture | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#others",
+              "privacy": "private",
+              "type": {
+                "text": "readonly { src: string; name?: string }[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#watching",
+              "privacy": "private",
+              "type": {
+                "text": "AbortController | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#observers",
+              "privacy": "private",
+              "type": {
+                "text": "(MutationObserver | ResizeObserver)[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#pointer",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "What last pressed the picture: a click doesn't say in every browser."
+            },
+            {
+              "kind": "field",
+              "name": "#menu",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "A long press's menu opened, so letting go isn't a tap."
+            },
+            {
+              "kind": "field",
+              "name": "#typed",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Keys pressed after starting a comment, before its field has them."
+            },
+            {
+              "kind": "field",
+              "name": "#moving",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether a box is held now, and whether it went anywhere."
+            },
+            {
+              "kind": "field",
+              "name": "#dragged",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "image",
+              "description": "The picture it's over. A viewer sets this; otherwise it's the `<img>` inside."
+            },
+            {
+              "kind": "field",
+              "name": "pictures",
+              "description": "Every picture a viewer steps through, which it sets."
+            },
+            {
+              "kind": "field",
+              "name": "picture",
+              "description": "Which picture shows, once its bytes are read.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "where",
+              "description": "What a comment on this picture is on, in a few words.",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "elsewhere",
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment"
+                  }
+                }
+              ],
+              "description": "Whether a comment was made on another picture the viewer has."
+            },
+            {
+              "kind": "method",
+              "name": "reveal",
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment"
+                  }
+                }
+              ],
+              "description": "Asks the viewer for the picture a comment is on, and waits for it."
+            },
+            {
+              "kind": "method",
+              "name": "boxOf",
+              "return": {
+                "type": {
+                  "text": "HTMLElement | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The drawn box of a comment shown here."
+            },
+            {
+              "kind": "method",
+              "name": "markOf",
+              "return": {
+                "type": {
+                  "text": "HTMLElement | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The mark of a comment shown here."
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": true,
+                  "type": {
+                    "text": "FocusOptions"
+                  }
+                }
+              ],
+              "description": "Focuses the button for a new box."
+            },
+            {
+              "kind": "method",
+              "name": "create",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "root",
+                  "type": {
+                    "text": "ShadowRoot | HTMLElement"
+                  }
+                }
+              ],
+              "description": "Builds the shadow root's content once, on first connection.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "update",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "changed",
+                  "type": {
+                    "text": "ReadonlySet<string>"
+                  }
+                }
+              ],
+              "description": "Sets what the changed properties affect.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#slotted",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#unwatch",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#watch",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "image",
+                  "type": {
+                    "text": "HTMLImageElement | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#read",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "image",
+                  "type": {
+                    "text": "HTMLImageElement"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#placed",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#indexOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#painted",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Rect | undefined"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#layout",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#badge",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "mark",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "rect",
+                  "type": {
+                    "text": "Rect"
+                  }
+                },
+                {
+                  "name": "rtl",
+                  "type": {
+                    "text": "boolean"
+                  }
+                },
+                {
+                  "name": "taken",
+                  "type": {
+                    "text": "{ x: number; y: number }[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#drawn",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#activate",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#position",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "box",
+                  "type": {
+                    "text": "Box"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#announce",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "box",
+                  "optional": true,
+                  "type": {
+                    "text": "Box"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#place",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "point",
+                  "type": {
+                    "text": "{ x: number; y: number }"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#start",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "text",
+                  "default": "\"\""
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#drop",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#changed",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "return": {
+                "type": {
+                  "text": "Box"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "box",
+                  "type": {
+                    "text": "Box"
+                  }
+                },
+                {
+                  "name": "how",
+                  "type": {
+                    "text": "Corner | \"move\""
+                  }
+                },
+                {
+                  "name": "across",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "down",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "painted",
+                  "type": {
+                    "text": "Rect"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#movableAt",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "clientX",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "clientY",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#drag",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "element",
+                  "type": {
+                    "text": "Element"
+                  }
+                },
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "PointerEvent"
+                  }
+                },
+                {
+                  "name": "how",
+                  "type": {
+                    "text": "Corner | \"move\""
+                  }
+                },
+                {
+                  "name": "from",
+                  "type": {
+                    "text": "Box"
+                  }
+                },
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                },
+                {
+                  "name": "pressed",
+                  "optional": true,
+                  "type": {
+                    "text": "() => void"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#draggable",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "element",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "how",
+                  "type": {
+                    "text": "() => Corner | undefined"
+                  }
+                },
+                {
+                  "name": "own",
+                  "optional": true,
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onPointerDown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onHover",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#draw",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "box",
+                  "type": {
+                    "text": "Box"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onClick",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onPress",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#tap",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "#onKeydown",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#emit",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "detail",
+                  "type": {
+                    "text": "unknown"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "field",
+              "name": "shadow",
+              "type": {
+                "text": "boolean"
+              },
+              "static": true,
+              "default": "true",
+              "description": "Whether to attach a shadow root. Light DOM elements set this false.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "shadowRootOptions",
+              "type": {
+                "text": "ShadowRootInit"
+              },
+              "static": true,
+              "default": "{ mode: \"open\" }",
+              "description": "How the shadow root is attached.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "define",
+              "static": true,
+              "parameters": [
+                {
+                  "name": "tag",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Adds the property accessors, then defines the element. A tag another\nclass already holds is left to it, with a console warning.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#values",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#defaults",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, PropertyValue>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#unreflected",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Set<string>()",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#created",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#queued",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#reflecting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#resolveUpdated",
+              "privacy": "private",
+              "type": {
+                "text": "() => void"
+              },
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#updated",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Promise<void>((resolve) => { this.#resolveUpdated = resolve; })",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "renderRoot",
+              "type": {
+                "text": "ShadowRoot | HTMLElement"
+              },
+              "readonly": true,
+              "description": "The shadow root, or the element itself for a light DOM element.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#own",
+              "privacy": "private",
+              "type": {
+                "text": "typeof GwElement"
+              },
+              "readonly": true,
+              "description": "The element's own class, for its static properties and styles.",
+              "default": "new.target",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#early",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, unknown>()",
+              "description": "Properties set before the element upgraded, such as by a template that\nrenders it before its module loads. They sit on the instance, where the\nsubclass's constructor defaults would overwrite them, so they're taken\noff here and set through the accessors once it connects.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "updateComplete",
+              "description": "Resolves once the pending update has run, or the first one before it connects.",
+              "readonly": true,
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "defaultOf",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The value a property returns to when its attribute is removed. Defaults\nto the value it was given in the constructor.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "requestUpdate",
+              "parameters": [
+                {
+                  "name": "names",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ],
+              "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#flush",
+              "privacy": "private",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "#setProperty",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "PropertyOptions"
+                  }
+                },
+                {
+                  "name": "value",
+                  "type": {
+                    "text": "PropertyValue"
+                  }
+                }
+              ],
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "gw-image-show",
+              "type": {
+                "text": "CustomEvent"
+              }
+            },
+            {
+              "name": "annotation-load",
+              "type": {
+                "text": "Event"
+              },
+              "description": "The picture showing was read, so `picture` says which it is."
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "CustomEvent"
+              }
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ box: Box, text: string }>"
+              },
+              "description": "A new comment was asked for on `box`.",
+              "name": "annotation-start"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ text: string }>"
+              },
+              "description": "More was typed before the comment's field took the cursor.",
+              "name": "annotation-typed"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ id: string }>"
+              },
+              "description": "A mark was pressed.",
+              "name": "annotation-open"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ id: string, box: Box }>"
+              },
+              "description": "A comment's box was moved or resized.",
+              "name": "annotation-box"
+            }
+          ],
+          "attributes": [
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "No boxes or marks, and the picture behaves as if it weren't here.",
+              "name": "disabled"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The picture's name. Defaults to its file name, or its name in a viewer.",
+              "name": "name"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The keyboard and screen reader's button for a new box, with `{name}`. Defaults to `Mark a spot on {name}`.",
+              "name": "target-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The button under a new box. Defaults to `Comment here`.",
+              "name": "here-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "What a comment is on, with `{name}`. Defaults to `Box on {name}`.",
+              "name": "where-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Where a box is, with `{left}`, `{top}`, `{width}` and `{height}` in percent.",
+              "name": "position-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Announced for a new box, with `{position}`.",
+              "name": "placed-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Announced after a move, with `{position}`.",
+              "name": "moved-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Announced when a new box is dropped. Defaults to `Box removed`.",
+              "name": "dropped-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Each mark's `label`.",
+              "name": "comment-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Each mark's `draft-label`.",
+              "name": "draft-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Each mark's `sending-label`.",
+              "name": "sending-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Each mark's `sent-label`.",
+              "name": "sent-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Each mark's `failed-label`.",
+              "name": "failed-label"
+            }
+          ],
+          "superclass": {
+            "name": "GwElement",
+            "module": "/src/element.js"
+          },
+          "tagName": "gw-annotation-picture",
+          "customElement": true,
+          "summary": "A picture that takes comments on boxes."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "GwAnnotationPicture",
+          "declaration": {
+            "name": "GwAnnotationPicture",
+            "module": "src/gw-annotation-picture.ts"
           }
         }
       ]
@@ -30018,6 +31455,10 @@
           ],
           "cssParts": [
             {
+              "description": "What holds the `footer` slot, there only when it's filled.",
+              "name": "footer"
+            },
+            {
               "description": "The dialog, covering the window.",
               "name": "dialog"
             },
@@ -30078,6 +31519,14 @@
             {
               "description": "Buttons beside the others in the header, such as Share or Delete.",
               "name": "actions"
+            },
+            {
+              "description": "What goes over the picture and follows it, such as a `gw-annotation-picture`. Each element here is given `image`, the `<img>` showing, and `pictures`, what the viewer steps through.",
+              "name": "layer"
+            },
+            {
+              "description": "What stays under the picture, inside the viewer, such as a `gw-annotation-bar` and `gw-annotation-card`.",
+              "name": "footer"
             }
           ],
           "members": [
@@ -30101,7 +31550,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` dialog { inset: 0; /* A page wider than a phone's screen widens what fixed elements fill, so it keeps to the screen's width, as a bottom sheet does */ inset-inline-end: max(0px, 100% - 100vw); inset-block-end: max(0px, 100% - 100dvh); box-sizing: border-box; width: auto; max-width: none; height: auto; max-height: none; padding: var(--gw-image-viewer-margin, var(--gw-space-3)); margin: 0; overflow: hidden; color: var(--gw-color-text-primary); background: transparent; border: 0; } dialog::backdrop { background: var(--gw-image-viewer-backdrop, rgb(0 0 0 / 85%)); } /* Fades in and out, the backdrop with it */ dialog, dialog::backdrop { opacity: 0; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } dialog[open], dialog[open]::backdrop { opacity: 1; } dialog[open] { display: block; } @starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } } .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gw-space-2); block-size: 100%; min-block-size: 0; } .bar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2) var(--gw-space-3); align-items: center; padding: var(--gw-space-2) var(--gw-space-3); background: var( --gw-image-viewer-bar-background, var(--gw-color-surface-overlay) ); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .title { display: flex; flex: 1 1 10rem; gap: var(--gw-space-2); align-items: baseline; min-inline-size: 0; } h2 { min-inline-size: 0; margin: 0; overflow: hidden; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-overflow: ellipsis; white-space: nowrap; } .count { flex: none; font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); font-variant-numeric: tabular-nums; } .tools { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .tools slot { display: contents; } .close { --gw-button-scale: 0.8; } .surface { position: relative; display: grid; place-items: center; min-block-size: 0; overflow: hidden; outline: none; border-radius: var(--gw-radius-panel); user-select: none; /* The browser's own pinch zoom stays; a finger's drag is the picture's own, or a swipe, never a scroll */ touch-action: pinch-zoom; } /* Zoomed, a pinch is the picture's own too */ .surface[data-zoomed] { touch-action: none; } .surface > * { grid-area: 1 / 1; } .picture { display: block; max-inline-size: none; max-block-size: none; border-radius: var(--gw-image-viewer-radius, var(--gw-radius-control)); -webkit-user-drag: none; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing); } .surface[data-zoomable] .picture { cursor: zoom-in; } .surface[data-zoomed] .picture { cursor: zoom-out; } .surface[data-movable] .picture { cursor: grab; } .surface[data-movable] .picture:active { cursor: grabbing; } .surface[data-loading] .picture { opacity: var(--gw-image-viewer-dimmed, 0.45); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; pointer-events: none; } .message { padding: var(--gw-space-2) var(--gw-space-4); margin: 0; font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border-radius: var(--gw-radius-pill); } /* A phone fills the screen, clear of its cutouts and corners, with the controls over the picture */ dialog[data-placement=\"phone\"] { padding: 0; } [data-placement=\"phone\"] .stage { position: relative; display: block; } [data-placement=\"phone\"] .surface { position: absolute; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); border-radius: 0; } [data-placement=\"phone\"] .picture { border-radius: 0; } [data-placement=\"phone\"] .bar { --gw-overlay-controls-background: var( --gw-image-viewer-bar-background, alpha(from var(--gw-color-surface-overlay) / 0.88) ); border: 0; border-radius: 0; } `, ]",
+              "default": "[ base, css` dialog { inset: 0; /* A page wider than a phone's screen widens what fixed elements fill, so it keeps to the screen's width, as a bottom sheet does */ inset-inline-end: max(0px, 100% - 100vw); inset-block-end: max(0px, 100% - 100dvh); box-sizing: border-box; width: auto; max-width: none; height: auto; max-height: none; padding: var(--gw-image-viewer-margin, var(--gw-space-3)); margin: 0; overflow: hidden; color: var(--gw-color-text-primary); background: transparent; border: 0; } dialog::backdrop { background: var(--gw-image-viewer-backdrop, rgb(0 0 0 / 85%)); } /* Fades in and out, the backdrop with it */ dialog, dialog::backdrop { opacity: 0; transition: opacity var(--gw-motion-normal) var(--gw-motion-easing), display var(--gw-motion-normal) allow-discrete, overlay var(--gw-motion-normal) allow-discrete; } dialog[open], dialog[open]::backdrop { opacity: 1; } dialog[open] { display: block; } @starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } } .stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gw-space-2); block-size: 100%; min-block-size: 0; } .bar { display: flex; flex-wrap: wrap; gap: var(--gw-space-2) var(--gw-space-3); align-items: center; padding: var(--gw-space-2) var(--gw-space-3); background: var( --gw-image-viewer-bar-background, var(--gw-color-surface-overlay) ); border: var(--gw-border-width) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-panel); } .title { display: flex; flex: 1 1 10rem; gap: var(--gw-space-2); align-items: baseline; min-inline-size: 0; } h2 { min-inline-size: 0; margin: 0; overflow: hidden; font-size: var(--gw-font-size-m); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); text-overflow: ellipsis; white-space: nowrap; } .count { flex: none; font-size: var(--gw-font-size-s); color: var(--gw-color-text-secondary); font-variant-numeric: tabular-nums; } .tools { display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .tools slot { display: contents; } .close { --gw-button-scale: 0.8; } .surface { position: relative; display: grid; place-items: center; min-block-size: 0; overflow: hidden; outline: none; border-radius: var(--gw-radius-panel); user-select: none; /* The browser's own pinch zoom stays; a finger's drag is the picture's own, or a swipe, never a scroll */ touch-action: pinch-zoom; } /* Zoomed, a pinch is the picture's own too */ .surface[data-zoomed] { touch-action: none; } .surface > * { grid-area: 1 / 1; } .picture { display: block; max-inline-size: none; max-block-size: none; border-radius: var(--gw-image-viewer-radius, var(--gw-radius-control)); -webkit-user-drag: none; transition: opacity var(--gw-motion-fast) var(--gw-motion-easing); } .surface[data-zoomable] .picture { cursor: zoom-in; } .surface[data-zoomed] .picture { cursor: zoom-out; } .surface[data-movable] .picture { cursor: grab; } .surface[data-movable] .picture:active { cursor: grabbing; } .surface[data-loading] .picture { opacity: var(--gw-image-viewer-dimmed, 0.45); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; pointer-events: none; } .message { padding: var(--gw-space-2) var(--gw-space-4); margin: 0; font-size: var(--gw-font-size-s); color: var(--gw-color-text-primary); background: var(--gw-color-surface-overlay); border-radius: var(--gw-radius-pill); } /* A phone fills the screen, clear of its cutouts and corners, with the controls over the picture */ dialog[data-placement=\"phone\"] { padding: 0; } /* Under the stage, so a phone's controls over the picture stay clear */ .foot { flex: none; min-inline-size: 0; } dialog:not([data-footer]) > .foot { display: none; } dialog[open][data-footer] { display: flex; flex-direction: column; gap: var(--gw-space-2); } dialog[data-footer] > .stage { flex: 1 1 0; block-size: auto; } dialog[data-footer][data-placement=\"phone\"] { gap: 0; } [data-placement=\"phone\"] .stage { position: relative; display: block; } [data-placement=\"phone\"] .surface { position: absolute; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); border-radius: 0; } [data-placement=\"phone\"] .picture { border-radius: 0; } [data-placement=\"phone\"] .bar { --gw-overlay-controls-background: var( --gw-image-viewer-bar-background, alpha(from var(--gw-color-surface-overlay) / 0.88) ); border: 0; border-radius: 0; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30303,6 +31752,12 @@
             },
             {
               "kind": "field",
+              "name": "#foot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
               "name": "#bar",
               "privacy": "private",
               "readonly": true
@@ -30316,6 +31771,18 @@
             {
               "kind": "field",
               "name": "#dialog",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#layerSlot",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#footerSlot",
               "privacy": "private",
               "readonly": true
             },
@@ -30474,6 +31941,19 @@
               "description": "Steps to the picture `by` away, if there is one, and shows it whole."
             },
             {
+              "kind": "method",
+              "name": "#to",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "next",
+                  "type": {
+                    "text": "number | undefined"
+                  }
+                }
+              ]
+            },
+            {
               "kind": "field",
               "name": "#area",
               "privacy": "private",
@@ -30567,6 +32047,28 @@
             {
               "kind": "field",
               "name": "#onPointerUp",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#layers",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#handLayers",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#onCovered",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#onUncovered",
               "privacy": "private",
               "readonly": true
             },
@@ -30974,6 +32476,13 @@
               },
               "description": "When it closes.",
               "name": "close"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<{ clientX: number, clientY: number, pointerType: string }>"
+              },
+              "description": "A press on the picture that didn't move, from the `layer` slot's first element. Cancel it to keep the zoom and controls as they are.",
+              "name": "gw-image-press"
             }
           ],
           "attributes": [
@@ -64996,6 +66505,14 @@
           "name": "*",
           "declaration": {
             "name": "*",
+            "module": "src/gw-annotation-picture.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "*",
+          "declaration": {
+            "name": "*",
             "module": "src/gw-action-button.js"
           }
         },
@@ -71782,6 +73299,12 @@
     {
       "kind": "javascript-module",
       "path": "src/define/gw-annotation-mark.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/define/gw-annotation-picture.ts",
       "declarations": [],
       "exports": []
     },

@@ -260,12 +260,17 @@
         "packages/ui/src/annotation.ts",
         "packages/ui/src/annotation-box.ts",
         "packages/ui/src/annotation-picture.ts",
+        "packages/ui/src/annotation-picture-session.ts",
         "packages/ui/src/annotation-schema.ts",
         "packages/ui/src/annotation-session.ts",
         "packages/ui/src/annotation-store.ts",
         "packages/ui/src/annotation-text.ts"
       ],
-      "needs": ["gw-annotation-bar", "gw-annotation-card"]
+      "needs": [
+        "gw-annotation-bar",
+        "gw-annotation-card",
+        "gw-annotation-picture"
+      ]
     },
     {
       "name": "gw-annotation-mark",
@@ -293,6 +298,23 @@
         "packages/ui/src/gw-annotation-bar.ts"
       ],
       "needs": ["ui-base", "gw-annotation-mark", "gw-button"]
+    },
+    {
+      "name": "gw-annotation-picture",
+      "kind": "element",
+      "description": "Boxes on a picture that take comments, on a page or in the image viewer",
+      "files": [
+        "packages/ui/src/annotation.ts",
+        "packages/ui/src/annotation-box.ts",
+        "packages/ui/src/annotation-picture.ts",
+        "packages/ui/src/gw-annotation-picture.ts"
+      ],
+      "needs": [
+        "ui-base",
+        "gw-annotation-mark",
+        "gw-button",
+        "gw-image-viewer"
+      ]
     },
     {
       "name": "gw-banner",

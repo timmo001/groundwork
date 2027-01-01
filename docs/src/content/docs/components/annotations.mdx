@@ -10,23 +10,30 @@ browser until they're sent.
 
 ## Try it
 
-Press the picture, or **Comment in the middle**, type, and press **Comment** or
-Ctrl+Enter (Cmd+Enter on a Mac). The order screen is made up, and the send only
-pretends. **Change the picture** shows what happens to a comment whose picture
-is gone: it says it couldn't be placed and shows what you marked.
+Drag a box on the picture with a mouse, or press or tap it and then **Comment
+here**. Type, and press **Comment** or Ctrl+Enter (Cmd+Enter on a Mac). The
+order screen is made up, and the send only pretends. **Open large** shows the
+same comments in the [image viewer](/components/image-viewer). **Change the
+picture** shows what happens to a comment whose picture is gone: it says it
+couldn't be placed and shows what you marked.
 
 <Demo id="annotations" layout="stack">
   <div data-annotation-demo>
-    <div data-annotation-stage style={{ position: "relative", maxWidth: "25rem" }}>
-      <img data-no-zoom="" alt="A made-up order screen" style={{ display: "block", width: "100%", margin: 0 }} />
-    </div>
+    <gw-annotation-picture name="order-screen.svg" style={{ maxWidth: "25rem" }}>
+      <img data-no-zoom="" alt="A made-up order screen" style={{ width: "100%", margin: 0 }} />
+    </gw-annotation-picture>
     <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--gw-space-2)", alignItems: "center", marginBlock: "var(--gw-space-3)" }}>
-      <gw-button data-annotation-add="">Comment in the middle</gw-button>
+      <gw-button data-annotation-open="">Open large</gw-button>
       <gw-button data-annotation-change="" appearance="outlined" variant="neutral">Change the picture</gw-button>
       <gw-checkbox label="Fail the next send"></gw-checkbox>
     </div>
     <gw-annotation-card></gw-annotation-card>
     <gw-annotation-bar></gw-annotation-bar>
+    <gw-image-viewer>
+      <gw-annotation-picture slot="layer"></gw-annotation-picture>
+      <gw-annotation-card slot="footer"></gw-annotation-card>
+      <gw-annotation-bar slot="footer"></gw-annotation-bar>
+    </gw-image-viewer>
   </div>
 </Demo>
 
@@ -34,6 +41,7 @@ is gone: it says it couldn't be placed and shows what you marked.
 
 | Element | What it is |
 | --- | --- |
+| `gw-annotation-picture` | Boxes and marks on a picture |
 | `gw-annotation-mark` | The number, a button on what the comment is about |
 | `gw-annotation-card` | The text, a thumbs up, Delete and Comment |
 | `gw-annotation-bar` | How many aren't sent, Previous and Next, the list and Send |
@@ -64,10 +72,85 @@ comment left empty leaves no mark.
 The bar sticks to the bottom of what scrolls, so put it last there. It takes
 its own room, so it never covers the end of the page.
 
-## In an app
+## On a picture
 
-`annotationSession` joins a store to the card and bar. The app draws the marks
-where its comments are, and sends them.
+Wrap an `<img>` in `gw-annotation-picture`, and `pictureAnnotations` joins it
+to a store, the card and the bar. The app only sends.
+
+```html
+<gw-annotation-picture name="order.png">
+  <img src="/order.png" alt="The order screen" />
+</gw-annotation-picture>
+<gw-annotation-card></gw-annotation-card>
+<gw-annotation-bar></gw-annotation-bar>
+```
+
+```ts
+import "@timmo001/groundwork-ui/define/gw-annotation-bar.js";
+import "@timmo001/groundwork-ui/define/gw-annotation-card.js";
+import "@timmo001/groundwork-ui/define/gw-annotation-picture.js";
+import { pictureAnnotations } from "@timmo001/groundwork-ui/annotation-picture-session.js";
+import { CommentStore } from "@timmo001/groundwork-ui/annotation-store.js";
+
+pictureAnnotations({
+  pictures: [document.querySelector("gw-annotation-picture")],
+  store: new CommentStore(`orders:${order.id}`),
+  card: document.querySelector("gw-annotation-card"),
+  bar: document.querySelector("gw-annotation-bar"),
+  send,
+});
+```
+
+| | To place a box | To comment on it |
+| --- | --- | --- |
+| Mouse | Drag one, or click | Letting go of a drag opens the card. After a click, press **Comment here** |
+| Finger | Tap. A swipe still scrolls | Press **Comment here** |
+| Keyboard | Tab to the picture and press Enter | Type, or press Enter |
+
+A new box has corner handles. The arrows move it, Shift with the arrows sizes
+it, and Esc drops it. Nothing is kept until the comment has something in it.
+
+A kept box gets its handles back when its mark is pressed or focused. Drag
+inside it to move it, or a corner to size it, where its mark is one of the
+corners. A sent comment stays where it was made and can't be moved. Where two
+marks would cover each other, one sits beside its corner, and the one under
+the pointer or in focus comes to the front.
+
+A long press and a right click on the picture stay the page's own. Set
+`disabled` to take the comments away.
+
+### In the image viewer
+
+Put an empty `gw-annotation-picture` in a
+[`gw-image-viewer`](/components/image-viewer)'s `layer` slot, and the card and
+bar in its `footer` slot, so they work while it's open.
+
+```html
+<gw-image-viewer>
+  <gw-annotation-picture slot="layer"></gw-annotation-picture>
+  <gw-annotation-card slot="footer"></gw-annotation-card>
+  <gw-annotation-bar slot="footer"></gw-annotation-bar>
+</gw-image-viewer>
+```
+
+Join them with their own `pictureAnnotations`, with their own `CommentStore`.
+Stores with the same subject keep in step. The boxes follow the picture as it
+zooms and pans, and a press marks instead of changing the zoom: Ctrl and the
+wheel, a pinch, the keys and the zoom button still zoom. A mouse drag draws, so
+the wheel or a finger moves a zoomed picture. Previous and Next on the bar turn
+to the picture a comment is on.
+
+### More than one picture
+
+Give `pictureAnnotations` every picture the store's comments are on. A comment
+goes back on the picture with the same bytes, and one whose picture is none of
+them couldn't be placed. A viewer does the same over every picture it steps
+through, by name.
+
+## Anywhere else
+
+`annotationSession` joins a store to the card and bar for a surface of your
+own. The app draws the marks where its comments are, and sends them.
 
 ```ts
 import "@timmo001/groundwork-ui/define/gw-annotation-bar.js";
@@ -143,10 +226,12 @@ Comment: Put Rye first.
 ## Accessibility and other languages
 
 Every mark is a button in the page, named with its number and state, and the
-list says the same. Sent and failed sends are announced. Esc closes the card,
-which gives the focus back to the mark. Every word is a `*-label` attribute on
-its element.
+list says the same. A picture has one more button, to mark a spot on it from
+the keyboard or a screen reader, and says where a box is as it's placed and
+moved. Sent and failed sends are announced. Esc closes the card, which gives
+the focus back to the mark. Every word is a `*-label` attribute on its
+element.
 
 ## API reference
 
-<ElementApi tags={["gw-annotation-mark", "gw-annotation-card", "gw-annotation-bar"]} />
+<ElementApi tags={["gw-annotation-picture", "gw-annotation-mark", "gw-annotation-card", "gw-annotation-bar"]} />
