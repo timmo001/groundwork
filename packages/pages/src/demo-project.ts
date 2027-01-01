@@ -214,36 +214,47 @@ export const buildProject = (
     const fade = { fade_in: 8, fade_out: 8 };
     const span = { at: start, duration: frames };
 
-    add(
-      { type: "solid", color: take.background, radius: 24 },
-      {
-        id: `${take.id}.panel`,
-        track: 1,
-        ...span,
-        ...fade,
-        rect: [x - pad, y - pad, take.width + pad * 2, take.height + pad * 2],
-        effects: [
-          {
-            type: "frame",
-            radius: 24,
-            border_width: 2,
-            // Bloodshot takes the border in linear light.
-            border: [
-              ...[1, 3, 5].map((from) => {
-                const value =
-                  Number.parseInt(colors.border.slice(from, from + 2), 16) /
-                  255;
+    const shades = take.background.filter((shade) => shade.at < frames);
 
-                return value <= 0.04045
-                  ? value / 12.92
-                  : ((value + 0.055) / 1.055) ** 2.4;
-              }),
-              1,
-            ],
-          },
-        ],
-      },
-    );
+    // One panel for each color the page's edge has, end to end.
+    for (const [index, { at, color }] of shades.entries()) {
+      const end = shades[index + 1]?.at ?? frames;
+
+      add(
+        { type: "solid", color, radius: 24 },
+        {
+          id: `${take.id}.panel${index === 0 ? "" : `.${index}`}`,
+          track: 1,
+          at: start + at,
+          duration: end - at,
+          fade_in: index === 0 ? Math.min(fade.fade_in, end - at) : 0,
+          fade_out:
+            index === shades.length - 1 ? Math.min(fade.fade_out, end - at) : 0,
+          rect: [x - pad, y - pad, take.width + pad * 2, take.height + pad * 2],
+          effects: [
+            {
+              type: "frame",
+              radius: 24,
+              border_width: 2,
+              // Bloodshot takes the border in linear light.
+              border: [
+                ...[1, 3, 5].map((from) => {
+                  const value =
+                    Number.parseInt(colors.border.slice(from, from + 2), 16) /
+                    255;
+
+                  return value <= 0.04045
+                    ? value / 12.92
+                    : ((value + 0.055) / 1.055) ** 2.4;
+                }),
+                1,
+              ],
+            },
+          ],
+        },
+      );
+    }
+
     add(take.video, {
       id: `${take.id}.shot`,
       track: 2,

@@ -50,7 +50,7 @@ const take: Take = {
   height: 840,
   duration: 9,
   touch: true,
-  background: "#000000",
+  background: [{ at: 0, color: "#000000" }],
   pointer: [],
   steps: [mark("a", 0, 2), mark("b", 2, 5), mark("c", 5, 9)],
 };
