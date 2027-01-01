@@ -725,6 +725,22 @@ if (
   console.log(usage);
 } else if (command === "video") {
   await runVideo(first, second);
+} else if (command === "demo") {
+  // Not in the usage yet: videos on Bloodshot, still being built.
+  if (first === undefined || second === undefined || !values.out) {
+    fail(usage);
+  } else {
+    const { makeDemo } = await import("./demo.ts");
+
+    const made = await makeDemo({
+      file: first,
+      build: second,
+      out: values.out,
+      music: values.audio,
+    });
+
+    console.log(JSON.stringify(made, null, 2));
+  }
 } else if (command === "new") {
   await newPage(first, second);
 } else if (first === undefined) {
