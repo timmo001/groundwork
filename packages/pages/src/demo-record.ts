@@ -42,6 +42,12 @@ export interface StepMark {
   readonly smallest?: { readonly size: number; readonly text: string };
 }
 
+/** A color, from the take's frame it starts on. */
+export interface Shade {
+  readonly at: number;
+  readonly color: string;
+}
+
 /** One view recorded over the steps that follow each other in it. */
 export interface Take {
   readonly id: string;
@@ -52,7 +58,7 @@ export interface Take {
   readonly duration: number;
   readonly touch: boolean;
   /** The clip's own color at its edge, for the panel around it. */
-  readonly background: string;
+  readonly background: readonly Shade[];
   readonly pointer: readonly Point[];
   readonly steps: readonly StepMark[];
 }
@@ -364,26 +370,71 @@ const smallestText = (page: Page, picture: Box) =>
   }, picture);
 
 /**
- * The color at a clip's lower left corner, as the clip has it, so the panel
- * around it is the same shade whatever the page paints behind the demo.
+ * The colors at a clip's lower left corner, as the clip has them, so the panel
+ * around it stays the page's shade. It changes only in the steps that changed
+ * the page's theme.
  */
-const edgeColor = async (video: string, height: number) => {
+const edgeShades = async (
+  video: string,
+  width: number,
+  height: number,
+  themed: readonly StepMark[],
+): Promise<readonly Shade[]> => {
+  const corners = [
+    [6, height - 8],
+    [6, 6],
+    [width - 8, 6],
+    [width - 8, height - 8],
+  ];
+
   const { stdout } = await must(`Reading ${video}`, [
     "ffmpeg",
     "-v",
     "error",
     "-i",
     video,
-    "-frames:v",
-    "1",
-    "-vf",
-    `format=rgb24,crop=1:1:6:${height - 8}`,
+    "-filter_complex",
+    `format=rgb24,split=4[a][b][c][d];${corners.map(([x, y], i) => `[${"abcd"[i]}]crop=1:1:${x}:${y}[${i}]`).join(";")};[0][1][2][3]hstack=4`,
     "-f",
     "rawvideo",
     "-",
   ]);
 
-  return `#${stdout.subarray(0, 3).toString("hex")}`;
+  const shades: Shade[] = [];
+  let from = stdout.subarray(0, 12);
+  let previous = from;
+
+  const differs = (frame: Buffer, other: Buffer, corner: number, by: number) =>
+    [0, 1, 2].some(
+      (channel) =>
+        Math.abs(
+          (frame[corner * 3 + channel] ?? 0) -
+            (other[corner * 3 + channel] ?? 0),
+        ) > by,
+    );
+
+  for (let at = 0; at * 12 < stdout.length; at += 1) {
+    const frame = stdout.subarray(at * 12, at * 12 + 12);
+
+    const theming = themed.some(
+      ({ start, end }) => at >= start * 30 && at <= end * 30,
+    );
+
+    // A theme changes the corners in one go, which a toast or a hover doesn't.
+    const together =
+      differs(frame, previous, 0, 0) &&
+      [1, 2, 3].filter((i) => differs(frame, previous, i, 0)).length > 1;
+
+    previous = frame;
+
+    if (at > 0 && !(theming && together && differs(frame, from, 0, 2)))
+      continue;
+
+    from = frame;
+    shades.push({ at, color: `#${frame.subarray(0, 3).toString("hex")}` });
+  }
+
+  return shades;
 };
 
 const openSession = async (
@@ -903,9 +954,39 @@ const recordTake = async (
 
   if (!view.touch) act.note();
 
-  const marks: StepMark[] = [];
+  // What a page says about its theme on its root, which a scroll leaves alone.
+  const look = () =>
+    page.evaluate(() =>
+      JSON.stringify(
+        [document.documentElement, document.body].map((element) => {
+          const { backgroundColor, color, colorScheme } =
+            getComputedStyle(element);
 
-  for (const step of steps) marks.push(await act.step(step));
+          return [
+            backgroundColor,
+            color,
+            colorScheme,
+            element.className,
+            element.dataset,
+          ];
+        }),
+      ),
+    );
+
+  const marks: StepMark[] = [];
+  const themed: StepMark[] = [];
+  let before = await look();
+
+  for (const step of steps) {
+    const mark = await act.step(step);
+    const after = await look();
+
+    marks.push(mark);
+
+    if (after !== before) themed.push(mark);
+
+    before = after;
+  }
 
   const duration = act.now();
   const { zero, pointer } = act.notes;
@@ -987,7 +1068,7 @@ const recordTake = async (
     height: crop.height,
     duration,
     touch: view.touch,
-    background: await edgeColor(video, crop.height),
+    background: await edgeShades(video, crop.width, crop.height, themed),
     pointer,
     steps: marks,
   };
