@@ -453,7 +453,7 @@ export class GwAnnotationPicture extends GwElement {
       this.addEventListener("annotation-load", done);
     });
 
-    this.#emit("gw-image-show", { index });
+    this.dispatchEvent(composed("gw-image-show", { index }));
     await loaded;
     await this.updateComplete;
   }
@@ -499,7 +499,7 @@ export class GwAnnotationPicture extends GwElement {
 
       this.#typed = undefined;
 
-      if (text) this.#emit("annotation-typed", { text });
+      if (text) this.dispatchEvent(composed("annotation-typed", { text }));
     });
     this.addEventListener("gw-image-press", this.#onPress);
 
@@ -775,6 +775,7 @@ export class GwAnnotationPicture extends GwElement {
       const rect = within(handled.box);
 
       const size = handle.offsetWidth || 14;
+
       const reach =
         Number.parseFloat(getComputedStyle(handle, "::after").width) || size;
 
@@ -782,6 +783,7 @@ export class GwAnnotationPicture extends GwElement {
       // what hangs over is clipped, and not every browser lets it be pressed
       const kept = (value: number, room: number) => {
         const at = clamp(value, size / 2, Math.max(size / 2, room - size / 2));
+
         const shift =
           Math.max(0, reach / 2 - at) - Math.max(0, reach / 2 - (room - at));
 
@@ -792,6 +794,7 @@ export class GwAnnotationPicture extends GwElement {
         rect.x + (corner.endsWith("e") ? rect.width : 0),
         this.clientWidth,
       );
+
       const [y, down] = kept(
         rect.y + (corner.startsWith("s") ? rect.height : 0),
         this.clientHeight,
@@ -893,7 +896,7 @@ export class GwAnnotationPicture extends GwElement {
         }
 
         this.#activate(id);
-        this.#emit("annotation-open", { id });
+        this.dispatchEvent(composed("annotation-open", { id }));
       });
       this.#draggable(
         badge,
@@ -977,7 +980,7 @@ export class GwAnnotationPicture extends GwElement {
       this.#typed = "";
     }
 
-    this.#emit("annotation-start", { box, text });
+    this.dispatchEvent(composed("annotation-start", { box, text }));
   }
 
   #drop() {
@@ -1116,7 +1119,8 @@ export class GwAnnotationPicture extends GwElement {
 
       this.#announce(this.movedLabel, box);
 
-      if (id !== undefined) this.#emit("annotation-box", { id, box });
+      if (id !== undefined)
+        this.dispatchEvent(composed("annotation-box", { id, box }));
     };
 
     element.addEventListener("pointerup", end, { signal });
@@ -1156,6 +1160,7 @@ export class GwAnnotationPicture extends GwElement {
 
       const id =
         own ?? (this.#pending === undefined ? this.#active : undefined);
+
       const comment = this.comments.find((each) => each.id === id);
       const from = comment === undefined ? this.#pending : comment.target.box;
       const way = how();
@@ -1397,6 +1402,7 @@ export class GwAnnotationPicture extends GwElement {
     if (way !== undefined) {
       const painted = this.#painted();
       const [across = 0, down = 0] = way;
+
       const from =
         comment !== undefined && editable(comment)
           ? comment.target.box
@@ -1418,7 +1424,7 @@ export class GwAnnotationPicture extends GwElement {
       } else {
         // Here at once, then kept by whoever listens
         this.#draw(comment.id, box);
-        this.#emit("annotation-box", { id: comment.id, box });
+        this.dispatchEvent(composed("annotation-box", { id: comment.id, box }));
       }
 
       this.#announce(this.movedLabel, box);
@@ -1439,10 +1445,6 @@ export class GwAnnotationPicture extends GwElement {
 
     event.preventDefault();
   };
-
-  #emit<Detail>(name: string, detail: Detail) {
-    this.dispatchEvent(composed(name, detail));
-  }
 }
 
 declare global {
