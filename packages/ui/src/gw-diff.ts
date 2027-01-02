@@ -1251,9 +1251,10 @@ export class GwDiff extends GwElement {
     card.section.toggleAttribute("data-open", open);
     this.#showReason(card);
 
-    // Holds its height until it's drawn, so the page scrolls true
+    // Holds its height until it's drawn, so the page scrolls true. The
+    // library pads the lines by 8px above and below
     if (card.container && !card.view) {
-      card.container.style.minBlockSize = `${card.rows.length * 1.625}rem`;
+      card.container.style.minBlockSize = `calc(${card.rows.length * 1.625}rem + 16px)`;
     }
   }
 
@@ -1301,8 +1302,11 @@ export class GwDiff extends GwElement {
             .split("\n")
             .map((id) => h("slot", { name: `gw-note-${id}` })),
         ),
-      // A gap that opens may show a note's line
+      // The first drawing waits for the syntax colors, so the height held for
+      // it goes here. A gap that opens may show a note's line
       onPostRender: () => {
+        if (card.container) card.container.style.minBlockSize = "";
+
         this.#showAbove(card);
         this.#giveBackFocus();
       },
@@ -1340,7 +1344,6 @@ export class GwDiff extends GwElement {
       diffHeaderHeight: 44,
       spacing: 8,
     });
-    card.container.style.minBlockSize = "";
     card.view.draw(card.container, this.#annotationsOf(card));
   }
 
