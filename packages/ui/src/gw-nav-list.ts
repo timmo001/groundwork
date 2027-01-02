@@ -394,9 +394,9 @@ export class GwNavList extends GwElement {
         color: var(--gw-color-accent);
       }
 
-      /* In a list with marks, an icon takes a mark's width and a row with
+      /* Among rows with a mark, an icon takes a mark's width and a row with
          neither keeps it empty, so labels line up */
-      [data-marks] .link .icon {
+      ul[data-marks] > li > .row > .link .icon {
         margin-inline: calc(
           (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2
         );
@@ -754,8 +754,6 @@ export class GwNavList extends GwElement {
   /** Whether any row has a status, so every row keeps its column. */
   #hasStatus = false;
 
-  #hasMarks = false;
-
   /** Rows someone folded or opened, by key, over how each starts. */
   #chosen = new Map<string, boolean>();
 
@@ -811,6 +809,7 @@ export class GwNavList extends GwElement {
     id: string,
     guides: readonly boolean[],
     end: boolean,
+    marks: boolean,
   ) {
     const key = navItemKey(item);
     const children = item.children ?? [];
@@ -903,7 +902,7 @@ export class GwNavList extends GwElement {
           })
         : item.icon !== undefined
           ? createIcon(item.icon, { part: "icon" })
-          : this.#hasMarks
+          : marks
             ? h("span", { class: "lead-space", "aria-hidden": "true" })
             : null,
       body,
@@ -1061,9 +1060,14 @@ export class GwNavList extends GwElement {
   ): HTMLUListElement {
     const indented = items.some((item) => (item.children ?? []).length > 0);
 
+    // Only rows beside each other line up, so others keep no space
+    const marks = items.some(
+      (item) => item.heading !== true && item.mark !== undefined,
+    );
+
     return h(
       "ul",
-      { part: "list", id, hidden },
+      { part: "list", id, hidden, "data-marks": marks },
       ...items.map((item, index) => {
         const childId = `${id}-${index}`;
 
@@ -1078,7 +1082,15 @@ export class GwNavList extends GwElement {
             .slice(index + 1)
             .some((next) => next.heading !== true);
 
-          const li = this.#row(item, depth, indented, childId, guides, end);
+          const li = this.#row(
+            item,
+            depth,
+            indented,
+            childId,
+            guides,
+            end,
+            marks,
+          );
 
           if (separator) li.prepend(separator);
 
@@ -1128,9 +1140,6 @@ export class GwNavList extends GwElement {
           : "link");
 
     this.#hasStatus = anyItem(this.items, (item) => item.status !== undefined);
-    // With a mark anywhere, every row keeps its width before the label
-    this.#hasMarks = anyItem(this.items, (item) => item.mark !== undefined);
-    this.#nav.toggleAttribute("data-marks", this.#hasMarks);
 
     // With no menus the browser's own menu stays, and so does text selection
     // on a touch screen

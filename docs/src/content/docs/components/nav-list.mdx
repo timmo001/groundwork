@@ -67,7 +67,7 @@ Folding or opening a row fires `toggle` with `value` and `open`. With `storage-k
 
 ## Marks
 
-An item's `mark` draws a [`gw-mark`](/components/mark) before its label, in place of `icon`: a project's logo, an icon or its letters. With a mark on any item, the rest keep its width, so labels line up.
+An item's `mark` draws a [`gw-mark`](/components/mark) before its label, in place of `icon`: a project's logo, an icon or its letters. With a mark on any item, the items beside it keep its width, so labels line up. Only siblings count, so a group or a parent's children with no marks keep no space.
 
 <Demo id="nav-list-marks" layout="stack">
   <gw-nav-list label="Projects" current="#kite" style="max-width: 16rem" items='[{"label":"Kite","href":"#kite","mark":{},"count":3},{"label":"Harbor Notes","href":"#harbor","mark":{}},{"label":"Settings","href":"#settings","icon":"M3 6H21V8H3ZM3 11H21V13H3ZM3 16H21V18H3Z"}]'></gw-nav-list>

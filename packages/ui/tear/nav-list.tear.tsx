@@ -33,6 +33,8 @@ export const items: NavItem[] = [
             label: "Articles",
             href: "#articles",
             value: "articles",
+            // Only Videos, beside it, keeps a mark's space
+            mark: {},
             children: [{ label: "Pinned", href: "#pinned", value: "pinned" }],
           },
           { label: "Videos", href: "#videos", value: "videos" },
@@ -100,6 +102,8 @@ interface Link {
   readonly stems: readonly Stem[];
   /** The middle of its branch or end's arm, when it has one. */
   readonly arm: number | null;
+  /** Whether its row keeps a mark's space with nothing in it. */
+  readonly space: boolean;
 }
 
 interface Toggle {
@@ -219,6 +223,7 @@ const page = browser<void, Act, string>({
 
               return arm == null ? null : middle(arm.getBoundingClientRect());
             })(),
+            space: link.querySelector(".lead-space") !== null,
           };
         }),
         toggles: controls("toggle").map((toggle) => {
@@ -317,6 +322,22 @@ const linesOf = (
   });
 
 const treeLines = new Map(linesOf(items, []));
+
+/** The rows that keep a mark's space: those with none beside one with a mark. */
+const spaced = (list: readonly NavItem[]): string[] => {
+  const marked = list.some(
+    (item) => item.heading !== true && item.mark !== undefined,
+  );
+
+  return list.flatMap((item) => [
+    ...(marked && item.heading !== true && item.mark === undefined
+      ? [keyOf(item)]
+      : []),
+    ...spaced(item.children ?? []),
+  ]);
+};
+
+const spaces = new Set(spaced(items));
 
 /**
  * Whether a row with children opens, as the docs have it: what someone
@@ -434,6 +455,12 @@ export default test<Step, State, { ui: typeof page }>({
         JSON.stringify(link.slots) === JSON.stringify(expected),
         "tree-lines-shape",
         `${link.key} draws ${JSON.stringify(link.slots)} with tree ${snap.tree ? "on" : "off"}, not ${JSON.stringify(expected)}`,
+      );
+
+      assert(
+        link.space === spaces.has(link.key),
+        "mark-space-for-siblings",
+        `${link.key}'s row ${link.space ? "keeps" : "lacks"} a mark's space`,
       );
 
       if (!link.visible) continue;
