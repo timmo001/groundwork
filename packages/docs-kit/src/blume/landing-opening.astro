@@ -50,8 +50,14 @@ const { headline } = Astro.props;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 0.75rem 2rem;
+    gap: var(--gw-landing-actions-space, 1rem) 2rem;
     margin-block-end: 0.25rem;
+  }
+
+  /* A long headline puts the actions under it, where they need as much room
+     over the stage as over themselves */
+  .gw-landing-head:has(.gw-landing-actions) {
+    margin-block-end: var(--gw-landing-actions-space, 1rem);
   }
 
   h1 {
@@ -101,6 +107,10 @@ const { headline } = Astro.props;
 
   /* A phone shows the stage sooner with them under it */
   @media (max-width: 52rem) {
+    .gw-landing-head:has(.gw-landing-actions) {
+      margin-block-end: 0.25rem;
+    }
+
     .gw-landing-head .gw-landing-actions {
       display: none;
     }
