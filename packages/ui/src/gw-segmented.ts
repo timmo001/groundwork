@@ -103,7 +103,7 @@ export interface Segment {
  *
  * @cssprop --gw-segmented-scale - Scales the control, around 1 for medium.
  * @cssprop --gw-control-scale - Scales its height and icons with the theme's density. The theme sets it.
- * @cssprop --gw-segmented-touch-size - The height of an option's touch area on a touch screen, and its least width. Defaults to `2.75rem` at medium; `0` turns it off.
+ * @cssprop --gw-segmented-touch-size - The height of an option's touch area on a touch screen, and its least width. Defaults to `2.75rem` at medium; `0px` turns it off; a unitless `0` doesn't work.
  *
  * @fires {Event} change - When the chosen option changes.
  * @fires {CustomEvent<{ value: string }>} pick - When an option is clicked or picked with the keyboard, the chosen one included, after any `change`, with its `value` in `detail`.
@@ -152,7 +152,12 @@ export class GwSegmented extends GwElement {
         background: var(--gw-color-surface-lower);
         border: max(var(--gw-border-width), 1px) solid
           var(--gw-color-border-normal);
-        border-radius: var(--gw-radius-pill);
+        /* Half a single-line track, so options that wrap don't make a
+           taller curve */
+        border-radius: min(
+          var(--gw-radius-pill),
+          calc(1rem * var(--gw-scale) + 3px + max(var(--gw-border-width), 1px))
+        );
       }
 
       legend {
@@ -173,13 +178,16 @@ export class GwSegmented extends GwElement {
         /* 32px options in a 40px track at medium, matching fields and
            buttons. A label that wraps on a narrow screen makes them taller */
         min-height: calc(2rem * var(--gw-scale));
-        padding: 0 calc(var(--gw-space-3) * var(--gw-size));
+        padding: calc(var(--gw-space-1) * var(--gw-scale))
+          calc(var(--gw-space-3) * var(--gw-size));
         font-size: calc(var(--gw-font-size-s) * var(--gw-size));
         color: var(--gw-color-text-primary);
         text-align: center;
         cursor: pointer;
         background: transparent;
-        border-radius: var(--gw-radius-pill);
+        /* Half a single-line option, so a wrapped one keeps its text inside
+           the curve */
+        border-radius: min(var(--gw-radius-pill), calc(1rem * var(--gw-scale)));
         transition: background-color var(--gw-motion-fast)
           var(--gw-motion-easing);
         --gw-icon-size: calc(1.125rem * var(--gw-scale));
@@ -240,7 +248,7 @@ export class GwSegmented extends GwElement {
         left: 0;
         z-index: -1;
         background: var(--gw-color-fill-accent-resting);
-        border-radius: var(--gw-radius-pill);
+        border-radius: min(var(--gw-radius-pill), calc(1rem * var(--gw-scale)));
         box-shadow: var(--gw-shadow-s);
         opacity: 0;
       }
@@ -318,6 +326,8 @@ export class GwSegmented extends GwElement {
       .more {
         --gw-menu-button-scale: var(--gw-size);
 
+        /* Inline, its line box would stretch the track past the options */
+        display: flex;
         flex: none;
       }
 
@@ -362,10 +372,7 @@ export class GwSegmented extends GwElement {
 
         input,
         .more::part(trigger)::after {
-          inset-block: min(
-            0px,
-            calc((2rem * var(--gw-scale) - var(--_gw-segmented-touch)) / 2)
-          );
+          inset-block: min(0px, calc((100% - var(--_gw-segmented-touch)) / 2));
         }
 
         /* WebKit keeps a radio its own size whatever the insets say, so the

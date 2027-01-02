@@ -6908,7 +6908,12 @@ ${String.raw({raw:e},...t)}
         background: var(--gw-color-surface-lower);
         border: max(var(--gw-border-width), 1px) solid
           var(--gw-color-border-normal);
-        border-radius: var(--gw-radius-pill);
+        /* Half a single-line track, so options that wrap don't make a
+           taller curve */
+        border-radius: min(
+          var(--gw-radius-pill),
+          calc(1rem * var(--gw-scale) + 3px + max(var(--gw-border-width), 1px))
+        );
       }
 
       legend {
@@ -6929,13 +6934,16 @@ ${String.raw({raw:e},...t)}
         /* 32px options in a 40px track at medium, matching fields and
            buttons. A label that wraps on a narrow screen makes them taller */
         min-height: calc(2rem * var(--gw-scale));
-        padding: 0 calc(var(--gw-space-3) * var(--gw-size));
+        padding: calc(var(--gw-space-1) * var(--gw-scale))
+          calc(var(--gw-space-3) * var(--gw-size));
         font-size: calc(var(--gw-font-size-s) * var(--gw-size));
         color: var(--gw-color-text-primary);
         text-align: center;
         cursor: pointer;
         background: transparent;
-        border-radius: var(--gw-radius-pill);
+        /* Half a single-line option, so a wrapped one keeps its text inside
+           the curve */
+        border-radius: min(var(--gw-radius-pill), calc(1rem * var(--gw-scale)));
         transition: background-color var(--gw-motion-fast)
           var(--gw-motion-easing);
         --gw-icon-size: calc(1.125rem * var(--gw-scale));
@@ -6996,7 +7004,7 @@ ${String.raw({raw:e},...t)}
         left: 0;
         z-index: -1;
         background: var(--gw-color-fill-accent-resting);
-        border-radius: var(--gw-radius-pill);
+        border-radius: min(var(--gw-radius-pill), calc(1rem * var(--gw-scale)));
         box-shadow: var(--gw-shadow-s);
         opacity: 0;
       }
@@ -7074,6 +7082,8 @@ ${String.raw({raw:e},...t)}
       .more {
         --gw-menu-button-scale: var(--gw-size);
 
+        /* Inline, its line box would stretch the track past the options */
+        display: flex;
         flex: none;
       }
 
@@ -7118,10 +7128,7 @@ ${String.raw({raw:e},...t)}
 
         input,
         .more::part(trigger)::after {
-          inset-block: min(
-            0px,
-            calc((2rem * var(--gw-scale) - var(--_gw-segmented-touch)) / 2)
-          );
+          inset-block: min(0px, calc((100% - var(--_gw-segmented-touch)) / 2));
         }
 
         /* WebKit keeps a radio its own size whatever the insets say, so the

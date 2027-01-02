@@ -47,6 +47,20 @@ interface Snap {
   readonly submitted: readonly string[];
   /** What it holds for `view` while the fieldset around it is disabled. */
   readonly submittedDisabled: readonly string[];
+  /** How the extra controls measure, on a touch screen. */
+  readonly layout: Layout;
+}
+
+interface Layout {
+  readonly coarse: boolean;
+  /** Whether the overflowing control shows More. */
+  readonly more: boolean;
+  /** The heights of its shown options and its pill. */
+  readonly single: readonly number[];
+  /** The block padding of each option that wraps. */
+  readonly padding: readonly number[];
+  /** How far each of those options' radios reaches past it. */
+  readonly protrudes: readonly number[];
 }
 
 /** What showed before the step, and whether a person made it. */
@@ -82,6 +96,12 @@ const matches = (chosen: string) =>
 
 const page = browser<void, Act, string>({
   viewport: { width: 700, height: 300 },
+  start: async (tab) => {
+    // Left open, as detaching would drop the touch screen
+    const cdp = await tab.context().newCDPSession(tab);
+
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  },
   act: async (tab, action) => {
     if (action.op === "click") {
       const box = await tab
@@ -158,7 +178,39 @@ const page = browser<void, Act, string>({
       // Disabling it can drop the focus, which the next step is to keep
       if (active instanceof HTMLInputElement) active.focus();
 
+      const overflow = document.querySelector("#overflow")?.shadowRoot;
+
+      const wrapped = [
+        ...(document
+          .querySelector("#wrapped")
+          ?.shadowRoot?.querySelectorAll("label") ?? []),
+      ];
+
+      const height = (element: Element) =>
+        element.getBoundingClientRect().height;
+
+      const layout = {
+        coarse: matchMedia("(any-pointer: coarse)").matches,
+        more: overflow?.querySelector(".more:not([hidden])") != null,
+        single: [
+          ...(overflow?.querySelectorAll("label:not([hidden]), .indicator") ??
+            []),
+        ].map(height),
+        padding: wrapped.map((label) =>
+          Number.parseFloat(getComputedStyle(label).paddingTop),
+        ),
+        protrudes: wrapped.map((label) => {
+          const outer = label.getBoundingClientRect();
+          const radio = label.querySelector("input")?.getBoundingClientRect();
+
+          return radio === undefined
+            ? 0
+            : Math.max(outer.top - radio.top, radio.bottom - outer.bottom);
+        }),
+      };
+
       return JSON.stringify({
+        layout,
         submitted,
         submittedDisabled,
         checked: radios.flatMap((radio) =>
@@ -350,6 +402,24 @@ export default test<Step, State, { ui: typeof page }>({
       "disabled-sends-nothing",
       `a disabled fieldset still sends ${JSON.stringify(snap.submittedDisabled)}`,
     );
+
+    const { coarse, more, single, padding, protrudes } = snap.layout;
+
+    assert(
+      more && single.length > 1 && single.every((px) => px === 32),
+      "single-line-32px",
+      `options and pill ${single.join(", ")}px high, More ${more ? "shown" : "hidden"}`,
+    );
+    assert(
+      padding.length > 0 && padding.every((px) => px > 0),
+      "wrapped-padding",
+      `wrapped options padded ${padding.join(", ")}px`,
+    );
+    assert(
+      coarse && protrudes.every((px) => px <= 0),
+      "radio-inside",
+      `radios reach ${protrudes.join(", ")}px past wrapped options, coarse ${coarse}`,
+    );
   },
 });
 
@@ -381,4 +451,40 @@ export async function mount(root: HTMLElement) {
   fieldset.append(segmented);
   form.append(fieldset);
   root.append(form);
+
+  // Two more, measured for their layout: one too narrow for all its options,
+  // and one whose labels wrap onto several lines
+  const control = (id: string, width: number, labels: readonly string[]) => {
+    const box = document.createElement("div");
+    const extra = document.createElement("gw-segmented");
+
+    // No theme is loaded here, so the tokens the sizes come from are set, and
+    // a page's line height, which gives an inline More room below it
+    box.style.cssText = `width: ${width}px; line-height: 1.6; --gw-space-1: 0.25rem;
+      --gw-space-3: 0.75rem; --gw-font-size-s: 0.875rem;
+      --gw-radius-pill: 999px`;
+    extra.id = id;
+    extra.setAttribute("label", id);
+    extra.setAttribute(
+      "options",
+      JSON.stringify(labels.map((label) => ({ value: label, label }))),
+    );
+    extra.setAttribute("value", labels[0] ?? "");
+    box.append(extra);
+    root.append(box);
+
+    return extra;
+  };
+
+  control("overflow", 220, [
+    "First",
+    "Second",
+    "Third",
+    "Fourth",
+    "Fifth",
+  ]).setAttribute("overflow", "");
+  control("wrapped", 200, [
+    "Everything that has happened this month",
+    "Only what still needs an answer from you",
+  ]);
 }
