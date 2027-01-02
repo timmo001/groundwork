@@ -19,11 +19,11 @@
         "@fontsource-variable/albert-sans": "6.0.0",
         "@fontsource-variable/geist": "6.0.2",
         "@fontsource-variable/geist-mono": "6.0.2",
-        "@fontsource-variable/inter": "6.0.2",
-        "@fontsource-variable/jetbrains-mono": "6.0.2",
+        "@fontsource-variable/inter": "6.0.3",
+        "@fontsource-variable/jetbrains-mono": "6.0.3",
         "@fontsource-variable/mona-sans": "6.0.2",
         "@fontsource-variable/noto-sans": "6.0.2",
-        "@fontsource/ibm-plex-sans": "6.0.2",
+        "@fontsource/ibm-plex-sans": "6.0.3",
         "@timmo001/docs-kit": "workspace:*",
         "@timmo001/groundwork-conventions": "workspace:*",
         "@timmo001/groundwork-demo": "workspace:*",
@@ -771,15 +771,15 @@
 
     "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.2", "", {}, "sha512-RP9ishAvx0A6oybL9Xw+r/BmeQH7uxGfstap9KNO9UkXc4Ces+yRRoO8vW+GgFl3juKSOE0rqUGarwi07ymJPw=="],
 
-    "@fontsource-variable/inter": ["@fontsource-variable/inter@6.0.2", "", {}, "sha512-uAlj+iKhhJb1UCISBoaEvsUrZXHK/ku2MP63EB9jTkODXic6Huob0PSAkXhWLuGEN7Ug5lpjDtGF/T56ku3tNA=="],
+    "@fontsource-variable/inter": ["@fontsource-variable/inter@6.0.3", "", {}, "sha512-QzlUocp2GxMmIfps17LnUZytDXffgL7UM+1t2h36j0am6bKF1WMsyaBspS5/J3vTF6me+IIyvO0xzKwE82dkDw=="],
 
-    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.2", "", {}, "sha512-ZtMKYw/1Ls+hGmccjoLraPvM+sYCSMZx5A57ULC6aQJ+ppp1QWZGbas/7rz6a9FOJb6f/FvQBf3rKf/N90eWxw=="],
+    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.3", "", {}, "sha512-XZiuWH+HXF2s0GmKXoNvMbKD7bMDPa027GpRsRdb6oly4OrgXtQ8lx0D0vXd8JGXi6jEZwIUTDYZsYE142bIkQ=="],
 
     "@fontsource-variable/mona-sans": ["@fontsource-variable/mona-sans@6.0.2", "", {}, "sha512-iD+XPh1CySBaxuqArBGPP43kgBZfYVz3vlVSuoff9+98ea6mx9kHQpF846uDFchHHdPiMeKaBBnE67P+gNa0EQ=="],
 
     "@fontsource-variable/noto-sans": ["@fontsource-variable/noto-sans@6.0.2", "", {}, "sha512-MLlo/LXKnlUVDOhN57LSoEbbNXLuiLaKSxmdTymy9tU1nWnD5l9T1jqvpcaY9NPzaerJdcOtoFCLbhKctEUKPw=="],
 
-    "@fontsource/ibm-plex-sans": ["@fontsource/ibm-plex-sans@6.0.2", "", {}, "sha512-7s9OscetDjRxhxnKYTVwxU0tWCOy0vIY+NJITU1eKiPfGSNL/LXChlNDi4woQwtAVj8JH7Rl8B1ZAAWP96csNA=="],
+    "@fontsource/ibm-plex-sans": ["@fontsource/ibm-plex-sans@6.0.3", "", {}, "sha512-+sbE8+32YTPg3rq7NCZDSX+8ZHSJyo4dtF1nRb1bvPr7gRfG8EJwJcnnBGuGJBnhSq5845Fr/1Xc/3baS7HD7A=="],
 
     "@github/catalyst": ["@github/catalyst@1.9.0", "", {}, "sha512-rc9OK2+SSG4M6Oyc32JppumH/CsGq74wO3Vz0Xa01DCofJH4smbiFCq48FCXhPIZerFUc262/B1Q40JrDMDOEA=="],
 
