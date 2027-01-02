@@ -33,6 +33,8 @@ const runs: Readonly<Record<string, number>> = {
   "changelog-seen": 200,
   // Each run opens and closes many overlays in a browser
   "overlay-stack": 50,
+  // Set scenarios, so runs only change their order
+  "split-layout-focus": 5,
   storage: 200,
 };
 

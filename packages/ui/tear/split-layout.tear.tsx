@@ -577,13 +577,10 @@ export default test<Step, State, { ui: typeof page }>({
         "focus-returns",
         `the focus is on ${snap.focus}, not row ${snap.picked.row}, after ${after}`,
       );
-      // A hidden list comes back as it was; one `list-alone` narrowed, where
-      // it was as the row was pressed
+      // The list comes back where it was last seen, hidden or scrolled beside
+      // the detail
 
-      const scroll = Math.min(
-        prev.narrow ? seen : snap.picked.scroll,
-        snap.maxScroll,
-      );
+      const scroll = Math.min(seen, snap.maxScroll);
 
       assert(
         Math.abs(snap.scroll - scroll) <= 1,

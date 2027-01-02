@@ -150,7 +150,7 @@ With `narrow="stack"`, a narrow screen shows both panes, the list then the detai
 
 With `list-alone`, a wide screen gives the list the whole frame until `page` is `detail`, and then opens the detail beside it, or below it when `stacked`. Esc in the detail or the list, or `back()`, closes it again. A close button in the detail suits this better than a Back chevron.
 
-Esc in the list is left to anything there that wants it: an open menu, popover or dialog, a search field with text in it, which clears, or a handler of the app's that calls `preventDefault()`. The focus and scroll stay where they are in the list.
+Esc in the list is left to anything there that wants it: an open menu, popover or dialog, in either pane, a search field with text in it, which clears, or a handler of the app's that calls `preventDefault()`. The focus and scroll stay where they are in the list, without firing `before-focus`.
 
 <Demo id="split-layout-alone" layout="stack">
   <div style="block-size: 20rem; border: 1px solid var(--gw-color-border-quiet)">
@@ -320,7 +320,7 @@ if (view.has("size")) layout.size = Number(view.get("size"));
 
 ## Focus and scroll
 
-Going to the detail moves the focus into it: to its `autofocus` element, such as the Back button, else the detail itself. Coming back restores the list's scroll, and under `list-alone` that of anything scrolled inside it, such as rows under a fixed bar, and the focus to what opened the detail. A new detail starts at its top. A pane out of sight stays as it was, and neither Tab nor a screen reader reaches it.
+Going to the detail moves the focus into it: to its `autofocus` element, such as the Back button, else the detail itself. Coming back restores the list's scroll and the focus to what opened the detail. Under `list-alone`, the list and any scrolled container inside it (such as rows under a fixed bar, through open shadow roots) are restored only along axes that did not move again after narrowing, so a container displaced only by narrowing comes back while a user scrolling a table or a live log following new output stays where it moved. A new detail starts at its top. A pane out of sight stays as it was, and neither Tab nor a screen reader reaches it.
 
 To name where the focus goes, call `focusOn()` from `before-focus` with an element, or with a function that finds it. Coming back, that covers a link straight to a detail, where nothing in the list was pressed, and the list scrolls to show the element:
 

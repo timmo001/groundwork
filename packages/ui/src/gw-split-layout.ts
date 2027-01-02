@@ -46,11 +46,13 @@ interface Chosen {
   height?: number;
 }
 
-/** An element that was scrolled, and where to. */
+/** An element that was scrolled before narrowing, and where narrowing left it. */
 interface Scrolled {
   readonly element: Element;
   readonly top: number;
   readonly left: number;
+  afterTop: number;
+  afterLeft: number;
 }
 
 /** Each element at or in `roots` that's scrolled, through open shadow roots. */
@@ -65,7 +67,9 @@ const scrolledIn = (roots: readonly Element[]) => {
   ) {
     const { scrollTop: top, scrollLeft: left } = element;
 
-    if (top !== 0 || left !== 0) found.push({ element, top, left });
+    if (top !== 0 || left !== 0) {
+      found.push({ element, top, left, afterTop: top, afterLeft: left });
+    }
 
     for (const child of element.children) pending.push(child);
 
@@ -612,7 +616,7 @@ export class GwSplitLayout extends GwElement {
     this.listAlone = false;
     this.stacked = false;
     this.switchable = false;
-    this.size = undefined;
+    this.#show(undefined);
     this.below = "";
     this.narrow = "page";
     this.listWidth = "";
@@ -667,8 +671,14 @@ export class GwSplitLayout extends GwElement {
   back() {
     this.#backed = true;
 
-    if (this.askBeforeBack || this.#dismissal.asking) this.#dismissal.request();
-    else this.#leave();
+    if (this.askBeforeBack || this.#dismissal.asking) {
+      const wasAsking = this.#dismissal.asking;
+
+      this.#dismissal.request();
+
+      // Stopped at the discard prompt, or kept editing: not leaving now
+      if (wasAsking || this.#dismissal.asking) this.#stay = false;
+    } else this.#leave();
   }
 
   /** Puts the list back to its default width, or height with `stacked`, forgetting the one kept. */
@@ -884,9 +894,6 @@ export class GwSplitLayout extends GwElement {
     if (opener.length === 0) return;
 
     this.#opener = opener;
-
-    // Before the app shows what was pressed, which may narrow the list
-    if (event.type === "click") this.#noteScroll();
   };
 
   #noteScroll() {
@@ -900,7 +907,10 @@ export class GwSplitLayout extends GwElement {
         ? scrolledIn(this.#listSlot.assignedElements({ flatten: true }))
         : [];
 
-    this.#scrolled = [{ element: list, top, left }, ...inner];
+    this.#scrolled = [
+      { element: list, top, left, afterTop: top, afterLeft: left },
+      ...inner,
+    ];
   }
 
   /** Focuses a pane itself, which stays focusable while it holds the focus. */
@@ -953,13 +963,24 @@ export class GwSplitLayout extends GwElement {
     pane: HTMLElement,
     otherwise: () => void,
   ) {
-    let found = wanted instanceof HTMLElement ? wanted : wanted();
+    let found: HTMLElement | null | undefined;
+    let held = false;
 
-    if (found instanceof Promise) {
-      // Held by the pane meanwhile, so keys still land in the layout
-      this.#focusPane(pane);
-      found = await found;
+    // One that throws or rejects found nothing
+    try {
+      const result = wanted instanceof HTMLElement ? wanted : wanted();
 
+      if (result instanceof Promise) {
+        // Held by the pane meanwhile, so keys still land in the layout
+        held = true;
+        this.#focusPane(pane);
+        found = await result;
+      } else found = result;
+    } catch {
+      found = undefined;
+    }
+
+    if (held) {
       const now = deepActive();
 
       // A newer change, or the person has moved on
@@ -1089,6 +1110,29 @@ export class GwSplitLayout extends GwElement {
       }
     }
 
+    // Checked before widening, against where narrowing left each scroller, so
+    // anything scrolled while the detail was open isn't yanked back
+    const restore =
+      going && page === "list" && !one
+        ? this.#scrolled.flatMap(
+            ({ element, top, left, afterTop, afterLeft }) => {
+              if (!element.isConnected) return [];
+
+              const nextTop =
+                Math.abs(element.scrollTop - afterTop) <= 1 ? top : undefined;
+
+              const nextLeft =
+                Math.abs(element.scrollLeft - afterLeft) <= 1
+                  ? left
+                  : undefined;
+
+              return nextTop === undefined && nextLeft === undefined
+                ? []
+                : [{ element, top: nextTop, left: nextLeft }];
+            },
+          )
+        : [];
+
     // Sent back by the app while it asks, so the question waits with the edits
     if (page === "list" && this.#dismissal.asking) delete detail.dataset.view;
 
@@ -1108,6 +1152,15 @@ export class GwSplitLayout extends GwElement {
     else if (!inDetail) detail.removeAttribute("tabindex");
 
     this.#size();
+
+    // Note where narrowing left each scroller, after the narrowed size applies
+    if (going && page === "detail") {
+      for (const entry of this.#scrolled) {
+        entry.afterTop = entry.element.scrollTop;
+        entry.afterLeft = entry.element.scrollLeft;
+      }
+    }
+
     this.#announce(view);
 
     const asked = this.#asked;
@@ -1120,6 +1173,19 @@ export class GwSplitLayout extends GwElement {
       // What had the focus is out of sight, such as after crossing `below`
       if (list.inert && inList) this.#focusDetail();
       else if (detail.inert && inDetail) this.#focusList();
+
+      return;
+    }
+
+    // The person is already in the list, so it stays where they have it,
+    // with what they're on still in view as it widens
+    if (page === "list" && stay) {
+      if (active !== list) {
+        active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+
+      this.#scrolled = [];
+      this.#opener = [];
 
       return;
     }
@@ -1150,25 +1216,13 @@ export class GwSplitLayout extends GwElement {
       return;
     }
 
-    // The person is already in the list, so it stays where they have it,
-    // with what they're on still in view as it widens
-    if (stay && wanted === undefined) {
-      if (active !== list) {
-        active?.scrollIntoView({ block: "nearest", inline: "nearest" });
-      }
-
-      this.#scrolled = [];
-      this.#opener = [];
-
-      return;
-    }
-
     // Hidden behind the detail, it kept its own scroll. Beside it under
     // `list-alone`, it was narrowed, which can move it and what's in it
     if (!one) {
-      for (const { element, top, left } of this.#scrolled) {
-        element.scrollTop = top;
-        element.scrollLeft = left;
+      for (const { element, top, left } of restore) {
+        if (top !== undefined) element.scrollTop = top;
+
+        if (left !== undefined) element.scrollLeft = left;
       }
     }
 
@@ -1252,6 +1306,9 @@ export class GwSplitLayout extends GwElement {
 
   protected override create(root: ShadowRoot) {
     const handle = this.#handle;
+
+    // Nothing to reset before the first render, where it'd hide the kept size
+    if (this.size === undefined) this.#sizeGiven = false;
 
     this.#list.addEventListener("focusin", this.#noteOpener);
     this.#list.addEventListener("click", this.#noteOpener, { capture: true });
@@ -1338,11 +1395,7 @@ export class GwSplitLayout extends GwElement {
 
     // Set along with `stacked`, it's for the way the panes now run, even
     // where it's what the other way had
-    const given =
-      this.#sizeGiven &&
-      changed.has("stacked") &&
-      this.size !== undefined &&
-      this.size > 0;
+    const given = this.#sizeGiven && changed.has("stacked");
 
     this.#sizeGiven = false;
 
