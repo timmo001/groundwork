@@ -213,7 +213,9 @@ export const planRecording = (
 
   // A start at a boundary belongs after it, past any hold.
   const opens = (time: number) =>
-    remapStepTime(frame(time) / rate + 1e-6, segments) ?? 0;
+    Math.round(
+      (remapStepTime(frame(time) / rate + 1e-6, segments) ?? 0) * rate,
+    ) / rate;
 
   const starts = found.map((mark) => opens(mark.start));
 
