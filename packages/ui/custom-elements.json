@@ -5435,6 +5435,14 @@
             },
             {
               "kind": "field",
+              "name": "#cropOf",
+              "privacy": "private",
+              "type": {
+                "text": "Blob | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#covering",
               "privacy": "private",
               "type": {
@@ -5515,6 +5523,11 @@
                 "name": "GwElement",
                 "module": "src/element.ts"
               }
+            },
+            {
+              "kind": "method",
+              "name": "#showCrop",
+              "privacy": "private"
             },
             {
               "kind": "method",
