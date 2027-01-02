@@ -144,6 +144,29 @@ const path = (points: readonly Point[], frames: number) => {
   return { tx, ty };
 };
 
+/**
+ * A picture's fades as opacity keys, since Bloodshot's own fade_in and fade_out
+ * only change sound. A clip too short for both shares its frames between them.
+ */
+const fades = (duration: number, fadeIn: number, fadeOut: number): Key[] => {
+  // The last frame drawn, so a fade out has to reach nothing there.
+  const last = Math.max(0, duration - 1);
+  const scale = Math.min(1, last / (fadeIn + fadeOut || 1));
+  const up = Math.floor(fadeIn * scale);
+  const down = Math.min(fadeOut, last - up);
+  const keys: Key[] = [];
+
+  if (up > 0) keys.push({ at: 0, value: 0 }, { at: up, value: 1 });
+
+  if (down > 0) {
+    if (up === 0 || last - down > up) keys.push({ at: last - down, value: 1 });
+
+    keys.push({ at: last, value: 0 });
+  }
+
+  return keys;
+};
+
 export const buildProject = (
   demo: Demo,
   takes: readonly Take[],
@@ -164,8 +187,18 @@ export const buildProject = (
     clip: Omit<Clip, "src" | "in">,
     role: Role = "other",
   ) => {
+    const { fade_in = 0, fade_out = 0, ...picture } = clip;
+    const opacity = fades(picture.duration, fade_in, fade_out);
+
     media[clip.id] = source;
-    clips.push({ ...clip, src: clip.id, in: 0 });
+    clips.push({
+      ...picture,
+      ...(opacity.length > 0 && {
+        transform: { ...picture.transform, opacity },
+      }),
+      src: clip.id,
+      in: 0,
+    });
     roles.set(clip.id, role);
   };
 
