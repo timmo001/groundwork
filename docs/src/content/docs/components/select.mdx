@@ -62,6 +62,8 @@ Write `<option>` children, inside `<optgroup>`s for groups, with `data-icon` (SV
 
 The label names the button that opens the [option list](/components/option-list). The button shows the chosen option's icon and label, or the placeholder until there's a choice.
 
+Beside the button, the list is at least as wide as it, and grows to show the longest option whole, [mark](/components/mark) and all, as far as the window allows. It's measured from every option, so it holds its width while a search narrows it. A name too long for the window, or for a phone's sheet, wraps to two lines before it's cut with an ellipsis.
+
 <Demo id="select-anatomy" layout="stack">
   <gw-anatomy target=".gw-select-trigger" scale="1.5">
     <gw-select label="Theme" value="glazing">

@@ -3,7 +3,8 @@
  * the arrow keys or the app's `open`, moving, picking and closing. Whether
  * the list shows, `aria-expanded` and `open` always agree, the trigger and
  * the form's hidden input always show the chosen value, and picking a new
- * one closes the list. `mise run test:browser` runs it.
+ * one closes the list. While it shows, typing in its search field never
+ * changes its width. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -25,6 +26,8 @@ interface Snap {
   readonly value: string;
   readonly text: string;
   readonly input: string;
+  /** The list's width, or 0 while it's hidden. */
+  readonly width: number;
 }
 
 export const options: OptionItem[] = [
@@ -32,6 +35,12 @@ export const options: OptionItem[] = [
   { value: "hall", label: "Hall" },
   { value: "office", label: "Office" },
   { value: "garage", label: "Garage" },
+  // Far wider than the field, so the list grows to it
+  {
+    value: "loft",
+    label: "Reading loft under the eaves of the harbor house",
+    mark: { name: "Loft" },
+  },
 ];
 
 const page = browser<void, Act, string>({
@@ -61,8 +70,11 @@ const page = browser<void, Act, string>({
     tab.evaluate(() => {
       const select = document.querySelector("gw-select");
 
+      const popup = select?.querySelector(".gw-select-popup:popover-open");
+
       return JSON.stringify({
-        shown: select?.querySelector(".gw-select-popup:popover-open") != null,
+        shown: popup != null,
+        width: popup instanceof HTMLElement ? popup.offsetWidth : 0,
         expanded:
           select
             ?.querySelector(".gw-select-trigger")
@@ -103,23 +115,30 @@ const step = (action: Act, weight?: number) =>
 interface State {
   /** The page just before the last step. */
   before: Snap | null;
+  /** The list's width as it opened. */
+  width: number;
 }
 
 export default test<Step, State, { ui: typeof page }>({
   id: "select",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ before: null }),
+  state: () => ({ before: null, width: 0 }),
   choices: (): Choice<Step>[] => [
     step({ op: "click" }, 3),
     ...["ArrowDown", "ArrowUp", "Enter", "Escape", "Tab"].map((key) =>
       step({ op: "key", key }, 2),
     ),
+    // Into the search field, narrowing the list
+    ...["o", "a", "Backspace"].map((key) => step({ op: "key", key })),
     step({ op: "open", open: true }),
     step({ op: "open", open: false }),
   ],
   act(w, { ui }) {
-    w.state.before = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+    const before = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+
+    w.state.before = before;
+    w.state.width = before?.shown ? w.state.width || before.width : 0;
     w.hosts.ui.send(ui);
   },
   check(w) {
@@ -136,6 +155,12 @@ export default test<Step, State, { ui: typeof page }>({
       snap.open === snap.shown,
       "open-matches",
       `open is ${snap.open} while the list ${snap.shown ? "shows" : "is hidden"}`,
+    );
+
+    assert(
+      !snap.shown || w.state.width === 0 || snap.width === w.state.width,
+      "width-holds",
+      `the list went from ${w.state.width}px to ${snap.width}px`,
     );
 
     const label =
@@ -171,6 +196,7 @@ export async function mount(root: HTMLElement) {
 
   select.setAttribute("label", "Room");
   select.setAttribute("name", "room");
+  select.setAttribute("search", "always");
   select.setAttribute("options", JSON.stringify(options));
 
   const form = document.createElement("form");
