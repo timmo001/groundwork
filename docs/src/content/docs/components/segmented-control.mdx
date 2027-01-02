@@ -197,7 +197,7 @@ It's a `<fieldset>` of native radio buttons, so the arrow keys move the choice b
 | `label` | The group's accessible name |
 | `more-label` | The More button's accessible name and tooltip (`More`) |
 
-The control takes part in a form around it: give it a `name` and the form's data carries the chosen `value` under it. Resetting the form puts back the value it first showed with, and a disabled fieldset around it disables its options and leaves it out of the form's data.
+The control takes part in a form around it: give it a `name` and the form's data carries the chosen `value` under it. A `value` that matches no option is kept, so the options can be set later, and the form's data leaves it out until one matches. Resetting the form puts back the value it first showed with, and a disabled fieldset around it disables its options and leaves it out of the form's data.
 
 ## API reference
 

@@ -40,8 +40,10 @@ export interface Segment {
 /**
  * Picks one of a few options, as a row of native radio buttons, so arrow
  * keys move between them and a form submits the choice under `name`. A
- * form's reset puts back the value it first showed with, and a disabled
- * fieldset around it disables it and leaves it out. Fires `change`.
+ * `value` that matches no option is kept, as the options can come later, but
+ * isn't submitted. A form's reset puts back the value it first showed with,
+ * and a disabled fieldset around it disables it and leaves it out. Fires
+ * `change`.
  *
  * Options can carry icons. `labels` decides
  * whether their text shows: `show` (the default), `hide` (icons only, with
@@ -904,8 +906,13 @@ export class GwSegmented extends GwElement {
       );
     }
 
-    // A form leaves it out of its data by itself while it's disabled
-    this.#internals.setFormValue(this.value === "" ? null : this.value);
+    // Only one of its options goes with a form, and none while they're still
+    // to come. A form leaves it out by itself while it's disabled
+    const among = this.#segments.some(
+      ({ option }) => option.value === this.value,
+    );
+
+    this.#internals.setFormValue(among && this.value !== "" ? this.value : null);
     this.#fit();
     this.#place(true);
   }
