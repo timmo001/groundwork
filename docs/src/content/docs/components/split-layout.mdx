@@ -113,6 +113,16 @@ backButton.addEventListener("click", () => layout.back());
 
 It fires `toggle` with `{ page, paged }` when either changes.
 
+Going back, empty the detail on `toggle`, not before `page` changes. The picture of the leaving page is taken after your code has run, so a detail cleared first slides away blank:
+
+```ts
+on(layout, "toggle", (event) => {
+  if (event.target !== layout || event.detail.page !== "list") return;
+
+  report.show(undefined);
+});
+```
+
 ### Both at once
 
 With `narrow="stack"`, a narrow screen shows both panes, the list then the detail, each at its own height, with one line and no handle between them. The page scrolls, so a phone's keyboard doesn't squeeze an editor into half of what's left. Give what's around the layout no fixed height there. The layout reflects `flowing` while it does this.
@@ -246,7 +256,8 @@ Android's Back gesture, and the browser's Back button, stay with the app, as it 
 
 ```ts
 const show = (id: string | undefined) => {
-  report.show(id);
+  // Emptied on `toggle`, once the leaving page's picture is taken
+  if (id !== undefined) report.show(id);
   layout.page = id === undefined ? "list" : "detail";
 };
 
