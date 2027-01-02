@@ -228,8 +228,9 @@ gw-button[aria-disabled="true"]::part(button) {
    button's accessible name has it whole */
 .tools [data-theme-name] {
   display: inline-block;
-  /* `hidden` would move the baseline to the box's foot */
-  overflow: clip;
+  /* `hidden` would move the baseline to the box's foot, and clipping the
+     height too would cut the tail off a g */
+  overflow-x: clip;
   max-inline-size: 8ch;
   text-overflow: ellipsis;
   white-space: nowrap;
