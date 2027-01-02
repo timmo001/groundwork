@@ -10,7 +10,7 @@ search:
     - Bloodshot
 ---
 
-`groundwork-pages demo` records an app's web page or a terminal from a file that says what to press or type, and makes a video with a title card, captions and key caps. The app's real controls are pressed in a headless browser[^playwright], with the pointer shown, and a terminal demo runs in a real shell, so the clip is made again after a change rather than recorded again by hand.
+`groundwork-pages demo` records an app's web page or a terminal from a file that says what to press or type, and makes a video with a title card, captions and key caps. The app's real controls are pressed in a headless browser[^playwright], with the pointer shown, and a terminal demo runs in a real shell, so the clip is made again after a change rather than recorded again by hand. For what neither can film, such as two screens side by side or a desktop notification, it takes [a recording](#recordings) the project made itself.
 
 ## Video or live demo [#when]
 
@@ -45,12 +45,12 @@ end:
   - example.com
 ```
 
-A web page's demo is recorded with these fields. [Terminals](#terminals) share most of them.
+A web page's demo is recorded with these fields. [Terminals](#terminals) and [recordings](#recordings) share most of them.
 
 | Field           | Needed | What it says                                                                                                                                    |
 | --------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`         | yes    | The name on the title card, and the video's name                                                                                                |
-| `source`        | yes    | `web`                                                                                                                                           |
+| `source`        | yes    | `web`, [`terminal`](#terminals) or [`recording`](#recordings)                                                                                   |
 | `steps`         | yes    | What happens, in order                                                                                                                          |
 | `site`          | yes    | `dir`: the built site's folder, from the repository's root. `build`: a command that makes it, run first with `sh -c` from the repository's root |
 | `tagline`       | no     | The line under the title                                                                                                                        |
@@ -164,6 +164,73 @@ The colors are the demo's theme and mode, and the text its mono font. Emoji come
 - fontconfig, to find the font.
 - The theme's mono font. The base theme's, [Geist Mono](https://github.com/vercel/geist-font)[^geist], is fetched for you from its 1.10.0 release, checked, and kept with its license in `~/.cache/groundwork/` (or under `XDG_CACHE_HOME`), so only the first run needs the network for it. Nothing is installed. Another theme's has to be installed as `.ttf` or `.otf`.
 
+## Recordings [#recordings]
+
+Groundwork doesn't start services, lay out several screens or wait for them. When a demo needs that, the project records it, with a script or by hand, and hands over one clip and when each step happened. It gets the same cards, captions, key caps, sound, checks, poster and manifest entry. Start one with `demo new example recording`.
+
+```yaml
+title: Example app
+source: recording
+recording:
+  make: scripts/demo/make.sh
+steps:
+  - id: volume
+    caption: Turn the volume up from another room
+  - id: notify
+    caption: Send a message to the screen
+```
+
+`recording` has exactly one of:
+
+- `make`: a Bash script, from the repository's root, which is where it runs. It leaves the clip and `marks.json` in the empty folder named by `GW_DEMO_TAKE`. Its output is shown as it comes. It has 30 minutes, and on Ctrl+C or at that limit it gets `SIGTERM` and 30 seconds to clean up before it's killed.
+- `take`: a folder that already holds them, such as one recorded on another machine, or a [`video perform`](/workflow/presenting/videos) take. Commit it, or `demo check` reports it missing on a machine without it.
+
+A step has `id`, `caption` and `hold` only, since what happens is in the footage and when it happens is in the marks. Here `hold` is how long to rest on the step's last picture, and is 0 unless you say.
+
+The clip is named `clip` with any extension ffmpeg reads, such as `clip.mp4`, and its sound is dropped. It's scaled down to fit 1760x840 and never up, so record large and crop close: text that's small in the footage is small in the video, and it isn't checked.
+
+### Marks [#marks]
+
+`marks.json` says what happened and when. Every time is in seconds from the clip's first picture, and every position in the clip's own pixels.
+
+```json
+{
+  "version": 1,
+  "steps": [
+    { "id": "volume", "start": 0.8, "end": 5.2 },
+    { "id": "notify", "start": 9, "end": 12 }
+  ],
+  "keys": [{ "t": 10, "key": "Enter" }],
+  "clicks": [{ "t": 9.5, "x": 240, "y": 610 }],
+  "cuts": [{ "start": 5.5, "end": 8.5 }]
+}
+```
+
+| Field     | Needed | What it says                                                                                         |
+| --------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `version` | yes    | `1`                                                                                                  |
+| `steps`   | yes    | Each of the demo's steps, once and in order, with its `start` and `end`                              |
+| `keys`    | no     | Key presses to draw caps for                                                                         |
+| `clicks`  | no     | Where to draw a press ring, with or without a pointer, so it also suits a finger on a phone          |
+| `pointer` | no     | For a clip with no pointer in it: `t`, `x`, `y` and `down`, at least every 0.1 s while it's moving   |
+| `cuts`    | no     | Ranges to take out, such as a wait for something to load. Every later time moves with them by itself |
+
+Steps can't overlap, reach past the clip or sit wholly inside a cut, and each needs half a second on screen. An error names the step. The first step's caption is up from the start of the footage, and each one stays until the next step starts.
+
+A script in TypeScript can check what it writes against the schema:
+
+```ts
+import { DemoMarks } from "@timmo001/groundwork-pages/demo";
+```
+
+A `video perform` take needs no marks. Each step of its shot list is one step of the demo, in order, and its pointer, clicks and keys carry over. Its captions come from the demo file, and it has no cuts.
+
+### What the script does [#script]
+
+Starting and stopping services, waiting until they're ready, putting several screens in one picture and labeling them, moving the pointer and checking that each step had its effect are all the script's. A script that films a broken run makes a video of it.
+
+Nothing hides names in footage Groundwork didn't record. Look at every frame before you publish it: a recording's contact sheet has a picture for every half second.
+
 ## Make it [#command]
 
 ```sh
@@ -228,7 +295,7 @@ docs-kit's [`<DemoVideo>`](/workflow/app-demos#video) takes the video, poster, c
 
 Agents reading the page's Markdown get the title as a link to the video, the caption and the transcript. A missing manifest, an unknown name or a missing field stops the build, and for an unknown name it says which names there are.
 
-The manifest also has the clip's `length` in seconds, its `size` in bytes, when it was `made`, and a `hash` of the demo file, its sound, its setup script and what it watches. To read it elsewhere, take its schema from the package:
+The manifest also has the clip's `length` in seconds, its `size` in bytes, when it was `made`, and a `hash` of the demo file, its sound, its setup or make script or its take, and what it watches. To read it elsewhere, take its schema from the package:
 
 ```ts
 import { decodeDemoManifest } from "@timmo001/groundwork-pages/demo";
@@ -240,7 +307,7 @@ import { decodeDemoManifest } from "@timmo001/groundwork-pages/demo";
 bunx @timmo001/groundwork-pages demo check
 ```
 
-It names each clip whose demo file, sound, setup script or watched files changed since it was made, and each demo file with no clip, without recording anything. It exits with an error when there's one. A change that `watch` doesn't cover isn't seen.
+It names each clip whose demo file, sound, setup or make script, take or watched files changed since it was made, and each demo file with no clip, without recording anything. It exits with an error when there's one. A change that `watch` doesn't cover isn't seen.
 
 [^playwright]: The browser is driven with [Playwright](https://playwright.dev), by Microsoft.
 
