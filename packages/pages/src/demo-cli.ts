@@ -13,7 +13,7 @@ import { demosFolder, outOfDate } from "./demo-outputs.ts";
 export const demoUsage = `Usage:
   groundwork-pages demo <docs/demos/slug.demo.yml> [--base <address>]
   groundwork-pages demo check [folder]
-  groundwork-pages demo new <slug> [terminal]
+  groundwork-pages demo new <slug> [terminal|recording]
 
 Makes a demo video of a web page or a terminal from its demo file, writing the
 clip, captions and poster to .out/ beside it and its entry to manifest.json.
@@ -83,7 +83,7 @@ export const runDemo = async (
   if (
     first === "new" &&
     second !== undefined &&
-    (third === undefined || third === "terminal")
+    (third === undefined || third === "terminal" || third === "recording")
   ) {
     const path = await newDemo(second, third ?? "web");
 

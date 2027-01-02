@@ -64,6 +64,11 @@ export const run = (
     readonly env?: Readonly<NodeJS.ProcessEnv>;
     /** Seconds before it's stopped. */
     readonly limit?: number;
+    /**
+     * Seconds it gets to clean up after a SIGTERM before it's killed. Left
+     * out, stopping kills it at once.
+     */
+    readonly grace?: number;
   } = {},
 ) =>
   new Promise<Ran>((resolve, reject) => {
@@ -76,8 +81,35 @@ export const run = (
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    const kill = () => {
-      if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
+    const ended = new Promise<void>((done) => {
+      child.once("close", () => done());
+    });
+
+    const signal = (name: NodeJS.Signals) => {
+      try {
+        if (child.pid !== undefined) process.kill(-child.pid, name);
+      } catch {
+        // Nothing of it is left to stop.
+      }
+    };
+
+    const kill = async () => {
+      if (options.grace !== undefined) {
+        signal("SIGTERM");
+
+        let waited: ReturnType<typeof setTimeout> | undefined;
+
+        await Promise.race([
+          ended,
+          new Promise<void>((done) => {
+            waited = setTimeout(done, (options.grace ?? 0) * 1000);
+          }),
+        ]);
+        clearTimeout(waited);
+      }
+
+      // Whatever it left behind in its group goes with it.
+      signal("SIGKILL");
     };
 
     const release = hold(kill);
@@ -85,7 +117,7 @@ export const run = (
     const timer =
       options.limit === undefined
         ? undefined
-        : setTimeout(kill, options.limit * 1000);
+        : setTimeout(() => void kill(), options.limit * 1000);
 
     const stdout: Buffer[] = [];
     let stderr = "";

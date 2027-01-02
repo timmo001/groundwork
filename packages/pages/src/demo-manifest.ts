@@ -34,6 +34,8 @@ export const DemoEntry = Schema.Struct({
     demo: Schema.String,
     sound: Schema.optionalKey(Schema.String),
     setup: Schema.optionalKey(Schema.String),
+    make: Schema.optionalKey(Schema.String),
+    take: Schema.optionalKey(Schema.String),
     watch: Schema.optionalKey(Schema.String),
   }),
 });
@@ -47,3 +49,47 @@ export const DemoManifest = Schema.Struct({
 export type DemoManifest = (typeof DemoManifest)["Type"];
 
 export const decodeDemoManifest = Schema.decodeUnknownSync(DemoManifest);
+
+/** Seconds from the clip's first picture. */
+const At = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
+
+/** One step of the demo file, and when it happened. */
+export const DemoStepMark = Schema.Struct({
+  id: Schema.String,
+  start: At,
+  end: At,
+});
+
+/**
+ * `marks.json`, which a `recording` demo's script leaves beside its clip. Every
+ * time is in seconds from the clip's first picture, before any cut, and every
+ * position in the clip's own pixels.
+ */
+export const DemoMarks = Schema.Struct({
+  version: Schema.Literal(1),
+  /** The demo file's steps, in its order. */
+  steps: Schema.Array(DemoStepMark),
+  /** Key presses to draw caps for, such as `Enter` or `Control+K`. */
+  keys: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ t: At, key: Schema.NonEmptyString })),
+  ),
+  /** Where the pointer was, for a clip with no pointer in it. */
+  pointer: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        t: At,
+        x: Schema.Finite,
+        y: Schema.Finite,
+        down: Schema.optionalKey(Schema.Boolean),
+      }),
+    ),
+  ),
+  /** Where a press ring goes, with or without a pointer. */
+  clicks: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ t: At, x: Schema.Finite, y: Schema.Finite })),
+  ),
+  /** Ranges to take out, such as a wait for something to load. */
+  cuts: Schema.optionalKey(Schema.Array(Schema.Struct({ start: At, end: At }))),
+});
+
+export type DemoMarks = (typeof DemoMarks)["Type"];
