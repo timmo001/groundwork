@@ -5,13 +5,18 @@
  * @module
  */
 import { GwElement, css, h } from "./element.js";
+import type {} from "./gw-mark.js";
 import type {} from "./gw-skeleton.js";
+import { dropMarks, keptMark } from "./kept-mark.js";
+import type { MarkData } from "./mark.js";
 import { animateHeight, fadeIn } from "./motion.js";
 import { base } from "./styles.js";
 
 export interface Fact {
   readonly label: string;
   readonly value: string;
+  /** A `gw-mark` beside the value, such as a project's. Its name is the value unless it gives one. */
+  readonly mark?: MarkData;
 }
 
 /** Widths for skeleton values, so the rows don't read as a solid block. */
@@ -25,7 +30,7 @@ const skeletonWidths = ["60%", "40%", "75%", "50%", "65%"];
  * @element gw-facts
  * @summary Label and value pairs, as a description list.
  *
- * @attr {Fact[]} items - The pairs, as JSON.
+ * @attr {Fact[]} items - The pairs, as JSON: a `label`, a `value` and an optional `mark`.
  * @attr {boolean} loading - Shows skeleton pairs, keeping any labels already known.
  * @attr {number} rows - How many skeleton pairs while loading. Defaults to 4.
  *
@@ -34,6 +39,7 @@ const skeletonWidths = ["60%", "40%", "75%", "50%", "65%"];
  * @csspart list - The description list.
  * @csspart label - Each label.
  * @csspart value - Each value.
+ * @csspart mark - A value's `gw-mark`.
  *
  * @cssprop --gw-facts-label-width - The labels' least width, so the values line up. Defaults to `7rem`.
  * @cssprop --gw-facts-label-max-width - The labels' greatest width, past which they wrap. Defaults to `50%`.
@@ -79,6 +85,22 @@ export class GwFacts extends GwElement {
         color: var(--gw-color-text-strong);
         overflow-wrap: anywhere;
       }
+
+      /* A mark stands beside its value, centered on the first line */
+      .marked {
+        display: flex;
+        gap: var(--gw-space-2);
+        align-items: flex-start;
+      }
+
+      .marked > gw-mark {
+        flex: none;
+        margin-block: calc((1lh - var(--gw-mark-size, 1.25rem)) / 2);
+      }
+
+      .marked > span {
+        min-width: 0;
+      }
     `,
   ];
 
@@ -87,6 +109,8 @@ export class GwFacts extends GwElement {
   declare rows: number;
 
   readonly #list = h("dl", { part: "list" });
+
+  readonly #marks = new Map<string, HTMLElement>();
 
   #rendered = false;
 
@@ -128,18 +152,41 @@ export class GwFacts extends GwElement {
         ]).flat(),
       );
     } else {
+      const beside = (item: Fact) =>
+        item.mark === undefined
+          ? [item.value]
+          : [
+              keptMark(
+                this.#marks,
+                `${item.label}\0${item.value}`,
+                item.mark,
+                item.value,
+              ),
+              h("span", {}, item.value),
+            ];
+
       this.#list.removeAttribute("aria-busy");
+      dropMarks(
+        this.#marks,
+        items.map((item) => `${item.label}\0${item.value}`),
+      );
       this.#list.replaceChildren(
         // The slot is display: contents, so slotted pairs join the grid
         h("slot"),
-        ...items.flatMap((item) => [
-          h("dt", { part: "label" }, item.label),
-          h(
-            "dd",
-            { part: "value" },
-            loaded ? h("span", {}, item.value) : item.value,
-          ),
-        ]),
+        ...items.flatMap((item) => {
+          const marked = item.mark === undefined ? null : "marked";
+
+          return [
+            h("dt", { part: "label" }, item.label),
+            loaded
+              ? h(
+                  "dd",
+                  { part: "value" },
+                  h("span", { class: marked }, ...beside(item)),
+                )
+              : h("dd", { part: "value", class: marked }, ...beside(item)),
+          ];
+        }),
       );
     }
 

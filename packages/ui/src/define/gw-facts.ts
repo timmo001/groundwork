@@ -3,6 +3,7 @@
  *
  * @module
  */
+import "./gw-mark.js";
 import "./gw-skeleton.js";
 import { GwFacts } from "../gw-facts.js";
 

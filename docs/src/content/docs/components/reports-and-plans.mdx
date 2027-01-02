@@ -29,6 +29,12 @@ Label and value pairs as a description list. Set `items` to an array of `{ label
 
 ### Slotted markup
 
+A fact in `items` takes a `mark`, with the same fields as [`gw-mark`](/components/mark), drawn beside its value, such as a project's logo or letters. Its name is the value unless it gives its own:
+
+```html
+<gw-facts items='[{"label":"Project","value":"Harbor Notes","mark":{}}]'></gw-facts>
+```
+
 When a value needs markup, such as chips or code, put `<dt>` and `<dd>` pairs inside instead. They join the same grid. `--gw-facts-label-width` is the labels' least width (`7rem`), so values line up across lists:
 
 <Demo id="facts-slotted" layout="stack">
