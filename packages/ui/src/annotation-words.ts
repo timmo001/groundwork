@@ -103,7 +103,8 @@ export const wordsStyles = css`
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
+    /* A number's state sign reaches 0.5rem past it */
+    gap: 0.75rem;
     width: 100%;
     min-height: var(--gw-target-min, 2.25rem);
     margin: 0;
@@ -112,7 +113,13 @@ export const wordsStyles = css`
     border-radius: 0.5rem;
     background: var(--gw-color-surface-overlay, #fff);
     box-shadow: var(--gw-shadow-s, 0 1px 2px rgb(16 20 28 / 0.06));
-    color: var(--gw-color-text-primary, #222);
+    /* A little past the theme's text, which on some themes falls short of
+       4.5:1 here, most of all when lit */
+    color: color-mix(
+      in srgb,
+      var(--gw-color-text-primary, #222) 85%,
+      CanvasText
+    );
     font: inherit;
     text-align: start;
     cursor: pointer;
@@ -172,6 +179,11 @@ export const wordsStyles = css`
     --gw-annotation-mark-size: 1.5rem;
   }
 
+  /* A bubble is tight, so only a number with a sign takes more room */
+  [data-mode="bubble"] .word gw-annotation-mark[state]:not([state="draft"]) {
+    margin-inline-end: 0.35rem;
+  }
+
   .body {
     display: grid;
     flex: 1;
@@ -210,14 +222,13 @@ export const wordsStyles = css`
     -webkit-line-clamp: var(--lines, 4);
   }
 
+  /* The words' own color: a quieter one falls short on some themes */
   .word[data-empty] .text {
-    color: var(--gw-color-text-secondary, #555);
     font-style: italic;
   }
 
   .state {
     display: block;
-    color: var(--gw-color-text-secondary, #555);
     font-weight: var(--gw-font-weight-strong, 600);
   }
 
