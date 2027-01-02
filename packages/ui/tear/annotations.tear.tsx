@@ -1,11 +1,12 @@
 /**
  * A tear model test for comments in Chromium: the store, `gw-annotation-card`
  * and `gw-annotation-bar` together. It writes comments through the card, some
- * left empty, deletes them, reloads, presses Send twice and from a second
- * store as another tab would, and answers sent or failed. An empty comment
- * leaves nothing, what was typed is still there after a reload, one send is
- * under way at a time however often it's pressed, and a failure keeps it all.
- * `mise run test:browser` runs it.
+ * left empty, some typed while the card opens and moved straight after, some
+ * at once with a second store as another tab would, deletes them, reloads,
+ * presses Send twice and from that other tab, and answers sent or failed. An
+ * empty comment leaves nothing, what was typed is still there after a reload,
+ * no two share a number, one send is under way at a time however often it's
+ * pressed, and a failure keeps it all. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -14,6 +15,8 @@ import { browser } from "@anomaly/tear-browser";
 
 type Act =
   | { readonly op: "write"; readonly text: string }
+  | { readonly op: "typeAhead"; readonly text: string }
+  | { readonly op: "both"; readonly text: string }
   | { readonly op: "delete"; readonly at: number }
   | { readonly op: "reload" }
   | { readonly op: "send" }
@@ -27,6 +30,7 @@ interface Snap {
   readonly hidden: boolean;
   /** How often the app's `send` was called. */
   readonly calls: number;
+  readonly numbers: readonly number[];
   /** What the card's field held, reopened on the last comment. */
   readonly field: string | null;
 }
@@ -82,6 +86,8 @@ export default test<Step, State, { ui: typeof page }>({
     return [
       step({ op: "write", text: `comment ${state.next}` }, 6),
       step({ op: "write", text: "" }, 1),
+      step({ op: "typeAhead", text: `comment ${state.next}` }, 2),
+      step({ op: "both", text: `comment ${state.next}` }, 2),
       ...(state.comments.length > 0 && !state.sending
         ? [step({ op: "delete", at: state.next % state.comments.length }, 2)]
         : []),
@@ -101,10 +107,17 @@ export default test<Step, State, { ui: typeof page }>({
     const unsent = state.comments.some((comment) => !comment.sent);
 
     switch (ui.op) {
-      case "write": {
+      case "write":
+      case "typeAhead":
+      case "both": {
         state.next += 1;
 
         if (ui.text !== "") {
+          state.comments.push({ text: ui.text, sent: false, going: false });
+        }
+
+        // The other tab's, with the same words, so either may come first
+        if (ui.op === "both") {
           state.comments.push({ text: ui.text, sent: false, going: false });
         }
 
@@ -156,6 +169,11 @@ export default test<Step, State, { ui: typeof page }>({
       snap.texts.join("|") === texts.join("|"),
       "keeps-what-was-typed",
       `[${snap.texts.join(", ")}], not [${texts.join(", ")}]`,
+    );
+    assert(
+      new Set(snap.numbers).size === snap.numbers.length,
+      "numbers-are-its-own",
+      snap.numbers.join(", "),
     );
     assert(
       snap.calls === state.calls,
@@ -269,6 +287,7 @@ export async function mount(root: HTMLElement) {
       count: shadow?.querySelector("[part=count]")?.textContent ?? "",
       hidden: app.bar.checkVisibility() === false,
       calls,
+      numbers: app.store.comments.map((comment) => comment.number),
       field,
     });
   };
@@ -290,23 +309,71 @@ export async function mount(root: HTMLElement) {
     return value;
   };
 
+  const added = (x = 0) => ({
+    target: {
+      _tag: "picture-box" as const,
+      picture: { name: "a.png", hash: "a", width: 10, height: 10 },
+      box: { x, y: 0, width: 0.5, height: 1 },
+    },
+    where: "Box on a.png",
+  });
+
   const run = async (
     action:
-      | { op: "write"; text: string }
+      | { op: "write" | "typeAhead" | "both"; text: string }
       | { op: "delete"; at: number }
       | { op: "answer"; ok: boolean }
       | { op: "reload" | "send" | "otherTab" },
   ) => {
-    if (action.op === "write") {
-      await app.session.start({
-        target: {
-          _tag: "picture-box",
-          picture: { name: "a.png", hash: "a", width: 10, height: 10 },
-          box: { x: 0, y: 0, width: 1, height: 1 },
-        },
-        where: "Box on a.png",
+    if (action.op === "typeAhead") {
+      // Typed while the card opens, then moved before that's written
+      const started = app.session.start({
+        ...added(),
+        text: action.text.slice(0, 1),
       });
 
+      while (!app.card.open) {
+        await new Promise<void>((resolve) => queueMicrotask(resolve));
+      }
+
+      const id = app.card.comment?.id ?? "";
+      const typed = app.session.type(action.text.slice(1));
+      const moved = app.session.move(id, added(0.5).target);
+
+      await Promise.all([started, typed, moved]);
+
+      const done = closed();
+
+      press("save");
+      await done;
+    } else if (action.op === "both") {
+      const other = new CommentStore("page", { database });
+
+      await other.ready;
+
+      const count = app.store.comments.length;
+
+      // Both drafted before either is written, so both want one number
+      const mine = app.store.draft({ ...added(), text: action.text });
+      const theirs = other.draft({ ...added(), text: action.text });
+
+      await Promise.all([app.store.save(mine), other.save(theirs)]);
+      other.close();
+
+      // The other one comes by message
+      await new Promise<void>((resolve) => {
+        const check = () => {
+          if (app.store.comments.length < count + 2) return;
+
+          app.store.removeEventListener("change", check);
+          resolve();
+        };
+
+        app.store.addEventListener("change", check);
+        check();
+      });
+    } else if (action.op === "write") {
+      await app.session.start(added());
       const field = app.card.shadowRoot?.querySelector("textarea");
       const done = closed();
 

@@ -114,31 +114,34 @@ export const annotationSession = ({
           pending = { ...pending, with: { ...pending.with, pictures } };
         }
 
-        await store.flush();
-
-        const comment =
-          card.open && card.comment?.id === id
-            ? card.comment
-            : store.comments.find((each) => each.id === id);
-
-        // Moved again since, so these are of the wrong part
-        if (
-          comment === undefined ||
-          JSON.stringify(comment.target) !== JSON.stringify(target)
-        ) {
-          return;
-        }
-
-        await store.save(comment, pictures);
+        await store.update(
+          id,
+          // Moved again since, so these are of the wrong part
+          (kept) =>
+            JSON.stringify(kept.target) === JSON.stringify(target)
+              ? kept
+              : undefined,
+          pictures,
+        );
       })
       .finally(() => cutting.delete(work));
 
     cutting.add(work);
   };
 
-  const show = async (comment: Comment) => {
-    await reveal?.(comment);
+  const show = async (wanted: Comment) => {
+    await reveal?.(wanted);
     await render();
+
+    // What's being typed to start one mustn't wait
+    if (pending?.comment.id !== wanted.id) await store.flush();
+
+    // It may have changed on the way here, and what's typed into the card is
+    // saved from the copy it holds
+    const comment =
+      card.open && card.comment?.id === wanted.id
+        ? card.comment
+        : (shown().find(({ id }) => id === wanted.id) ?? wanted);
 
     const at = anchor(comment.id) ?? undefined;
 
@@ -235,10 +238,17 @@ export const annotationSession = ({
 
       pending = { comment, with: added };
       attach(comment.id, comment.target, pictures);
+
+      // What was typed to start it is already something to keep, and is saved
+      // before the card can add to it
+      const kept = added.text ? store.save(comment) : undefined;
+
       await show(comment);
 
-      // What was typed to start it is already something to keep
-      if (added.text) await store.save(comment);
+      if (kept === undefined) return;
+
+      await kept;
+      await render();
     },
     /** Adds to the open comment what was typed before its field had the cursor. */
     type: async (text: string) => {
@@ -254,20 +264,21 @@ export const annotationSession = ({
     },
     /** Puts a comment somewhere else, such as a resized box, and keeps it. */
     move: async (id: string, target: Comment["target"], pictures?: Cut) => {
-      const comment = shown().find((each) => each.id === id);
+      if (!shown().some((each) => each.id === id)) return;
 
-      if (comment === undefined) return;
-
-      const next = { ...comment, target };
+      const moved = (comment: Comment) => ({ ...comment, target });
 
       if (pending?.comment.id === id) {
-        pending = { comment: next, with: { ...pending.with, target } };
+        pending = {
+          comment: moved(pending.comment),
+          with: { ...pending.with, target },
+        };
       }
 
-      if (card.comment?.id === id) card.comment = next;
+      if (card.comment?.id === id) card.comment = moved(card.comment);
 
       attach(id, target, pictures);
-      await store.save(next);
+      await store.update(id, moved);
       await render();
     },
     /** Opens a comment's card, as a press on its mark does. */
