@@ -726,6 +726,12 @@ export class GwAnnotationPicture extends GwElement {
     for (const observer of this.#observers) observer.disconnect();
 
     this.#observers = [];
+    cancelAnimationFrame(this.#resizing);
+    this.#resizing = 0;
+    // A press or drag cut off here never ends
+    this.#pressing = false;
+    this.#starting = false;
+    this.#moving = false;
 
     if (this.#image !== undefined) this.#image.style.cursor = "";
 
@@ -809,7 +815,9 @@ export class GwAnnotationPicture extends GwElement {
     this.#observers = [styled, sized];
     window.addEventListener("resize", layout, { signal });
     // A font that arrives changes how tall the words are
-    void document.fonts.ready.then(layout);
+    void document.fonts.ready.then(() => {
+      if (!signal.aborted) layout();
+    });
 
     const released = () => {
       if (!this.#pressing) return;

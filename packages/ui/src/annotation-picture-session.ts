@@ -43,19 +43,18 @@ export const pictureAnnotations = ({
 
   // The bar's rows say a comment's state in the words its mark does, so what
   // the pictures were given goes to the bar too
-  for (const name of [
-    "draft-label",
-    "sending-label",
-    "sent-label",
-    "failed-label",
-  ]) {
+  for (const [name, theirs] of [
+    ["draft-label", "comment-draft-label"],
+    ["sending-label", "comment-sending-label"],
+    ["sent-label", "comment-sent-label"],
+    ["failed-label", "comment-failed-label"],
+    ["unplaced-label", "unplaced-label"],
+  ] as const) {
     const words = pictures
       .find((picture) => picture.hasAttribute(name))
       ?.getAttribute(name);
 
-    if (words && !bar.hasAttribute(`comment-${name}`)) {
-      bar.setAttribute(`comment-${name}`, words);
-    }
+    if (words && !bar.hasAttribute(theirs)) bar.setAttribute(theirs, words);
   }
 
   const showing = (id: string) =>
