@@ -13,6 +13,8 @@ search:
     - virtual scrolling
     - contained
     - Markdown
+    - meta-fluff
+    - helper text
 ---
 
 Keep the user's place when data changes. Remember how they arranged the view in this browser, and ask before discarding edits.
@@ -57,3 +59,14 @@ Key each item by ID. On a poll or live update, redraw only what changed. Keep th
 ## Text
 
 Render descriptions, reasons and summaries from people or agents as [sanitized Markdown](/components/text-keys-and-codes#markdown). Keep short values such as names and versions in plain text.
+
+### No meta-fluff
+
+Don't write interface text that describes the interface. Let labels, controls, content and state speak for themselves, and leave out:
+
+- Subtitles and captions that repeat or explain a clear label, such as "Opens your settings" under **Settings**.
+- Counts, caveats and status narration, such as "Showing all 4 items" or "5 of the 6 featured, one at a time. 5 have music, off until you turn it on."
+- Notes on what isn't there, such as "No music for this one".
+- Instructions for ordinary controls, such as "Click to expand".
+
+Add helper text only when something isn't obvious or could surprise someone, such as an action that can't be undone, a hidden shortcut or a disclosure people are owed.

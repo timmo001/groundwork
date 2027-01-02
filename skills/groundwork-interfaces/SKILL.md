@@ -43,6 +43,7 @@ Go through it for each screen, at a desktop width, a phone upright and a phone o
 11. **Media and the window.** Pictures show all of themselves (`contain`) wherever the layout sets the shape and their edge may matter, a full view fills the window under the app bar (`fillWindow()`), and nothing that can be pressed sits in a phone's corners or cutout. Layout changes follow the shared media queries (`sheetQuery()`, `sidewaysQuery`, `labelsHiddenQuery`).
 12. **Pairing.** A screen that connects another device shows the code with `gw-pairing` (the QR code of the link, the grouped code with Copy, a countdown, then the paired device by name), and the device that pairs has one field for a link or a code, read with `parsePairingInput`. Devices are listed with Remove, and nothing asks anyone to type an address or a password.
 13. **Context menus.** Every clickable area with actions of its own (a row, card, chip, list item or tile) opens them with `gw-context-menu`, or the element's own `menu`, on right-click, a long press and the ContextMenu key or Shift+F10, and keeps a ⋮ or menu button too. A main action with variants is one split button with no arrow, with the menu named in its `title` and Help, and `aria-haspopup` and `aria-keyshortcuts` set.
+14. **No meta-fluff.** Remove subtitles, captions and notes that repeat a clear label or narrate the view, such as counts, missing features or "Click to expand". Helper text stays only where something isn't obvious or could surprise someone, as "No meta-fluff" on `/design/interfaces/content` says.
 
 ## In an Omarchy panel
 
@@ -58,6 +59,7 @@ A panel, its popup and its bar widget follow "Interface rules in a panel" and "O
 - **Motion (10).** Durations go through `Style.duration(ms)`, and a resize never animates.
 - **Context menus (13).** A row with actions of its own opens them on Menu and Shift+F10 through `menuRequested`, and on right-click, which the panel adds itself as `PanelRow` has none.
 - **Look.** Every `ToggleSwitch` has `rounded: true`, and Omarchy's other controls take the radii the page gives, as they can be square otherwise. States use `StatusColors` and secondary text `look.muted`, with no color hard-coded.
+- **No meta-fluff (14).** Headings, rows and buttons carry no text that only describes them.
 
 Items 1 and 3 hold in spirit: what the panel is opened for comes first, in the fewest rows. Draw the panel with Groundwork's `mise run look:panel`, sending Left and Right to each setting with `--keys`, and look at the picture. It needs a machine with Omarchy and Quickshell; without one, report the panel as not seen.
 
