@@ -449,7 +449,13 @@ const runVideo = async (
   subcommand: string | undefined,
   target: string | undefined,
 ) => {
-  if (subcommand === undefined) return fail(videoPerformUsage);
+  if (subcommand === undefined) {
+    if (values.help !== true) return fail(videoPerformUsage);
+
+    console.log(videoPerformUsage);
+
+    return;
+  }
 
   const removed = removedVideoCommands.get(subcommand);
 
@@ -537,7 +543,7 @@ const runVideo = async (
   );
 };
 
-if (values.help === true && !(command === "video" && first !== undefined)) {
+if (values.help === true && command !== "video") {
   console.log(usage);
 } else if (command === undefined) {
   console.log(usage);
