@@ -5,7 +5,7 @@
  *
  * @module
  */
-import { copyFile, mkdir, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,7 +43,14 @@ import {
 import { buildProject, stage } from "./demo-project.ts";
 import { recordDemo, type Recording, type Take } from "./demo-record.ts";
 import { recordFootage } from "./demo-recording.ts";
-import { hold, must, run, stopOnSignals } from "./demo-run.ts";
+import {
+  afterStop,
+  hold,
+  must,
+  run,
+  stopAll,
+  stopOnSignals,
+} from "./demo-run.ts";
 import { checkSound, prepareSound } from "./demo-sound.ts";
 import { findTermctrl, recordTerminal } from "./demo-terminal.ts";
 import { launchVideoBrowser } from "./video-browser.ts";
@@ -171,9 +178,7 @@ export interface MadeDemo {
   readonly timings: Readonly<Record<string, number>>;
 }
 
-export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
-  stopOnSignals();
-
+const build = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   const file = resolve(options.file);
   const slug = slugOf(file);
   const text = await Bun.file(file).text();
@@ -182,7 +187,7 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   const hash = await inputHashes(root, file, text, demo);
   const folder = dirname(file);
   const out = join(folder, ".out");
-  const parts = join(out, "parts", slug);
+  const runs = join(out, "runs");
 
   const timings: Record<string, number> = {};
   let from = performance.now();
@@ -193,9 +198,15 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     console.log(`${name}: ${timings[name].toFixed(1)} s`);
   };
 
-  await rm(parts, { recursive: true, force: true });
-  await mkdir(parts, { recursive: true });
+  await mkdir(runs, { recursive: true });
   await Bun.write(join(out, ".gitignore"), "*\n");
+  // Older versions worked in `parts/<slug>` and could leave it behind.
+  await rm(join(out, "parts"), { recursive: true, force: true });
+
+  // A folder of this run's own, so two at once leave each other's files alone.
+  const parts = await mkdtemp(join(runs, `${slug}-`));
+
+  afterStop(() => rm(parts, { recursive: true, force: true }));
 
   const bloodshot = await findBloodshot();
 
@@ -490,8 +501,6 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     : listed;
 
   await writeEntry(folder, slug, entry);
-  // Only a failed run keeps its parts, to look into.
-  await rm(parts, { recursive: true, force: true });
   timed("check and write");
 
   return {
@@ -503,4 +512,15 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     blocked,
     timings,
   };
+};
+
+export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
+  stopOnSignals();
+
+  try {
+    return await build(options);
+  } finally {
+    // After Ctrl+C this waits on the same stop, so the exit comes first.
+    await stopAll();
+  }
 };

@@ -17,7 +17,7 @@ search:
 - A [live demo](/workflow/app-demos) lets people try the app. Use it where the app runs well in a frame and there's room to explore.
 - A demo video shows one path through the app in under a minute. Use it in a README, a release, a store listing, on a phone, or where a first visitor needs to see what the app does before trying it.
 
-Web pages and [terminals](#terminals) are recorded.
+The command records web pages and [terminals](#terminals) itself, and takes [a recording](#recordings) of anything else.
 
 ## The demo file [#demo-file]
 
@@ -182,7 +182,7 @@ steps:
 
 `recording` has exactly one of:
 
-- `make`: a Bash script, from the repository's root, which is where it runs. It leaves the clip and `marks.json` in the empty folder named by `GW_DEMO_TAKE`. Its output is shown as it comes. It has 30 minutes, and on Ctrl+C or at that limit it gets `SIGTERM` and 30 seconds to clean up before it's killed.
+- `make`: a script, from the repository's root, which is where it runs. It runs as itself, so its first line says what runs it, such as `#!/usr/bin/env bash` or `#!/usr/bin/env bun`, and it has to be executable (`chmod +x scripts/demo/make.sh`). It leaves the clip and `marks.json` in the empty folder named by `GW_DEMO_TAKE`. Its output is shown as it comes. It has 30 minutes, and on Ctrl+C or at that limit it gets `SIGTERM` and 30 seconds to clean up before it's killed.
 - `take`: a folder that already holds them, such as one recorded on another machine, or a [`video perform`](/workflow/presenting/videos) take. Commit it, or `demo check` reports it missing on a machine without it.
 
 A step has `id`, `caption` and `hold` only, since what happens is in the footage and when it happens is in the marks. Here `hold` is how long to rest on the step's last picture, and is 0 unless you say.
@@ -206,14 +206,18 @@ The clip is named `clip` with any extension ffmpeg reads, such as `clip.mp4`, an
 }
 ```
 
-| Field     | Needed | What it says                                                                                         |
-| --------- | ------ | ---------------------------------------------------------------------------------------------------- |
-| `version` | yes    | `1`                                                                                                  |
-| `steps`   | yes    | Each of the demo's steps, once and in order, with its `start` and `end`                              |
-| `keys`    | no     | Key presses to draw caps for                                                                         |
-| `clicks`  | no     | Where to draw a press ring, with or without a pointer, so it also suits a finger on a phone          |
-| `pointer` | no     | For a clip with no pointer in it: `t`, `x`, `y` and `down`, at least every 0.1 s while it's moving   |
-| `cuts`    | no     | Ranges to take out, such as a wait for something to load. Every later time moves with them by itself |
+| Field     | Needed | What it says                                                                                                                                |
+| --------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` | yes    | `1`                                                                                                                                         |
+| `steps`   | yes    | Each of the demo's steps, once and in order, as `id`, `start` and `end`                                                                     |
+| `keys`    | no     | Key presses to draw caps for, each `t` and `key`                                                                                            |
+| `clicks`  | no     | Where to draw a press ring, each `t`, `x` and `y`, with or without a pointer, so it also suits a finger on a phone                          |
+| `pointer` | no     | For a clip with no pointer in it: each `t`, `x`, `y` and, optionally, `down` while the button is held, at least every 0.1 s while it moves |
+| `cuts`    | no     | Ranges to take out, such as a wait for something to load, each `start` and `end`. Every later time moves with them by itself                |
+
+A `key` is one key, such as `Enter`, or a chord joined by `+`, such as `Control+K`. Each part gets its own cap, written as it is, except that the arrow keys (`ArrowUp` and so on) show as arrows and `Escape` as `Esc`.
+
+Cuts that overlap join into one. A key press, click or pointer move inside a cut is dropped.
 
 Steps can't overlap, reach past the clip or sit wholly inside a cut, and each needs half a second on screen. An error names the step. The first step's caption is up from the start of the footage, and each one stays until the next step starts.
 
@@ -223,7 +227,7 @@ A script in TypeScript can check what it writes against the schema:
 import { DemoMarks } from "@timmo001/groundwork-pages/demo";
 ```
 
-A `video perform` take needs no marks. Each step of its shot list is one step of the demo, in order, and its pointer, clicks and keys carry over. Its captions come from the demo file, and it has no cuts.
+A `video perform` take needs no marks. Each step of its shot list is one step of the demo, matched by order, so the demo's ids can be anything, and its pointer, clicks and keys carry over. Its captions come from the demo file, and it has no cuts.
 
 ### What the script does [#script]
 

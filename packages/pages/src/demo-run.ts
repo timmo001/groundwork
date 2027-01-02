@@ -5,22 +5,41 @@
  * @module
  */
 import { spawn } from "node:child_process";
+import { readdir, readFile } from "node:fs/promises";
 
 type Stop = () => void | Promise<void>;
 
 const running = new Set<Stop>();
+const leftovers = new Set<Stop>();
 let stopping: Promise<unknown> | undefined;
 
-/** Stops everything still held. */
+/** Seconds a killed program gets to be gone, if something outlives it. */
+const gone = 5;
+
+const settle = async (stops: Set<Stop>) => {
+  // Again for whatever was started while the last ones were stopping.
+  while (stops.size > 0) {
+    const batch = [...stops];
+
+    stops.clear();
+    await Promise.allSettled(batch.map(async (stop) => await stop()));
+  }
+};
+
+/** Stops everything still held, then does what was left until after. */
 export const stopAll = () => {
-  stopping ??= Promise.allSettled(
-    [...running].map(async (stop) => await stop()),
-  ).finally(() => {
-    running.clear();
-    stopping = undefined;
-  });
+  stopping ??= settle(running)
+    .then(() => settle(leftovers))
+    .finally(() => {
+      stopping = undefined;
+    });
 
   return stopping;
+};
+
+/** Keeps something to do once everything held has stopped, such as a removal. */
+export const afterStop = (tidy: Stop) => {
+  leftovers.add(tidy);
 };
 
 /** Keeps something to stop if the run is cut short; the result lets go of it. */
@@ -46,8 +65,33 @@ export const stopOnSignals = () => {
   }
 };
 
+/** What a program started, and what those did, where `/proc` says (Linux). */
+const descendants = async (pid: number): Promise<number[]> => {
+  const tasks = await readdir(`/proc/${pid}/task`).catch(() => []);
+
+  const lists = await Promise.all(
+    tasks.map(async (task) =>
+      readFile(`/proc/${pid}/task/${task}/children`, "utf8").catch(() => ""),
+    ),
+  );
+
+  const children = lists.join(" ").split(" ").filter(Boolean).map(Number);
+  const theirs = await Promise.all(children.map(descendants));
+
+  return [...children, ...theirs.flat()];
+};
+
+const alive = (pid: number) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+
 export interface Ran {
   readonly code: number;
+  /** All of it, or only its end when it was echoed, as `stderr` always is. */
   readonly stdout: Buffer;
   readonly stderr: string;
 }
@@ -85,31 +129,47 @@ export const run = (
       child.once("close", () => done());
     });
 
-    const signal = (name: NodeJS.Signals) => {
+    const signal = (name: NodeJS.Signals, pid = -(child.pid ?? 0)) => {
       try {
-        if (child.pid !== undefined) process.kill(-child.pid, name);
+        if (pid !== 0) process.kill(pid, name);
       } catch {
         // Nothing of it is left to stop.
       }
     };
 
+    const endedWithin = async (seconds: number) => {
+      let waited: ReturnType<typeof setTimeout> | undefined;
+
+      await Promise.race([
+        ended,
+        new Promise<void>((done) => {
+          waited = setTimeout(done, seconds * 1000);
+        }),
+      ]);
+      clearTimeout(waited);
+    };
+
     const kill = async () => {
       if (options.grace !== undefined) {
         signal("SIGTERM");
-
-        let waited: ReturnType<typeof setTimeout> | undefined;
-
-        await Promise.race([
-          ended,
-          new Promise<void>((done) => {
-            waited = setTimeout(done, (options.grace ?? 0) * 1000);
-          }),
-        ]);
-        clearTimeout(waited);
+        await endedWithin(options.grace);
       }
+
+      // Found while they're still its descendants, since some, such as
+      // Bloodshot's ffmpeg, are in groups of their own.
+      const others =
+        child.pid === undefined ? [] : await descendants(child.pid);
 
       // Whatever it left behind in its group goes with it.
       signal("SIGKILL");
+
+      for (const pid of others) signal("SIGKILL", pid);
+
+      await endedWithin(gone);
+
+      for (let tries = 0; tries < gone * 20 && others.some(alive); tries++) {
+        await Bun.sleep(50);
+      }
     };
 
     const release = hold(kill);
@@ -119,13 +179,16 @@ export const run = (
         ? undefined
         : setTimeout(() => void kill(), options.limit * 1000);
 
-    const stdout: Buffer[] = [];
+    let stdout: Buffer[] = [];
     let stderr = "";
 
     child.stdout.on("data", (chunk: Buffer) => {
       stdout.push(chunk);
 
-      if (options.echo === true) process.stdout.write(chunk);
+      if (options.echo === true) {
+        process.stdout.write(chunk);
+        stdout = [Buffer.concat(stdout).subarray(-20_000)];
+      }
     });
     child.stderr.on("data", (chunk: Buffer) => {
       stderr = `${stderr}${chunk.toString()}`.slice(-20_000);
