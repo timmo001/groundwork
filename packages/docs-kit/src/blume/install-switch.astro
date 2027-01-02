@@ -171,7 +171,8 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
     display: none;
   }
 
-  @media (scripting: enabled) {
+  /* Print is as without JavaScript: every panel, under its name */
+  @media screen and (scripting: enabled) {
     /* The switches' room is kept before the script fills them */
     .gw-install-switches {
       display: grid;
@@ -180,6 +181,9 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
       justify-items: start;
       align-items: center;
       gap: 0.25rem;
+      /* Without it Chromium counts the switches' sliding pill as a layout
+         shift while they're still below the screen */
+      will-change: transform;
     }
 
     .gw-install:has(:global([data-variant])) .gw-install-switches {
