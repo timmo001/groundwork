@@ -110,9 +110,13 @@ export const shellEnv = (dir: string) => ({
 export const makeHome = async (dir: string) => {
   const { HOME } = shellEnv(dir);
 
+  // Git reads ~/.gitconfig over this one, so any the script writes wins.
+  const config = join(HOME, ".config", "git");
+
   await mkdir(join(HOME, ".local", "bin"), { recursive: true });
+  await mkdir(config, { recursive: true });
   await Bun.write(
-    join(HOME, ".gitconfig"),
+    join(config, "config"),
     "[user]\n\tname = Demo\n\temail = demo@example.com\n",
   );
 };

@@ -38,14 +38,15 @@ describe("the recorded shell", () => {
       expect(ran.stdout.toString()).toBe("demo\ndemo\ndemo\ndemo demo\ndemo\n");
       expect(ran.exitCode).toBe(3);
 
-      // As a setup script would: no author set, then one of its own.
+      // As a setup script would: a .gitconfig with no author, then one of its
+      // own in the repository.
       await makeHome(dir);
 
       const log = Bun.spawnSync(
         [
           "sh",
           "-c",
-          'git init -q && git commit --allow-empty -qm one && git config user.name Baker && git commit --allow-empty -qm two && git log --format="%an <%ae>"',
+          'printf "[core]\\n" > "$HOME/.gitconfig" && git init -q && git commit --allow-empty -qm one && git config user.name Baker && git commit --allow-empty -qm two && git log --format="%an <%ae>"',
         ],
         { cwd: dir, env: shellEnv(dir) },
       );
