@@ -10,7 +10,9 @@
  *
  * `width` and `height` hold its space before any script runs. It fills the
  * page's column, no taller than `--gw-demo-video-max-height`, and a tall one
- * is never enlarged. Other attributes, such as `play-label`, go to `gw-video`.
+ * is never enlarged. In a `<LandingOpening>` a clip narrower than the column
+ * is centered, unless `--gw-demo-video-margin` is `0`. Other attributes, such
+ * as `play-label`, go to `gw-video`.
  */
 import "@timmo001/groundwork-tokens/themes.css";
 
@@ -287,6 +289,36 @@ const transcript = body || items.length > 0;
 
   figcaption p {
     margin: 0;
+  }
+
+  /* Room for the summary's focus ring under the caption */
+  figcaption p + details {
+    margin-block-start: 0.5rem;
+  }
+
+  /* A landing page's column is wider than a clip as tall as the window allows,
+     so there the clip sits in the middle, with its caption and transcript
+     under it. `--gw-demo-video-margin: 0` keeps it at the start */
+  :global(.gw-landing) .gw-demo-video {
+    max-inline-size: calc(
+      var(--gw-demo-video-max-height, min(70svh, 40rem)) *
+        var(--_gw-demo-video-ratio) + 2px
+    );
+    margin-inline: var(--gw-demo-video-margin, auto);
+  }
+
+  :global(.gw-landing) .gw-demo-video[data-tall] {
+    max-inline-size: min(
+      var(--_gw-demo-video-natural) + 2px,
+      var(--gw-demo-video-max-height, min(70svh, 40rem)) *
+        var(--_gw-demo-video-ratio) + 2px
+    );
+  }
+
+  /* A loop gives up some height to its Pause, so it's narrower still */
+  :global(.gw-landing) gw-video::part(frame),
+  :global(.gw-landing) .gw-demo-video gw-video:not(:defined) {
+    margin-inline: auto;
   }
 
   summary {
