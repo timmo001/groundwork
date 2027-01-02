@@ -9,6 +9,12 @@
  *
  * It takes the page's full width, and keeps what follows it on the page to a
  * readable one.
+ *
+ * Where the headline's longest word wouldn't fit a line, such as on a narrow
+ * screen with large text, the headline is smaller so the word stays whole.
+ * `--gw-landing-headline-size` sets the size instead, and
+ * `--gw-landing-actions-space` the room round the links when they're under
+ * the headline.
  */
 interface Props {
   /** The page's one heading. */
@@ -16,10 +22,24 @@ interface Props {
 }
 
 const { headline } = Astro.props;
+
+// The longest stretch that can't wrap. Chinese and Japanese wrap at any
+// character
+const longestWord = Math.max(
+  1,
+  ...headline
+    .split(
+      /[\s\u00ad-]+|(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/u,
+    )
+    .map((word) => [...word].length),
+);
 ---
 
 <div class="gw-landing">
-  <div class="gw-landing-head not-prose">
+  <div
+    class="gw-landing-head not-prose"
+    style={`--gw-landing-longest-word: ${longestWord}`}
+  >
     <h1>{headline}</h1>
     {
       Astro.slots.has("actions") && (
@@ -46,6 +66,7 @@ const { headline } = Astro.props;
   }
 
   .gw-landing-head {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -62,7 +83,15 @@ const { headline } = Astro.props;
 
   h1 {
     margin: 0;
-    font-size: clamp(1.6rem, 3.2vw, 2.75rem);
+    /* The second size is what the longest word takes a line at, a bold
+       letter being about 0.62em wide */
+    font-size: var(
+      --gw-landing-headline-size,
+      min(
+        clamp(1.6rem, 3.2vw, 2.75rem),
+        max(1rem, 100cqi / (var(--gw-landing-longest-word, 1) * 0.62))
+      )
+    );
     font-weight: 700;
     letter-spacing: -0.025em;
     line-height: 1.15;
