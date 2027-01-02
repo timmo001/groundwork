@@ -167,20 +167,15 @@ const sizingRules = frames
           ))}
         </div>
         {/* The frames give up the row's height, which depends on how it wraps,
-            so it's measured before they're drawn */}
+            so it's measured before they're drawn. The script below keeps it */}
         <script is:inline>
           {
             const row = document.currentScript.previousElementSibling;
 
-            const measure = () => {
-              row.parentElement.style.setProperty(
-                "--gw-stage-quick-block",
-                `${row.offsetHeight}px`,
-              );
-            };
-
-            measure();
-            new ResizeObserver(measure).observe(row);
+            row.parentElement.style.setProperty(
+              "--gw-stage-quick-block",
+              `${row.offsetHeight}px`,
+            );
           }
         </script>
       </>
@@ -300,6 +295,18 @@ const sizingRules = frames
       // The one invited to press always can be
       view.inert =
         frame?.dataset.gwStageLead === undefined && scale < pressableScale;
+    }
+  });
+
+  // A row of quick jumps can wrap, and the frames give up whatever it takes
+  const rows = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      if (!(target instanceof HTMLElement)) continue;
+
+      target.parentElement?.style.setProperty(
+        "--gw-stage-quick-block",
+        `${target.offsetHeight}px`,
+      );
     }
   });
 
@@ -423,6 +430,10 @@ const sizingRules = frames
 
     for (const screen of screens) fit.observe(screen);
 
+    const [quick] = htmlElements(stage, ":scope > .gw-stage-quick");
+
+    if (quick) rows.observe(quick);
+
     return {
       stage,
       /** Lets go of a stage that has left the page. */
@@ -431,6 +442,8 @@ const sizingRules = frames
         clearTimeout(failing);
 
         for (const screen of screens) fit.unobserve(screen);
+
+        if (quick) rows.unobserve(quick);
       },
       receive: (event: MessageEvent<StageDemoMessage | null>) =>
         host.receive(event),
@@ -688,6 +701,25 @@ const sizingRules = frames
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
+  }
+
+  /* A press shows at once, with a tint and a slight shrink */
+  button:active {
+    background: color-mix(in oklab, var(--blume-foreground) 14%, transparent);
+    scale: 0.97;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button {
+      transition:
+        background-color var(--gw-motion-fast, 150ms)
+          var(--gw-motion-easing, ease),
+        scale var(--gw-motion-fast, 150ms) var(--gw-motion-easing, ease);
+    }
+
+    button:active {
+      transition-duration: var(--gw-motion-instant, 75ms);
+    }
   }
 
   button:focus-visible,
