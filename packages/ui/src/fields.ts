@@ -417,6 +417,10 @@ export const fieldStyles = css`
     ${besideLayout("select", 6)}
     position: fixed;
     box-sizing: border-box;
+    /* A column, so the list shrinks to the room there is and scrolls, keeping
+       the search field and Clear in view. Set here, not on :popover-open,
+       which stops matching while the closing list is still on screen */
+    flex-direction: column;
     width: min(
       max(anchor-size(width), 14rem),
       calc(100vw - 2 * var(--gw-beside-gap))
@@ -440,11 +444,8 @@ export const fieldStyles = css`
       overlay var(--gw-motion-normal) allow-discrete;
   }
 
-  /* A column, so the list shrinks to the room there is and scrolls, keeping
-     the search field and Clear in view */
   :where(gw-select) .gw-select-popup:popover-open {
     display: flex;
-    flex-direction: column;
     opacity: 1;
     scale: 1;
   }
@@ -645,6 +646,8 @@ export const fieldStyles = css`
     position-area: none;
     position-try-fallbacks: none;
     ${sheetLayout}
+    flex-direction: column;
+    align-items: center;
     padding-block-end: calc(var(--gw-space-3) + env(safe-area-inset-bottom));
   }
 
@@ -659,8 +662,6 @@ export const fieldStyles = css`
   :where(gw-date-picker)
     .gw-date-picker-popup[data-placement="sheet"]:popover-open {
     display: flex;
-    flex-direction: column;
-    align-items: center;
     translate: 0 0;
   }
 

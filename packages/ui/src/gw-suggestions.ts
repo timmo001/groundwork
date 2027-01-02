@@ -147,6 +147,7 @@ export class GwSuggestions extends GwElement {
           )
         );
         height: fit-content;
+        flex-direction: column;
         padding: 0;
         margin: var(--gw-suggestions-gap, 8px) 0;
         overflow: hidden;
@@ -168,7 +169,6 @@ export class GwSuggestions extends GwElement {
 
       .surface:popover-open {
         display: flex;
-        flex-direction: column;
         opacity: 1;
       }
 
