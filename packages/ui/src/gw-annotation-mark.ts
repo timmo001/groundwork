@@ -28,7 +28,14 @@ const styles = css`
   }
 
   .mark {
-    --size: var(--gw-annotation-mark-size, 1.75rem);
+    --size: var(--gw-annotation-mark-size, 1.5rem);
+    /* Its own blue, since a theme's accent can be black or white */
+    --color: var(
+      --gw-annotation-mark-background,
+      var(--gw-annotation-color, #3f62ae)
+    );
+    --ring: var(--gw-annotation-mark-ring, #fff);
+    --halo: var(--gw-annotation-mark-halo, rgb(8 14 34 / 0.55));
     position: relative;
     display: inline-grid;
     place-items: center;
@@ -37,12 +44,15 @@ const styles = css`
     height: var(--size);
     margin: 0;
     padding: 0 0.25em;
-    /* A light ring in a dark one, so one of them clears 3:1 on any picture */
-    border: 2px solid var(--gw-annotation-mark-ring, #fff);
+    /* A light ring in a soft dark one, so the color or one of them clears 3:1
+       on any picture */
+    border: 2px solid var(--ring);
     border-radius: var(--gw-annotation-mark-radius, 999px);
-    box-shadow: 0 0 0 2px var(--gw-annotation-mark-halo, #000);
-    background: var(--gw-annotation-mark-background, var(--gw-color-accent));
-    color: var(--gw-annotation-mark-color, var(--gw-color-on-accent));
+    box-shadow:
+      0 0 0 1px var(--halo),
+      0 1px 4px 1px color-mix(in srgb, var(--halo) 45%, transparent);
+    background: var(--color);
+    color: var(--gw-annotation-mark-color, #fff);
     font-family: var(--gw-font-sans);
     font-size: var(--gw-font-size-s);
     font-weight: var(--gw-font-weight-strong);
@@ -65,18 +75,28 @@ const styles = css`
     outline-offset: calc(var(--gw-focus-offset) + 2px);
   }
 
-  :host([state="sent"]) .mark {
-    background: var(--gw-color-surface-overlay);
-    color: var(--gw-color-text-primary);
-    border-color: var(--gw-color-text-primary);
-    box-shadow: 0 0 0 2px var(--gw-annotation-mark-ring, #fff);
+  /* The open one, on a picture */
+  :host([data-active]) .mark {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--color) 45%, transparent),
+      0 0 0 4px var(--halo),
+      0 1px 6px 4px color-mix(in srgb, var(--halo) 45%, transparent);
+  }
+
+  /* Hollow: the color and white change places */
+  :host([state="sent"]) .mark,
+  :host([state="unplaced"]) .mark {
+    border-color: var(--color);
+    background: var(--ring);
+    color: var(--color);
+    box-shadow:
+      0 0 0 1px var(--ring),
+      0 0 0 2px var(--halo),
+      0 1px 4px 2px color-mix(in srgb, var(--halo) 45%, transparent);
   }
 
   :host([state="unplaced"]) .mark {
-    background: var(--gw-color-surface-overlay);
-    color: var(--gw-color-text-primary);
-    border: 2px dashed var(--gw-color-text-primary);
-    box-shadow: 0 0 0 2px var(--gw-annotation-mark-ring, #fff);
+    border-style: dashed;
   }
 
   .sign {
@@ -87,10 +107,10 @@ const styles = css`
     place-items: center;
     width: 1rem;
     height: 1rem;
-    border: 1px solid var(--gw-color-text-primary);
+    border: 1px solid var(--color);
     border-radius: 50%;
-    background: var(--gw-color-surface-overlay);
-    color: var(--gw-color-text-primary);
+    background: var(--ring);
+    color: var(--color);
     font-size: 0.75rem;
     pointer-events: none;
   }
@@ -144,12 +164,13 @@ const styles = css`
  * @csspart badge - The round badge, a button unless `decorative`.
  * @csspart sign - The state's sign in its corner.
  *
- * @cssprop --gw-annotation-mark-size - The badge's size. Defaults to `1.75rem`.
+ * @cssprop --gw-annotation-mark-size - The badge's size. Defaults to `1.5rem`.
  * @cssprop --gw-annotation-mark-radius - Its corners. Defaults to round.
- * @cssprop --gw-annotation-mark-background - A draft's fill. Defaults to `--gw-color-accent`.
- * @cssprop --gw-annotation-mark-color - A draft's number. Defaults to `--gw-color-on-accent`.
- * @cssprop --gw-annotation-mark-ring - The light stroke around it. Defaults to `#fff`.
- * @cssprop --gw-annotation-mark-halo - The dark stroke around that. Defaults to `#000`.
+ * @cssprop --gw-annotation-color - The color of marks, and of a picture's boxes. Defaults to `#3f62ae` in every theme.
+ * @cssprop --gw-annotation-mark-background - A draft's fill, and a sent mark's number and edge. Defaults to `--gw-annotation-color`.
+ * @cssprop --gw-annotation-mark-color - A draft's number. Defaults to `#fff`.
+ * @cssprop --gw-annotation-mark-ring - The light edge around it. Defaults to `#fff`.
+ * @cssprop --gw-annotation-mark-halo - The soft dark edge around that. Defaults to `rgb(8 14 34 / 0.55)`.
  */
 export class GwAnnotationMark extends GwElement {
   static override properties = {

@@ -171,7 +171,7 @@ export class GwAnnotationCard extends GwElement {
         --gw-popover-backdrop: rgb(0 0 0 / 15%);
         /* Room over the sheet for the mark, at any text size */
         --gw-adaptive-sheet-top-gap: calc(
-          var(--gw-annotation-mark-size, 1.75rem) + 1.5rem
+          var(--gw-annotation-mark-size, 1.5rem) + 1.5rem
         );
       }
 
@@ -184,7 +184,7 @@ export class GwAnnotationCard extends GwElement {
       @media (min-width: 600px) and (min-height: 500px) {
         gw-popover[data-beside] {
           --gw-popover-gap: calc(
-            var(--gw-annotation-mark-size, 1.75rem) / 2 + var(--gw-space-2)
+            var(--gw-annotation-mark-size, 1.5rem) / 2 + var(--gw-space-2)
           );
         }
 

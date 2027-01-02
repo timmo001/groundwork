@@ -119,19 +119,41 @@ const styles = css`
     outline-offset: calc(-1 * var(--gw-focus-width));
   }
 
-  /* A light line in a dark one, seen on any picture */
+  .box,
+  .handle {
+    --color: var(
+      --gw-annotation-picture-line,
+      var(--gw-annotation-color, #3f62ae)
+    );
+    --edge: var(--gw-annotation-picture-edge, #fff);
+    --halo: var(--gw-annotation-picture-halo, rgb(8 14 34 / 0.55));
+  }
+
+  /* The color with a thin light edge and a soft dark one: one of the three is
+     seen on any picture. Presses go through to the picture, so its menu and long
+     press stay the picture's */
   .box {
     box-sizing: border-box;
-    border: 2px solid var(--gw-annotation-picture-line, #fff);
-    outline: 2px solid var(--gw-annotation-picture-halo, #000);
+    border: 2px solid var(--color);
+    border-radius: var(--gw-annotation-picture-radius, 0.5rem);
+    /* Light inside the line and dark outside it, so on a light picture only the
+       color and a shadow show */
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      0 0 0 1px var(--halo),
+      0 0 4px 1px color-mix(in srgb, var(--halo) 45%, transparent);
     scroll-margin-block: var(--gw-space-8) 6rem;
   }
 
-  /* The one with the handles. Presses go through it to the picture, so its
-     menu and long press stay the picture's */
-  .box[data-active] {
+  /* The open one stands out, without hiding what it's on */
+  .box[data-open] {
     z-index: 1;
-    border-style: dashed;
+    border-width: 3px;
+    background: color-mix(in srgb, var(--color) 8%, transparent);
+  }
+
+  .layer:has(.box[data-open]:not([hidden])) .box:not([data-open]) {
+    border-width: 1.5px;
   }
 
   .handle {
@@ -141,9 +163,10 @@ const styles = css`
     width: var(--size);
     height: var(--size);
     margin: calc(var(--size) / -2);
-    border: 2px solid var(--gw-annotation-picture-halo, #000);
+    border: 2px solid var(--color);
     border-radius: 50%;
-    background: var(--gw-annotation-picture-line, #fff);
+    background: var(--edge);
+    box-shadow: 0 0 3px 1px var(--halo);
     pointer-events: auto;
     touch-action: none;
   }
@@ -168,7 +191,7 @@ const styles = css`
 
   .mark {
     z-index: 3;
-    margin: calc(var(--gw-annotation-mark-size, 1.75rem) / -2);
+    margin: calc(var(--gw-annotation-mark-size, 1.5rem) / -2);
     pointer-events: auto;
     scroll-margin-block: var(--gw-space-8) 6rem;
   }
@@ -203,9 +226,10 @@ const styles = css`
   }
 
   @media (forced-colors: active) {
+    /* Shadows are dropped here, so an outline takes the light edge's place */
     .box {
       border-color: CanvasText;
-      outline-color: Canvas;
+      outline: 1px solid Canvas;
     }
 
     .handle {
@@ -289,8 +313,11 @@ const clamp = (value: number, from: number, to: number) =>
  * @csspart mark - A comment's `gw-annotation-mark`.
  * @csspart here - The Comment here `gw-button`.
  *
- * @cssprop --gw-annotation-picture-line - A box's light line and a handle's fill. Defaults to `#fff`.
- * @cssprop --gw-annotation-picture-halo - The dark line around them. Defaults to `#000`.
+ * @cssprop --gw-annotation-color - The color of boxes and marks. Defaults to `#3f62ae` in every theme.
+ * @cssprop --gw-annotation-picture-line - A box's line and a handle's ring. Defaults to `--gw-annotation-color`.
+ * @cssprop --gw-annotation-picture-edge - The light edge beside a box's line, and a handle's fill. Defaults to `#fff`.
+ * @cssprop --gw-annotation-picture-halo - The soft dark edge around them. Defaults to `rgb(8 14 34 / 0.55)`.
+ * @cssprop --gw-annotation-picture-radius - A box's corners. Defaults to `0.5rem`.
  * @cssprop --gw-annotation-picture-handle-size - A handle's size. Defaults to `0.875rem`.
  * @cssprop --gw-annotation-picture-button-scale - Scales Comment here. Defaults to `1`.
  *
@@ -379,7 +406,7 @@ export class GwAnnotationPicture extends GwElement {
   readonly #pendingBox = h("div", {
     class: "box",
     part: "box",
-    "data-active": true,
+    "data-open": true,
     "aria-hidden": "true",
   });
 
@@ -767,7 +794,7 @@ export class GwAnnotationPicture extends GwElement {
       if (!shown) continue;
 
       place(box, rect);
-      box.toggleAttribute("data-active", movable);
+      box.toggleAttribute("data-open", active && this.#pending === undefined);
       mark.toggleAttribute("data-active", active);
       mark.toggleAttribute("data-movable", movable);
 
@@ -860,7 +887,7 @@ export class GwAnnotationPicture extends GwElement {
     rtl: boolean,
     taken: { x: number; y: number }[],
   ) {
-    const size = mark.offsetWidth || 28;
+    const size = mark.offsetWidth || 24;
     const x = rtl ? rect.x + rect.width : rect.x;
     const into = rtl ? -1 : 1;
 
@@ -874,11 +901,14 @@ export class GwAnnotationPicture extends GwElement {
     // Its focus ring stays in too
     const edge = size / 2 + 4;
 
+    // A gap between badges, so no number is ever covered
+    const step = size + 4;
+
     const inside = (value: number, room: number) =>
       clamp(value, edge, Math.max(edge, room - edge));
 
     const rings = Math.ceil(
-      Math.max(this.clientWidth, this.clientHeight) / size,
+      Math.max(this.clientWidth, this.clientHeight) / step,
     );
 
     let at = { x, y: rect.y };
@@ -886,8 +916,8 @@ export class GwAnnotationPicture extends GwElement {
 
     for (const [across, down] of spotsAround(rings)) {
       const spot = {
-        x: inside(x + across * into * size, this.clientWidth),
-        y: inside(rect.y + down * size, this.clientHeight),
+        x: inside(x + across * into * step, this.clientWidth),
+        y: inside(rect.y + down * step, this.clientHeight),
       };
 
       const clear = Math.min(
@@ -900,10 +930,10 @@ export class GwAnnotationPicture extends GwElement {
         clearest = clear;
       }
 
-      // Its middle stays clear of this one's hit area, so its number shows and
-      // it can be pressed
+      // It stays off the others, and its middle clear of their hit areas, so
+      // its number shows and it can be pressed
       if (
-        clear >= size * 0.75 &&
+        clear >= size + 2 &&
         taken.every(
           (other) =>
             Math.max(Math.abs(other.x - spot.x), Math.abs(other.y - spot.y)) >
