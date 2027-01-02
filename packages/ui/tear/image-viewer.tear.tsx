@@ -5,11 +5,13 @@
  * phone widths, and closing it with Esc, the close button or a press on the
  * margin. Whole, a picture is never bigger than the window's area or its own
  * size, and touches the area unless it's at its own size; at actual size it's
- * its own size in CSS pixels. Stepping shows the next picture whole, stops at
- * the ends with the buttons disabled and the count right, and closing returns
- * the focus to the button that opened it. Inside a dialog its keys still
- * work and closing it leaves the dialog open. `bun scripts/test.ts browser
- * image-viewer` runs it. Its pictures are drawn in the page.
+ * its own size in CSS pixels, a drag pans it and the browser keeps its pinch.
+ * Stepping shows the next picture whole, stops at the ends with the buttons
+ * disabled and the count right, and closing returns the focus to the button
+ * that opened it. A closing viewer keeps its picture and a phone's controls
+ * until the fade ends, and a reopen during it keeps them. Inside a dialog its
+ * keys still work and closing it leaves the dialog open. `bun scripts/test.ts
+ * browser image-viewer` runs it. Its pictures are drawn in the page.
  *
  * @module
  */
@@ -21,6 +23,8 @@ type Act =
   | { readonly op: "step"; readonly by: -1 | 1; readonly via: "key" | "button" }
   | { readonly op: "toggle"; readonly via: "key" | "button" | "press" }
   | { readonly op: "pan" }
+  | { readonly op: "drag" }
+  | { readonly op: "wait" }
   | { readonly op: "above" }
   /** Opens a second viewer inside a dialog, steps it and closes it with Esc. */
   | { readonly op: "inside" }
@@ -44,10 +48,20 @@ interface Snap {
   readonly phone: boolean;
   /** Whether the controls over a phone's picture have slid away. */
   readonly controlsHidden: boolean;
+  /** Whether the header bar is overlaid at the bottom of the stage. */
+  readonly barOver: boolean;
+  /** Top edge of the header bar, in viewport pixels. */
+  readonly barTop: number;
+  /** Height of the dialog, in viewport pixels. */
+  readonly dialogHeight: number;
   readonly picture: Rect | null;
   readonly natural: Rect | null;
   readonly area: Rect;
   readonly pressed: boolean;
+  /** Whether the surface's picture can pan by dragging. */
+  readonly movable: boolean;
+  /** Computed `touch-action` on the surface, which must keep browser pinch-zoom. */
+  readonly touchAction: string;
   /** Whether Actual size shows, which it does for a picture bigger than it. */
   readonly toggle: boolean;
   readonly previousDisabled: boolean;
@@ -58,6 +72,8 @@ interface Snap {
   readonly inside: string;
   /** Whether a picture showed after its pictures were taken away and given back. */
   readonly refilled: boolean;
+  /** Outcome of dragging a zoomed picture. */
+  readonly dragged: string;
   /** What has the focus, for a failure's report. */
   readonly focus: string;
 }
@@ -66,6 +82,8 @@ interface Snap {
 interface State {
   prev: Snap | null;
   last: Act | null;
+  /** Whether the viewer was reopened while its previous close fade was still running. */
+  reopenedFast: boolean;
 }
 
 const sizes: readonly Rect[] = [
@@ -109,6 +127,77 @@ const page = browser<void, Act, string>({
       }
     } else if (action.op === "pan") {
       await tab.keyboard.press("ArrowDown");
+    } else if (action.op === "drag") {
+      const plan = await tab.evaluate(() => {
+        const root = document.querySelector("#viewer")?.shadowRoot;
+        const surface = root?.querySelector(".surface");
+        const image = root?.querySelector("img");
+
+        if (!surface || !image) return null;
+
+        const area = surface.getBoundingClientRect();
+        const box = image.getBoundingClientRect();
+
+        const dx =
+          box.right - area.right > 20
+            ? -60
+            : area.left - box.left > 20
+              ? 60
+              : 0;
+
+        const dy =
+          box.bottom - area.bottom > 20
+            ? -60
+            : area.top - box.top > 20
+              ? 60
+              : 0;
+
+        return {
+          cx: area.left + area.width / 2,
+          cy: area.top + area.height / 2,
+          dx,
+          dy,
+          beforeX: box.left,
+          beforeY: box.top,
+        };
+      });
+
+      if (plan !== null && (plan.dx !== 0 || plan.dy !== 0)) {
+        await tab.mouse.move(plan.cx, plan.cy);
+        await tab.mouse.down();
+        await tab.mouse.move(plan.cx + plan.dx, plan.cy + plan.dy, {
+          steps: 4,
+        });
+        await tab.mouse.up();
+        await tab.evaluate(({ beforeX, beforeY }) => {
+          const image = document
+            .querySelector("#viewer")
+            ?.shadowRoot?.querySelector("img");
+
+          const after = image?.getBoundingClientRect();
+
+          document.body.dataset.dragged =
+            after !== undefined &&
+            (Math.abs(after.left - beforeX) > 2 ||
+              Math.abs(after.top - beforeY) > 2)
+              ? "moved"
+              : "still";
+        }, plan);
+      } else {
+        await tab.evaluate(() => {
+          document.body.dataset.dragged = "skipped";
+        });
+      }
+    } else if (action.op === "wait") {
+      await tab.evaluate(() => {
+        const dialog = document
+          .querySelector("#viewer")
+          ?.shadowRoot?.querySelector("dialog");
+
+        for (const animation of dialog?.getAnimations() ?? []) {
+          animation.finish();
+        }
+      });
     } else if (action.op === "above") {
       // A dialog opened over the viewer takes the keys, and Esc closes only it
       await tab.evaluate(() => {
@@ -207,6 +296,8 @@ const page = browser<void, Act, string>({
 
       const count = viewer?.images.length ?? 0;
 
+      const header = root?.querySelector("header");
+
       return JSON.stringify({
         open: dialog?.open ?? false,
         loading:
@@ -218,8 +309,10 @@ const page = browser<void, Act, string>({
         count,
         countText: root?.querySelector(".count")?.textContent ?? "",
         phone: dialog?.dataset.placement === "phone",
-        controlsHidden:
-          root?.querySelector("header")?.hasAttribute("data-hidden") === true,
+        controlsHidden: header?.hasAttribute("data-hidden") === true,
+        barOver: header?.hasAttribute("data-over") === true,
+        barTop: header?.getBoundingClientRect().top ?? 0,
+        dialogHeight: dialog?.getBoundingClientRect().height ?? 0,
         picture: rectOf(image),
         natural:
           image === null
@@ -227,12 +320,15 @@ const page = browser<void, Act, string>({
             : { width: image.naturalWidth, height: image.naturalHeight },
         area: rectOf(surface) ?? { width: 0, height: 0 },
         pressed: button("actual")?.pressed ?? false,
+        movable: surface?.hasAttribute("data-movable") === true,
+        touchAction: surface ? getComputedStyle(surface).touchAction : "",
         toggle: button("actual")?.hidden === false,
         previousDisabled: button("previous")?.disabled ?? false,
         nextDisabled: button("next")?.disabled ?? false,
         onOpener: active?.id === "opener",
         inside: document.body.dataset.inside ?? "",
         refilled: document.body.dataset.refilled !== "false",
+        dragged: document.body.dataset.dragged ?? "",
         focus: active?.className || active?.id || active?.localName || "",
       });
     }),
@@ -267,7 +363,7 @@ export default test<Step, State, { ui: typeof page }>({
   id: "image-viewer",
   maxSteps: 14,
   hosts: { ui: page },
-  state: () => ({ prev: null, last: null }),
+  state: () => ({ prev: null, last: null, reopenedFast: false }),
   choices: (w): Choice<Step>[] => {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
     const resizes = sizes.map((size) => step({ op: "resize", ...size }));
@@ -275,6 +371,9 @@ export default test<Step, State, { ui: typeof page }>({
     if (snap?.open !== true) {
       return [
         ...[0, 1, 2, 3].map((index) => step({ op: "open", index }, 3)),
+        ...(snap?.picture !== null && snap !== undefined
+          ? [step({ op: "wait" }, 4)]
+          : []),
         step({ op: "inside" }),
         ...resizes,
       ];
@@ -299,10 +398,12 @@ export default test<Step, State, { ui: typeof page }>({
         : []),
       ...(snap.phone ? [] : [step({ op: "toggle", via: "press" }, 2)]),
       step({ op: "pan" }),
+      ...(snap.pressed && snap.movable ? [step({ op: "drag" }, 2)] : []),
+      ...(w.state.reopenedFast ? [step({ op: "wait" }, 6)] : []),
       step({ op: "above" }),
       step({ op: "refill" }),
-      step({ op: "close", via: "key" }),
-      ...(buttons ? [step({ op: "close", via: "button" })] : []),
+      step({ op: "close", via: "key" }, 2),
+      ...(buttons ? [step({ op: "close", via: "button" }, 2)] : []),
       ...(snap.phone || snap.pressed
         ? []
         : [step({ op: "close", via: "margin" })]),
@@ -310,8 +411,19 @@ export default test<Step, State, { ui: typeof page }>({
     ];
   },
   act(w, { ui }) {
-    w.state.prev = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+    const prev = snapOf(JSON.stringify(w.snapshots.ui ?? null)) ?? null;
+
+    w.state.prev = prev;
     w.state.last = ui;
+
+    if (ui.op === "open") {
+      w.state.reopenedFast = prev?.open === false && prev.picture !== null;
+    } else if (ui.op === "wait" || ui.op === "close") {
+      w.state.reopenedFast = false;
+    }
+
+    if (ui.op === "wait") w.env.advance(700);
+
     w.hosts.ui.send(ui);
   },
   check(w) {
@@ -336,6 +448,14 @@ export default test<Step, State, { ui: typeof page }>({
       );
     }
 
+    if (last.op === "drag" && snap.dragged !== "skipped") {
+      assert(
+        snap.dragged === "moved",
+        "zoomed-drag-pans",
+        `dragging a zoomed picture left it ${snap.dragged}`,
+      );
+    }
+
     if (!snap.open) {
       if (prev?.open === true && last.op === "close") {
         assert(
@@ -343,10 +463,48 @@ export default test<Step, State, { ui: typeof page }>({
           "focus-returns",
           "the focus didn't go back to the button that opened it",
         );
+
+        if (prev.picture !== null && !prev.loading) {
+          assert(
+            snap.picture !== null,
+            "closing-keeps-picture",
+            "the picture disappeared before the closing transition ended",
+          );
+
+          if (prev.phone) {
+            assert(
+              snap.barOver && snap.barTop > snap.dialogHeight / 2,
+              "closing-keeps-phone-bar",
+              `phone control bar jumped while closing: barOver=${snap.barOver}, top=${snap.barTop} of ${snap.dialogHeight}`,
+            );
+          }
+        }
+      }
+
+      if (last.op === "wait") {
+        assert(
+          snap.picture === null && !snap.barOver,
+          "closed-tears-down",
+          `closing transition ended without tearing down: picture=${snap.picture !== null}, barOver=${snap.barOver}`,
+        );
       }
 
       return;
     }
+
+    if (last.op === "wait") {
+      assert(
+        snap.picture !== null && (!snap.phone || snap.barOver),
+        "fast-reopen-keeps-picture-and-bar",
+        `pending teardown tore down a reopened viewer: picture=${snap.picture !== null}, phone=${snap.phone}, barOver=${snap.barOver}`,
+      );
+    }
+
+    assert(
+      snap.touchAction === "pinch-zoom",
+      "pinch-zoom-never-blocked",
+      `surface touch-action is ${snap.touchAction}, not pinch-zoom${snap.pressed ? " while zoomed" : ""}`,
+    );
 
     const { picture, natural, area } = snap;
 
@@ -495,6 +653,10 @@ export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-image-viewer.js");
   await import("@timmo001/groundwork-ui/define/gw-dialog.js");
+
+  // Give the closing fade a real transition so mid-fade checks catch premature teardown
+  document.documentElement.style.setProperty("--gw-motion-normal", "600ms");
+  document.documentElement.style.setProperty("--gw-motion-easing", "ease");
 
   const opener = document.createElement("button");
 
