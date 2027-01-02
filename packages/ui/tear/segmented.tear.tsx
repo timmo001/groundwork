@@ -9,6 +9,7 @@
  * carries
  * `value` under `name`, nothing while its fieldset is disabled or no option
  * matches it, and resetting the form puts back the value it started with.
+ * The app setting `options` again leaves the focus where it was.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -27,7 +28,9 @@ type Act =
       readonly op: "set";
       readonly value: string;
       readonly as: "prop" | "attr";
-    };
+    }
+  /** The app sets `options` again, as a new array, with the labels given. */
+  | { readonly op: "options"; readonly suffix: string };
 
 interface Snap {
   /** The values of the checked radios. */
@@ -59,6 +62,8 @@ interface State {
   reset: boolean;
   /** Whether it was Space or Enter. */
   press: boolean;
+  /** Whether the app set the options again. */
+  redraw: boolean;
 }
 
 export const options: Segment[] = [
@@ -99,6 +104,20 @@ const page = browser<void, Act, string>({
       await tab.keyboard.press(action.key);
     } else if (action.op === "reset") {
       await tab.evaluate(() => document.querySelector("form")?.reset());
+    } else if (action.op === "options") {
+      await tab.evaluate(
+        ({ list, suffix }) => {
+          const segmented = document.querySelector("gw-segmented");
+
+          if (segmented === null) return;
+
+          segmented.options = list.map((option) => ({
+            ...option,
+            label: `${option.label}${suffix}`,
+          }));
+        },
+        { list: options, suffix: action.suffix },
+      );
     } else {
       await tab.evaluate(({ value, as }) => {
         const segmented = document.querySelector("gw-segmented");
@@ -135,6 +154,9 @@ const page = browser<void, Act, string>({
       const submittedDisabled = data();
 
       if (fieldset !== null) fieldset.disabled = false;
+
+      // Disabling it can drop the focus, which the next step is to keep
+      if (active instanceof HTMLInputElement) active.focus();
 
       return JSON.stringify({
         submitted,
@@ -185,6 +207,7 @@ export default test<Step, State, { ui: typeof page }>({
     arrow: false,
     reset: false,
     press: false,
+    redraw: false,
   }),
   choices: (): Choice<Step>[] => [
     ...options.map((_, index) => step({ op: "click", index }, 2)),
@@ -200,6 +223,9 @@ export default test<Step, State, { ui: typeof page }>({
       ]),
     // A value none of the options has
     step({ op: "set", value: "later", as: "prop" }),
+    // The same options again, and with new labels
+    step({ op: "options", suffix: "" }, 2),
+    step({ op: "options", suffix: " (2)" }),
   ],
   act(w, { ui }) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
@@ -217,6 +243,7 @@ export default test<Step, State, { ui: typeof page }>({
     w.state.arrow = ui.op === "key" && arrows.includes(ui.key);
     w.state.reset = ui.op === "reset";
     w.state.press = ui.op === "key" && (ui.key === " " || ui.key === "Enter");
+    w.state.redraw = ui.op === "options";
     w.hosts.ui.send(ui);
   },
   reply(w) {
@@ -262,6 +289,14 @@ export default test<Step, State, { ui: typeof page }>({
         snap.value === "day",
         "reset-restores",
         `${snap.value} after the form was reset`,
+      );
+    }
+
+    if (w.state.redraw) {
+      assert(
+        snap.focused === before.focused,
+        "focus-kept",
+        `focus went from ${before.focused} to ${snap.focused} with new options`,
       );
     }
 

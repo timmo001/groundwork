@@ -192,7 +192,7 @@ The pill track is the `track` part, each option the `option` part with `option-i
 
 ## Accessibility and other languages
 
-It's a `<fieldset>` of native radio buttons, so the arrow keys move the choice between the options that show. `focus()` moves the focus to the chosen option. Tab reaches More, whose menu moves with the arrow keys too. In forced colors the chosen option takes the system's highlight colors. Under reduced motion the chosen pill moves at once rather than sliding.
+It's a `<fieldset>` of native radio buttons, so the arrow keys move the choice between the options that show. `focus()` moves the focus to the chosen option. Setting `options` again keeps the focus on the option that had it, or moves it to the chosen one if that option is gone. Tab reaches More, whose menu moves with the arrow keys too. In forced colors the chosen option takes the system's highlight colors. Under reduced motion the chosen pill moves at once rather than sliding.
 
 | Attribute | Its words |
 | --- | --- |
