@@ -154,7 +154,7 @@ The outer fields and a step's `id`, `caption` and `hold` are as above. `site`, `
 
 A command that fails stops the recording, names the step and leaves a picture of the terminal in `.out/`, as does a wait that lasts a minute. To clear the screen between steps without showing it, use `keys: { press: [Control+l], show: false }`.
 
-The recording starts in an empty folder with a temporary `HOME`, a `$` prompt and none of your environment. `PATH` is the system's folders and `$HOME/.local/bin`, so a `setup` script links anything else there.
+The recording starts in an empty folder with a temporary `HOME`, a `$` prompt and none of your environment. `PATH` is the system's folders and `$HOME/.local/bin`, so a `setup` script links anything else there. Git in the script and the shell commits as `Demo <demo@example.com>`, unless the script or its repository sets an author.
 
 The shell runs as a user called `demo` on a machine called `demo`, so `whoami`, `hostname`, `id` and `ls -l` say that instead of your names. This takes Linux's user namespaces, `unshare` and `hostname`. Without them, as on macOS or a hardened Linux, the command says your real names can show. As `demo`, files that aren't yours belong to `nobody` and `sudo` doesn't work. A link that `setup` made still shows where it points, and `setup` itself runs as you. A command that asks a system service, such as `hostnamectl`, still gets the real name.
 

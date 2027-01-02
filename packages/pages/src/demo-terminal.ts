@@ -103,6 +103,21 @@ export const shellEnv = (dir: string) => ({
 });
 
 /**
+ * The scratch HOME, with a Git author for `setup` and the shell, so no commit
+ * takes the person's name from the machine. One set by the script or its
+ * repository still wins.
+ */
+export const makeHome = async (dir: string) => {
+  const { HOME } = shellEnv(dir);
+
+  await mkdir(join(HOME, ".local", "bin"), { recursive: true });
+  await Bun.write(
+    join(HOME, ".gitconfig"),
+    "[user]\n\tname = Demo\n\temail = demo@example.com\n",
+  );
+};
+
+/**
  * A Bash that reads no startup files, and writes each command's exit status to
  * `done` before it shows the prompt again.
  */
@@ -328,7 +343,7 @@ export const recordTerminal = async (
     control("send", name, "--pace-ms", "40", `text:${text}`);
 
   try {
-    await mkdir(join(dir, "home", ".local", "bin"), { recursive: true });
+    await makeHome(dir);
     await mkdir(work);
 
     if (setup !== undefined) {

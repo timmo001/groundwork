@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { asDemo, shellCommand } from "./demo-terminal.ts";
+import { asDemo, makeHome, shellCommand, shellEnv } from "./demo-terminal.ts";
 
 // Asked of the machine itself, so a broken asDemo fails rather than skips.
 const canHide =
@@ -37,6 +37,22 @@ describe("the recorded shell", () => {
 
       expect(ran.stdout.toString()).toBe("demo\ndemo\ndemo\ndemo demo\ndemo\n");
       expect(ran.exitCode).toBe(3);
+
+      // As a setup script would: no author set, then one of its own.
+      await makeHome(dir);
+
+      const log = Bun.spawnSync(
+        [
+          "sh",
+          "-c",
+          'git init -q && git commit --allow-empty -qm one && git config user.name Baker && git commit --allow-empty -qm two && git log --format="%an <%ae>"',
+        ],
+        { cwd: dir, env: shellEnv(dir) },
+      );
+
+      expect(log.stdout.toString()).toBe(
+        "Baker <demo@example.com>\nDemo <demo@example.com>\n",
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
