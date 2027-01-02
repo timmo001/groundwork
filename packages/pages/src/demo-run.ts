@@ -58,20 +58,34 @@ export interface Ran {
  */
 export const run = (
   command: readonly string[],
-  options: { readonly cwd?: string; readonly echo?: boolean } = {},
+  options: {
+    readonly cwd?: string;
+    readonly echo?: boolean;
+    readonly env?: Readonly<Record<string, string>>;
+    /** Seconds before it's stopped. */
+    readonly limit?: number;
+  } = {},
 ) =>
   new Promise<Ran>((resolve, reject) => {
     const [program = "", ...args] = command;
 
     const child = spawn(program, args, {
       cwd: options.cwd,
+      env: options.env,
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    const release = hold(() => {
+    const kill = () => {
       if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
-    });
+    };
+
+    const release = hold(kill);
+
+    const timer =
+      options.limit === undefined
+        ? undefined
+        : setTimeout(kill, options.limit * 1000);
 
     const stdout: Buffer[] = [];
     let stderr = "";
@@ -91,6 +105,7 @@ export const run = (
       reject(error);
     });
     child.on("close", (code) => {
+      clearTimeout(timer);
       release();
       resolve({ code: code ?? 1, stdout: Buffer.concat(stdout), stderr });
     });
