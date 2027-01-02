@@ -51,6 +51,11 @@ export const hold = (stop: Stop) => {
   };
 };
 
+let signalled = false;
+
+/** Whether a signal is what's stopping the run. */
+export const interrupted = () => signalled;
+
 /** Stops what's held when the run is interrupted, then leaves. */
 export const stopOnSignals = () => {
   for (const [signal, code] of [
@@ -59,6 +64,7 @@ export const stopOnSignals = () => {
     ["SIGHUP", 129],
   ] as const) {
     process.once(signal, () => {
+      signalled = true;
       console.error(`\nStopped by ${signal}.`);
       void stopAll().then(() => process.exit(code));
     });

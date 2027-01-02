@@ -182,7 +182,7 @@ steps:
 
 `recording` has exactly one of:
 
-- `make`: a script, from the repository's root, which is where it runs. It runs as itself, so its first line says what runs it, such as `#!/usr/bin/env bash` or `#!/usr/bin/env bun`, and it has to be executable (`chmod +x scripts/demo/make.sh`). It leaves the clip and `marks.json` in the empty folder named by `GW_DEMO_TAKE`. Its output is shown as it comes. It has 30 minutes, and on Ctrl+C or at that limit it gets `SIGTERM` and 30 seconds to clean up before it's killed.
+- `make`: a script, from the repository's root, which is where it runs. It runs as itself, so its first line says what runs it, such as `#!/usr/bin/env bash` or `#!/usr/bin/env bun`, and it has to be executable (`chmod +x scripts/demo/make.sh`). It leaves the clip and `marks.json` in the empty folder named by `GW_DEMO_TAKE`. Its output is shown as it comes. It has 30 minutes, and on Ctrl+C or at that limit it gets `SIGTERM` and 30 seconds to clean up before it's killed. If the run fails, the clip and `marks.json` are kept in `.out/failed/<slug>/take/`, beside the demo file, until a run works.
 - `take`: a folder that already holds them, such as one recorded on another machine, or a [`video perform`](/workflow/presenting/videos) take. Commit it, or `demo check` reports it missing on a machine without it.
 
 A step has `id`, `caption` and `hold` only, since what happens is in the footage and when it happens is in the marks. Here `hold` is how long to rest on the step's last picture, and is 0 unless you say.
