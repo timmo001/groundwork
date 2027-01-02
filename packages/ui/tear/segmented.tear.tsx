@@ -7,8 +7,8 @@
  * once per change a person makes and never when the app sets `value`, and
  * Space or Enter on the chosen option fires `pick` once. The form around it
  * carries
- * `value` under `name`, nothing while its fieldset is disabled, and resetting
- * the form puts back the value it started with.
+ * `value` under `name`, nothing while its fieldset is disabled or no option
+ * matches it, and resetting the form puts back the value it started with.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -71,6 +71,9 @@ export const options: Segment[] = [
 const disabled = new Set(
   options.flatMap(({ value, disabled: off }) => (off ? [value] : [])),
 );
+
+const matches = (chosen: string) =>
+  options.some(({ value }) => value === chosen);
 
 const page = browser<void, Act, string>({
   viewport: { width: 700, height: 300 },
@@ -195,6 +198,8 @@ export default test<Step, State, { ui: typeof page }>({
         step({ op: "set", value, as: "prop" }),
         step({ op: "set", value, as: "attr" }),
       ]),
+    // A value none of the options has
+    step({ op: "set", value: "later", as: "prop" }),
   ],
   act(w, { ui }) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
@@ -238,7 +243,11 @@ export default test<Step, State, { ui: typeof page }>({
     }
 
     // With focus on the chosen option, or none yet, which takes it there
-    if (w.state.press && (before.focused ?? before.value) === before.value) {
+    if (
+      w.state.press &&
+      matches(before.value) &&
+      (before.focused ?? before.value) === before.value
+    ) {
       const picks = snap.picks - before.picks;
 
       assert(
@@ -278,15 +287,18 @@ export default test<Step, State, { ui: typeof page }>({
 
     if (snap === undefined) return;
 
+    // The one option that matches is checked and sent, and none otherwise
+    const chosen = matches(snap.value) ? [snap.value] : [];
+
     assert(
-      snap.checked.length === 1,
+      snap.checked.join() === chosen.join(),
       "one-checked",
-      `checked: ${snap.checked.join(", ") || "none"}`,
+      `checked: ${snap.checked.join(", ") || "none"} with ${snap.value}`,
     );
     assert(
-      snap.checked[0] === snap.value && snap.attr === snap.value,
+      snap.attr === snap.value,
       "value-agrees",
-      `checked ${snap.checked[0]}, value ${snap.value}, attribute ${snap.attr}`,
+      `value ${snap.value}, attribute ${snap.attr}`,
     );
     assert(
       !disabled.has(snap.value),
@@ -294,7 +306,7 @@ export default test<Step, State, { ui: typeof page }>({
       `${snap.value} is disabled`,
     );
     assert(
-      snap.submitted.length === 1 && snap.submitted[0] === snap.value,
+      JSON.stringify(snap.submitted) === JSON.stringify(chosen),
       "form-agrees",
       `the form holds ${JSON.stringify(snap.submitted)} with ${snap.value} chosen`,
     );
