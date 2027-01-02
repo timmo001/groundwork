@@ -8,7 +8,6 @@
  * @module
  */
 import { css, h } from "./element.js";
-import { escapeLeftInside } from "./escape.js";
 import { adoptStyles } from "./fields.js";
 
 /**
@@ -200,9 +199,42 @@ export const watchLayer = (
   window.addEventListener("gw-close-request", onCloseRequest);
 };
 
+/** Whether `node` is strictly inside `ancestor`, crossing shadow roots and slots. */
+const composedInside = (ancestor: Element, node: Node) => {
+  for (let at: Node | null = node; ;) {
+    at =
+      at instanceof Element && at.assignedSlot !== null
+        ? at.assignedSlot
+        : (at.parentNode ?? (at instanceof ShadowRoot ? at.host : null));
+
+    if (at === null) return false;
+
+    if (at === ancestor) return true;
+  }
+};
+
+// An Esc is being left to a browser-owned popup or dialog inside an overlay
+let leftInside = false;
+
+/** Tells `BackWatch` to leave the current Esc press to something native inside. */
+export const leaveEscapeInside = () => {
+  leftInside = true;
+  setTimeout(() => {
+    leftInside = false;
+  });
+};
+
 /** Whether `layer` is the newest open overlay, the one a close is for. */
 export const isNewestLayer = (layer: Element) =>
   openRequests().at(-1)?.layer === layer;
+
+/**
+ * Whether an open watched overlay (such as a `gw-popover`, `gw-sheet`, menu,
+ * `gw-select`, `gw-date-picker` or `gw-suggestions`) sits strictly inside
+ * `ancestor`, crossing shadow roots and slots.
+ */
+export const hasOpenLayerInside = (ancestor: Element) =>
+  openRequests().some(({ layer }) => composedInside(ancestor, layer));
 
 /**
  * Calls `close` for a `gw-close-request` event on `window` while `layer`, a
@@ -257,7 +289,7 @@ export class BackWatch {
 
       // Chromium groups watchers made with no press of the user's, so an Esc
       // for something inside the overlay reaches this one too
-      if (!escapeLeftInside()) passBack();
+      if (!leftInside) passBack();
     });
     this.#watcher = watcher;
   }
