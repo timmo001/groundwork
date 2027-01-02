@@ -135,7 +135,7 @@
 /* A finger gets 44px to press, and the control looks the size it did. Blume's
    Copy code button is 30px square, and its corner of the code block has room
    for the area round it. `--gw-target-min` sets the size, `0px` turning it off */
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   [data-blume-copy]:not(.absolute) {
     position: relative;
   }
@@ -145,9 +145,24 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    inline-size: max(100%, var(--gw-target-min, 2.75rem));
-    block-size: max(100%, var(--gw-target-min, 2.75rem));
+    inline-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
+    block-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
     translate: -50% -50%;
+  }
+
+  /* On a code block with no language bar, grow the copy area toward the top
+     and right corner rather than over selectable code text to its left or
+     below it, stopping at the block's right edge so it never adds a scrollbar */
+  :is(blume-tabs pre, .not-prose pre, pre:not([data-language]))
+    > [data-blume-copy].absolute::after {
+    top: auto;
+    left: auto;
+    inset-block-end: 0;
+    inset-inline-end: min(
+      0px,
+      max(-0.75rem, calc(100% - min(var(--gw-target-min, 2.75rem), 44px)))
+    );
+    translate: none;
   }
 
   /* The header's logo link is as small as its 20px picture once the title has
@@ -157,32 +172,63 @@
     min-block-size: min(var(--gw-target-min, 2.75rem), 44px);
   }
 
-  /* The menu, search and repository buttons are 32 to 36px. Their area is a
-     ::before, as their tooltips have the ::after. 44px at most, as large text
-     would take it over the other controls */
+  /* Once the logo collapses to keyboard-only, stop forcing a 44px box inside
+     its clipped container */
+  @container gw-docs-header-title (width < 4.5rem) {
+    [data-blume-header] a:has(> img):not(:focus-visible) {
+      inline-size: 0;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+  }
+
+  /* Give the header's right controls 8px between them where there's room, so
+     36px buttons reach 44px horizontally without crossing into a neighbor */
+  [data-blume-header]:not(:has(.gw-theme-picker))
+    > :has(
+      > :is(
+        [data-blume-search-open],
+        [data-blume-theme-toggle],
+        a[data-blume-tooltip]
+      )
+    ) {
+    gap: min(0.5rem, 8px);
+  }
+
+  /* The menu, search, theme and repository buttons are 32 to 36px. Their area
+     is a ::before, as their tooltips have the ::after. Horizontal reach stops
+     at half the gap to a neighbor, capped at 44px so large text never crosses
+     onto another control */
   [data-blume-header]
     :is(
       [data-blume-nav-toggle],
       [data-blume-search-open],
+      [data-blume-theme-toggle],
       a[data-blume-tooltip]
     ) {
     position: relative;
-    z-index: 1;
   }
 
   [data-blume-header]
     :is(
       [data-blume-nav-toggle],
       [data-blume-search-open],
+      [data-blume-theme-toggle],
       a[data-blume-tooltip]
     )::before {
     content: "";
     position: absolute;
-    top: 50%;
-    left: 50%;
-    inline-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
-    block-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
-    translate: -50% -50%;
+    inset-block: min(
+      0px,
+      calc((100% - min(var(--gw-target-min, 2.75rem), 44px)) / 2)
+    );
+    inset-inline: min(
+      0px,
+      max(
+        calc((100% - min(var(--gw-target-min, 2.75rem), 44px)) / 2),
+        calc(var(--gw-docs-header-hit-x, 0.25rem) * -1)
+      )
+    );
   }
 
   /* The mode buttons and the install switch's options only grow in height,
@@ -195,6 +241,36 @@
     inset-inline: 0;
     block-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
     translate: 0 -50%;
+  }
+}
+
+@media (any-pointer: coarse) and (width > 40rem) {
+  [data-blume-header]
+    > :has(
+      > :is(
+        [data-blume-search-open],
+        [data-blume-theme-toggle],
+        a[data-blume-tooltip]
+      )
+    ) {
+    gap: min(0.5rem, 8px);
+  }
+}
+
+@media (any-pointer: coarse) and (width <= 40rem) {
+  /* With the theme picker on a narrow screen, the header gaps tighten to
+     min(0.5rem, 1vw) and 0.25rem; cap horizontal reach to half the tightest
+     gap so no button steals a tap from its neighbor */
+  [data-blume-header]:has(.gw-theme-picker) {
+    --gw-docs-header-hit-x: min(0.125rem, 0.5vw);
+  }
+}
+
+@media (any-pointer: coarse) and (width <= 24rem) {
+  /* Without a theme picker, 200% text on a 320px screen scales Blume's 1rem
+     header padding to 32px a side, pushing Search onto the 44px logo link */
+  [data-blume-header]:not(:has(.gw-theme-picker)) {
+    padding-inline: min(1rem, 3vw);
   }
 }
 

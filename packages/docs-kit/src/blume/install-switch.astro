@@ -157,7 +157,7 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
   }
 
   /* A finger gets 44px to press it, and the link looks the size it did */
-  @media (pointer: coarse) {
+  @media (any-pointer: coarse) {
     .gw-install-steps a {
       position: relative;
     }
@@ -167,8 +167,8 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
       position: absolute;
       top: 50%;
       left: 50%;
-      inline-size: max(100%, var(--gw-target-min, 2.75rem));
-      block-size: max(100%, var(--gw-target-min, 2.75rem));
+      inline-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
+      block-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
       translate: -50% -50%;
     }
   }
