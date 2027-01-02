@@ -1,17 +1,45 @@
 /**
  * The Markdown form of the landing page components, for each page's `.md` and
- * `llms.txt`: the headline, a link to the demo, each install command under its
- * platform, and the features and questions in full.
+ * `llms.txt`: the headline, a link to the demo and its clip, each install
+ * command under its platform, and the features and questions in full.
  *
  * @module
  */
 import type { ComponentMarkdown } from "blume/ai/component-markdown.ts";
 import { isString } from "blume/ai/component-markdown.ts";
 
-type Props = Parameters<ComponentMarkdown>[0]["props"];
+type Context = Parameters<ComponentMarkdown>[0];
+
+type Props = Context["props"];
 
 const join = (blocks: readonly string[]) =>
   blocks.filter((block) => block.trim() !== "").join("\n\n");
+
+/**
+ * What's in one named slot, in the page's order. A plain element or Fragment
+ * there only holds the slot, so it gives its body.
+ */
+const slotBlocks = (
+  { childBlocks, childComponents }: Context,
+  slot: string,
+) => {
+  const seen = new Map<string, number>();
+
+  return childBlocks().map(({ name, markdown }) => {
+    if (name === undefined) return "";
+
+    const at = seen.get(name) ?? 0;
+    seen.set(name, at + 1);
+
+    const child = childComponents(name)[at];
+
+    if (child?.props.slot !== slot) return "";
+
+    const holds = name === "Fragment" || name === name.toLowerCase();
+
+    return holds && child.children !== "" ? child.children : markdown;
+  });
+};
 
 /** The frame a stage invites to press, or its first. */
 const leadFrame = ({ frames, invite }: Props) => {
@@ -23,11 +51,11 @@ const leadFrame = ({ frames, invite }: Props) => {
 };
 
 export const landingMarkdown = {
-  DemoStage: ({ props }) => {
-    const frame = leadFrame(props);
+  DemoStage: (context) => {
+    const frame = leadFrame(context.props);
 
     return isString(frame?.src) && isString(frame?.title)
-      ? `[${frame.title}](${frame.src})`
+      ? join([`[${frame.title}](${frame.src})`, ...slotBlocks(context, "clip")])
       : null;
   },
   Feature: ({ children, props: { title, href, link } }) =>

@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from "bun:test";
 
-import { downlevelComponents } from "blume/ai/component-markdown.ts";
+import { downlevelComponents, isString } from "blume/ai/component-markdown.ts";
 
 import { landingMarkdown } from "./landing-markdown.ts";
 
@@ -20,7 +20,19 @@ const page = `<LandingOpening headline="Play it anywhere.">
       { name: "desk", src: "/demo/", title: "On a computer", label: "Desk" },
       { name: "phone", src: "/demo/#/media", title: "On a phone", label: "Phone" },
     ]}
-  />
+  >
+    <span slot="note">Runs in your browser.</span>
+    <DemoVideo slot="clip" src="/tour.mp4" title="The tour">
+
+    A finger presses play.
+
+    </DemoVideo>
+    <div slot="clip">
+
+    Recorded on a phone.
+
+    </div>
+  </DemoStage>
 </LandingOpening>
 
 <InstallSwitch href="/install">
@@ -59,11 +71,26 @@ winget install example
 `;
 
 describe("the landing page as Markdown", () => {
-  test("keeps the headline, demo link, commands, features and answers", () => {
-    expect(downlevelComponents(page, landingMarkdown).trim()).toBe(
+  test("keeps the headline, demo, clip, commands, features and answers", () => {
+    // A stand-in for a part with its own Markdown form, such as `<DemoVideo>`
+    const markdown = downlevelComponents(page, {
+      ...landingMarkdown,
+      DemoVideo: ({ props: { src, title }, children }) =>
+        isString(src) && isString(title)
+          ? `[${title}](${src})\n\n${children}`
+          : null,
+    });
+
+    expect(markdown.trim()).toBe(
       `# Play it anywhere.
 
 [On a phone](/demo/#/media)
+
+[The tour](/tour.mp4)
+
+A finger presses play.
+
+Recorded on a phone.
 
 [Install](#install)
 
