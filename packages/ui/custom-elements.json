@@ -67244,7 +67244,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A video in a quiet frame, with the browser's own controls. With `preload`\nat its default, `none`, it shows a play button over its `poster` and fetches\nno video until that's pressed. `width` and `height` reserve its exact box,\nso nothing moves as it loads; without them `--gw-video-aspect` holds until\nthe real size is known. A small one isn't enlarged.\n\nFor an address an app has to fetch, set `resolveSrc`: it's asked when the\nvideo is played (`load`), when the address it gave stops working\n(`expired`) and on Save (`save`). Then nothing is requested from `src`,\nwhich is only passed to it. A new address carries on from the same time,\nwith its speed, volume, mute, captions and playing state, over the last\nframe. Two new addresses in a row that fail, or a corrupt file, show the\nfailure with Try again, out of full screen if the video itself was in it. A\nslow connection is waited for. Linux WebKit can lose one mid-play and say\nnothing, so it waits until a seek finds out. The app owns any `blob:`\naddress it returns.\n\nSave downloads `download`, or else `src`, without reading it into memory.\nA browser can't play every codec, H.265 in many, and Save still works\nthen. Playing one pauses the others, and it pauses when the page is hidden\nunless it's in picture in picture. Once the play button or Try again hands\nthe focus to the video, Space plays and pauses, Left and Right move 5\nseconds and Up and Down change the volume.\n\nWith `autoplay` it's a silent loop that starts alone: always muted, playing\nwhile at least half of it is on screen, with a Pause button under it, in the\nbar, so nothing covers the browser's own controls. The bar keeps its room\nfrom the start. A pause by the person stays. With less motion or data saver on, or when the\nbrowser refuses, it waits on its poster with the play button, and follows a\nchange of either setting. It leaves other videos playing, and they leave it\nplaying while it's silent.",
+          "description": "A video in a quiet frame, with the browser's own controls. With `preload`\nat its default, `none`, it shows a play button over its `poster` and fetches\nno video until that's pressed. It starts muted so nothing makes a sound\nunasked, with the browser's mute control ready to turn sound on; set\n`unmuted` (or `muted = false`) when an app wants sound from the start.\n`width` and `height` reserve its exact box, so nothing moves as it loads;\nwithout them `--gw-video-aspect` holds until the real size is known. A small\none isn't enlarged.\n\nFor an address an app has to fetch, set `resolveSrc`: it's asked when the\nvideo is played (`load`), when the address it gave stops working\n(`expired`) and on Save (`save`). Then nothing is requested from `src`,\nwhich is only passed to it. A new address carries on from the same time,\nwith its speed, volume, mute, captions and playing state, over the last\nframe. Two new addresses in a row that fail, or a corrupt file, show the\nfailure with Try again, out of full screen if the video itself was in it. A\nslow connection is waited for. Linux WebKit can lose one mid-play and say\nnothing, so it waits until a seek finds out. The app owns any `blob:`\naddress it returns.\n\nSave downloads `download`, or else `src`, without reading it into memory.\nA browser can't play every codec, H.265 in many, and Save still works\nthen. Playing one pauses the others, and it pauses when the page is hidden\nunless it's in picture in picture. Once the play button or Try again hands\nthe focus to the video, Space plays and pauses, Left and Right move 5\nseconds and Up and Down change the volume.\n\nWith `autoplay` it's a silent loop that starts alone: always muted, playing\nwhile at least half of it is on screen, with a Pause button under it, in the\nbar, so nothing covers the browser's own controls. The bar keeps its room\nfrom the start. A pause by the person stays. With less motion or data saver on, or when the\nbrowser refuses, it waits on its poster with the play button, and follows a\nchange of either setting. It leaves other videos playing, and they leave it\nplaying while it's silent.",
           "name": "GwVideo",
           "cssProperties": [
             {
@@ -67352,7 +67352,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ src: {}, poster: {}, label: {}, name: {}, width: { type: \"number\" }, height: { type: \"number\" }, preload: { reflect: true }, loop: { type: \"boolean\" }, muted: { type: \"boolean\" }, autoplay: { type: \"boolean\" }, crossOrigin: {}, noSave: { type: \"boolean\", attribute: \"no-save\", reflect: true }, allowConcurrent: { type: \"boolean\", attribute: \"allow-concurrent\" }, size: { reflect: true }, videoLabel: { attribute: \"video-label\" }, playLabel: { attribute: \"play-label\" }, pauseLabel: { attribute: \"pause-label\" }, saveLabel: { attribute: \"save-label\" }, saveFailedLabel: { attribute: \"save-failed-label\" }, retryLabel: { attribute: \"retry-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, resolveSrc: { attribute: false }, }",
+              "default": "{ src: {}, poster: {}, label: {}, name: {}, width: { type: \"number\" }, height: { type: \"number\" }, preload: { reflect: true }, loop: { type: \"boolean\" }, muted: { type: \"boolean\" }, unmuted: { type: \"boolean\" }, autoplay: { type: \"boolean\" }, crossOrigin: {}, noSave: { type: \"boolean\", attribute: \"no-save\", reflect: true }, allowConcurrent: { type: \"boolean\", attribute: \"allow-concurrent\" }, size: { reflect: true }, videoLabel: { attribute: \"video-label\" }, playLabel: { attribute: \"play-label\" }, pauseLabel: { attribute: \"pause-label\" }, saveLabel: { attribute: \"save-label\" }, saveFailedLabel: { attribute: \"save-failed-label\" }, retryLabel: { attribute: \"retry-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, resolveSrc: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -67441,7 +67441,7 @@
               "type": {
                 "text": "boolean"
               },
-              "default": "false"
+              "default": "true"
             },
             {
               "kind": "field",
@@ -67743,6 +67743,11 @@
               "name": "video",
               "description": "The `<video>` inside, to read what it's doing.",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "unmuted",
+              "description": "Starts with sound on. Ignored with `autoplay`."
             },
             {
               "kind": "method",
@@ -68461,8 +68466,15 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Starts without sound.",
+              "description": "Starts without sound. On by default; set `unmuted` in HTML or `player.muted = false` in JavaScript to start with sound.",
               "name": "muted"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Starts with sound on. Ignored with `autoplay`.",
+              "name": "unmuted"
             },
             {
               "type": {
