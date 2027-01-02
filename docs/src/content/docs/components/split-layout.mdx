@@ -322,7 +322,33 @@ if (view.has("size")) layout.size = Number(view.get("size"));
 
 Going to the detail moves the focus into it: to its `autofocus` element, such as the Back button, else the detail itself. Coming back restores the list's scroll, and under `list-alone` that of anything scrolled inside it, such as rows under a fixed bar, and the focus to what opened the detail. A new detail starts at its top. A pane out of sight stays as it was, and neither Tab nor a screen reader reaches it.
 
-To place them yourself, cancel `before-focus`, which carries the `page` being gone to:
+To name where the focus goes, call `focusOn()` from `before-focus` with an element. Coming back, that covers a link straight to a detail, where nothing in the list was pressed, and the list scrolls to show the element:
+
+```ts
+on(layout, "before-focus", (event) => {
+  if (event.detail.page !== "list") return;
+
+  event.detail.focusOn(list.querySelector(`[data-id="${shown}"]`) ?? list);
+});
+```
+
+A list that only draws its visible rows has to bring the row back first. Give `focusOn()` a function instead: it runs once the list's scroll is back, and may return a promise for the element. The list itself holds the focus while it waits, and the person's own move elsewhere wins:
+
+```ts
+on(layout, "before-focus", (event) => {
+  if (event.detail.page !== "list") return;
+
+  event.detail.focusOn(async () => {
+    await virtualList.scrollToId(shown);
+
+    return virtualList.row(shown);
+  });
+});
+```
+
+When it finds nothing, or what it names can't take the focus, the layout does what it would have.
+
+To place the focus and scroll yourself, cancel `before-focus`, which carries the `page` being gone to:
 
 ```ts
 on(layout, "before-focus", (event) => {
