@@ -423,6 +423,8 @@ export const recordTerminal = async (
 
         case "type":
           await typing(action.text);
+          // Long enough to read before what comes next takes it away.
+          await sleep(0.6);
 
           return;
 
