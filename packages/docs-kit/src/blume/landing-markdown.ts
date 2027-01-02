@@ -120,4 +120,6 @@ export const landingMarkdown = {
       : null,
   Question: ({ children, props: { question } }) =>
     isString(question) ? join([`### ${question}`, children]) : null,
+  // It only sends old links on, so it says nothing
+  MovedSections: () => "",
 } satisfies Record<string, ComponentMarkdown>;

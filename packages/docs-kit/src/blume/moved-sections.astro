@@ -1,0 +1,52 @@
+---
+/**
+ * `<MovedSections>`: on a page whose sections have moved, sends a link to one
+ * of them, such as `/#get-started`, on to where it went. `sections` lists each
+ * old id with its new address. An id that's still on the page stays there, and
+ * the new address takes the old one's place in history, so Back goes where it
+ * would have. It draws nothing, and with no list it adds nothing.
+ */
+interface Props {
+  /** Each old id, without its `#`, and the address its section moved to. */
+  sections?: Record<string, string>;
+}
+
+const { sections = {} } = Astro.props;
+---
+
+{
+  Object.keys(sections).length > 0 && (
+    <script is:inline data-astro-rerun define:vars={{ sections }}>
+      // Inline and rerun, so a page the router swaps in reads its own list
+      const go = () => {
+        const hash = location.hash.slice(1);
+        let id = hash;
+
+        try {
+          id = decodeURIComponent(hash);
+        } catch {
+          // A stray % is the id as it's written
+        }
+
+        if (Object.hasOwn(sections, id) && !document.getElementById(id)) {
+          location.replace(sections[id]);
+        }
+      };
+
+      // What's below isn't there yet while the page is still being read
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", go, { once: true });
+      } else {
+        go();
+      }
+
+      addEventListener("hashchange", go);
+
+      document.addEventListener(
+        "astro:before-swap",
+        () => removeEventListener("hashchange", go),
+        { once: true },
+      );
+    </script>
+  )
+}

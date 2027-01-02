@@ -190,6 +190,25 @@ A finger swipes a row to the left, and the list closes the gap.
 </DemoVideo>
 ```
 
+`MovedSections` sends old links to a section, such as `/#get-started`, on to
+where the section went. Import it from
+`@timmo001/docs-kit/blume/moved-sections.astro` in `components.ts`, as
+`DemoFrame`, and put it on the page that had the sections:
+
+```mdx
+<MovedSections
+  sections={{
+    "get-started": "/#install",
+    features: "/features",
+  }}
+/>
+```
+
+Each key is an old id, without its `#`, and each value the new address. An id
+that's still on the page doesn't move, and the new address replaces the old
+one in history, so Back goes where it would have. It draws nothing, and with no
+list it adds nothing.
+
 A landing page is a page with `mode: custom` built from these, each imported
 from `@timmo001/docs-kit/blume/<file>.astro` and added to `mdx` the same way:
 

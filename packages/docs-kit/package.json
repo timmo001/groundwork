@@ -18,6 +18,7 @@
     "./blume/install-option.astro": "./src/blume/install-option.astro",
     "./blume/install-switch.astro": "./src/blume/install-switch.astro",
     "./blume/landing-opening.astro": "./src/blume/landing-opening.astro",
+    "./blume/moved-sections.astro": "./src/blume/moved-sections.astro",
     "./blume/question.astro": "./src/blume/question.astro",
     "./blume/theme-picker.astro": "./src/blume/theme-picker.astro",
     "./blume/theme.css": "./src/blume/theme.css",
