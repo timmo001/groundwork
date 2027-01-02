@@ -56,6 +56,12 @@ interface Props {
   storagePrefix?: string;
   /** The same as `storagePrefix`. */
   "storage-prefix"?: string;
+  /**
+   * Takes the status line and the frames away when the first frame loads
+   * without its demo joining, so a demo that fails leaves no empty box. Reset
+   * tries again. Only for demos that call `joinStage`.
+   */
+  hideFailed?: boolean;
 }
 
 const {
@@ -65,6 +71,7 @@ const {
   openLabel = "Open the full demo",
   resetLabel = "Reset",
   storagePrefix = Astro.props["storage-prefix"] ?? "",
+  hideFailed = false,
 } = Astro.props;
 
 const lead = frames.find((frame) => frame.name === invite) ?? frames[0];
@@ -120,6 +127,7 @@ const sizingRules = frames
   class:list={["gw-stage", { "gw-stage-single": frames.length === 1 }]}
   data-gw-stage
   data-storage-prefix={storagePrefix}
+  data-gw-stage-hide-failed={hideFailed ? "" : undefined}
 >
   <p
     class="gw-stage-status not-prose"
@@ -202,6 +210,9 @@ const sizingRules = frames
   /** How long the other frames wait for a lead that never says it's ready. */
   const leadWaitMs = 5000;
 
+  /** How long a loaded lead has to say it's ready before it has failed. */
+  const joinWaitMs = 3000;
+
   /** Under this a scaled frame is too small to press. */
   const pressableScale = 0.75;
 
@@ -260,6 +271,9 @@ const sizingRules = frames
     let host: ReturnType<typeof stageHost<HTMLElement>>;
     let start = 0;
     let waiting: ReturnType<typeof setTimeout> | undefined;
+    let failing: ReturnType<typeof setTimeout> | undefined;
+    // Whether the lead has said it's there since it was last mounted
+    let joined = false;
 
     const address = (frame: HTMLElement) => {
       const url = new URL(frame.dataset.src ?? "", location.href);
@@ -271,7 +285,25 @@ const sizingRules = frames
     };
 
     const mount = (frame: HTMLElement) => {
-      mountView(viewOf(frame), address(frame), true);
+      const view = mountView(viewOf(frame), address(frame), true);
+
+      if (frame !== lead || stage.dataset.gwStageHideFailed === undefined) {
+        return;
+      }
+
+      clearTimeout(failing);
+      joined = false;
+
+      view?.addEventListener(
+        "load",
+        () => {
+          // Its message can arrive just after the load
+          failing = setTimeout(() => {
+            if (!joined) stage.dataset.gwStageFailed = "";
+          }, joinWaitMs);
+        },
+        { once: true },
+      );
     };
 
     // The rest wait for the lead, so the first press isn't held up by them
@@ -286,6 +318,7 @@ const sizingRules = frames
     const run = () => {
       clearTimeout(waiting);
       start = Date.now();
+      delete stage.dataset.gwStageFailed;
       status.textContent = status.dataset.gwStageHint ?? "";
 
       // Every old app is gone before what it stored is cleared
@@ -320,7 +353,11 @@ const sizingRules = frames
             { once: true },
           );
 
-          if (frame === lead) mountRest();
+          if (frame === lead) {
+            joined = true;
+            delete stage.dataset.gwStageFailed;
+            mountRest();
+          }
         },
         onChange: (say) => {
           status.textContent = say;
@@ -345,6 +382,7 @@ const sizingRules = frames
       /** Lets go of a stage that has left the page. */
       stop: () => {
         clearTimeout(waiting);
+        clearTimeout(failing);
 
         for (const screen of screens) fit.unobserve(screen);
       },
@@ -640,6 +678,12 @@ const sizingRules = frames
         clamp(20rem, calc(100svh - 16rem), 40rem)
       );
     }
+  }
+
+  /* A demo that failed leaves no empty box. Reset brings the room back */
+  .gw-stage[data-gw-stage-failed]
+    > :is(.gw-stage-status, .gw-stage-jump, .gw-stage-frames) {
+    display: none;
   }
 
   @media (scripting: none) {
