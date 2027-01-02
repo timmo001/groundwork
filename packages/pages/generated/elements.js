@@ -5377,8 +5377,8 @@ ${String.raw({raw:e},...t)}
         min-width: 0;
       }
 
-      /* It shrinks with its host, the label giving way first, so it fits a
-         phone's app bar */
+      /* It shrinks with its host, the shortcut going first and then the label
+         shortening, so it fits a phone's app bar */
       gw-button {
         min-width: 0;
         max-width: 100%;
@@ -5424,9 +5424,36 @@ ${String.raw({raw:e},...t)}
         white-space: nowrap;
       }
 
+      /* The key gives way before the label does: where it no longer fits
+         whole, it wraps onto a second line, out of sight. Shrinking this far
+         faster than the label takes all the room from here first. The
+         ellipsis is never drawn; it tells an app bar this shortens by design */
+      .keys {
+        display: flex;
+        flex: 0 100000 auto;
+        flex-wrap: wrap;
+        row-gap: 1rem;
+        block-size: calc(
+          var(--gw-font-size-xs) + 2 * var(--gw-space-0-5) + 2px
+        );
+        min-width: 0;
+        margin-inline-start: calc(
+          -1 * var(--gw-command-button-gap, var(--gw-space-2))
+        );
+        overflow: clip;
+        overflow-clip-margin: 0.5rem;
+        text-overflow: ellipsis;
+      }
+
+      .keys::before {
+        block-size: 100%;
+        content: "";
+      }
+
       /* Its own cap, as the button's fill, tint or surface can be too close to
          any one text color */
       kbd {
+        margin-inline-start: var(--gw-command-button-gap, var(--gw-space-2));
         padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5);
         font: inherit;
         font-size: var(--gw-font-size-xs);
@@ -5449,17 +5476,18 @@ ${String.raw({raw:e},...t)}
       }
 
       kbd[hidden],
+      .keys:has(> kbd[hidden]),
       .chevron[hidden] {
         display: none;
       }
 
       /* A phone has no shortcut to show */
       @media ${Jn} {
-        kbd {
+        .keys {
           display: none;
         }
       }
-    `];#e;#t;#i;#n;#r;constructor(){super();this.#e=u("span",{class:"label",part:"label"});this.#t=u("kbd",{part:"key","aria-hidden":"true"});this.#i=q(SE,{part:"chevron"});this.#n=u("gw-mark",{part:"mark",slot:"icon"});this.#r=u("gw-button",{part:"button",variant:"neutral"},u("span",{class:"content",part:"content"},this.#e,u("slot"),this.#t,this.#i));this.menu="",this.label="Go to…",this.icon="",this.mark=void 0,this.keyLabel="",this.appearance="outlined",this.size="medium",this.noChevron=!1,this.target=void 0}#o(){if(this.target!==void 0)return this.target;let e=this.getRootNode(),t=this.menu!==""&&(e instanceof Document||e instanceof ShadowRoot)?e.getElementById(this.menu):null;return t instanceof Us?t:void 0}#s(){if(this.keyLabel!=="")return this.keyLabel;let e=/^mod\+(.+)$/iu.exec(this.#o()?.shortcut.trim()??"mod+k")?.[1]?.toUpperCase();if(e===void 0)return"";return`${LE()?"⌘":"Ctrl"} ${e}`}create(e){this.#i.classList.add("chevron"),this.#r.addEventListener("click",()=>this.#o()?.show()),e.append(this.#r)}update(){this.#e.textContent=this.label;let e=this.#s();if(this.#t.textContent=e,this.#t.hidden=e==="",this.#i.toggleAttribute("hidden",this.noChevron),S(this.#r,"icon",this.mark?null:this.icon||null),this.mark){if(Nt(this.#n,this.mark,this.label),!this.#n.isConnected)this.#r.prepend(this.#n)}else this.#n.remove();S(this.#r,"appearance",this.appearance),S(this.#r,"size",this.size)}}Zc.define("gw-command-button");var Hr=8,Ys=(e)=>e instanceof Element;class ul extends O{static properties={items:{type:"json"},actions:{type:"json"},label:{},empty:{},targets:{},longPress:{type:"number",attribute:"long-press"},disabled:{type:"boolean",reflect:!0},sheetBelow:{type:"number",attribute:"sheet-below"},sheetBelowHeight:{type:"number",attribute:"sheet-below-height"},...et};static styles=[I,ra("context-menu"),T`
+    `];#e;#t;#i;#n;#r;constructor(){super();this.#e=u("span",{class:"label",part:"label"});this.#t=u("kbd",{part:"key","aria-hidden":"true"});this.#i=q(SE,{part:"chevron"});this.#n=u("gw-mark",{part:"mark",slot:"icon"});this.#r=u("gw-button",{part:"button",variant:"neutral"},u("span",{class:"content",part:"content"},this.#e,u("slot"),u("span",{class:"keys"},this.#t),this.#i));this.menu="",this.label="Go to…",this.icon="",this.mark=void 0,this.keyLabel="",this.appearance="outlined",this.size="medium",this.noChevron=!1,this.target=void 0}#o(){if(this.target!==void 0)return this.target;let e=this.getRootNode(),t=this.menu!==""&&(e instanceof Document||e instanceof ShadowRoot)?e.getElementById(this.menu):null;return t instanceof Us?t:void 0}#s(){if(this.keyLabel!=="")return this.keyLabel;let e=/^mod\+(.+)$/iu.exec(this.#o()?.shortcut.trim()??"mod+k")?.[1]?.toUpperCase();if(e===void 0)return"";return`${LE()?"⌘":"Ctrl"} ${e}`}create(e){this.#i.classList.add("chevron"),this.#r.addEventListener("click",()=>this.#o()?.show()),e.append(this.#r)}update(){this.#e.textContent=this.label;let e=this.#s();if(this.#t.textContent=e,this.#t.hidden=e==="",this.#i.toggleAttribute("hidden",this.noChevron),S(this.#r,"icon",this.mark?null:this.icon||null),this.mark){if(Nt(this.#n,this.mark,this.label),!this.#n.isConnected)this.#r.prepend(this.#n)}else this.#n.remove();S(this.#r,"appearance",this.appearance),S(this.#r,"size",this.size)}}Zc.define("gw-command-button");var Hr=8,Ys=(e)=>e instanceof Element;class ul extends O{static properties={items:{type:"json"},actions:{type:"json"},label:{},empty:{},targets:{},longPress:{type:"number",attribute:"long-press"},disabled:{type:"boolean",reflect:!0},sheetBelow:{type:"number",attribute:"sheet-below"},sheetBelowHeight:{type:"number",attribute:"sheet-below-height"},...et};static styles=[I,ra("context-menu"),T`
       :host {
         display: contents;
       }

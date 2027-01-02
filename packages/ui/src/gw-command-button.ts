@@ -28,7 +28,8 @@ const apple = () =>
  * The button that opens a command menu: the current page's icon or mark and name,
  * any chips slotted after it, such as a count that needs you, and the
  * menu's shortcut, such as ⌘ K, on screens with a keyboard, then a chevron
- * that says it opens something. Once an app has
+ * that says it opens something. Short of room, the shortcut goes first, then
+ * the label shortens. Once an app has
  * more pages than its app bar holds, this button and the menu can take the
  * place of the nav links. Point `menu` at the menu's id in the same
  * document or shadow root, or set the `target` property.
@@ -79,8 +80,8 @@ export class GwCommandButton extends GwElement {
         min-width: 0;
       }
 
-      /* It shrinks with its host, the label giving way first, so it fits a
-         phone's app bar */
+      /* It shrinks with its host, the shortcut going first and then the label
+         shortening, so it fits a phone's app bar */
       gw-button {
         min-width: 0;
         max-width: 100%;
@@ -126,9 +127,36 @@ export class GwCommandButton extends GwElement {
         white-space: nowrap;
       }
 
+      /* The key gives way before the label does: where it no longer fits
+         whole, it wraps onto a second line, out of sight. Shrinking this far
+         faster than the label takes all the room from here first. The
+         ellipsis is never drawn; it tells an app bar this shortens by design */
+      .keys {
+        display: flex;
+        flex: 0 100000 auto;
+        flex-wrap: wrap;
+        row-gap: 1rem;
+        block-size: calc(
+          var(--gw-font-size-xs) + 2 * var(--gw-space-0-5) + 2px
+        );
+        min-width: 0;
+        margin-inline-start: calc(
+          -1 * var(--gw-command-button-gap, var(--gw-space-2))
+        );
+        overflow: clip;
+        overflow-clip-margin: 0.5rem;
+        text-overflow: ellipsis;
+      }
+
+      .keys::before {
+        block-size: 100%;
+        content: "";
+      }
+
       /* Its own cap, as the button's fill, tint or surface can be too close to
          any one text color */
       kbd {
+        margin-inline-start: var(--gw-command-button-gap, var(--gw-space-2));
         padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5);
         font: inherit;
         font-size: var(--gw-font-size-xs);
@@ -151,13 +179,14 @@ export class GwCommandButton extends GwElement {
       }
 
       kbd[hidden],
+      .keys:has(> kbd[hidden]),
       .chevron[hidden] {
         display: none;
       }
 
       /* A phone has no shortcut to show */
       @media ${noKeyboardQuery} {
-        kbd {
+        .keys {
           display: none;
         }
       }
@@ -195,7 +224,7 @@ export class GwCommandButton extends GwElement {
       { class: "content", part: "content" },
       this.#label,
       h("slot"),
-      this.#key,
+      h("span", { class: "keys" }, this.#key),
       this.#chevron,
     ),
   );

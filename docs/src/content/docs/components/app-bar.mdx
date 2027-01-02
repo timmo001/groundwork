@@ -135,7 +135,7 @@ Drag the corner of the demo to narrow it.
 </gw-app-bar>
 ```
 
-- **What gives way first.** The brand shrinks to the least width it has with nothing clipped, all on one line. Then a [command button](/components/command-menu)'s label shortens and an `auto` [theme picker](/components/theme-picker) tucks its controls into its popover. Only then do actions fold. To keep more of the brand, give your element in it a `min-inline-size`. A title in the brand shortens when it has `text-overflow: ellipsis`.
+- **What gives way first.** The brand shrinks to the least width it has with nothing clipped, all on one line. Then a [command button](/components/command-menu) drops its shortcut key and shortens its label, and an `auto` [theme picker](/components/theme-picker) tucks its controls into its popover. Only then do actions fold. To keep more of the brand, give your element in it a `min-inline-size`. A title in the brand shortens when it has `text-overflow: ellipsis`.
 - **What can fold.** An element slotted straight into `actions`: a button, a link, or a theme picker.
 - **What stays.** Anything unmarked, and everything in the `end` slot, which sits after More so it doesn't move as More comes and goes.
 - **Choosing a folded action** does what the action does: it clicks it, or follows its `href`. A [popover](/components/popover) you open from it sits beside the menu's button, and focus returns there when it closes. A toggle shows as a checkbox.
