@@ -150,6 +150,7 @@ export const annotationSession = ({
         : (shown().find(({ id }) => id === wanted.id) ?? wanted);
 
     const at = anchor(comment.id) ?? undefined;
+
     // A new one opens beside its mark, whatever was typed to start it
     const words =
       pending?.comment.id === comment.id

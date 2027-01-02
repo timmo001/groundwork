@@ -3387,10 +3387,7 @@ ${String.raw({raw:e},...t)}
         position-try-fallbacks: none;
         inset: auto;
         margin: 0;
-        top: max(
-          8px,
-          min(anchor(top), 100% - 8px - var(--over-height, 0px))
-        );
+        top: max(8px, min(anchor(top), 100% - 8px - var(--over-height, 0px)));
         inset-inline-start: max(
           8px,
           min(

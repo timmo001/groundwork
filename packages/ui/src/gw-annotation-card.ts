@@ -201,10 +201,7 @@ export class GwAnnotationCard extends GwElement {
         position-try-fallbacks: none;
         inset: auto;
         margin: 0;
-        top: max(
-          8px,
-          min(anchor(top), 100% - 8px - var(--over-height, 0px))
-        );
+        top: max(8px, min(anchor(top), 100% - 8px - var(--over-height, 0px)));
         inset-inline-start: max(
           8px,
           min(
@@ -352,6 +349,7 @@ export class GwAnnotationCard extends GwElement {
   // Over its words, beside its mark, or, as a sheet, neither
   #lean() {
     const surface = this.#surface;
+
     const over =
       this.#over !== undefined && surface?.dataset["placement"] === "below";
 
