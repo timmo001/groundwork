@@ -12,9 +12,8 @@ steps:
     caption: Change the theme on a website
   - id: terminal
     caption: Pick the same theme in a terminal
-  # Add once docs/demos/.out/featured/panel.mp4 is filmed:
-  # - id: desktop
-  #   caption: In a desktop panel
+  - id: desktop
+    caption: A desktop panel follows the desktop's theme
   - id: phone
     caption: And pick it in an Android app
 end:
