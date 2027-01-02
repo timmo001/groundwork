@@ -126,12 +126,15 @@ export class GwCommandButton extends GwElement {
         white-space: nowrap;
       }
 
+      /* Its own cap, as the button's fill, tint or surface can be too close to
+         any one text color */
       kbd {
         padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5);
         font: inherit;
         font-size: var(--gw-font-size-xs);
         line-height: 1;
-        color: var(--gw-color-text-secondary);
+        color: var(--gw-color-text-primary);
+        background: var(--gw-color-surface-default);
         border: 1px solid var(--gw-color-border-normal);
         border-radius: var(--gw-radius-control);
       }
@@ -140,11 +143,11 @@ export class GwCommandButton extends GwElement {
         flex: none;
       }
 
+      /* In the label's color, which reads on every fill the button draws */
       .chevron {
         flex: none;
         width: 1.1em;
         height: 1.1em;
-        color: var(--gw-color-text-secondary);
       }
 
       kbd[hidden],
