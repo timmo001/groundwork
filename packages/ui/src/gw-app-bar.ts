@@ -490,6 +490,17 @@ export class GwAppBar extends GwElement {
           visibility var(--gw-motion-normal) allow-discrete;
       }
 
+      /* In the menu a long link wraps rather than widening the page. A
+         gw-button reads these, as its text is in its own shadow root */
+      :host([collapsed]) .nav ::slotted(*) {
+        --_gw-button-white-space: normal;
+        --_gw-button-line-height: 1.35;
+        --_gw-button-padding-block: var(--gw-space-1);
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
       :host([collapsed][menu-open]) .nav {
         visibility: visible;
         opacity: 1;
