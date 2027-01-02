@@ -136,6 +136,16 @@ Agents reading the page's Markdown get the headline, a link to the demo, each co
 
 The `actions` slot takes the page's main links, with the first filled in the theme's accent. They sit beside the headline on wide screens. Below 52rem they move under the stage, so the stage shows sooner. The slot is drawn in both places and one is hidden, so don't give a link there an `id`: the page would have it twice.
 
+## Old links to a section
+
+When a section moves off a page, links such as `/#get-started` would land at the top. `MovedSections` sends them on. Import it in `components.ts`, as the others, from `@timmo001/docs-kit/blume/moved-sections.astro`, and list each old id with its new address on the page that had it:
+
+```mdx
+<MovedSections sections={{ "get-started": "/#install" }} />
+```
+
+An id that's still on the page doesn't move, and the new address replaces the old one in history, so Back goes where it would have. With no list it adds nothing.
+
 ## The install switch
 
 The switch is as tall as the chosen panel, so what follows sits right under it and moves when another panel is chosen. The switches themselves stay put. A platform with one variant has no variant switch. It starts on your own system when a platform's name says which that is (`Linux`, `Windows`, `macOS`, `Android` or `iOS`), chosen before the page is drawn:

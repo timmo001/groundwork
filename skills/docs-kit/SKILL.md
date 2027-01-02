@@ -65,7 +65,10 @@ on `main`, follow the installed release.
    [Landing pages](https://groundwork.timmo.dev/workflow/landing-pages): a
    `mode: custom` page built from `LandingOpening`, `DemoStage`,
    `InstallSwitch`, `FeatureGrid` and `Question`, with the demo joining the
-   stage through `joinStage`. The README lists the imports.
+   stage through `joinStage`. The README lists the imports. When a section a
+   link may point at moves off a page, such as `/#get-started`, add
+   `<MovedSections sections={{ "get-started": "/#install" }} />` to that page,
+   from `@timmo001/docs-kit/blume/moved-sections.astro`.
 6. Generate brand images with `writeBrandImages` from a site script rather than
    a copied generator. Commit the PNGs it writes. Remind the user that GitHub's
    social preview needs a manual upload.
