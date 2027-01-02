@@ -631,11 +631,7 @@ const sizingRules = frames
     direction: ltr;
     block-size: var(
       --gw-demo-stage-height,
-      clamp(
-        30rem - var(--gw-stage-quick-room, 0px),
-        100vh - 15.5rem - var(--gw-stage-quick-room, 0px),
-        43rem
-      )
+      clamp(30rem, 100vh - 15.5rem - var(--gw-stage-quick-room, 0px), 43rem)
     );
     border: var(--gw-stage-border) solid var(--blume-border);
     border-radius: 0.9rem;
@@ -727,7 +723,7 @@ const sizingRules = frames
     .gw-stage-screen {
       block-size: var(
         --gw-demo-stage-height,
-        calc(22rem - var(--gw-stage-quick-room, 0px))
+        max(20rem, 22rem - var(--gw-stage-quick-room, 0px))
       );
     }
 
@@ -754,11 +750,7 @@ const sizingRules = frames
       margin-inline: calc((100cqi - var(--gw-stage-screen-width)) / 2);
       block-size: var(
         --gw-demo-stage-height,
-        clamp(
-          20rem - var(--gw-stage-quick-room, 0px),
-          100svh - 30rem - var(--gw-stage-quick-room, 0px),
-          40rem
-        )
+        clamp(20rem, 100svh - 30rem - var(--gw-stage-quick-room, 0px), 40rem)
       );
       border-radius: 1rem;
     }
@@ -766,11 +758,7 @@ const sizingRules = frames
     .gw-stage-single .gw-stage-screen {
       block-size: var(
         --gw-demo-stage-height,
-        clamp(
-          20rem - var(--gw-stage-quick-room, 0px),
-          100svh - 16rem - var(--gw-stage-quick-room, 0px),
-          40rem
-        )
+        clamp(20rem, 100svh - 16rem - var(--gw-stage-quick-room, 0px), 40rem)
       );
     }
   }

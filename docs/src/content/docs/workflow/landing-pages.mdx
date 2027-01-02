@@ -221,7 +221,7 @@ Two frames sit side by side with room for them and stack without it, with a wide
 | `change` | The change, in the demo's own shape and plain JSON, sent to its `apply` unread |
 | `say` | The status line's sentence after a press. The page gives it, as a demo can't say one while `apply` runs |
 
-A press reaches every frame that's ready, and one that's ready later hears it then, so a press before the demo is ready works too. Reset forgets it. The frames' default height gives up the row's height, only the `invite` frame's where they're stacked, so the stage is no taller than without the row. `--gw-demo-stage-height` is kept as you set it.
+A press reaches every frame that's ready, and one that's ready later hears it then, so a press before the demo is ready works too. Reset forgets it. The frames' default height gives up the row's height, only the `invite` frame's where they're stacked, but never goes below its minimum. On a small screen the stage is taller than without the row. `--gw-demo-stage-height` is kept as you set it.
 
 ## What a demo does
 
