@@ -134,6 +134,32 @@ const { theme = "base", layout = "row", id } = Astro.props;
     min-block-size: 16rem;
   }
 
+  #demo-choice-group-code :global(gw-choice-group:not(:defined)) {
+    display: block;
+    min-block-size: 14.5rem;
+  }
+
+  #demo-choice-group-groups :global(gw-choice-group:not(:defined)) {
+    display: block;
+    min-block-size: 22.875rem;
+  }
+
+  @media (width < 43rem) {
+    #demo-choice-group-code :global(gw-choice-group:not(:defined)) {
+      min-block-size: 15.75rem;
+    }
+  }
+
+  @media (width < 30rem) {
+    #demo-choice-group-code :global(gw-choice-group:not(:defined)) {
+      min-block-size: 19.375rem;
+    }
+
+    #demo-choice-group-groups :global(gw-choice-group:not(:defined)) {
+      min-block-size: 24rem;
+    }
+  }
+
   #demo-choice-group-detail :global(gw-choice-group:not(:defined)) {
     display: block;
     min-block-size: 13.25rem;
