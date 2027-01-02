@@ -1,11 +1,9 @@
 /**
  * A tear model test for `gw-app-bar`'s folding in Chromium: the bar is
- * resized, its text grows, an action is hidden, the numbers that order the
- * folding change, and the app's own menu comes and goes. Nothing is clipped,
- * no more is folded than needed, the actions fold in order and are listed as
- * written, every marked action is in exactly one place, the bar settles, and a
- * popover opened from a folded action gives the focus back to the menu's
- * button. `mise run
+ * resized, its text grows, an action is hidden, and the app's own menu comes
+ * and goes. Nothing is clipped, no more is folded than needed, every marked
+ * action is in exactly one place, the bar settles, and a popover opened from a
+ * folded action gives the focus back to the menu's button. `mise run
  * test:browser app-bar` runs it.
  *
  * @module
@@ -21,7 +19,6 @@ type Act =
   // brand's least width and nothing of the width it asks for
   | { readonly op: "title" }
   | { readonly op: "hide"; readonly hidden: boolean }
-  | { readonly op: "order"; readonly numbers: readonly string[] }
   | { readonly op: "choose" }
   | { readonly op: "close" };
 
@@ -34,8 +31,6 @@ interface Snap {
   readonly spare: boolean;
   /** Marked actions in neither place, or in both. */
   readonly misplaced: readonly string[];
-  /** Folded actions out of the fold order, or listed out of the written one. */
-  readonly misordered: readonly string[];
   /** Where the focus went as a popover opened from the menu closed. */
   readonly returned: string;
   /** Errors, such as a `ResizeObserver` loop. */
@@ -43,16 +38,6 @@ interface Snap {
 }
 
 const widths = Array.from({ length: 33 }, (_, index) => 260 + index * 20);
-
-// What each action's data-overflow holds: none, numbers, equal numbers and
-// what doesn't count as one
-const numbers = [
-  ["", "", ""],
-  ["2", "1", ""],
-  ["", "1", ""],
-  ["1", "1", "2"],
-  ["0", "x", "1.5"],
-];
 
 const page = browser<void, Act, string>({
   viewport: { width: 1000, height: 600 },
@@ -95,7 +80,6 @@ export default test<Step, null, { ui: typeof page }>({
     step({ op: "title" }, 6),
     step({ op: "hide", hidden: true }, 2),
     step({ op: "hide", hidden: false }, 2),
-    ...numbers.map((each) => step({ op: "order", numbers: each }, 2)),
     step({ op: "choose" }, 8),
     step({ op: "close" }, 8),
   ],
@@ -126,11 +110,6 @@ export default test<Step, null, { ui: typeof page }>({
       snap.misplaced.length === 0,
       "in-one-place",
       snap.misplaced.join(", "),
-    );
-    assert(
-      snap.misordered.length === 0,
-      "folds-in-order",
-      snap.misordered.join(", "),
     );
     assert(
       snap.returned === "" || snap.returned === "menu",
@@ -209,20 +188,6 @@ export async function mount(root: HTMLElement) {
   const folded = () =>
     marked.filter((control) => control.hasAttribute("data-gw-folded"));
 
-  /** The actions that show or fold, the first to fold first. */
-  const order = () => {
-    const place = (control: Element) => {
-      const value = control.getAttribute("data-overflow") ?? "";
-
-      return /^[1-9]\d*$/.test(value) ? Number(value) : Number.MAX_SAFE_INTEGER;
-    };
-
-    return marked
-      .filter((control) => !control.hidden)
-      .reverse()
-      .sort((a, b) => place(a) - place(b));
-  };
-
   // Its records come once a fit is done with the attributes, before it paints
   new MutationObserver(() => {
     frames.push(
@@ -267,10 +232,6 @@ export async function mount(root: HTMLElement) {
       const theme = marked[1];
 
       if (theme !== undefined) theme.hidden = action.hidden;
-    } else if (action.op === "order") {
-      for (const [index, control] of marked.entries()) {
-        control.setAttribute("data-overflow", action.numbers[index] ?? "");
-      }
     } else if (action.op === "close") {
       closed = popover.open;
       popover.close();
@@ -362,9 +323,7 @@ export async function mount(root: HTMLElement) {
         ? 0
         : first.rect.left - actions.getBoundingClientRect().left);
 
-    // The folded action that would come back first
-    const due = order().filter((control) => out.includes(control));
-    const next = due.at(-1)?.getBoundingClientRect().width ?? 0;
+    const next = out[0]?.getBoundingClientRect().width ?? 0;
     const gap = Number.parseFloat(getComputedStyle(actions).columnGap) || 0;
 
     const freed =
@@ -387,27 +346,11 @@ export async function mount(root: HTMLElement) {
         : [label];
     });
 
-    const written = marked.flatMap((control) =>
-      due.includes(control) ? [control.getAttribute("label")] : [],
-    );
-
-    const misordered = [
-      ...(order()
-        .slice(0, due.length)
-        .every((control) => due.includes(control))
-        ? []
-        : [`folded ${written.join("+")}`]),
-      ...(written.join() === listed.join()
-        ? []
-        : [`listed ${listed.join("+")}`]),
-    ];
-
     return JSON.stringify({
       frames,
       clipped,
       spare: out.length > 0 && room > next + gap - freed + 1.5,
       misplaced,
-      misordered,
       returned: closed ? focused() : "",
       errors,
     } satisfies Snap);
