@@ -13,7 +13,7 @@ import { h, setAttribute } from "./element.js";
 import { FieldInfo } from "./field-info.js";
 import { LightElement, fieldId } from "./fields.js";
 import type {} from "./gw-mark.js";
-import type {} from "./gw-option-list.js";
+import { contentWidth } from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
 import { setMark } from "./kept-mark.js";
 import { findOption, flattenOptions } from "./option-tree.js";
@@ -292,6 +292,8 @@ export class GwSelect extends LightElement {
     if (!closeHeld(this, way)) this.#dismiss();
   });
 
+  #width = 0;
+
   // Made as it first opens as a sheet, once the list has what scrolls
   #sheet: SheetDrag | undefined;
 
@@ -299,6 +301,26 @@ export class GwSelect extends LightElement {
   #dismiss() {
     this.close();
     this.#trigger.focus();
+  }
+
+  // The list is virtual, so CSS can't size the popup to it. It's measured from
+  // every option, so a search or a pick never changes the width, and only
+  // grows while the list is open. A sheet keeps the screen's width, and either
+  // wraps what doesn't fit
+  #fit() {
+    const popup = this.#popup;
+
+    if (!popup.matches(":popover-open")) return;
+
+    const borders = popup.offsetWidth - popup.clientWidth;
+    const needed = this.#list[contentWidth]() + borders;
+
+    if (popup.dataset.placement !== "sheet") {
+      this.#width = Math.max(this.#width, needed);
+      popup.style.setProperty("--gw-select-list-width", `${this.#width}px`);
+    }
+
+    this.#list.wrap = needed > popup.offsetWidth;
   }
 
   // Swipeable and sizable while it's a sheet
@@ -363,6 +385,8 @@ export class GwSelect extends LightElement {
     this.#popup.showPopover({ source: this.#trigger });
     this.open = true;
     this.#size();
+    this.#width = 0;
+    this.#fit();
   }
 
   #asSheet() {
@@ -434,7 +458,10 @@ export class GwSelect extends LightElement {
   readonly #position = () => {
     this.#popup.dataset.placement = this.#asSheet() ? "sheet" : "below";
 
-    if (this.#popup.matches(":popover-open")) this.#size();
+    if (this.#popup.matches(":popover-open")) {
+      this.#size();
+      this.#fit();
+    }
   };
 
   readonly #onToggle = (event: ToggleEvent) => {
@@ -451,6 +478,7 @@ export class GwSelect extends LightElement {
     if (this.open) {
       this.#position();
       this.#list.reset();
+      this.#fit();
       window.addEventListener("resize", this.#position);
 
       return;
@@ -662,6 +690,8 @@ export class GwSelect extends LightElement {
       this.search === "always" ||
       (this.search !== "never" &&
         flattenOptions(options).length >= this.searchFrom);
+
+    if (this.open) this.#fit();
 
     this.#hint.textContent = this.hint;
     this.#hint.hidden = !this.hint;

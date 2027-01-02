@@ -411,8 +411,9 @@ export const fieldStyles = css`
   }
 
   /* The list opens under the trigger, or over it when there's no room
-     below, at least as wide as it and growing from its top edge, or as a
-     bottom sheet sliding up on phones */
+     below, as wide as its longest choice needs, never narrower than the
+     trigger and growing from its top edge, or as a bottom sheet sliding up
+     on phones */
   :where(gw-select) .gw-select-popup {
     ${besideLayout("select", 6)}
     position: fixed;
@@ -422,7 +423,7 @@ export const fieldStyles = css`
        which stops matching while the closing list is still on screen */
     flex-direction: column;
     width: min(
-      max(anchor-size(width), 14rem),
+      max(anchor-size(width), 14rem, var(--gw-select-list-width, 0px)),
       calc(100vw - 2 * var(--gw-beside-gap))
     );
     max-width: calc(100vw - 2 * var(--gw-beside-gap));

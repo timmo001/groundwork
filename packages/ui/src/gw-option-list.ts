@@ -123,6 +123,12 @@ const isMenuKey = (event: KeyboardEvent) =>
 const optionHeight = 40;
 const describedHeight = 52;
 const groupHeight = 32;
+
+/** The most options or headings `contentWidth` draws to find the widest. */
+const widestDrawn = 20;
+
+/** For `gw-select`, whose popup is as wide as its list needs. @internal */
+export const contentWidth = Symbol("contentWidth");
 const overscan = 6;
 const pageSize = 8;
 
@@ -442,6 +448,17 @@ export class GwOptionList extends GwElement {
         gap: var(--gw-space-3);
         align-items: center;
         padding: 0 ${rowPadding};
+      }
+
+      .sizer {
+        position: absolute;
+        inset-block-start: 0;
+        width: max-content;
+        visibility: hidden;
+      }
+
+      .sizer .row {
+        position: static;
       }
 
       .group {
@@ -1780,6 +1797,102 @@ export class GwOptionList extends GwElement {
     if (this.wrap) this.#layOut();
   }
 
+  /**
+   * The width that shows every option and heading whole, whatever the search
+   * shows and whichever is chosen. Rows are virtual, so the likely widest are
+   * drawn out of sight and measured.
+   *
+   * @internal
+   */
+  [contentWidth](): number {
+    if (this.#builtOptions !== this.options) this.#build();
+
+    const entries: { option: OptionItem; depth: number }[] = [];
+
+    const walk = (items: readonly OptionItem[], depth: number) => {
+      for (const option of items) {
+        entries.push({ option, depth });
+
+        if (option.children !== undefined) walk(option.children, depth + 1);
+      }
+    };
+
+    walk(Array.isArray(this.options) ? this.options : [], 0);
+
+    const context = document.createElement("canvas").getContext("2d");
+
+    if (context !== null) {
+      context.font = `16px ${getComputedStyle(this).fontFamily}`;
+    }
+
+    // Only ranks them, so rough widths do for what sits beside the text
+    const textWidth = (text = "") => context?.measureText(text).width ?? 0;
+
+    const guess = ({ option, depth }: (typeof entries)[number]) =>
+      Math.max(textWidth(option.label), textWidth(option.description)) +
+      textWidth(option.chip) +
+      depth * 20 +
+      (option.chip === undefined && option.chipIcons === undefined ? 0 : 40) +
+      (option.swatches?.length ?? 0) * 14 +
+      (option.swatch === undefined ? 0 : 20) +
+      (option.next === true ? 24 : 0) +
+      (option.menu === undefined ? 0 : 40);
+
+    const rows = entries
+      .map((entry) => ({ ...entry, guessed: guess(entry) }))
+      .toSorted((a, b) => b.guessed - a.guessed)
+      .slice(0, widestDrawn)
+      .map(({ option, depth }) =>
+        this.#rowElement(
+          {
+            kind: "option",
+            option,
+            index: 0,
+            depth,
+            guides: Array.from({ length: Math.max(0, depth - 1) }, () => false),
+            end: false,
+            branch: option.children !== undefined,
+            branchSiblings: this.#folding,
+            folded: false,
+          },
+          0,
+          true,
+        ),
+      );
+
+    const headings = [
+      ...new Set(
+        entries.flatMap(({ option }) =>
+          option.group === undefined ? [] : [option.group],
+        ),
+      ),
+    ]
+      .toSorted((a, b) => textWidth(b) - textWidth(a))
+      .slice(0, widestDrawn)
+      .map((label) => this.#rowElement({ kind: "group", label }, 0, true));
+
+    const sizer = h(
+      "div",
+      { class: "sizer", "aria-hidden": "true" },
+      ...rows,
+      ...headings,
+    );
+
+    for (const row of rows) row.removeAttribute("id");
+
+    this.#listbox.append(sizer);
+
+    const width =
+      Math.ceil(sizer.getBoundingClientRect().width) +
+      2 * listPadding +
+      // A scrollbar's width, where it takes room
+      (this.#listbox.offsetWidth - this.#listbox.clientWidth);
+
+    sizer.remove();
+
+    return width;
+  }
+
   /** A row's set height, which a wrapped option only guesses from. */
   #setHeight(row: Row) {
     if (row.kind === "group") return this.#heights.group;
@@ -1961,7 +2074,9 @@ export class GwOptionList extends GwElement {
     setAttribute(this.#listbox, "aria-activedescendant", active);
   }
 
-  #rowElement(row: Row, top: number) {
+  // `measuring` draws a row at its widest, for `contentWidth`: with the tick
+  // of a chosen one, and room for a mark without taking the kept one
+  #rowElement(row: Row, top: number, measuring = false) {
     if (row.kind === "group") {
       const element = h(
         "div",
@@ -1981,7 +2096,7 @@ export class GwOptionList extends GwElement {
     }
 
     const { option, index, depth, guides, end } = row;
-    const selected = this.#isChosen(option);
+    const selected = measuring || this.#isChosen(option);
     const id = `${this.#id}-${index}`;
 
     const tree =
@@ -2102,7 +2217,9 @@ export class GwOptionList extends GwElement {
       tree,
       fold,
       option.mark !== undefined
-        ? this.#markFor(option.value, option.mark, option.label)
+        ? measuring
+          ? h("span", { class: "lead-space" })
+          : this.#markFor(option.value, option.mark, option.label)
         : option.icon !== undefined
           ? createIcon(option.icon, { part: "option-icon" })
           : this.#besideMarks.has(option.value) && option.swatch === undefined
