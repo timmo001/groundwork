@@ -185,10 +185,10 @@
     translate: -50% -50%;
   }
 
-  /* The mode buttons only grow in height, being as wide as the header has room
-     for. gw-segmented's own area doesn't reach in WebKit, where a radio keeps
-     its size */
-  .gw-theme-picker gw-segmented::part(option)::after {
+  /* The mode buttons and the install switch's options only grow in height,
+     being as wide as their row has room for. gw-segmented's own area doesn't
+     reach in WebKit, where a radio keeps its size */
+  :is(.gw-theme-picker, .gw-install) gw-segmented::part(option)::after {
     content: "";
     position: absolute;
     top: 50%;
