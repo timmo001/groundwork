@@ -9,7 +9,6 @@
  * @module
  */
 import "@timmo001/groundwork-ui";
-import "./video-elements.ts";
 import {
   pageTheme,
   themeChoices,

@@ -13,8 +13,9 @@ import { join } from "node:path";
 
 import { findingsPage, type FindingsOptions } from "./findings.ts";
 import { previewImageSize } from "./link-preview.ts";
+import { launchBrowser } from "./browser.ts";
+import { readGenerated } from "./generated.ts";
 import { cardMarkup, readPageCard, renderPreview } from "./preview-card.ts";
-import { launchVideoBrowser, readGenerated } from "./video-browser.ts";
 
 const dirs: string[] = [];
 
@@ -93,7 +94,7 @@ test(
   "titles and descriptions end on a whole line and every part stays inside the card",
   async () => {
     const css = await readGenerated("themes.css");
-    const browser = await launchVideoBrowser(undefined, "the preview card");
+    const browser = await launchBrowser(undefined, "the preview card");
 
     try {
       const tab = await browser.newPage({

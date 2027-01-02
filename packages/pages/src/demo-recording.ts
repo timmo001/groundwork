@@ -15,7 +15,7 @@ import { parseMarks, performMarks, planRecording, rate } from "./demo-marks.ts";
 import { takeFiles } from "./demo-outputs.ts";
 import { edgeShades, footageRoom, type Take } from "./demo-record.ts";
 import { must, run } from "./demo-run.ts";
-import { parseEventsJsonl, parseTakeMetaText } from "./video-perform-types.ts";
+import { parseEventsJsonl, parseTakeMetaText } from "./take.ts";
 
 /** Minutes a `make` script gets, since it may build and start services. */
 const makeLimit = 30;

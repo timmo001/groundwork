@@ -274,26 +274,3 @@ body[data-kind="plan"] gw-page {
   padding-block-start: var(--gw-space-6);
 }
 `;
-
-/** Base CSS for video pages: full-bleed stage, zero scrollbars, dark surface. */
-export const videoCss = `
-:root {
-  --gw-video-motion-quick: 300ms;
-  --gw-video-motion-normal: 600ms;
-  --gw-video-motion-slow: 1000ms;
-  --gw-video-motion-linger: 1500ms;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: var(--gw-color-surface-default);
-  color: var(--gw-color-text-primary);
-  font-family: var(--gw-font-sans);
-  font-size: var(--gw-font-size-m);
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
-}
-`;

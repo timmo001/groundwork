@@ -11,10 +11,7 @@ import { remapStepTime, remapTime, type KeptSegment } from "./clip-time.ts";
 import { decoder, stepName, type RecordingStep } from "./demo-file.ts";
 import { DemoMarks, DemoStepMark } from "./demo-manifest.ts";
 import type { StepMark, Take } from "./demo-record.ts";
-import type {
-  parseEventsJsonl,
-  parseTakeMetaText,
-} from "./video-perform-types.ts";
+import type { parseEventsJsonl, parseTakeMetaText } from "./take.ts";
 
 export const rate = 30;
 

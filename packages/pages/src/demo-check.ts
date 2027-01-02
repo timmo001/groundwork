@@ -1,5 +1,5 @@
 /**
- * What `video check` caught that Bloodshot doesn't: on the project before a
+ * The checks Bloodshot doesn't make: on the project before a
  * render (things off the picture, text cut or too small, words and marks on
  * top of each other, length), and on the finished clip (blank pictures, file
  * size, flashing).

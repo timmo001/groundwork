@@ -16,7 +16,7 @@ import {
   readFileSync,
 } from "node:fs";
 
-import type { KeyLogMode } from "./video-perform-types.ts";
+import type { KeyLogMode } from "./take.ts";
 
 /** Linux `input_event` types from `<linux/input-event-codes.h>`. */
 export const EV_KEY = 1;

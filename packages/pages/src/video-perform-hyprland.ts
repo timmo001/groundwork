@@ -9,11 +9,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import type { CaptureRect } from "./take.ts";
 import {
   parseActiveWindowJson,
   parseHyprMonitorsJson,
   type ActiveWindowInfo,
-  type CaptureRect,
   type MonitorInfo,
   type PromptMode,
 } from "./video-perform-types.ts";
@@ -28,7 +28,7 @@ export interface HyprlandEnv {
 export const requireHyprland = (): HyprlandEnv => {
   if (process.platform !== "linux") {
     throw new Error(
-      `video perform is Linux/Hyprland-only (current platform: ${process.platform}). Record the clip manually and wrap it with "groundwork-pages video new" instead.`,
+      `video perform is Linux/Hyprland-only (current platform: ${process.platform}). Record the clip yourself and make it a "recording" demo with "groundwork-pages demo" instead.`,
     );
   }
 
@@ -94,7 +94,7 @@ const runHyprctl = (hyprctlPath: string, args: readonly string[]): string => {
   return new TextDecoder().decode(proc.stdout).trim();
 };
 
-/** Queries Hyprland monitors with offset, physical size, scale and reserved bars. */
+/** Queries Hyprland monitors with offset, physical size and scale. */
 export const queryMonitors = async (
   env: HyprlandEnv,
 ): Promise<readonly MonitorInfo[]> => {

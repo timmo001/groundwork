@@ -49,7 +49,7 @@ document attached to it.
 | [`skills/groundwork-release-notes`](skills/groundwork-release-notes/SKILL.md) | An agent skill for writing release notes in the standard format                           |
 | [`skills/groundwork-presenting`](skills/groundwork-presenting/SKILL.md)       | An agent skill for the message standard every Plannotator Inbox thread follows            |
 | [`skills/groundwork-pages`](skills/groundwork-pages/SKILL.md)                 | An agent skill for making reports, mockups, plans and explainers as Groundwork pages      |
-| [`skills/groundwork-videos`](skills/groundwork-videos/SKILL.md)               | An agent skill for technical and release videos made with Groundwork                      |
+| [`skills/groundwork-videos`](skills/groundwork-videos/SKILL.md)               | An agent skill for videos made with Groundwork                                            |
 
 ## docs-kit
 
