@@ -141,10 +141,41 @@ export const openCards = async (
         .replace(" Variable", "")
         .trim();
 
+    const role = (name: string) => hex(`--gw-color-${name}`);
+
+    // The roles `ansi.json` puts on ANSI colors, the other way round.
+    const ansiRoles = [
+      "danger",
+      "success",
+      "warning",
+      "info",
+      "important",
+      "accent",
+    ].map(role);
+
+    // Black and white keep to their names in a light mode too.
+    const [black, white] =
+      document.documentElement.dataset["gwMode"] === "light"
+        ? [role("text-primary"), role("border-normal")]
+        : [role("surface-raised"), role("text-primary")];
+
     return {
-      background: hex("--gw-color-surface-lower"),
-      border: hex("--gw-color-border-quiet"),
+      background: role("surface-lower"),
+      border: role("border-quiet"),
       fonts: [first("--gw-font-sans"), first("--gw-font-mono")],
+      terminal: {
+        background: role("surface-default"),
+        foreground: role("text-primary"),
+        cursor: role("text-primary"),
+        ansi: [
+          black,
+          ...ansiRoles,
+          white,
+          role("text-secondary"),
+          ...ansiRoles,
+          role("text-primary"),
+        ],
+      },
     };
   });
 

@@ -11,7 +11,7 @@ import { mkdir, rm } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
-import type { Action, Demo, DemoStep, DemoView } from "./demo-file.ts";
+import type { Action, DemoStep, DemoView, WebDemo } from "./demo-file.ts";
 import { hold, must } from "./demo-run.ts";
 import { launchVideoBrowser } from "./video-browser.ts";
 
@@ -222,7 +222,7 @@ const dress = async (page: Page, view: DemoView) => {
 };
 
 interface Site {
-  readonly demo: Demo;
+  readonly demo: WebDemo;
   /** The server's address, without a path. */
   readonly origin: string;
   readonly blocked: Set<string>;
@@ -1108,7 +1108,7 @@ const runs = (steps: readonly DemoStep[]) => {
 };
 
 export const recordDemo = async (
-  demo: Demo,
+  demo: WebDemo,
   options: {
     /** The built site's folder. */
     readonly site: string;

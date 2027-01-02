@@ -19,6 +19,9 @@ const one = `
       - press: text=Open
 `;
 
+const terminal = (step: string) =>
+  `title: Tool\nsource: terminal\nsteps:\n  - id: a\n${step}\n`;
+
 describe("parseDemo", () => {
   test("names the field and the step", () => {
     const wrong = [
@@ -34,7 +37,22 @@ describe("parseDemo", () => {
       ],
       [file(`  - id: open\n    view: phone\n    do: []`), /step "open": view/],
       [file(one, "poster: gone"), /poster/],
-      [file(one).replace("web", "terminal"), /"terminal" isn't there yet/],
+      [file(one).replace("web", "manual"), /"manual" isn't there/],
+      [
+        file(one).replace("web", "terminal"),
+        /site: that's only for a web demo/,
+      ],
+      [file(one, "terminal: {}"), /terminal: that's only for a terminal demo/],
+      [terminal("    view: wide\n    do: []"), /step "a": view: .*web demo/],
+      [
+        terminal("    do:\n      - press: a"),
+        /step "a", do 1, press: .*web demo/,
+      ],
+      [
+        terminal("    do:\n      - { run: a, untill: b }"),
+        /step "a", do 1, run.*untill/s,
+      ],
+      [terminal("    do:\n      - keys: [F1]"), /step "a", do 1, keys.*"F1"/],
     ] as const;
 
     for (const [text, said] of wrong) {
@@ -50,6 +68,8 @@ describe("parseDemo", () => {
       ),
     );
 
-    expect(demo.steps[1]).toMatchObject({ view: "phone", caption: "First" });
+    expect(demo).toMatchObject({
+      steps: [{}, { view: "phone", caption: "First" }],
+    });
   });
 });

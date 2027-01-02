@@ -1,5 +1,5 @@
 /**
- * Makes a demo's video: builds its site, records it, draws its words, writes
+ * Makes a demo's video: records its web page or terminal, draws its words, writes
  * the Bloodshot project, checks it, renders, checks the clip, and writes the
  * clip, captions, poster, contact sheet and manifest entry.
  *
@@ -43,6 +43,7 @@ import { buildProject, stage } from "./demo-project.ts";
 import { recordDemo, type Recording, type Take } from "./demo-record.ts";
 import { hold, must, run, stopOnSignals } from "./demo-run.ts";
 import { checkSound, prepareSound } from "./demo-sound.ts";
+import { checkFont, findTermctrl, recordTerminal } from "./demo-terminal.ts";
 import { launchVideoBrowser } from "./video-browser.ts";
 
 const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
@@ -82,7 +83,9 @@ const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
     });
   }
 
-  for (const [name, view] of Object.entries(demo.views)) {
+  for (const [name, view] of Object.entries(
+    demo.source === "web" ? demo.views : {},
+  )) {
     if (view.label !== undefined) {
       specs.push({ id: `label.${name}`, html: words(view.label, "label") });
     }
@@ -124,7 +127,7 @@ const assertClean = (report: Report, what: string) => {
   }
 };
 
-/** Where the theme's fonts are: the site's project, or else this package. */
+/** Where the theme's fonts are: the demo's project, or else this package. */
 const fontsFrom = (folders: readonly string[]) => {
   const found = folders.find((folder) => {
     try {
@@ -197,79 +200,125 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   await tryBloodshot(bloodshot, parts);
   await checkBrowser();
 
-  if (demo.site.build !== undefined) {
-    console.log(`site: build: ${demo.site.build}`);
-
-    const built = await run(["sh", "-c", demo.site.build], {
-      cwd: root,
-      echo: true,
-    });
-
-    if (built.code !== 0) {
-      throw new Error(`site: build: "${demo.site.build}" failed`);
-    }
-
-    timed("build");
-  }
-
-  const site = resolve(root, demo.site.dir);
-
-  if (!(await stat(site).catch(() => undefined))?.isDirectory()) {
-    throw new Error(`site: dir: there's no folder at ${demo.site.dir}`);
-  }
-
   const failure = join(out, `${slug}-failed.png`);
 
   await rm(failure, { force: true });
 
-  const recording: Recording = await recordDemo(demo, {
-    site,
-    parts,
-    failure,
-  });
-
-  const { takes, blocked } = recording;
-
-  timed("record");
-
-  if (blocked.length > 0) {
-    console.warn(
-      `The page tried to reach outside its site, and was blocked:\n${blocked.map((url) => `- ${url}`).join("\n")}`,
+  /** The page the words are drawn on, which also reads the theme. */
+  const openDrawer = async (folders: readonly string[]) => {
+    const browser = await launchVideoBrowser(
+      undefined,
+      "drawing a demo's words",
+      [],
+      { demo: true },
     );
-  }
 
-  await Bun.write(join(parts, "markers.json"), JSON.stringify(takes, null, 2));
+    const release = hold(() => browser.close());
 
-  const browser = await launchVideoBrowser(
-    undefined,
-    "drawing a demo's words",
-    [],
-    { demo: true },
-  );
+    const close = async () => {
+      await browser.close();
+      release();
+    };
 
-  const release = hold(() => browser.close());
+    try {
+      const drawer = await openCards(browser, {
+        theme: demo.theme,
+        mode: demo.mode,
+        project: fontsFrom(folders),
+        dir: parts,
+      });
+
+      return { ...drawer, close };
+    } catch (error) {
+      await close();
+
+      throw error;
+    }
+  };
+
+  let takes: readonly Take[];
+  let blocked: readonly string[] = [];
+  let drawer: Awaited<ReturnType<typeof openDrawer>> | undefined;
   const cards = new Map<string, Card>();
   let colors: { background: string; border: string };
 
   try {
-    const drawer = await openCards(browser, {
-      theme: demo.theme,
-      mode: demo.mode,
-      project: fontsFrom([site, root]),
-      dir: parts,
-    });
+    if (demo.source === "terminal") {
+      const termctrl = await findTermctrl();
 
+      // The terminal is recorded in the theme's colors, so they're read first.
+      drawer = await openDrawer([root]);
+
+      const font = drawer.theme.fonts[1] ?? "";
+
+      await checkFont(font);
+
+      takes = [
+        await recordTerminal(demo, {
+          root,
+          parts,
+          failure,
+          termctrl,
+          colors: drawer.theme.terminal,
+          font,
+        }),
+      ];
+    } else {
+      if (demo.site.build !== undefined) {
+        console.log(`site: build: ${demo.site.build}`);
+
+        const built = await run(["sh", "-c", demo.site.build], {
+          cwd: root,
+          echo: true,
+        });
+
+        if (built.code !== 0) {
+          throw new Error(`site: build: "${demo.site.build}" failed`);
+        }
+
+        timed("build");
+      }
+
+      const site = resolve(root, demo.site.dir);
+
+      if (!(await stat(site).catch(() => undefined))?.isDirectory()) {
+        throw new Error(`site: dir: there's no folder at ${demo.site.dir}`);
+      }
+
+      const recording: Recording = await recordDemo(demo, {
+        site,
+        parts,
+        failure,
+      });
+
+      ({ takes, blocked } = recording);
+    }
+
+    timed("record");
+
+    if (blocked.length > 0) {
+      console.warn(
+        `The page tried to reach outside its site, and was blocked:\n${blocked.map((url) => `- ${url}`).join("\n")}`,
+      );
+    }
+
+    await Bun.write(
+      join(parts, "markers.json"),
+      JSON.stringify(takes, null, 2),
+    );
+
+    drawer ??= await openDrawer(
+      demo.source === "web" ? [resolve(root, demo.site.dir), root] : [root],
+    );
     colors = drawer.theme;
 
     for (const spec of cardSpecs(demo, takes)) {
       cards.set(spec.id, await drawer.draw(spec));
     }
 
-    await drawer.close();
     timed("draw");
   } finally {
-    await browser.close();
-    release();
+    await drawer?.close();
   }
 
   const built = buildProject(demo, takes, cards, colors);
