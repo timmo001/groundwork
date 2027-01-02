@@ -2,8 +2,10 @@
 /**
  * `<DemoVideo>`: a recording of an app on a docs page, in a `gw-video` with its
  * caption under it and its transcript folded away. The content is the
- * transcript. With `loop` it's a silent loop that starts alone. The player
- * follows the docs' theme and mode, and without JavaScript it's a plain video.
+ * transcript. It starts muted, with the browser's mute control ready to turn
+ * sound on, and with `loop` it's a silent loop that starts alone. The player
+ * follows the docs' theme and mode, and without JavaScript it's a plain muted
+ * video.
  *
  * With `demo`, the video and its transcript come from that entry in the docs
  * folder's `demos/manifest.json`, and anything written on the page wins.
@@ -118,6 +120,7 @@ const transcript = body || items.length > 0;
       width={width}
       height={height}
       crossorigin={crossorigin}
+      muted
       autoplay={loop || undefined}
       loop={loop || undefined}
       no-save
@@ -136,6 +139,7 @@ const transcript = body || items.length > 0;
     <noscript>
       <video
         controls
+        muted
         playsinline
         preload="none"
         src={src}
