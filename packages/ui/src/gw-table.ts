@@ -4006,12 +4006,7 @@ export class GwTable extends GwElement {
       return;
     }
 
-    const element = keptMark(
-      this.#groupMarks,
-      group.value,
-      mark,
-      group.label,
-    );
+    const element = keptMark(this.#groupMarks, group.value, mark, group.label);
 
     if (entry.label.previousSibling !== element) entry.label.before(element);
   }
