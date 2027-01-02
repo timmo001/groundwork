@@ -188,7 +188,7 @@ Then open it from the Start menu. It asks once to be let through the firewall, s
 | `storagePrefix` or `storage-prefix` | None | The storage keys Reset removes |
 | `openLabel` | `Open the full demo` | The link's text |
 | `resetLabel` | `Reset` | The button's text |
-| `hideFailed` | `false` | Takes the status line and frames away when the first frame loads but its demo never joins, so a failed demo leaves no empty box. Reset tries again |
+| `hideFailed` | `false` | Takes the status line, frames and note away when the first frame loads but its demo never joins, so a failed demo leaves no empty box. Reset stays and tries again |
 | `jumps` | None | [Quick jumps](#quick-jumps) above the frames |
 
 Each frame takes:
@@ -203,7 +203,7 @@ Each frame takes:
 | `scaleBelow` | Scales only below this much room, for an app that can draw narrower than `width` first |
 | `scaledHeight` | The height in pixels the app is drawn at once scaled |
 
-The `note` slot adds a line under the frames and `clip` takes a recorded clip under the stage. `--gw-demo-stage-height` sets the frames' height.
+The `note` slot adds a line under the frames and `clip` takes a recorded clip under the stage. `--gw-demo-stage-height` sets the frames' height. Without JavaScript there are no frames, so the status line and the note go too, leaving the full demo link and the clip.
 
 Two frames sit side by side with room for them and stack without it, with a wide frame that's only for watching on top. The second frame loads once the first says it's ready, or after five seconds, so the first press isn't held up.
 

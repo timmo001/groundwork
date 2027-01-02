@@ -9,7 +9,9 @@
  * make one change in the demo.
  *
  * The `note` slot adds a line under the frames, and `clip` a recorded clip
- * under the stage. Size the frames with `--gw-demo-stage-height`.
+ * under the stage. The note goes where the frames do: it's hidden without
+ * JavaScript and for a demo `hideFailed` took away. Size the frames with
+ * `--gw-demo-stage-height`.
  */
 interface Frame {
   /** The frame's name on the stage, passed to the demo as `gw-stage`. */
@@ -58,9 +60,9 @@ interface Props {
   /** The same as `storagePrefix`. */
   "storage-prefix"?: string;
   /**
-   * Takes the status line and the frames away when the first frame loads
-   * without its demo joining, so a demo that fails leaves no empty box. Reset
-   * tries again. Only for demos that call `joinStage`.
+   * Takes the status line, the frames and the note away when the first frame
+   * loads without its demo joining, so a demo that fails leaves no empty box.
+   * Reset stays and tries again. Only for demos that call `joinStage`.
    */
   hideFailed?: boolean;
   /**
@@ -795,19 +797,25 @@ const sizingRules = frames
     }
   }
 
-  /* A demo that failed leaves no empty box. Reset brings the room back */
+  /* A demo that failed leaves no empty box, and nothing said about the frames.
+     Reset stays, as it tries again */
   .gw-stage[data-gw-stage-failed]
     > :is(
       .gw-stage-status,
       .gw-stage-jump,
       .gw-stage-quick,
       .gw-stage-frames
-    ) {
+    ),
+  .gw-stage[data-gw-stage-failed] .gw-stage-under p {
     display: none;
   }
 
+  /* Without JavaScript there are no frames, so neither the hint nor the note
+     about them is true */
   @media (scripting: none) {
-    .gw-stage-frames {
+    .gw-stage-status,
+    .gw-stage-frames,
+    .gw-stage-under p {
       display: none;
     }
   }
