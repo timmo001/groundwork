@@ -16,8 +16,8 @@ interface Props {
 const { headline } = Astro.props;
 ---
 
-<div class="gw-landing not-prose">
-  <div class="gw-landing-head">
+<div class="gw-landing">
+  <div class="gw-landing-head not-prose">
     <h1>{headline}</h1>
     {
       Astro.slots.has("actions") && (

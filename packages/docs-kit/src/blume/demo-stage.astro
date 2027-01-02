@@ -23,8 +23,10 @@ interface Frame {
   note?: string;
   /**
    * The width in pixels the app is drawn at in less room than that: drawn
-   * whole and scaled down, and only for watching below 75%. Under 600, the
-   * frame is a narrow one, like a phone. Without it the app fills the frame.
+   * whole and scaled down, and only for watching below 75%, except in the
+   * frame that gets the invitation, which can always be pressed. Under 600,
+   * the frame is a narrow one, like a phone, and one up to 360 wide stays
+   * above 75% on a 320 wide screen. Without it the app fills the frame.
    */
   width?: number;
   /** Scale it only below this much room, when the app can draw narrower. */
@@ -39,7 +41,7 @@ interface Props {
   hint: string;
   /**
    * The `name` of the frame asked to show the first thing to press, and that
-   * the full demo link opens. The first by default.
+   * the full demo link opens. It can always be pressed. The first by default.
    */
   invite?: string;
   /** Defaults to `Open the full demo`. */
@@ -87,8 +89,9 @@ const sizing = ({ width, scaleBelow, scaledHeight }: Frame) =>
     : [width, scaleBelow ?? width, scaledHeight ?? 0].map(Number).join("-");
 
 // In CSS rather than the script, so nothing moves once the page is drawn: a
-// scaled frame's own height, and one only for watching going above the rest
-// when they're stacked
+// scaled frame's own height, and a wide one only for watching going above the
+// rest when they're stacked. The one invited to press never is, and a narrow one
+// stays put, so the order is the same on every phone
 const sizingRules = frames
   .flatMap((frame) => {
     const key = sizing(frame);
@@ -100,10 +103,10 @@ const sizingRules = frames
 
     return [
       height > 0
-        ? `@container gw-stage-frame (width < ${below + 2}px) { ${selector} > .gw-stage-screen { box-sizing: content-box; block-size: calc((100cqi - 2px) * ${height} / ${width}) !important; } }`
+        ? `@container gw-stage-frame (width < ${below + 2}px) { ${selector} > .gw-stage-screen { box-sizing: content-box; block-size: calc((var(--gw-stage-screen-width, 100cqi) - 2px) * ${height} / ${width}) !important; } }`
         : "",
-      frames.length > 1
-        ? `@container gw-stage (width < 48rem) and (width < ${Math.min(below, width * 0.75)}px) { ${selector} { order: -1; } }`
+      frames.length > 1 && !narrow(frame)
+        ? `@container gw-stage (width < 48rem) and (width < ${Math.min(below, width * 0.75)}px) { ${selector}:not([data-gw-stage-lead]) { order: -1; } }`
         : "",
     ];
   })
@@ -112,20 +115,27 @@ const sizingRules = frames
 
 {/* Before the stage, so its rules are there for the first paint */}
 <style is:inline set:html={sizingRules}></style>
+{/* The stage's own parts are not-prose, so what's in the clip slot still is */}
 <div
-  class:list={[
-    "gw-stage not-prose",
-    { "gw-stage-single": frames.length === 1 },
-  ]}
+  class:list={["gw-stage", { "gw-stage-single": frames.length === 1 }]}
   data-gw-stage
   data-storage-prefix={storagePrefix}
 >
-  <p class="gw-stage-status" role="status" data-gw-stage-hint={hint}>{hint}</p>
-  <div class="gw-stage-jump">
+  <p
+    class="gw-stage-status not-prose"
+    role="status"
+    data-gw-stage-hint={hint}
+  >
+    {hint}
+  </p>
+  <div class="gw-stage-jump not-prose">
     <button type="button" data-gw-stage-go>Go to the demo</button>
     <button type="button" data-gw-stage-skip>Skip the demo</button>
   </div>
-  <div class="gw-stage-frames" style={`--gw-stage-columns: ${columns}`}>
+  <div
+    class="gw-stage-frames not-prose"
+    style={`--gw-stage-columns: ${columns}`}
+  >
     {
       frames.map((frame) => (
         <figure
@@ -150,7 +160,7 @@ const sizingRules = frames
     }
     <span class="gw-stage-parsed" hidden></span>
   </div>
-  <div class="gw-stage-under">
+  <div class="gw-stage-under not-prose">
     {
       Astro.slots.has("note") && (
         <p>
@@ -230,7 +240,9 @@ const sizingRules = frames
       view.style.width = small ? `${width}px` : "";
       view.style.height = small ? `${contentRect.height / scale}px` : "";
       view.style.transform = small ? `scale(${scale})` : "";
-      view.inert = scale < pressableScale;
+      // The one invited to press always can be
+      view.inert =
+        frame?.dataset.gwStageLead === undefined && scale < pressableScale;
     }
   });
 
@@ -321,8 +333,21 @@ const sizingRules = frames
 
     run();
 
+    // A frame wider than its room is scaled to it
+    const screens = stage.querySelectorAll(
+      "[data-gw-stage-size] > .gw-stage-screen",
+    );
+
+    for (const screen of screens) fit.observe(screen);
+
     return {
       stage,
+      /** Lets go of a stage that has left the page. */
+      stop: () => {
+        clearTimeout(waiting);
+
+        for (const screen of screens) fit.unobserve(screen);
+      },
       receive: (event: MessageEvent<StageDemoMessage | null>) =>
         host.receive(event),
       run,
@@ -354,6 +379,10 @@ const sizingRules = frames
   const known = new WeakSet<Element>();
 
   const setup = () => {
+    for (const { stage, stop } of running) {
+      if (!stage.isConnected) stop();
+    }
+
     running = running.filter(({ stage }) => stage.isConnected);
 
     for (const stage of htmlElements(document, "[data-gw-stage]")) {
@@ -364,12 +393,6 @@ const sizingRules = frames
       const next = runStage(stage);
 
       if (next) running.push(next);
-
-      for (const screen of stage.querySelectorAll(
-        "[data-gw-stage-size] > .gw-stage-screen",
-      )) {
-        fit.observe(screen);
-      }
     }
   };
 
@@ -583,16 +606,27 @@ const sizingRules = frames
       block-size: var(--gw-demo-stage-height, 22rem);
     }
 
-    /* As close to the app's own width as the page allows */
+    /* As close to the app's own width as the page allows: a little wider than
+       the column when it has to be, with its name on the others' left edge.
+       With more room than that, both are in the middle */
     .gw-stage-narrow {
       --gw-stage-border: 0.15rem;
+    }
 
-      justify-self: center;
-      inline-size: calc(100% + 1rem);
-      max-inline-size: calc(var(--gw-stage-width) + 0.3rem);
+    .gw-stage-narrow figcaption,
+    .gw-stage-narrow .gw-stage-screen {
+      --gw-stage-screen-width: min(
+        100cqi + 1rem,
+        var(--gw-stage-width) + 0.3rem
+      );
+    }
+
+    .gw-stage-narrow figcaption {
+      margin-inline: max(0px, (100cqi - var(--gw-stage-screen-width)) / 2);
     }
 
     .gw-stage-narrow .gw-stage-screen {
+      margin-inline: calc((100cqi - var(--gw-stage-screen-width)) / 2);
       block-size: var(
         --gw-demo-stage-height,
         clamp(20rem, calc(100svh - 30rem), 40rem)
@@ -609,7 +643,12 @@ const sizingRules = frames
   }
 
   @media (scripting: none) {
-    .gw-stage-frames,
+    .gw-stage-frames {
+      display: none;
+    }
+  }
+
+  @media print, (scripting: none) {
     .gw-stage-jump,
     button {
       display: none;
