@@ -138,6 +138,9 @@ tagline: One line on what it does
 recording:
   # A script, run from the repository's root. It leaves clip.mp4 and marks.json
   # in the folder $GW_DEMO_TAKE. Record large: footage is never scaled up.
+  # It runs as itself, so its first line says what runs it, such as
+  # #!/usr/bin/env bash, and it has to be executable:
+  #   chmod +x scripts/demo/make.sh
   make: scripts/demo/make.sh
   # Or, instead of make, a folder that already holds them, or a "video perform"
   # take.

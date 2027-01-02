@@ -27,8 +27,18 @@ const stepMarkOf = decoder(DemoStepMark);
 const listed = Schema.is(Schema.Struct({ steps: Schema.Array(Schema.Json) }));
 const decodeJson = Schema.decodeUnknownSync(Schema.Json);
 
+const json = (text: string) => {
+  try {
+    return decodeJson(JSON.parse(text));
+  } catch (error) {
+    throw new Error(`marks.json: it isn't JSON: ${String(error)}`, {
+      cause: error,
+    });
+  }
+};
+
 export const parseMarks = (text: string): DemoMarks => {
-  const raw = decodeJson(JSON.parse(text));
+  const raw = json(text);
 
   // A step at a time first, so a wrong one is named rather than numbered.
   if (listed(raw)) {

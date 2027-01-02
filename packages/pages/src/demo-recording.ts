@@ -7,7 +7,7 @@
  *
  * @module
  */
-import { mkdir, stat } from "node:fs/promises";
+import { access, constants, mkdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import type { RecordingDemo } from "./demo-file.ts";
@@ -67,17 +67,29 @@ const make = async (root: string, path: string, folder: string) => {
     throw new Error(`recording: make: there's no file at ${path}`);
   }
 
+  await access(script, constants.X_OK).catch(() => {
+    throw new Error(
+      `recording: make: ${path} isn't executable; from the repository's root, run: chmod +x ${path}`,
+    );
+  });
+
   await mkdir(folder, { recursive: true });
   console.log(`recording: make: ${path}`);
 
   const from = Date.now();
 
-  const ran = await run(["bash", script], {
+  // Run as itself, so its first line says what runs it.
+  const ran = await run([script], {
     cwd: root,
     env: { ...process.env, GW_DEMO_TAKE: folder },
     echo: true,
     limit: makeLimit * 60,
     grace: cleanUp,
+  }).catch((error: Error) => {
+    throw new Error(
+      `recording: make: ${path} couldn't be run: ${error.message}\nIts first line has to say what runs it, such as #!/usr/bin/env bash`,
+      { cause: error },
+    );
   });
 
   if (ran.code !== 0) {
@@ -183,7 +195,12 @@ export const recordFootage = async (
 
   let video = fitted;
 
-  if (plan.frames !== count) {
+  // A cut and a hold of the same length leave the count as it was.
+  const asFilmed = plan.pieces.every(
+    ({ from, to, hold }) => to - from === count && hold === 0,
+  );
+
+  if (!asFilmed) {
     video = join(options.parts, "recording.mp4");
 
     let at = 0;
