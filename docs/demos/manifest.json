@@ -1,0 +1,23 @@
+{
+  "demos": {
+    "groundwork": {
+      "src": "https://files.timmo.dev/public/demos/groundwork/groundwork-a83fd8ec6240.mp4",
+      "poster": "https://files.timmo.dev/public/demos/groundwork/groundwork-a83fd8ec6240.webp",
+      "captions": "https://files.timmo.dev/public/demos/groundwork/groundwork-a83fd8ec6240.vtt",
+      "width": 1920,
+      "height": 1080,
+      "title": "Groundwork",
+      "transcript": "- Change the theme on a website\n- Pick the same theme in a terminal\n- A desktop panel follows the desktop's theme\n- Pick Catppuccin Latte in an Android app",
+      "length": 19.2,
+      "size": 1500016,
+      "made": "2027-01-02T10:54:01.912Z",
+      "hash": {
+        "demo": "12f00c1fbe69",
+        "sound": "5602026d9a5b",
+        "make": "8e63f0847198",
+        "watch": "e37f10dc0078"
+      },
+      "crossorigin": "anonymous"
+    }
+  }
+}
