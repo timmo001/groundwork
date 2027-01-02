@@ -68,7 +68,8 @@ interface Props {
   /**
    * Buttons above the frames that each make one change in the demo. `change`
    * is the demo's own, plain JSON sent to its `apply` unread, and `say` is the
-   * status line's sentence after a press.
+   * status line's sentence after a press. A `label` of about 16 characters or
+   * fewer keeps three buttons to two rows on a 390px screen.
    */
   jumps?: { label: string; change: unknown; say: string }[];
 }
