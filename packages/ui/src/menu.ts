@@ -99,6 +99,9 @@ export const menuStyles = (element: string) => css`
     position-area: block-end span-inline-end;
     inset: auto;
     box-sizing: border-box;
+    /* Here, not on :popover-open, which stops matching while the closing
+       menu is still on screen */
+    flex-direction: column;
     min-width: var(--gw-${element}-menu-width, 15rem);
     max-width: calc(100vw - 2 * var(--gw-space-2));
     max-height: min(
@@ -124,7 +127,6 @@ export const menuStyles = (element: string) => css`
 
   [part="menu"]:popover-open {
     display: flex;
-    flex-direction: column;
     opacity: 1;
     translate: 0 0;
   }

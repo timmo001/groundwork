@@ -265,6 +265,7 @@ export class GwCommandMenu extends GwElement {
 
       dialog[data-placement="sheet"] {
         ${sheetLayout}
+        flex-direction: column;
         padding-block-end: env(safe-area-inset-bottom);
         --gw-option-list-height: var(--gw-command-menu-sheet-list-height, 60vh);
       }
@@ -277,7 +278,6 @@ export class GwCommandMenu extends GwElement {
       /* The list shrinks to the sheet's height and scrolls */
       dialog[data-placement="sheet"][open] {
         display: flex;
-        flex-direction: column;
         opacity: 1;
         translate: 0 0;
       }

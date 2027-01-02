@@ -2479,6 +2479,10 @@ ${String.raw({raw:e},...t)}
     ${ts("select",6)}
     position: fixed;
     box-sizing: border-box;
+    /* A column, so the list shrinks to the room there is and scrolls, keeping
+       the search field and Clear in view. Set here, not on :popover-open,
+       which stops matching while the closing list is still on screen */
+    flex-direction: column;
     width: min(
       max(anchor-size(width), 14rem),
       calc(100vw - 2 * var(--gw-beside-gap))
@@ -2502,11 +2506,8 @@ ${String.raw({raw:e},...t)}
       overlay var(--gw-motion-normal) allow-discrete;
   }
 
-  /* A column, so the list shrinks to the room there is and scrolls, keeping
-     the search field and Clear in view */
   :where(gw-select) .gw-select-popup:popover-open {
     display: flex;
-    flex-direction: column;
     opacity: 1;
     scale: 1;
   }
@@ -2707,6 +2708,8 @@ ${String.raw({raw:e},...t)}
     position-area: none;
     position-try-fallbacks: none;
     ${Dt}
+    flex-direction: column;
+    align-items: center;
     padding-block-end: calc(var(--gw-space-3) + env(safe-area-inset-bottom));
   }
 
@@ -2721,8 +2724,6 @@ ${String.raw({raw:e},...t)}
   :where(gw-date-picker)
     .gw-date-picker-popup[data-placement="sheet"]:popover-open {
     display: flex;
-    flex-direction: column;
-    align-items: center;
     translate: 0 0;
   }
 
@@ -3550,6 +3551,9 @@ ${String.raw({raw:e},...t)}
     position-area: block-end span-inline-end;
     inset: auto;
     box-sizing: border-box;
+    /* Here, not on :popover-open, which stops matching while the closing
+       menu is still on screen */
+    flex-direction: column;
     min-width: var(--gw-${e}-menu-width, 15rem);
     max-width: calc(100vw - 2 * var(--gw-space-2));
     max-height: min(
@@ -3575,7 +3579,6 @@ ${String.raw({raw:e},...t)}
 
   [part="menu"]:popover-open {
     display: flex;
-    flex-direction: column;
     opacity: 1;
     translate: 0 0;
   }
@@ -5280,6 +5283,7 @@ ${String.raw({raw:e},...t)}
 
       dialog[data-placement="sheet"] {
         ${Dt}
+        flex-direction: column;
         padding-block-end: env(safe-area-inset-bottom);
         --gw-option-list-height: var(--gw-command-menu-sheet-list-height, 60vh);
       }
@@ -5292,7 +5296,6 @@ ${String.raw({raw:e},...t)}
       /* The list shrinks to the sheet's height and scrolls */
       dialog[data-placement="sheet"][open] {
         display: flex;
-        flex-direction: column;
         opacity: 1;
         translate: 0 0;
       }
@@ -11191,6 +11194,7 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(Zy(n,t,i))ret
           )
         );
         height: fit-content;
+        flex-direction: column;
         padding: 0;
         margin: var(--gw-suggestions-gap, 8px) 0;
         overflow: hidden;
@@ -11212,7 +11216,6 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(Zy(n,t,i))ret
 
       .surface:popover-open {
         display: flex;
-        flex-direction: column;
         opacity: 1;
       }
 
