@@ -311,7 +311,6 @@ export class GwChoiceGroup extends GwElement {
         min-block-size: 3rem;
         overflow: clip;
         cursor: pointer;
-        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         background: var(--gw-color-surface-raised);
         border: var(--gw-border-width) solid var(--gw-color-border-normal);
         border-radius: var(--gw-radius-panel);
@@ -322,6 +321,11 @@ export class GwChoiceGroup extends GwElement {
 
       .choice:hover {
         border-color: var(--gw-color-border-loud);
+      }
+
+      .choice:has(> label:active):not(:has(input:disabled)) {
+        border-color: var(--gw-color-border-loud);
+        transition-duration: var(--gw-motion-instant);
       }
 
       .choice:has(input:checked) {
@@ -379,6 +383,13 @@ export class GwChoiceGroup extends GwElement {
         );
         line-height: 1.45;
         cursor: pointer;
+        transition: background-color var(--gw-motion-fast)
+          var(--gw-motion-easing);
+      }
+
+      label:active:not(:has(input:disabled)) {
+        background: var(--gw-color-fill-neutral-pressed);
+        transition-duration: var(--gw-motion-instant);
       }
 
       input {
@@ -489,6 +500,8 @@ export class GwChoiceGroup extends GwElement {
 
       button.picture {
         cursor: zoom-in;
+        /* No press look of its own, so the browser's tap highlight stays */
+        -webkit-tap-highlight-color: inherit;
       }
 
       /* Over the image, which would otherwise cover an inset outline */
@@ -615,6 +628,7 @@ export class GwChoiceGroup extends GwElement {
 
       summary:active {
         background: var(--gw-color-fill-neutral-pressed);
+        transition-duration: var(--gw-motion-instant);
       }
 
       summary > .icon {

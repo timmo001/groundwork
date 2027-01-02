@@ -836,6 +836,18 @@ export const fieldStyles = css`
       0;
   }
 
+  :where(gw-switch) > label:active input:enabled,
+  :where(gw-switch) input:enabled:active {
+    background: var(--gw-color-fill-neutral-pressed);
+    transition-duration: var(--gw-motion-instant);
+  }
+
+  :where(gw-switch) > label:active input:checked:enabled,
+  :where(gw-switch) input:checked:enabled:active {
+    background: var(--gw-color-fill-accent-pressed);
+    transition-duration: var(--gw-motion-instant);
+  }
+
   :where(gw-switch) input:disabled {
     opacity: 0.5;
   }

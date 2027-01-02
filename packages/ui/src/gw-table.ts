@@ -1332,6 +1332,8 @@ export class GwTable extends GwElement {
       }
 
       .more:active {
+        color: var(--gw-color-text-primary);
+        background: var(--gw-color-fill-neutral-pressed);
         transition-duration: var(--gw-motion-instant);
       }
 

@@ -427,6 +427,13 @@ export class GwDiff extends GwElement {
           var(--gw-space-4);
         background: var(--gw-color-surface-raised);
         font-size: var(--gw-font-size-s);
+        transition: background-color var(--gw-motion-fast)
+          var(--gw-motion-easing);
+      }
+
+      .head:has(.toggle:active) {
+        background: var(--gw-color-fill-neutral-pressed);
+        transition-duration: var(--gw-motion-instant);
       }
 
       .file[data-open] .head {
@@ -541,7 +548,8 @@ export class GwDiff extends GwElement {
         translate: 0 0.125rem;
       }
 
-      .head:has(.toggle:hover) .chevron {
+      .head:has(.toggle:hover) .chevron,
+      .head:has(.toggle:active) .chevron {
         background: var(--gw-color-fill-neutral-pressed);
       }
 

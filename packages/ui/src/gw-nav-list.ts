@@ -333,11 +333,19 @@ export class GwNavList extends GwElement {
         background: none;
         border: 0;
         border-radius: var(--gw-radius-control);
+        transition: background-color var(--gw-motion-fast)
+          var(--gw-motion-easing);
         --gw-icon-size: 1rem;
       }
 
       .toggle:hover {
         color: var(--gw-color-text-primary);
+      }
+
+      .toggle:active {
+        color: var(--gw-color-text-primary);
+        background: var(--gw-color-fill-neutral-pressed);
+        transition-duration: var(--gw-motion-instant);
       }
 
       .toggle:focus-visible,
@@ -375,7 +383,14 @@ export class GwNavList extends GwElement {
         background: none;
         border: 0;
         border-radius: var(--gw-radius-control);
+        transition: background-color var(--gw-motion-fast)
+          var(--gw-motion-easing);
         --gw-icon-size: 1.15rem;
+      }
+
+      .link:active {
+        background: var(--gw-color-fill-neutral-pressed);
+        transition-duration: var(--gw-motion-instant);
       }
 
       .row.indented .link {
@@ -572,6 +587,8 @@ export class GwNavList extends GwElement {
       }
 
       .more:active {
+        color: var(--gw-color-text-primary);
+        background: var(--gw-color-fill-neutral-pressed);
         transition-duration: var(--gw-motion-instant);
       }
 

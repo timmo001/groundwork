@@ -381,10 +381,17 @@ export class GwVideo extends GwElement {
           var(--gw-video-play-halo, var(--gw-color-surface-default));
         border-radius: 50%;
         background: var(--gw-color-surface-default);
+        transition: background-color var(--gw-motion-fast)
+          var(--gw-motion-easing);
       }
 
       .cover:hover .icon {
         background: var(--gw-color-surface-lower);
+      }
+
+      .cover:active .icon {
+        background: var(--gw-color-fill-neutral-pressed);
+        transition-duration: var(--gw-motion-instant);
       }
 
       gw-spinner {

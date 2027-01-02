@@ -601,11 +601,19 @@ export class GwOptionList extends GwElement {
         background: none;
         border: 0;
         border-radius: var(--gw-radius-control);
+        transition: background-color var(--gw-motion-fast)
+          var(--gw-motion-easing);
         --gw-icon-size: 1rem;
       }
 
       .fold:hover {
         color: var(--gw-color-text-primary);
+      }
+
+      .fold:active {
+        color: var(--gw-color-text-primary);
+        background: var(--gw-color-fill-neutral-pressed);
+        transition-duration: var(--gw-motion-instant);
       }
 
       .fold:focus-visible {
