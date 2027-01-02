@@ -59,6 +59,8 @@ const styles = css`
 
   button.mark {
     cursor: pointer;
+    /* No press look of its own, so the browser's tap highlight stays */
+    -webkit-tap-highlight-color: inherit;
   }
 
   /* The hit area reaches the theme's least, without growing the look */

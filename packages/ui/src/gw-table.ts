@@ -1149,6 +1149,7 @@ export class GwTable extends GwElement {
          first cell, behind what's in it, so text there still selects */
       tbody tr[data-press] {
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
       }
 
       tbody tr[data-press] > td {
@@ -1423,6 +1424,8 @@ export class GwTable extends GwElement {
         font: inherit;
         color: inherit;
         cursor: pointer;
+        /* No press look of its own, so the browser's tap highlight stays */
+        -webkit-tap-highlight-color: inherit;
         background: none;
         border: 0;
         --gw-icon-size: var(--gw-table-sort-icon-size, 0.875rem);

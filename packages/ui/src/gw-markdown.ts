@@ -518,6 +518,8 @@ export class GwMarkdown extends GwElement {
         font: inherit;
         color: inherit;
         cursor: zoom-in;
+        /* No press look of its own, so the browser's tap highlight stays */
+        -webkit-tap-highlight-color: inherit;
         background: none;
         border: 0;
         border-radius: var(--gw-radius-panel);

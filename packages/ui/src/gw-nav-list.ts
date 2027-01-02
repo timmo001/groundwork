@@ -371,6 +371,7 @@ export class GwNavList extends GwElement {
         text-align: start;
         text-decoration: none;
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         background: none;
         border: 0;
         border-radius: var(--gw-radius-control);

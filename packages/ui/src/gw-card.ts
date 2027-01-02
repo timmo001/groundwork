@@ -100,6 +100,7 @@ export class GwCard extends GwElement {
       }
 
       a.card {
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         transition: border-color var(--gw-motion-fast) var(--gw-motion-easing);
       }
 
@@ -118,6 +119,7 @@ export class GwCard extends GwElement {
       /* A card following a link in its heading slot */
       .card.linked {
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         transition: border-color var(--gw-motion-fast) var(--gw-motion-easing);
       }
 

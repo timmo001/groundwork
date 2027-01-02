@@ -157,6 +157,8 @@ export class GwFilter extends GwElement {
         color: var(--gw-color-text-strong);
         text-align: start;
         cursor: pointer;
+        /* No press look of its own, so the browser's tap highlight stays */
+        -webkit-tap-highlight-color: inherit;
         background: none;
         border: 0;
       }

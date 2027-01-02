@@ -311,6 +311,7 @@ export class GwChoiceGroup extends GwElement {
         min-block-size: 3rem;
         overflow: clip;
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         background: var(--gw-color-surface-raised);
         border: var(--gw-border-width) solid var(--gw-color-border-normal);
         border-radius: var(--gw-radius-panel);

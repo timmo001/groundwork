@@ -182,6 +182,8 @@ export class GwButton extends GwElement {
            does */
         white-space: var(--_gw-button-white-space, nowrap);
         cursor: pointer;
+        /* base covers a native button, not the span around a page's own link */
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         background: transparent;
         border: max(var(--gw-border-width), 1px) solid transparent;
         border-radius: var(--gw-radius-pill);

@@ -287,6 +287,14 @@ export const base = css`
     outline-offset: var(--gw-focus-offset);
   }
 
+  /* A control shows its own press, not the browser's tap highlight. It's
+     inherited, so it sits on the controls, never the host or around a slot,
+     where an app's own links and buttons would lose theirs too. Links aren't
+     here, as one in a line of text has no press look of its own */
+  :where(button, summary, label, input, textarea, select) {
+    -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
+  }
+
   /* What's open in the top layer sits over everything, so it takes presses
      even where it's placed under something that lets them through, such as
      an overlay bar while it's hidden, and shows the pointer even where the
