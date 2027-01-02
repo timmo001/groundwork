@@ -888,8 +888,13 @@ export class GwAnnotationPicture extends GwElement {
     taken: { x: number; y: number }[],
   ) {
     const size = mark.offsetWidth || 24;
-    const x = rtl ? rect.x + rect.width : rect.x;
     const into = rtl ? -1 : 1;
+
+    // On a box barely bigger than the badge it sits a little further out, off
+    // what the box is around
+    const lift = Math.min(rect.width, rect.height) < size * 2 ? size / 4 : 0;
+    const x = (rtl ? rect.x + rect.width : rect.x) - into * lift;
+    const y = rect.y - lift;
 
     // A finger's hit area is wider than the badge
     const button = mark.shadowRoot?.querySelector("button");
@@ -911,13 +916,13 @@ export class GwAnnotationPicture extends GwElement {
       Math.max(this.clientWidth, this.clientHeight) / step,
     );
 
-    let at = { x, y: rect.y };
+    let at = { x, y };
     let clearest = -1;
 
     for (const [across, down] of spotsAround(rings)) {
       const spot = {
         x: inside(x + across * into * step, this.clientWidth),
-        y: inside(rect.y + down * step, this.clientHeight),
+        y: inside(y + down * step, this.clientHeight),
       };
 
       const clear = Math.min(
