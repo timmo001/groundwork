@@ -39,8 +39,7 @@ export interface ChoicePicture {
  * included, and always set as text, never read as HTML or Markdown.
  */
 export type ChoiceText =
-  | string
-  | readonly (string | { readonly code: string })[];
+  string | readonly (string | { readonly code: string })[];
 
 export interface ChoiceItem {
   readonly value: string;
@@ -66,23 +65,22 @@ export interface ChoiceItem {
   readonly group?: string;
 }
 
+/** A choice's words as parts, a string being one. */
+const textParts = (text: ChoiceText) => [text].flat();
+
 /** The words alone, for a name. */
 const plainText = (text: ChoiceText) =>
-  typeof text === "string"
-    ? text
-    : text
-        .map((part) => (typeof part === "string" ? part : part.code))
-        .join("");
+  textParts(text)
+    .map((part) => (part instanceof Object ? part.code : part))
+    .join("");
 
 /** The words as they're drawn, a path's direction kept from those around it. */
 const drawnText = (text: ChoiceText) =>
-  typeof text === "string"
-    ? [text]
-    : text.map((part) =>
-        typeof part === "string"
-          ? part
-          : h("code", { part: "code", dir: "auto" }, part.code),
-      );
+  textParts(text).map((part) =>
+    part instanceof Object
+      ? h("code", { part: "code", dir: "auto" }, part.code)
+      : part,
+  );
 
 /** What one choice has drawn. */
 interface Drawn {
