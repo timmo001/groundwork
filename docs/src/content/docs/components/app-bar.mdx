@@ -96,7 +96,7 @@ Here `menu-below="9999"` shows the menu button even in a wide window. A bar with
 </gw-app-bar>
 ```
 
-The menu closes on Esc, Back, a click outside or picking a link. Back needs `CloseWatcher`, such as in Chromium on Android, or Groundwork's Android shell. With another overlay over the menu, such as a popover opened beside it, Esc, Back and a click outside that one close it first, and a press inside it leaves the menu open. `toggleMenu()` opens or closes the menu from code. Listen for `toggle` and read `menuOpen` (the `menu-open` attribute) to tell which.
+The menu closes on Esc, Back, a click outside or picking a link. A link too long for the menu, or for it in larger text, wraps. Back needs `CloseWatcher`, such as in Chromium on Android, or Groundwork's Android shell. With another overlay over the menu, such as a popover opened beside it, Esc, Back and a click outside that one close it first, and a press inside it leaves the menu open. `toggleMenu()` opens or closes the menu from code. Listen for `toggle` and read `menuOpen` (the `menu-open` attribute) to tell which.
 
 ## Folding actions
 

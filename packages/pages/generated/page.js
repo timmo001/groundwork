@@ -605,16 +605,19 @@ ${String.raw({raw:e},...t)}
         align-items: center;
         justify-content: center;
         min-height: calc(2.5rem * var(--gw-scale));
-        padding: 0 calc(var(--gw-space-4) * var(--gw-size));
+        padding: var(--_gw-button-padding-block, 0)
+          calc(var(--gw-space-4) * var(--gw-size));
         font: inherit;
         font-size: calc(var(--gw-font-size-s) * var(--gw-size));
         font-weight: var(--gw-font-weight-strong);
-        line-height: 1;
+        line-height: var(--_gw-button-line-height, 1);
         color: var(--gw-button-ink, var(--gw-button-tone));
         text-decoration: none;
         text-transform: var(--gw-label-transform);
         letter-spacing: var(--gw-label-tracking);
-        white-space: nowrap;
+        /* Nowrap, unless what holds it says otherwise, as an app bar's menu
+           does */
+        white-space: var(--_gw-button-white-space, nowrap);
         cursor: pointer;
         background: transparent;
         border: max(var(--gw-border-width), 1px) solid transparent;
@@ -3608,6 +3611,17 @@ ${String.raw({raw:e},...t)}
           opacity var(--gw-motion-fast) var(--gw-motion-easing),
           translate var(--gw-motion-normal) var(--gw-motion-easing),
           visibility var(--gw-motion-normal) allow-discrete;
+      }
+
+      /* In the menu a long link wraps rather than widening the page. A
+         gw-button reads these, as its text is in its own shadow root */
+      :host([collapsed]) .nav ::slotted(*) {
+        --_gw-button-white-space: normal;
+        --_gw-button-line-height: 1.35;
+        --_gw-button-padding-block: var(--gw-space-1);
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
 
       :host([collapsed][menu-open]) .nav {

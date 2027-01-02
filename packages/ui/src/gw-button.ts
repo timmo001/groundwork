@@ -168,16 +168,19 @@ export class GwButton extends GwElement {
         align-items: center;
         justify-content: center;
         min-height: calc(2.5rem * var(--gw-scale));
-        padding: 0 calc(var(--gw-space-4) * var(--gw-size));
+        padding: var(--_gw-button-padding-block, 0)
+          calc(var(--gw-space-4) * var(--gw-size));
         font: inherit;
         font-size: calc(var(--gw-font-size-s) * var(--gw-size));
         font-weight: var(--gw-font-weight-strong);
-        line-height: 1;
+        line-height: var(--_gw-button-line-height, 1);
         color: var(--gw-button-ink, var(--gw-button-tone));
         text-decoration: none;
         text-transform: var(--gw-label-transform);
         letter-spacing: var(--gw-label-tracking);
-        white-space: nowrap;
+        /* Nowrap, unless what holds it says otherwise, as an app bar's menu
+           does */
+        white-space: var(--_gw-button-white-space, nowrap);
         cursor: pointer;
         background: transparent;
         border: max(var(--gw-border-width), 1px) solid transparent;
