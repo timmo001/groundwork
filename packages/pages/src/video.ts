@@ -5,7 +5,6 @@
  * @module
  */
 export {
-  demoSteps,
   performVideo,
   requireGpuScreenRecorder,
   type PerformVideoOptions,
@@ -13,10 +12,7 @@ export {
 } from "./video-perform.ts";
 
 export {
-  parseActiveWindowJson,
-  parseHyprMonitorsJson,
   parseShotListText,
-  type ActiveWindowInfo,
   type MonitorInfo,
   type PromptMode,
   type ShotList,
