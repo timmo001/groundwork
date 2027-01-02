@@ -3,7 +3,9 @@
  * `<LandingOpening>`: the top of a docs landing page, on a page with
  * `mode: custom`, which has no sidebar, page contents or title of its own. One
  * headline, with the stage right under it in the default slot, and links in
- * the `actions` slot beside the headline on wide screens.
+ * the `actions` slot: beside the headline on wide screens, and under the stage
+ * on narrow ones. The slot is drawn in both places with one hidden, so the
+ * focus order is the order seen.
  *
  * It takes the page's full width, and keeps what follows it on the page to a
  * readable one.
@@ -28,6 +30,13 @@ const { headline } = Astro.props;
     }
   </div>
   <slot />
+  {
+    Astro.slots.has("actions") && (
+      <div class="gw-landing-actions gw-landing-actions-under not-prose">
+        <slot name="actions" />
+      </div>
+    )
+  }
 </div>
 
 <style>
@@ -85,10 +94,19 @@ const { headline } = Astro.props;
     outline-offset: 2px;
   }
 
-  /* A phone shows the stage sooner without them */
+  .gw-landing-actions-under {
+    display: none;
+    margin-block-start: 0.75rem;
+  }
+
+  /* A phone shows the stage sooner with them under it */
   @media (max-width: 52rem) {
-    .gw-landing-actions {
+    .gw-landing-head .gw-landing-actions {
       display: none;
+    }
+
+    .gw-landing-actions-under {
+      display: flex;
     }
   }
 

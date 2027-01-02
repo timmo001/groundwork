@@ -113,7 +113,11 @@ winget install my-app
 </Question>
 ````
 
-Agents reading the page's Markdown get the headline, a link to the demo, each command under its platform, and the features and questions in full.
+Agents reading the page's Markdown get the headline, a link to the demo, each command under its platform, and the features and questions in full. The opening's links are listed once.
+
+## The opening's links
+
+The `actions` slot takes the page's main links, with the first filled in the theme's accent. They sit beside the headline on wide screens. Below 52rem they move under the stage, so the stage shows sooner. The slot is drawn in both places and one is hidden, so don't give a link there an `id`: the page would have it twice.
 
 ## The stage
 

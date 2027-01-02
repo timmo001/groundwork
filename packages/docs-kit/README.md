@@ -195,7 +195,7 @@ from `@timmo001/docs-kit/blume/<file>.astro` and added to `mdx` the same way:
 
 | Component        | File              | What it is                                                  |
 | ---------------- | ----------------- | ----------------------------------------------------------- |
-| `LandingOpening` | `landing-opening` | The headline, with links beside it and the stage under it   |
+| `LandingOpening` | `landing-opening` | The headline, the stage under it and the page's main links  |
 | `DemoStage`      | `demo-stage`      | Frames of the app's demo that share what you change in them |
 | `InstallSwitch`  | `install-switch`  | Install commands by platform and variant                    |
 | `InstallOption`  | `install-option`  | One of its panels                                           |
