@@ -12688,12 +12688,17 @@ ${t.join(`
         cursor: pointer;
       }
 
+      /* Two rings, one in the text color and one in the surface's, so the edge
+         shows on any picture */
       .cover .icon {
         box-sizing: content-box;
         inline-size: 2rem;
         block-size: 2rem;
         padding: var(--gw-space-3);
-        border: var(--gw-border-width) solid var(--gw-color-border-quiet);
+        border: var(--gw-border-width) solid
+          var(--gw-video-play-edge, var(--gw-color-text-secondary));
+        box-shadow: 0 0 0 2px
+          var(--gw-video-play-halo, var(--gw-color-surface-default));
         border-radius: 50%;
         background: var(--gw-color-surface-default);
       }
@@ -12711,7 +12716,10 @@ ${t.join(`
         margin: auto;
         box-sizing: content-box;
         padding: var(--gw-space-3);
-        border: var(--gw-border-width) solid var(--gw-color-border-quiet);
+        border: var(--gw-border-width) solid
+          var(--gw-video-play-edge, var(--gw-color-text-secondary));
+        box-shadow: 0 0 0 2px
+          var(--gw-video-play-halo, var(--gw-color-surface-default));
         border-radius: 50%;
         background: var(--gw-color-surface-default);
         pointer-events: none;

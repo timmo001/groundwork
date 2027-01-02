@@ -159,7 +159,7 @@ The `actions` slot takes buttons before Save. `player.video` is the `<video>` in
 
 ## Size and look
 
-`size` sets the Save button's size, from `xs` to `xl`, and `--gw-video-tools-scale` any size between. `--gw-video-radius`, `--gw-video-border`, `--gw-video-background` and `--gw-video-max-height` change the frame, and `::part(cover)` and `::part(play-icon)` the play button. `no-save` hides Save, and the browser's own download comes back in its controls where it has one. The `*-label` attributes are for an app in another language.
+`size` sets the Save button's size, from `xs` to `xl`, and `--gw-video-tools-scale` any size between. `--gw-video-radius`, `--gw-video-border`, `--gw-video-background` and `--gw-video-max-height` change the frame, and `::part(cover)` and `::part(play-icon)` the play button. The play button and the spinner have two rings, so their edge shows on a dark picture and a light one: `--gw-video-play-edge` is the inner ring's color and `--gw-video-play-halo` the outer's. `no-save` hides Save, and the browser's own download comes back in its controls where it has one. The `*-label` attributes are for an app in another language.
 
 ```css
 gw-video {
