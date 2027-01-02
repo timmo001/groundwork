@@ -1,0 +1,25 @@
+# Made by scripts/demo/featured.ts, whose header says what it needs. The music
+# is kept out of Git: put the loop at docs/demos/.out/featured/music.wav.
+title: Groundwork
+tagline: One design system for every screen
+source: recording
+recording:
+  make: scripts/demo/featured.ts
+sound: docs/demos/.out/featured/music.wav
+steps:
+  - id: website
+    caption: Change the theme on a website
+  - id: terminal
+    caption: Pick the same theme in a terminal
+  # Add once docs/demos/.out/featured/panel.mp4 is filmed:
+  # - id: desktop
+  #   caption: In a desktop panel
+  - id: phone
+    caption: And pick it in an Android app
+end:
+  - groundwork.timmo.dev
+watch:
+  - scripts/demo/featured.ts
+  - templates/tui-menu/src
+  - templates/android-app/src
+  - docs/demos/embed
