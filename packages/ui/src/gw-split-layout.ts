@@ -91,7 +91,8 @@ let layouts = 0;
  * @attr {string} keep-label - The button that goes back to editing. Defaults to `Keep editing`.
  * @attr {string} discard-label - The button that goes back without saving. Defaults to `Discard`.
  * @attr {boolean} no-transition - Changing page on a narrow screen doesn't travel, such as for a virtualized list that can't be resized mid-transition.
- * @attr {string} list-label - The list pane's accessible name and its handle's. Defaults to `List`.
+ * @attr {string} list-label - The list pane's accessible name. Defaults to `List`.
+ * @attr {string} resize-label - The handle's accessible name and its menu's heading. Defaults to `Resize list`.
  * @attr {string} detail-label - The detail pane's accessible name. Defaults to `Details`.
  * @attr {string} stack-label - The switch's name while the panes are side by side. Defaults to `Stack`.
  * @attr {string} side-by-side-label - The switch's name while they're stacked. Defaults to `Side by side`.
@@ -159,6 +160,7 @@ export class GwSplitLayout extends GwElement {
     discardLabel: { attribute: "discard-label" },
     noTransition: { type: "boolean", attribute: "no-transition" },
     listLabel: { attribute: "list-label" },
+    resizeLabel: { attribute: "resize-label" },
     detailLabel: { attribute: "detail-label" },
     stackLabel: { attribute: "stack-label" },
     sideBySideLabel: { attribute: "side-by-side-label" },
@@ -426,8 +428,10 @@ export class GwSplitLayout extends GwElement {
   declare discardLabel: string;
   /** Changing page on a narrow screen doesn't travel. */
   declare noTransition: boolean;
-  /** The list pane's accessible name and its handle's. */
+  /** The list pane's accessible name. */
   declare listLabel: string;
+  /** The handle's accessible name, saying what it does. */
+  declare resizeLabel: string;
   /** The detail pane's accessible name. */
   declare detailLabel: string;
   /** The switch's name while the panes are side by side. */
@@ -569,6 +573,7 @@ export class GwSplitLayout extends GwElement {
     this.discardLabel = "Discard";
     this.noTransition = false;
     this.listLabel = "List";
+    this.resizeLabel = "Resize list";
     this.detailLabel = "Details";
     this.stackLabel = "Stack";
     this.sideBySideLabel = "Side by side";
@@ -1135,7 +1140,7 @@ export class GwSplitLayout extends GwElement {
 
     handle.items = this.switchable ? items : undefined;
     handle.orientation = stacked ? "horizontal" : "vertical";
-    handle.label = this.listLabel;
+    handle.label = this.resizeLabel;
     handle.increaseLabel = stacked ? this.tallerLabel : this.increaseLabel;
     handle.decreaseLabel = stacked ? this.shorterLabel : this.decreaseLabel;
     handle.resetLabel = this.resetLabel;
