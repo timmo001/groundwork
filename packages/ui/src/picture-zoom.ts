@@ -312,7 +312,12 @@ export const zoomPicture = (
   const pointers = new Map<number, { x: number; y: number }>();
 
   let drag:
-    | { readonly x: number; readonly y: number; readonly view: PictureView }
+    | {
+        readonly id: number;
+        readonly x: number;
+        readonly y: number;
+        readonly view: PictureView;
+      }
     | undefined;
 
   let pinch:
@@ -338,8 +343,17 @@ export const zoomPicture = (
 
     const two = spreadOf();
 
-    if (two !== undefined && options.stepsAside?.("pinch") !== true) {
+    // A second finger ends a drag, whoever's the pinch is
+    if (two !== undefined && drag !== undefined) {
+      if (surface.hasPointerCapture(drag.id)) {
+        surface.releasePointerCapture(drag.id);
+      }
+
       drag = undefined;
+      options.onChange?.(view, placeOf(view));
+    }
+
+    if (two !== undefined && options.stepsAside?.("pinch") !== true) {
       pinch = {
         spread: two.spread || 1,
         view,
@@ -360,7 +374,7 @@ export const zoomPicture = (
 
     event.preventDefault();
     surface.setPointerCapture(event.pointerId);
-    drag = { x: event.clientX, y: event.clientY, view };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, view };
   };
 
   const onPointerMove = (event: PointerEvent) => {

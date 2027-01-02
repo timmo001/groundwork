@@ -318,14 +318,9 @@ export class GwImageViewer extends GwElement {
         outline: none;
         border-radius: var(--gw-radius-panel);
         user-select: none;
-        /* The browser's own pinch zoom stays; a finger's drag is the
-           picture's own, or a swipe, never a scroll */
+        /* The browser's own pinch zoom stays, whole or zoomed; a finger's drag
+           is the picture's own, or a swipe, never a scroll */
         touch-action: pinch-zoom;
-      }
-
-      /* Zoomed, a pinch is the picture's own too */
-      .surface[data-zoomed] {
-        touch-action: none;
       }
 
       .surface > * {
@@ -874,7 +869,9 @@ export class GwImageViewer extends GwElement {
   // controls instead
   readonly #onPointerDown = (event: PointerEvent) => {
     this.#press =
-      event.button === 0 && event.composedPath().includes(this.#picture ?? this)
+      event.isPrimary &&
+      event.button === 0 &&
+      event.composedPath().includes(this.#picture ?? this)
         ? { id: event.pointerId, x: event.clientX, y: event.clientY }
         : undefined;
   };
