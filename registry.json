@@ -209,6 +209,7 @@
       "description": "SheetDrag, which makes a popup shown as a bottom sheet swipeable and sizable",
       "files": [
         "packages/ui/src/sheet-drag.ts",
+        "packages/ui/src/scrolled.ts",
         "packages/ui/src/swipe.ts",
         "packages/ui/src/focus-trap.ts"
       ],

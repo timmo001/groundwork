@@ -19,7 +19,16 @@ import { assert, choice, test, type Choice } from "@anomaly/tear/mbt";
 import { browser } from "@anomaly/tear-browser";
 
 type Id =
-  "long" | "note" | "fixed" | "side" | "dialog" | "anchored" | "tall" | "late";
+  | "long"
+  | "note"
+  | "fixed"
+  | "side"
+  | "dialog"
+  | "anchored"
+  | "tall"
+  | "late"
+  | "scrolled"
+  | "popover";
 
 type From = "rows" | "bar" | "slider" | "lock";
 
@@ -28,6 +37,10 @@ type Act =
   | { readonly op: "edit" }
   /** Rows arrive in the sheet that opened short. */
   | { readonly op: "fill" }
+  /** Scrolls the inner scroller to a middle offset or its very end. */
+  | { readonly op: "scroll"; readonly to: "mid" | "end" }
+  /** Toggles `back` on the open sheet or popover, triggering a re-measure. */
+  | { readonly op: "back" }
   /** `open-at` changes while it's open, with rows arriving in the same tick. */
   | {
       readonly op: "open-at";
@@ -62,6 +75,8 @@ interface Snap {
   readonly asking: boolean;
   readonly height: number;
   readonly scroll: number;
+  readonly innerTop: number;
+  readonly innerLeft: number;
   readonly bar: boolean;
   /** Whether the last lift was kept from the browser, which may make it a tap. */
   readonly held: boolean;
@@ -107,6 +122,10 @@ const page = browser<void, Act, string>({
           document.getElementById(id)?.setAttribute("open-at", "largest");
         }
 
+        for (const id of ["scrolled", "popover"]) {
+          document.getElementById(id)?.removeAttribute("back");
+        }
+
         sheets.find((sheet) => sheet.id === action.id)?.show();
 
         return;
@@ -129,6 +148,18 @@ const page = browser<void, Act, string>({
           row.style.cssText = "flex: none; height: 48px";
           sheet?.append(row);
         }
+      } else if (action.op === "scroll") {
+        const scroller = sheet?.querySelector("[data-scroller]");
+
+        if (scroller instanceof HTMLElement) {
+          scroller.scrollTo({
+            top: action.to === "end" ? scroller.scrollHeight : 48,
+            left: action.to === "end" ? scroller.scrollWidth : 30,
+            behavior: "instant",
+          });
+        }
+      } else if (action.op === "back") {
+        sheet?.toggleAttribute("back");
       } else if (action.op === "edit") {
         sheet
           ?.querySelector("input")
@@ -260,6 +291,8 @@ const page = browser<void, Act, string>({
           ? Number.parseFloat(surface.style.height)
           : 0;
 
+      const scroller = sheet?.querySelector("[data-scroller]");
+
       return JSON.stringify({
         id: sheet?.id ?? null,
         asking: surface?.getAttribute("data-view") === "discard",
@@ -267,6 +300,8 @@ const page = browser<void, Act, string>({
         scroll: Math.round(
           root?.querySelector('[part="body"]')?.scrollTop ?? 0,
         ),
+        innerTop: Math.round(scroller?.scrollTop ?? 0),
+        innerLeft: Math.round(scroller?.scrollLeft ?? 0),
         bar: root?.querySelector('[part="handle"]') !== null,
         held: document.body.hasAttribute("data-held"),
       });
@@ -315,10 +350,21 @@ export default test<Step, State, { ui: typeof page }>({
         "anchored",
         "tall",
         "late",
+        "scrolled",
+        "popover",
       ] as const
     ).map((id) => step({ op: "open", id }, id === "long" ? 3 : 1));
 
     if (snap?.id === undefined || snap.id === null || snap.asking) return opens;
+
+    if (snap.id === "scrolled" || snap.id === "popover") {
+      return [
+        step({ op: "scroll", to: "mid" }, 6),
+        step({ op: "scroll", to: "end" }, 6),
+        step({ op: "back" }, 8),
+        ...opens,
+      ];
+    }
 
     // A small drag that springs back, then the rows
     if (snap.id === "late") {
@@ -417,6 +463,14 @@ export default test<Step, State, { ui: typeof page }>({
     const { prev, last, edited } = w.state;
 
     if (snap === undefined) return;
+
+    if (last?.op === "back" && prev !== null && prev.id === snap.id) {
+      assert(
+        snap.innerTop === prev.innerTop && snap.innerLeft === prev.innerLeft,
+        "inner-scroll-kept",
+        `${snap.id} jumped from (${prev.innerTop}, ${prev.innerLeft}) to (${snap.innerTop}, ${snap.innerLeft})`,
+      );
+    }
 
     if (snap.id === "side" || snap.id === "anchored") {
       assert(
@@ -626,5 +680,62 @@ export async function mount(root: HTMLElement) {
   popover.setAttribute("sheet-below", "0");
   popover.setAttribute("sheet-below-height", "0");
   popover.append(...rows());
-  root.append(dialog, popover);
+
+  // A wrapper with its own open shadow root and slot, so the popover tests
+  // finding a scroller through nested slots as well
+  if (!customElements.get("gw-test-slot")) {
+    customElements.define(
+      "gw-test-slot",
+      class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: "open" }).append(
+            document.createElement("slot"),
+          );
+        }
+      },
+    );
+  }
+
+  const scrollerColumn = () => {
+    const column = document.createElement("div");
+
+    column.style.cssText =
+      "display: flex; flex-direction: column; block-size: var(--gw-sheet-body-height, 300px)";
+
+    const scroller = document.createElement("div");
+
+    scroller.dataset.scroller = "";
+    scroller.style.cssText =
+      "flex: 1; min-height: 0; overflow: auto; scroll-behavior: smooth";
+
+    for (let i = 1; i <= 14; i++) {
+      const p = document.createElement("p");
+
+      p.textContent = `Paragraph ${i} with enough horizontal text to scroll sideways as well as down inside the sheet`;
+      p.style.cssText = "width: 600px; margin: 12px 0";
+      scroller.append(p);
+    }
+
+    column.append(scroller);
+
+    return column;
+  };
+
+  const scrolled = make("scrolled", scrollerColumn());
+
+  scrolled.style.setProperty("--gw-adaptive-sheet-height", "90dvh");
+
+  const popoverSheet = document.createElement("gw-popover");
+
+  popoverSheet.id = "popover";
+  popoverSheet.setAttribute("heading", "popover");
+  popoverSheet.style.setProperty("--gw-adaptive-sheet-height", "90dvh");
+
+  const wrapper = document.createElement("gw-test-slot");
+
+  wrapper.append(scrollerColumn());
+  popoverSheet.append(wrapper);
+
+  root.append(dialog, popover, popoverSheet);
 }
