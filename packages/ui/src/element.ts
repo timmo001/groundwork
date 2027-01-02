@@ -391,6 +391,9 @@ export class GwElement extends HTMLElement {
     });
   }
 
+  /** Runs as a property is set, even to what it already holds. */
+  protected propertySet(_name: string) {}
+
   /** Builds the shadow root's content once, on first connection. */
   protected create(_root: ShadowRoot | HTMLElement) {}
 
@@ -407,6 +410,8 @@ export class GwElement extends HTMLElement {
   }
 
   #setProperty(name: string, options: PropertyOptions, value: PropertyValue) {
+    this.propertySet(name);
+
     if (!this.#defaults.has(name)) this.#defaults.set(name, value);
 
     const previous = this.#values.get(name);
