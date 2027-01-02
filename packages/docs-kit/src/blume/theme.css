@@ -151,20 +151,49 @@
   }
 
   /* The header's logo link is as small as its 20px picture once the title has
-     no room. Its area grows forward, and back only as far as the menu button
-     leaves */
+     no room, so the link itself grows, its picture staying where it was */
   [data-blume-header] a:has(> img) {
-    position: relative;
-    overflow: visible;
+    min-inline-size: min(var(--gw-target-min, 2.75rem), 44px);
+    min-block-size: min(var(--gw-target-min, 2.75rem), 44px);
   }
 
-  [data-blume-header] a:has(> img)::after {
+  /* The menu, search and repository buttons are 32 to 36px. Their area is a
+     ::before, as their tooltips have the ::after. 44px at most, as large text
+     would take it over the other controls */
+  [data-blume-header]
+    :is(
+      [data-blume-nav-toggle],
+      [data-blume-search-open],
+      a[data-blume-tooltip]
+    ) {
+    position: relative;
+    z-index: 1;
+  }
+
+  [data-blume-header]
+    :is(
+      [data-blume-nav-toggle],
+      [data-blume-search-open],
+      a[data-blume-tooltip]
+    )::before {
     content: "";
     position: absolute;
     top: 50%;
-    inset-inline-start: -0.25rem;
-    inline-size: max(100% + 0.25rem, var(--gw-target-min, 2.75rem));
-    block-size: max(100%, var(--gw-target-min, 2.75rem));
+    left: 50%;
+    inline-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
+    block-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
+    translate: -50% -50%;
+  }
+
+  /* The mode buttons only grow in height, being as wide as the header has room
+     for. gw-segmented's own area doesn't reach in WebKit, where a radio keeps
+     its size */
+  .gw-theme-picker gw-segmented::part(option)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline: 0;
+    block-size: max(100%, min(var(--gw-target-min, 2.75rem), 44px));
     translate: 0 -50%;
   }
 }
