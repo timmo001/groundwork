@@ -124,7 +124,56 @@ end:
 #   - src
 `;
 
-export const newDemo = async (slug: string, source: "web" | "terminal") => {
+export const recordingTemplate = (slug: string) => `---
+# A demo video of footage you record yourself, by hand or with a script. Make
+# it with:
+#   groundwork-pages demo docs/demos/${slug}.demo.yml --base <address>
+# Every field: https://groundwork.timmo.dev/workflow/demo-videos
+
+title: Example app
+source: recording
+tagline: One line on what it does
+# note: Made-up data
+
+recording:
+  # A script, run from the repository's root. It leaves clip.mp4 and marks.json
+  # in the folder $GW_DEMO_TAKE. Record large: footage is never scaled up.
+  make: scripts/demo/make.sh
+  # Or, instead of make, a folder that already holds them, or a "video perform"
+  # take.
+  # take: docs/demos/${slug}-take
+
+steps:
+  # Each step is a caption. marks.json says when each one happened.
+  - id: volume
+    caption: Turn the volume up from another room
+  - id: notify
+    caption: Send a message to the screen
+    # Seconds to rest on the step's last picture.
+    hold: 1.5
+
+# Up to three lines on the end card.
+end:
+  - example.com
+
+# Music that suits the app, never a voice, licensed for publishing.
+# sound: docs/demos/sound.flac
+
+# The step whose end is the poster. Left out, the first.
+# poster: volume
+
+# When these change, "demo check" says the clip is out of date.
+# watch:
+#   - src
+`;
+
+const templates = {
+  web: demoTemplate,
+  terminal: terminalTemplate,
+  recording: recordingTemplate,
+};
+
+export const newDemo = async (slug: string, source: keyof typeof templates) => {
   const path = join(demosFolder(process.cwd()), `${slug}.demo.yml`);
 
   slugOf(path);
@@ -133,10 +182,7 @@ export const newDemo = async (slug: string, source: "web" | "terminal") => {
     throw new Error(`${path} is already there`);
   }
 
-  await Bun.write(
-    path,
-    source === "web" ? demoTemplate(slug) : terminalTemplate(slug),
-  );
+  await Bun.write(path, templates[source](slug));
 
   return path;
 };

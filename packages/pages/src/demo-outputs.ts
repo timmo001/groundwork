@@ -162,7 +162,39 @@ const named = async (root: string, field: string, path: string) => {
   return sha(await file.bytes());
 };
 
-/** The hashes of the demo file, its sound, its setup and what it watches. */
+/**
+ * The files a take folder is read from: `marks.json` and the clip beside it,
+ * or what `video perform` leaves.
+ */
+export const takeFiles = async (folder: string, field: string) => {
+  const has = (name: string) => Bun.file(join(folder, name)).exists();
+
+  if (await has("marks.json")) {
+    const [clip, second] = (
+      await Array.fromAsync(new Bun.Glob("clip.*").scan({ cwd: folder }))
+    ).toSorted();
+
+    if (clip === undefined || second !== undefined) {
+      throw new Error(
+        `${field}: ${folder} needs one clip beside marks.json, named clip with any extension, such as clip.mp4; it has ${clip === undefined ? "none" : "more than one"}`,
+      );
+    }
+
+    return { perform: false, clip, files: ["marks.json", clip] };
+  }
+
+  const perform = ["events.jsonl", "take.json", "raw.mp4"];
+
+  if ((await Promise.all(perform.map(has))).every(Boolean)) {
+    return { perform: true, clip: "raw.mp4", files: perform };
+  }
+
+  throw new Error(
+    `${field}: there's no marks.json in ${folder}, and it isn't a video perform take (${perform.join(", ")})`,
+  );
+};
+
+/** The hashes of the demo file and what it's made from. */
 export const inputHashes = async (
   root: string,
   file: string,
@@ -179,6 +211,29 @@ export const inputHashes = async (
     const { setup } = demo.terminal;
 
     hash = { ...hash, setup: await named(root, "terminal: setup", setup) };
+  }
+
+  if (demo.source === "recording" && "make" in demo.recording) {
+    const { make } = demo.recording;
+
+    hash = { ...hash, make: await named(root, "recording: make", make) };
+  }
+
+  if (demo.source === "recording" && "take" in demo.recording) {
+    const field = "recording: take";
+    const folder = resolve(root, demo.recording.take);
+
+    if (!existsSync(folder)) {
+      throw new Error(`${field}: there's no folder at ${demo.recording.take}`);
+    }
+
+    const lines = await Promise.all(
+      (await takeFiles(folder, field)).files.map(
+        async (name) => `${name} ${await named(folder, field, name)}`,
+      ),
+    );
+
+    hash = { ...hash, take: sha(lines.join("\n")) };
   }
 
   if (demo.watch.length > 0) {
@@ -254,6 +309,12 @@ export const outOfDate = async (folder: string) => {
         if (now.setup !== entry.hash.setup) {
           reasons.push("its setup script changed");
         }
+
+        if (now.make !== entry.hash.make) {
+          reasons.push("its make script changed");
+        }
+
+        if (now.take !== entry.hash.take) reasons.push("its take changed");
 
         if (now.watch !== entry.hash.watch) {
           reasons.push("a file it watches changed");

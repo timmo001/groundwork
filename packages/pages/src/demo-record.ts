@@ -375,7 +375,7 @@ const smallestText = (page: Page, picture: Box) =>
  * around it stays the page's shade. It changes only in the steps that changed
  * the page's theme.
  */
-const edgeShades = async (
+export const edgeShades = async (
   video: string,
   width: number,
   height: number,

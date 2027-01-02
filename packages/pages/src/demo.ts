@@ -42,6 +42,7 @@ import {
 } from "./demo-outputs.ts";
 import { buildProject, stage } from "./demo-project.ts";
 import { recordDemo, type Recording, type Take } from "./demo-record.ts";
+import { recordFootage } from "./demo-recording.ts";
 import { hold, must, run, stopOnSignals } from "./demo-run.ts";
 import { checkSound, prepareSound } from "./demo-sound.ts";
 import { findTermctrl, recordTerminal } from "./demo-terminal.ts";
@@ -201,6 +202,12 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   await tryBloodshot(bloodshot, parts);
   await checkBrowser();
 
+  if (demo.source === "recording") {
+    console.warn(
+      "Nothing hides names in footage Groundwork didn't record: look at every frame on the contact sheet before you publish it.",
+    );
+  }
+
   const failure = join(out, `${slug}-failed.png`);
 
   await rm(failure, { force: true });
@@ -265,6 +272,8 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
           env,
         }),
       ];
+    } else if (demo.source === "recording") {
+      takes = [await recordFootage(demo, { root, parts })];
     } else {
       if (demo.site.build !== undefined) {
         console.log(`site: build: ${demo.site.build}`);
@@ -390,7 +399,8 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
     "--in",
     clip,
     "--every",
-    "2s",
+    // Footage from elsewhere has every frame's names still in it.
+    demo.source === "recording" ? "0.5s" : "2s",
     "--cols",
     "4",
     "--tile-w",

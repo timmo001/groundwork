@@ -1,8 +1,9 @@
 /**
  * The demo file, `docs/demos/<slug>.demo.yml`: what a video shows, step by
  * step, with the captions. No time in it is written by hand but `hold`: the
- * recorder notes when each step happened. `source` says what's recorded, a web
- * page or a terminal. Every error names the field, and the step or view it's in.
+ * recorder notes when each step happened. `source` says what's recorded: a web
+ * page, a terminal, or a recording the project made itself. Every error names
+ * the field, and the step or view it's in.
  *
  * @module
  */
@@ -52,6 +53,15 @@ const Terminal = Schema.Struct({
   ),
 });
 
+const Recording = Schema.Struct({
+  ...shared,
+  source: Schema.Literal("recording"),
+  recording: Schema.Struct({
+    make: Schema.optionalKey(Text),
+    take: Schema.optionalKey(Text),
+  }),
+});
+
 const View = Schema.Struct({
   viewport: Text.check(Schema.isPattern(/^[1-9]\d*x[1-9]\d*$/)),
   touch: Schema.optionalKey(Schema.Boolean),
@@ -79,6 +89,12 @@ const Step = Schema.Struct({
 });
 
 const TerminalStep = Schema.Struct(stepFields);
+
+const RecordingStep = Schema.Struct({
+  id: Name,
+  caption: stepFields.caption,
+  hold: stepFields.hold,
+});
 
 const Run = Schema.Struct({
   run: Text,
@@ -162,20 +178,20 @@ export type TerminalAction =
       readonly show: boolean;
     };
 
-interface Said {
+export interface RecordingStep {
   readonly id: string;
   /** Its own, or the last one said. */
   readonly caption?: string;
   readonly hold: number;
 }
 
-export interface DemoStep extends Said {
+export interface DemoStep extends RecordingStep {
   readonly view: string;
   readonly do: readonly Action[];
   readonly highlight?: string;
 }
 
-export interface TerminalStep extends Said {
+export interface TerminalStep extends RecordingStep {
   readonly do: readonly TerminalAction[];
 }
 
@@ -210,9 +226,17 @@ export interface TerminalDemo extends Shared {
   readonly steps: readonly TerminalStep[];
 }
 
-export type Demo = WebDemo | TerminalDemo;
+export interface RecordingDemo extends Shared {
+  readonly source: "recording";
+  /** A script that records, or a folder that already holds a recording. */
+  readonly recording: { readonly make: string } | { readonly take: string };
+  /** `hold` rests on the step's last picture, and is 0 unless said. */
+  readonly steps: readonly RecordingStep[];
+}
 
-const decoder = <T>(
+export type Demo = WebDemo | TerminalDemo | RecordingDemo;
+
+export const decoder = <T>(
   schema: Schema.ConstraintDecoder<T>,
 ): ((value: Schema.Json, where: string) => T) => {
   const decode = Schema.decodeUnknownSync(schema, {
@@ -235,6 +259,8 @@ const decoder = <T>(
 
 const webOf = decoder(Web);
 const terminalOf = decoder(Terminal);
+const recordingOf = decoder(Recording);
+const recordingStepOf = decoder(RecordingStep);
 const viewOf = decoder(View);
 const stepOf = decoder(Step);
 const terminalStepOf = decoder(TerminalStep);
@@ -244,12 +270,12 @@ const isRecord = Schema.is(Schema.Record(Schema.String, Schema.Json));
 const hasId = Schema.is(Schema.Struct({ id: Schema.String }));
 const hasSource = Schema.is(Schema.Struct({ source: Schema.Json }));
 
-/** Refuses the other source's fields by name. */
+/** Refuses another source's fields by name. */
 const refuse = (
   value: Schema.Json,
   fields: readonly string[],
   where: string,
-  source: "web" | "terminal",
+  source: Demo["source"],
 ) => {
   for (const field of fields) {
     if (isRecord(value) && Object.hasOwn(value, field)) {
@@ -436,7 +462,7 @@ const parseView = (value: Schema.Json, name: string): DemoView => {
   };
 };
 
-const stepName = (value: Schema.Json, index: number) =>
+export const stepName = (value: Schema.Json, index: number) =>
   hasId(value) ? `step "${value.id}"` : `step ${index + 1}`;
 
 /** Refuses a second step with an id, since markers and cards are named by it. */
@@ -456,6 +482,7 @@ const timed = (
   hold: number | undefined,
   before: { readonly caption?: string } | undefined,
   where: string,
+  rest = 1,
 ) => {
   // YAML's block styles end with a break, which is still one line.
   if (caption !== undefined && /[\r\n]/.test(caption.trim())) {
@@ -463,7 +490,7 @@ const timed = (
   }
 
   const said = caption ?? before?.caption;
-  const held = { hold: hold ?? 1 };
+  const held = { hold: hold ?? rest };
 
   return said === undefined ? held : { ...held, caption: said };
 };
@@ -495,6 +522,7 @@ const defaults = (file: {
 
 const parseTerminal = (raw: Schema.Json): TerminalDemo => {
   refuse(raw, ["site", "url", "views"], "", "web");
+  refuse(raw, ["recording"], "", "recording");
 
   const file = terminalOf(raw, "");
   const steps: TerminalStep[] = [];
@@ -527,6 +555,7 @@ const parseTerminal = (raw: Schema.Json): TerminalDemo => {
 
 const parseWeb = (raw: Schema.Json): WebDemo => {
   refuse(raw, ["terminal"], "", "terminal");
+  refuse(raw, ["recording"], "", "recording");
 
   const file = webOf(raw, "");
 
@@ -573,15 +602,67 @@ const parseWeb = (raw: Schema.Json): WebDemo => {
   };
 };
 
+const parseRecording = (raw: Schema.Json): RecordingDemo => {
+  refuse(raw, ["site", "url", "views"], "", "web");
+  refuse(raw, ["terminal"], "", "terminal");
+
+  const file = recordingOf(raw, "");
+  const { make, take } = file.recording;
+  const one = "recording: give it exactly one of make, a script, or take";
+
+  if (make !== undefined && take !== undefined) {
+    throw new Error(`${one}, a folder; not both`);
+  }
+
+  const recording =
+    make !== undefined ? { make } : take !== undefined ? { take } : undefined;
+
+  if (recording === undefined) throw new Error(`${one}, a folder`);
+
+  const steps: RecordingStep[] = [];
+
+  for (const [index, value] of file.steps.entries()) {
+    const where = stepName(value, index);
+
+    const extra = Object.keys(isRecord(value) ? value : {}).find(
+      (field) => !Object.hasOwn(RecordingStep.fields, field),
+    );
+
+    if (extra !== undefined) {
+      throw new Error(
+        `${where}: ${extra}: a recording demo's step only has id, caption and hold, since what happens is already in the footage and when it happens in marks.json`,
+      );
+    }
+
+    const { caption, hold, ...rest } = recordingStepOf(value, where);
+
+    once(steps, rest.id, where);
+    steps.push({
+      ...rest,
+      ...timed(caption, hold, steps.at(-1), where, 0),
+    });
+  }
+
+  return {
+    ...file,
+    ...defaults(file),
+    recording,
+    steps,
+    poster: whole(steps, file.poster),
+  };
+};
+
 export const parseDemo = (text: string): Demo => {
   const raw = decodeJson(Bun.YAML.parse(text));
   const source = hasSource(raw) ? raw.source : "web";
 
   if (source === "terminal") return parseTerminal(raw);
 
+  if (source === "recording") return parseRecording(raw);
+
   if (source !== "web") {
     throw new Error(
-      `source: ${JSON.stringify(source)} isn't there; it's "web" or "terminal"`,
+      `source: ${JSON.stringify(source)} isn't there; it's "web", "terminal" or "recording"`,
     );
   }
 

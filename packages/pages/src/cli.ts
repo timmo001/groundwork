@@ -58,7 +58,7 @@ const usage = `Usage:
   groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
   groundwork-pages demo <docs/demos/slug.demo.yml> [--base <address>]
   groundwork-pages demo check [folder]
-  groundwork-pages demo new <slug> [terminal]
+  groundwork-pages demo new <slug> [terminal|recording]
 
 Link options set the page's link preview (Open Graph and Twitter tags, from
 its title and description): --url <address> where it's published, --image
