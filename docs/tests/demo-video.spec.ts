@@ -4,7 +4,6 @@
  *
  * @module
  */
-import type { GwVideo } from "@timmo001/groundwork-ui";
 import { expect, test, type Page } from "@playwright/test";
 import { clip } from "../../packages/ui/tear/video-clip.js";
 
@@ -83,17 +82,8 @@ const ownPlayer = async (page: Page, attributes: readonly string[] = []) => {
 
   const player = page.locator("#own");
   const part = (name: string) => player.locator(`[part~=${name}]`);
-  const video = <T>(read: (video: HTMLVideoElement) => T) =>
-    player.evaluate(
-      (node, source) => {
-        // SAFETY: this page's own player
-        const { video } = node as GwVideo;
 
-        // SAFETY: a function of the test's, sent as its source
-        return (new Function(`return (${source})`)() as typeof read)(video);
-      },
-      read.toString(),
-    ) as Promise<T>;
+  const video = player.locator("video");
 
   return { player, part, video };
 };
@@ -105,15 +95,21 @@ test("gw-video draws its own controls, which play, mute, seek and caption", asyn
 
   await expect(part("controls")).toBeHidden();
   await part("cover").click();
-  await expect.poll(() => video((v) => v.currentTime)).toBeGreaterThan(0);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0);
 
-  expect(await video((v) => v.controls)).toBe(false);
-  expect(await video((v) => v.getAttribute("controlslist"))).toBeNull();
+  expect(await video.evaluate((v: HTMLVideoElement) => v.controls)).toBe(false);
+  expect(
+    await video.evaluate((v: HTMLVideoElement) =>
+      v.getAttribute("controlslist"),
+    ),
+  ).toBeNull();
   await expect(part("controls")).toBeVisible();
 
   await part("play").click();
   await expect(part("play")).toHaveText("Play video");
-  expect(await video((v) => v.paused)).toBe(true);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 
   // A press handed the focus back to the player, so the keys work at once
   await page.keyboard.press("k");
@@ -121,17 +117,21 @@ test("gw-video draws its own controls, which play, mute, seek and caption", asyn
   await page.keyboard.press("Space");
   await expect(part("play")).toHaveText("Play video");
 
-  expect(await video((v) => v.muted)).toBe(true);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
   await part("volume").click();
-  expect(await video((v) => v.muted)).toBe(false);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
   await page.keyboard.press("m");
-  expect(await video((v) => v.muted)).toBe(true);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
 
   await part("scrub").focus();
   await page.keyboard.press("End");
-  await expect.poll(() => video((v) => v.currentTime)).toBeGreaterThan(5.5);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(5.5);
   await page.keyboard.press("Home");
-  await expect.poll(() => video((v) => v.currentTime)).toBe(0);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBe(0);
   await page.keyboard.press("ArrowRight");
   await expect(part("time")).toHaveText("0:05 / 0:06");
 
@@ -141,7 +141,9 @@ test("gw-video draws its own controls, which play, mute, seek and caption", asyn
     (bar?.x ?? 0) + (bar?.width ?? 0) / 2,
     (bar?.y ?? 0) + (bar?.height ?? 0) / 2,
   );
-  await expect.poll(() => video((v) => v.currentTime)).toBeCloseTo(3, 0);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeCloseTo(3, 0);
 
   const lift = () =>
     part("stage").evaluate((stage) =>
@@ -153,7 +155,9 @@ test("gw-video draws its own controls, which play, mute, seek and caption", asyn
   await expect(part("captions")).toHaveText("");
   await part("captions-button").click();
   await expect(part("captions")).toHaveText("Spoken words");
-  expect(await video((v) => v.textTracks[0]?.mode)).toBe("hidden");
+  expect(
+    await video.evaluate((v: HTMLVideoElement) => v.textTracks[0]?.mode),
+  ).toBe("hidden");
   expect(await lift()).toBeGreaterThan(30);
 
   await part("play").click();
@@ -188,12 +192,14 @@ test("gw-video's controls leave while it plays, and come back", async ({
   await expect(part("controls")).toBeHidden({ timeout: 6000 });
   await expect(part("captions")).toBeAttached();
 
-  await part("video").first().hover();
+  await video.hover();
   await expect(part("controls")).toBeVisible();
 
   // A click on the picture pauses, and paused they stay
-  await part("video").first().click();
-  await expect.poll(() => video((v) => v.paused)).toBe(true);
+  await video.click();
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused))
+    .toBe(true);
   await page.mouse.move(0, 0);
   await expect(part("controls")).toBeVisible();
 });
@@ -201,10 +207,12 @@ test("gw-video's controls leave while it plays, and come back", async ({
 test("gw-video's loop starts with its controls away", async ({ page }) => {
   const { part, video } = await ownPlayer(page, ["autoplay", "loop"]);
 
-  await expect.poll(() => video((v) => v.currentTime)).toBeGreaterThan(0);
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0);
   await expect(part("controls")).toBeHidden();
 
-  await part("video").first().hover();
+  await video.hover();
   await part("play").click();
   await page.mouse.move(0, 0);
   await expect(part("play")).toHaveText("Play video");
@@ -218,6 +226,7 @@ test.describe("with a finger", () => {
     page,
   }) => {
     const { part, video } = await ownPlayer(page, ["loop"]);
+
     const tap = async () => {
       const box = await part("stage").boundingBox();
 
@@ -233,7 +242,7 @@ test.describe("with a finger", () => {
     await expect(part("controls")).toBeHidden();
     await tap();
     await expect(part("controls")).toBeVisible();
-    expect(await video((v) => v.paused)).toBe(false);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
   });
 });
 
@@ -245,10 +254,10 @@ test("gw-video offers no download with no-save, and no controls with no-controls
   await part("cover").click();
   await expect(part("controls")).toBeVisible();
   await expect(part("save")).toBeHidden();
-  expect(await video((v) => v.controls)).toBe(false);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.controls)).toBe(false);
   await expect(player.locator("[download]")).toHaveCount(0);
   expect(
-    await video((v) =>
+    await video.evaluate((v: HTMLVideoElement) =>
       v.dispatchEvent(new MouseEvent("contextmenu", { cancelable: true })),
     ),
   ).toBe(false);
