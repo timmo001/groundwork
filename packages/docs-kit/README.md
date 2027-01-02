@@ -243,6 +243,11 @@ This widens the content column on large screens and keeps the "On this page"
 rail next to the content. The banner's full-width layout relies on these
 columns.
 
+On a touch screen it also gives Blume's Copy code button, and the header's
+logo link, menu, search and GitHub buttons, 44px to press without changing how
+they look; the theme's mode buttons get that height. `--gw-target-min` sets the
+size for smaller ones, and `0px` turns it off.
+
 Then import the Groundwork theme of the app the site documents, such as Base,
 Glazing, Survey, Slate, Bridge or Snag:
 
