@@ -5,8 +5,10 @@
  * part taken as a file.
  *
  *   scripts/demo/featured.ts                  clip.mp4 and marks.json in $GW_DEMO_TAKE
- *   scripts/demo/featured.ts film <part>...   films web, terminal or phone again
- *   scripts/demo/featured.ts loops            the two silent loops, from the same takes
+ *   scripts/demo/featured.ts film <part>...   films parts again: web, terminal, phone,
+ *                                             web-portrait or terminal-portrait
+ *   scripts/demo/featured.ts loops            the two silent loops; the upright one
+ *                                             has its own website and terminal takes
  *
  * Parts are kept in docs/demos/.out/featured/ and only filmed when missing.
  * The panel's part is panel.mp4 there, up to 1600x800, with an optional
@@ -125,7 +127,20 @@ const report = async (name: string, video: string) => {
   }
 };
 
-const filmWeb = async () => {
+/**
+ * Films the web demo in a window of `viewport`, drawn at `density`. The theme
+ * list opens as a menu from 600 wide and 500 high, and as a sheet below that.
+ */
+const filmWeb = async (
+  name: string,
+  viewport: { width: number; height: number },
+  density: number,
+) => {
+  const size = {
+    width: viewport.width * density,
+    height: viewport.height * density,
+  };
+
   await $`bun scripts/demo-embed.ts`.cwd(join(root, "docs")).quiet();
 
   const site = join(root, "docs/public/embeds/demo");
@@ -140,7 +155,7 @@ const filmWeb = async () => {
       );
     },
   });
-  const frames = join(out, "web-frames");
+  const frames = join(out, `${name}-frames`);
 
   await rm(frames, { recursive: true, force: true });
   await mkdir(frames, { recursive: true });
@@ -154,8 +169,8 @@ const filmWeb = async () => {
 
   try {
     const page = await browser.newPage({
-      viewport: { width: 800, height: 400 },
-      deviceScaleFactor: 2,
+      viewport,
+      deviceScaleFactor: density,
       colorScheme: "dark",
     });
 
@@ -183,31 +198,41 @@ const filmWeb = async () => {
     });
 
     // The pointer is drawn into the page, so it leaves with the website's part.
-    await page.evaluate((arrow) => {
-      const cursor = document.createElement("div");
+    // 56 pixels of the take, like the pointer the clips draw; its tip is at
+    // 5, 2.5 of its 28 unit box.
+    await page.evaluate(
+      ({ arrow, side }) => {
+        const cursor = document.createElement("div");
+        const tip = { x: (5 * side) / 28, y: (2.5 * side) / 28 };
 
-      cursor.id = "film-pointer";
-      cursor.popover = "manual";
-      cursor.innerHTML = arrow.replace(
-        'width="56" height="56"',
-        'width="28" height="28"',
-      );
-      cursor.style.cssText =
-        "position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;width:28px;height:28px;transform-origin:5px 2.5px";
-      document.body.append(cursor);
-      cursor.showPopover();
-      addEventListener(
-        "mousemove",
-        (event) =>
-          (cursor.style.translate = `${event.clientX - 5}px ${event.clientY - 2.5}px`),
-        true,
-      );
-      addEventListener("mousedown", () => (cursor.style.scale = "0.85"), true);
-      addEventListener("mouseup", () => (cursor.style.scale = "1"), true);
-    }, pointerArrow);
+        cursor.id = "film-pointer";
+        cursor.popover = "manual";
+        cursor.innerHTML = arrow.replace(
+          'width="56" height="56"',
+          `width="${side}" height="${side}"`,
+        );
+        cursor.style.cssText = `position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;width:${side}px;height:${side}px;transform-origin:${tip.x}px ${tip.y}px`;
+        document.body.append(cursor);
+        cursor.showPopover();
+        addEventListener(
+          "mousemove",
+          (event) =>
+            (cursor.style.translate = `${event.clientX - tip.x}px ${event.clientY - tip.y}px`),
+          true,
+        );
+        addEventListener(
+          "mousedown",
+          () => (cursor.style.scale = "0.85"),
+          true,
+        );
+        addEventListener("mouseup", () => (cursor.style.scale = "1"), true);
+      },
+      { arrow: pointerArrow, side: 56 / density },
+    );
 
     const presses: Press[] = [];
-    let at = { x: 520, y: 300 };
+    const rest = { x: viewport.width * 0.65, y: viewport.height * 0.75 };
+    let at = rest;
     let zero = 0;
     const now = () => Date.now() / 1000 - zero;
 
@@ -235,25 +260,41 @@ const filmWeb = async () => {
       }
     };
     const click = async () => {
-      presses.push({ t: now(), x: at.x * 2, y: at.y * 2 });
+      presses.push({ t: now(), x: at.x * density, y: at.y * density });
       await page.mouse.down();
       await Bun.sleep(70);
       await page.mouse.up();
     };
-    const middle = async (selector: string) => {
-      const box = await page.locator(selector).first().boundingBox();
+    const option = (theme: string) =>
+      page.locator(`[data-key="option:${theme}"]`).first();
+    /** Where the pointer goes on a theme's row, near its name. */
+    const onOption = async (theme: string) => {
+      const box = await option(theme).boundingBox();
 
-      if (!box) throw new Error(`${selector} isn't on the page`);
+      if (!box) throw new Error(`${theme} isn't in the theme list`);
 
-      return [box.x + box.width / 2, box.y + box.height / 2] as const;
+      return [
+        box.x + Math.min(box.width / 2, 150),
+        box.y + box.height / 2,
+      ] as const;
     };
+    /** Whether the whole row is in sight, not scrolled out of the list. */
+    const seen = (theme: string) =>
+      option(theme).evaluate((row) => {
+        const box = row.getBoundingClientRect();
+        const tree = row.getRootNode() as Document | ShadowRoot;
+
+        return [box.top + 2, box.bottom - 2].every((y) =>
+          row.contains(tree.elementFromPoint(box.x + box.width / 2, y)),
+        );
+      });
 
     await page.mouse.move(at.x, at.y);
     await session.send("Page.startScreencast", {
       format: "jpeg",
       quality: 95,
-      maxWidth: 1600,
-      maxHeight: 800,
+      maxWidth: size.width,
+      maxHeight: size.height,
     });
     zero = Date.now() / 1000;
     await Bun.sleep(200);
@@ -278,21 +319,19 @@ const filmWeb = async () => {
       cursor.showPopover();
     });
     await Bun.sleep(450);
-    await moveTo(330, 260, 0.3);
+    await moveTo(...(await onOption(from)), 0.3);
 
-    for (let step = 0; step < 10; step++) {
+    // Latte is above the theme in use, out of sight in a short list.
+    for (let step = 0; step < 30 && !(await seen("catppuccin-latte")); step++) {
       await page.mouse.wheel(0, -15);
       await Bun.sleep(30);
     }
 
     await Bun.sleep(250);
-
-    const [x, y] = await middle('[data-key="option:catppuccin-latte"]');
-
-    await moveTo(Math.min(x, 240), y, 0.3);
+    await moveTo(...(await onOption("catppuccin-latte")), 0.3);
     await click();
     await Bun.sleep(400);
-    await moveTo(560, 330, 0.5);
+    await moveTo(rest.x, rest.y, 0.5);
     await Bun.sleep(2600);
     await session.send("Page.stopScreencast");
     await Bun.sleep(300);
@@ -310,15 +349,15 @@ const filmWeb = async () => {
       join(frames, "list.txt"),
       `${list}file '${shots.at(-1)!.file}'\n`,
     );
-    await $`ffmpeg -v error -y -f concat -safe 0 -i ${join(frames, "list.txt")} -vf ${`fps=${fps},scale=1600:800:in_color_matrix=bt601:in_range=pc,format=gbrp,${toVideo}`} ${encode} ${join(out, "web.mp4")}`;
-    await save("web", { width: 1600, height: 800, presses });
+    await $`ffmpeg -v error -y -f concat -safe 0 -i ${join(frames, "list.txt")} -vf ${`fps=${fps},scale=${size.width}:${size.height}:in_color_matrix=bt601:in_range=pc,format=gbrp,${toVideo}`} ${encode} ${join(out, `${name}.mp4`)}`;
+    await save(name, { ...size, presses });
     await rm(frames, { recursive: true, force: true });
   } finally {
     await browser.close();
     server.stop(true);
   }
 
-  await report("web", join(out, "web.mp4"));
+  await report(name, join(out, `${name}.mp4`));
 };
 
 /** The ranges where the picture is one flat color, as a redraw leaves it. */
@@ -344,7 +383,14 @@ const blanks = async (video: string) => {
   return found;
 };
 
-const filmTerminal = async () => {
+const filmTerminal = async (
+  part: string,
+  cell: { width: number; height: number; cols: number; rows: number },
+) => {
+  const take = {
+    width: cell.cols * cell.width,
+    height: cell.rows * cell.height,
+  };
   const work = join(out, "terminal-home");
 
   await rm(work, { recursive: true, force: true });
@@ -371,7 +417,6 @@ const filmTerminal = async () => {
     "run",
     "src/index.ts",
   ]);
-  const cell = { width: 15, height: 30, cols: 64, rows: 27 };
   const size = [
     "--cell-width",
     String(cell.width),
@@ -458,14 +503,13 @@ const filmTerminal = async () => {
     );
     await $`termctrl video ${recording} --edit ${plan} --tail-ms 0 --fps 60 --pixel-ratio 1 --padding 0 --hide-cursor ${size} --font-family ${"MesloLGM Nerd Font Mono"} --out ${drawn}`.quiet();
     // termctrl's video doesn't say its colors are BT.601.
-    await $`ffmpeg -v error -y -i ${drawn} -vf ${`crop=960:810:0:0,scale=in_color_matrix=bt601:in_range=tv,format=gbrp,fps=${fps},${toVideo}`} ${encode} ${join(out, "terminal.mp4")}`;
+    await $`ffmpeg -v error -y -i ${drawn} -vf ${`crop=${take.width}:${take.height}:0:0,scale=in_color_matrix=bt601:in_range=tv,format=gbrp,fps=${fps},${toVideo}`} ${encode} ${join(out, `${part}.mp4`)}`;
     // The menu clears before it redraws in the new colors; that's cut out.
-    const cleared = await blanks(join(out, "terminal.mp4"));
+    const cleared = await blanks(join(out, `${part}.mp4`));
     const keep = [0, ...cleared.flat(), 600];
 
-    await save("terminal", {
-      width: 960,
-      height: 810,
+    await save(part, {
+      ...take,
       keep: Array.from({ length: keep.length / 2 }, (_, index): Segment => [
         keep[index * 2]!,
         keep[index * 2 + 1]!,
@@ -479,13 +523,13 @@ const filmTerminal = async () => {
       keys: keys.map(({ marker, key }) => ({ t: at(marker), key })),
     });
     console.log(
-      `terminal: ${cleared.map(([a, b]) => `blank from ${a.toFixed(2)} to ${b.toFixed(2)} s`).join(", ") || "no blank frames"}`,
+      `${part}: ${cleared.map(([a, b]) => `blank from ${a.toFixed(2)} to ${b.toFixed(2)} s`).join(", ") || "no blank frames"}`,
     );
   } finally {
     await $`termctrl stop ${name}`.quiet().nothrow();
   }
 
-  await report("terminal", join(out, "terminal.mp4"));
+  await report(part, join(out, `${part}.mp4`));
 };
 
 const serial = "emulator-5580";
@@ -733,7 +777,21 @@ const filmPhone = async () => {
   }
 };
 
-const films = { web: filmWeb, terminal: filmTerminal, phone: filmPhone };
+const films = {
+  web: () => filmWeb("web", { width: 1100, height: 525 }, 1.6),
+  "web-portrait": () =>
+    filmWeb("web-portrait", { width: 600, height: 750 }, 1.8),
+  terminal: () =>
+    filmTerminal("terminal", { width: 15, height: 30, cols: 64, rows: 27 }),
+  "terminal-portrait": () =>
+    filmTerminal("terminal-portrait", {
+      width: 20,
+      height: 40,
+      cols: 52,
+      rows: 32,
+    }),
+  phone: filmPhone,
+};
 
 const film = async (names: readonly string[]) => {
   await mkdir(out, { recursive: true });
@@ -930,41 +988,42 @@ const ringed = async (
 };
 
 const loops = async () => {
-  const names = ["web", "terminal", "phone"];
-
-  await ensure(names);
-
   const fade = 0.4;
   // Each part overlaps the next by a fade, the last one running into the first.
   const each = 3.4 + fade;
-
-  for (const loop of [
+  // The website and the terminal are filmed again in upright windows.
+  const shapes = [
     {
       name: "loop-16x9",
       width: 1920,
       height: 1080,
-      windows: {
-        web: { width: 1760, height: 880 },
-        terminal: { width: 1152, height: 972 },
-        phone: { width: 450, height: 1000 },
-      },
+      parts: [
+        ["web", { width: 1760, height: 840 }],
+        ["terminal", { width: 1152, height: 972 }],
+        ["phone", { width: 450, height: 1000 }],
+      ],
     },
     {
       name: "loop-4x5",
       width: 1080,
       height: 1350,
-      windows: {
-        web: { width: 1060, height: 530 },
-        terminal: { width: 1040, height: 878 },
-        phone: { width: 576, height: 1280 },
-      },
+      parts: [
+        ["web-portrait", { width: 1080, height: 1350 }],
+        ["terminal-portrait", { width: 1040, height: 1280 }],
+        ["phone", { width: 576, height: 1280 }],
+      ],
     },
-  ]) {
+  ] as const;
+
+  await ensure([
+    ...new Set(shapes.flatMap((loop) => loop.parts.map(([name]) => name))),
+  ]);
+
+  for (const loop of shapes) {
     const files: string[] = [];
 
-    for (const name of names) {
+    for (const [name, window] of loop.parts) {
       const take = fit(await load(name), each - fade);
-      const window = loop.windows[name as keyof typeof loop.windows];
       const plain = join(out, `${loop.name}-${name}.plain.mp4`);
       const file = join(out, `${loop.name}-${name}.mp4`);
       const { x, y, scale } = await place(take, each, loop, window, plain);
@@ -1008,4 +1067,7 @@ const [command, ...names] = process.argv.slice(2);
 if (command === "film") await film(names);
 else if (command === "loops") await loops();
 else if (command === undefined) await make();
-else throw new Error("featured.ts [film <web|terminal|phone>... | loops]");
+else
+  throw new Error(
+    `featured.ts [film <${Object.keys(films).join("|")}>... | loops]`,
+  );
