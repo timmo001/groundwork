@@ -22,6 +22,7 @@ const spots = [
   "link",
   "button",
   "action",
+  "middle",
   "tab",
 ] as const;
 
@@ -39,6 +40,8 @@ interface Step {
 interface Snap {
   readonly hash: string;
   readonly pressed: string;
+  /** The link a Ctrl or Cmd click asked a new tab for. */
+  readonly newTab: string;
   readonly ringed: boolean;
 }
 
@@ -54,6 +57,7 @@ const ui = browser<void, Act, Snap>({
       ([card, spot]) => {
         history.replaceState(null, "", "#none");
         delete document.body.dataset["pressed"];
+        delete document.body.dataset["newTab"];
 
         const active = document.activeElement;
 
@@ -82,6 +86,7 @@ const ui = browser<void, Act, Snap>({
             host.querySelector("[slot=heading]") ??
             host.shadowRoot?.querySelector(".title span"),
           text: host.querySelector("p"),
+          middle: host.querySelector("p"),
           link: host.querySelector(`#${card}-a`),
           button: host.querySelector(`#${card}-btn`),
           action: host.querySelector("[slot=actions]"),
@@ -97,7 +102,11 @@ const ui = browser<void, Act, Snap>({
     );
 
     if (spot === "tab") await page.keyboard.press("Tab");
-    else if (point) await page.mouse.click(point.x, point.y);
+    else if (point) {
+      await page.mouse.click(point.x, point.y, {
+        button: spot === "middle" ? "middle" : "left",
+      });
+    }
   },
   observe: (page) =>
     page.evaluate(() => {
@@ -107,6 +116,7 @@ const ui = browser<void, Act, Snap>({
       return {
         hash: location.hash,
         pressed: document.body.dataset["pressed"] ?? "",
+        newTab: document.body.dataset["newTab"] ?? "",
         ringed:
           focused?.shadowRoot
             ?.querySelector(".card")
@@ -144,7 +154,7 @@ export default test<Step, Model, { ui: typeof ui }>({
     const hash =
       spot === "link"
         ? "#inner"
-        : spot === "button" || spot === "action" || spot === "tab"
+        : ["button", "action", "middle", "tab"].includes(spot)
           ? "#none"
           : `#${card}`;
 
@@ -164,6 +174,14 @@ export default test<Step, Model, { ui: typeof ui }>({
       snap.pressed === pressed,
       `presses-${card}-${spot}`,
       `pressed ${JSON.stringify(snap.pressed)}, expected ${JSON.stringify(pressed)}`,
+    );
+
+    const newTab = spot === "middle" ? `#${card}` : "";
+
+    assert(
+      snap.newTab === newTab,
+      `new-tab-${card}-${spot}`,
+      `asked for ${JSON.stringify(snap.newTab)}, expected ${JSON.stringify(newTab)}`,
     );
 
     if (spot === "tab") {
@@ -189,6 +207,19 @@ export async function mount(root: HTMLElement) {
 
     return element;
   };
+
+  // A middle click beside a link goes on as a Ctrl or Cmd click on it, noted
+  // here in place of opening the tab
+  root.addEventListener("click", (event) => {
+    const link = event
+      .composedPath()
+      .find((node) => node instanceof HTMLAnchorElement);
+
+    if (link && event.ctrlKey && event.metaKey) {
+      document.body.dataset["newTab"] = link.hash;
+      event.preventDefault();
+    }
+  });
 
   for (const id of ["titled", "bare", "actions", "slotted"]) {
     const card = document.createElement("gw-card");

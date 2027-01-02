@@ -20,8 +20,12 @@
  * ```
  */
 export const followLink = (link: HTMLAnchorElement, event: MouseEvent) => {
+  const middle = event.type === "auxclick";
+
+  // A made-up auxclick does nothing on a link, so a middle click goes on as
+  // the Ctrl or Cmd click that opens the same background tab
   link.dispatchEvent(
-    new MouseEvent(event.type, {
+    new MouseEvent("click", {
       bubbles: true,
       cancelable: true,
       composed: true,
@@ -31,12 +35,12 @@ export const followLink = (link: HTMLAnchorElement, event: MouseEvent) => {
       screenY: event.screenY,
       clientX: event.clientX,
       clientY: event.clientY,
-      button: event.button,
+      button: middle ? 0 : event.button,
       buttons: event.buttons,
-      ctrlKey: event.ctrlKey,
+      ctrlKey: middle || event.ctrlKey,
       shiftKey: event.shiftKey,
       altKey: event.altKey,
-      metaKey: event.metaKey,
+      metaKey: middle || event.metaKey,
     }),
   );
 };
