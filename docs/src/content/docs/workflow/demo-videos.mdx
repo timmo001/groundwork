@@ -1,6 +1,6 @@
 ---
 title: Demo videos
-description: Record a captioned video of an app's web page from a short file, with one command.
+description: Record a captioned video of an app's web page or terminal from a short file, with one command.
 search:
   keywords:
     - screencast
@@ -17,7 +17,7 @@ search:
 - A [live demo](/workflow/app-demos) lets people try the app. Use it where the app runs well in a frame and there's room to explore.
 - A demo video shows one path through the app in under a minute. Use it in a README, a release, a store listing, on a phone, or where a first visitor needs to see what the app does before trying it.
 
-Only web pages are recorded so far.
+Web pages and [terminals](#terminals) are recorded.
 
 ## The demo file [#demo-file]
 
@@ -44,6 +44,8 @@ steps:
 end:
   - example.com
 ```
+
+A web page's demo is recorded with these fields. [Terminals](#terminals) share most of them.
 
 | Field           | Needed | What it says                                                                                                                                    |
 | --------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -112,6 +114,52 @@ views:
 | `wait: <target>`                                       | Waits until it shows. Every action already waits for its own target                       |
 
 A target is a [Playwright selector](https://playwright.dev/docs/locators). Prefer the role and name a person would use, such as `role=button[name="Save"]`, as it breaks least. It has to match one element.
+
+## Terminals [#terminals]
+
+A command-line tool or a terminal UI has `source: terminal` in place of `web`. termctrl[^termctrl] records a real Bash, and the video gets the same cards, captions and key caps. Start one with `demo new example terminal`.
+
+```yaml
+title: Example tool
+source: terminal
+tagline: One line on what it does
+terminal:
+  setup: docs/demos/example-setup.sh
+steps:
+  - id: status
+    caption: See what changed
+    do:
+      - run: example status
+  - id: pick
+    caption: Pick one from the list
+    do:
+      - run: example pick
+        until: Choose a file
+      - keys: [ArrowDown, Enter]
+      - wait: Done
+```
+
+The outer fields and a step's `id`, `caption` and `hold` are as above. `site`, `url`, `views`, `view`, `highlight` and the pointer actions are for web pages, and naming one is an error.
+
+`terminal` is optional. `cols` and `rows` default to 92 and 22, and more of either means smaller text. `setup` is a Bash script, from the repository's root, that puts the demo's files in the folder the recording starts in. It runs first and is never seen.
+
+| Action                 | What it does                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `run: <command>`       | Types the command, presses Enter and waits for the prompt to come back                                               |
+| `until: <text>`        | On a `run` of a program that stays open: waits for this text instead                                                 |
+| `fails: true`          | On a `run` that's meant to fail                                                                                      |
+| `type: <text>`         | Types without pressing Enter                                                                                         |
+| `keys: [Enter]`        | Presses keys, named as for a web page: a character, `ArrowDown`, `Control+c` and so on. `show: false` works the same |
+| `wait: <text on show>` | Waits until it's on the screen                                                                                       |
+
+A command that fails stops the recording, names the step and leaves a picture of the terminal in `.out/`, as does a wait that lasts a minute. To clear the screen between steps without showing it, use `keys: { press: [Control+l], show: false }`.
+
+The recording starts in an empty folder with a temporary `HOME`, a `$` prompt and none of your environment. `PATH` is the system's folders and `$HOME/.local/bin`, so a `setup` script links anything else there. A command that looks up the account or the machine, such as `ls -l`, `whoami` or `hostname`, still shows the real ones.
+
+The colors are the demo's theme and mode, and the text its mono font. A terminal demo needs, besides what [every demo does](#needs):
+
+- termctrl 1.2.1 exactly, such as with `mise use -g cargo:terminal-control@1.2.1`.
+- The theme's mono font installed as `.ttf` or `.otf`, such as [Geist Mono](https://github.com/vercel/geist-font)[^geist] for the base theme, and fontconfig to find it.
 
 ## Make it [#command]
 
@@ -196,5 +244,9 @@ It names each clip whose demo file, sound or watched files changed since it was 
 [^webvtt]: [WebVTT](https://www.w3.org/TR/webvtt1/), the W3C's caption format.
 
 [^bloodshot]: [Bloodshot](https://github.com/anomalyco/bloodshot), by Anomaly, lays out and renders the video.
+
+[^termctrl]: [Terminal Control](https://github.com/anomalyco/terminal-control), by Anomaly, runs the terminal and records it.
+
+[^geist]: [Geist Mono](https://vercel.com/font), by Vercel, under the SIL Open Font License.
 
 [^loudness]: Loudness as [EBU R 128](https://tech.ebu.ch/publications/r128) measures it, with [FFmpeg's ebur128 filter](https://ffmpeg.org/ffmpeg-filters.html#ebur128-1).
