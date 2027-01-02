@@ -198,6 +198,10 @@ const styles = css`
  * @attr {string} unplaced-label - Said of one that couldn't be placed. Defaults to `Couldn't place`.
  * @attr {string} thumbs-label - Said of one with a thumbs up. Defaults to `Thumbs up`.
  * @attr {string} crop-label - A crop's alternative text. Defaults to `The part you marked`.
+ * @attr {string} comment-draft-label - Added to a draft's row for a screen reader, as its mark's name says it. Defaults to `not sent`.
+ * @attr {string} comment-sending-label - Added while it's sending. Defaults to `sending`.
+ * @attr {string} comment-sent-label - Added once sent. Defaults to `sent`.
+ * @attr {string} comment-failed-label - Added when it couldn't send. Defaults to `couldn't send`.
  *
  * @csspart bar - The bar.
  * @csspart list - The list.
@@ -243,6 +247,10 @@ export class GwAnnotationBar extends GwElement {
     unplacedLabel: { attribute: "unplaced-label" },
     thumbsLabel: { attribute: "thumbs-label" },
     cropLabel: { attribute: "crop-label" },
+    commentDraftLabel: { attribute: "comment-draft-label" },
+    commentSendingLabel: { attribute: "comment-sending-label" },
+    commentSentLabel: { attribute: "comment-sent-label" },
+    commentFailedLabel: { attribute: "comment-failed-label" },
   } as const;
 
   static override styles = [base, styles];
@@ -269,6 +277,10 @@ export class GwAnnotationBar extends GwElement {
   declare unplacedLabel: string;
   declare thumbsLabel: string;
   declare cropLabel: string;
+  declare commentDraftLabel: string;
+  declare commentSendingLabel: string;
+  declare commentSentLabel: string;
+  declare commentFailedLabel: string;
 
   readonly #list = h("ol", { part: "list", id: "list" });
 
@@ -336,6 +348,10 @@ export class GwAnnotationBar extends GwElement {
     this.unplacedLabel = "Couldn't place";
     this.thumbsLabel = "Thumbs up";
     this.cropLabel = "The part you marked";
+    this.commentDraftLabel = "not sent";
+    this.commentSendingLabel = "sending";
+    this.commentSentLabel = "sent";
+    this.commentFailedLabel = "couldn't send";
   }
 
   protected override create(root: ShadowRoot | HTMLElement) {
@@ -460,6 +476,14 @@ export class GwAnnotationBar extends GwElement {
     const root = this.shadowRoot;
     const focused = root?.activeElement?.getAttribute("data-id");
 
+    // The mark's own words for a state, in the mark's name
+    const states: Readonly<Record<CommentState, string>> = {
+      draft: this.commentDraftLabel,
+      sending: this.commentSendingLabel,
+      sent: this.commentSentLabel,
+      failed: this.commentFailedLabel,
+    };
+
     this.#list.replaceChildren(
       ...(this.open ? this.comments : []).map((comment) => {
         const unplaced = this.unplaced.has(comment.id);
@@ -505,6 +529,13 @@ export class GwAnnotationBar extends GwElement {
               ]
                 .filter((part) => part !== "")
                 .join(" · "),
+              // One that couldn't be placed already says so to everyone
+              !unplaced &&
+                h(
+                  "span",
+                  { class: "gw-visually-hidden" },
+                  `, ${states[comment.state]}`,
+                ),
             ),
             h("span", { class: "text", part: "text" }, comment.text),
             url !== "" &&

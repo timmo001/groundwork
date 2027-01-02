@@ -39,6 +39,23 @@ export const pictureAnnotations = ({
   const { signal } = listening;
   let last = pictures[0];
 
+  // The bar's rows say a comment's state in the words its mark does, so what
+  // the pictures were given goes to the bar too
+  for (const name of [
+    "draft-label",
+    "sending-label",
+    "sent-label",
+    "failed-label",
+  ]) {
+    const words = pictures
+      .find((picture) => picture.hasAttribute(name))
+      ?.getAttribute(name);
+
+    if (words && !bar.hasAttribute(`comment-${name}`)) {
+      bar.setAttribute(`comment-${name}`, words);
+    }
+  }
+
   const showing = (id: string) =>
     pictures.find((picture) => picture.boxOf(id) !== undefined);
 

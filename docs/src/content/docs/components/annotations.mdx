@@ -227,12 +227,15 @@ Comment: Put Rye first.
 
 ## Accessibility and other languages
 
-Every mark is a button in the page, named with its number and state, and the
-list says the same. A picture has one more button, to mark a spot on it from
-the keyboard or a screen reader, and says where a box is as it's placed and
-moved. Sent and failed sends are announced. Esc closes the card, which gives
-the focus back to the mark. Every word is a `*-label` attribute on its
-element.
+Every mark is a button in the page, named with its number and state, and its row
+in the list says the same state. A picture has one more button, to mark a spot
+on it from the keyboard or a screen reader, and says where a box is as it's
+placed and moved. Sent and failed sends are announced. Esc closes the card,
+which gives the focus back to the mark. Every word is a `*-label` attribute on
+its element. The list's words for a state are its `comment-draft-label`,
+`comment-sending-label`, `comment-sent-label` and `comment-failed-label`, which
+`pictureAnnotations` takes from the pictures' `draft-label`, `sending-label`,
+`sent-label` and `failed-label`.
 
 ## API reference
 

@@ -4340,7 +4340,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ comments: { attribute: false }, unplaced: { attribute: false }, crops: { attribute: false }, open: { type: \"boolean\", reflect: true }, sending: { type: \"boolean\", reflect: true }, unavailable: { type: \"boolean\", reflect: true }, label: {}, unsentLabel: { attribute: \"unsent-label\" }, sentLabel: { attribute: \"sent-label\" }, previousLabel: { attribute: \"previous-label\" }, nextLabel: { attribute: \"next-label\" }, showLabel: { attribute: \"show-label\" }, hideLabel: { attribute: \"hide-label\" }, sendLabel: { attribute: \"send-label\" }, failedLabel: { attribute: \"failed-label\" }, unavailableLabel: { attribute: \"unavailable-label\" }, unplacedLabel: { attribute: \"unplaced-label\" }, thumbsLabel: { attribute: \"thumbs-label\" }, cropLabel: { attribute: \"crop-label\" }, }",
+              "default": "{ comments: { attribute: false }, unplaced: { attribute: false }, crops: { attribute: false }, open: { type: \"boolean\", reflect: true }, sending: { type: \"boolean\", reflect: true }, unavailable: { type: \"boolean\", reflect: true }, label: {}, unsentLabel: { attribute: \"unsent-label\" }, sentLabel: { attribute: \"sent-label\" }, previousLabel: { attribute: \"previous-label\" }, nextLabel: { attribute: \"next-label\" }, showLabel: { attribute: \"show-label\" }, hideLabel: { attribute: \"hide-label\" }, sendLabel: { attribute: \"send-label\" }, failedLabel: { attribute: \"failed-label\" }, unavailableLabel: { attribute: \"unavailable-label\" }, unplacedLabel: { attribute: \"unplaced-label\" }, thumbsLabel: { attribute: \"thumbs-label\" }, cropLabel: { attribute: \"crop-label\" }, commentDraftLabel: { attribute: \"comment-draft-label\" }, commentSendingLabel: { attribute: \"comment-sending-label\" }, commentSentLabel: { attribute: \"comment-sent-label\" }, commentFailedLabel: { attribute: \"comment-failed-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -4513,6 +4513,38 @@
                 "text": "string"
               },
               "default": "\"The part you marked\""
+            },
+            {
+              "kind": "field",
+              "name": "commentDraftLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"not sent\""
+            },
+            {
+              "kind": "field",
+              "name": "commentSendingLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"sending\""
+            },
+            {
+              "kind": "field",
+              "name": "commentSentLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"sent\""
+            },
+            {
+              "kind": "field",
+              "name": "commentFailedLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"couldn't send\""
             },
             {
               "kind": "field",
@@ -5073,6 +5105,34 @@
               },
               "description": "A crop's alternative text. Defaults to `The part you marked`.",
               "name": "crop-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added to a draft's row for a screen reader, as its mark's name says it. Defaults to `not sent`.",
+              "name": "comment-draft-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added while it's sending. Defaults to `sending`.",
+              "name": "comment-sending-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added once sent. Defaults to `sent`.",
+              "name": "comment-sent-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Added when it couldn't send. Defaults to `couldn't send`.",
+              "name": "comment-failed-label"
             }
           ],
           "superclass": {
