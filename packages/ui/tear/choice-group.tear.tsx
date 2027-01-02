@@ -8,7 +8,9 @@
  * nothing, pressing a disabled choice does nothing, the foot of a label picks
  * and shows no picture, and the focus stays on the same part of the same
  * choice, or goes to the nearest one that can be picked. Arrow keys cross the
- * line between two groups with one answer, and a name's parts stay text.
+ * line between two groups with one answer, and a name's parts stay text. On a
+ * narrow screen with 200% text, a recommended choice's words stay beside its
+ * control.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -62,6 +64,8 @@ interface Snap {
   readonly named: number;
   /** How many elements the parts of that name turned into, other than code. */
   readonly parsed: number;
+  /** The choices whose words left their control's side at 200% text. */
+  readonly dropped: string;
 }
 
 interface State {
@@ -186,6 +190,44 @@ const page = browser<void, Act, string>({
     if (at !== null) await tab.mouse.click(at.x, at.y);
   },
   observe: async (tab) => {
+    // Once a page: a 390px screen with 200% text, in a card's padding, and back
+    if ((await tab.locator("form[data-dropped]").count()) === 0) {
+      await tab.setViewportSize({ width: 390, height: 1600 });
+      await tab.evaluate(() => {
+        const page = document.documentElement;
+        const form = document.querySelector("form");
+
+        if (form === null) return;
+
+        page.style.fontSize = "32px";
+        // The theme's spacing, which the labels are laid out by
+        form.style.cssText =
+          "padding-inline: 2rem; --gw-space-1: 0.25rem; --gw-space-2: 0.5rem; --gw-space-3: 0.75rem";
+
+        form.dataset.dropped = [...form.children]
+          .flatMap((group) =>
+            [...(group.shadowRoot?.querySelectorAll(".choice") ?? [])].flatMap(
+              (card) => {
+                const input = card.querySelector("input");
+                const words = card.querySelector(".text");
+
+                if (input === null || words === null) return [];
+
+                return words.getBoundingClientRect().top <
+                  input.getBoundingClientRect().bottom
+                  ? []
+                  : [`${group.id}:${input.value}`];
+              },
+            ),
+          )
+          .join();
+
+        page.style.fontSize = "";
+        form.style.cssText = "";
+      });
+      await tab.setViewportSize({ width: 400, height: 1600 });
+    }
+
     const named = await tab
       .getByRole("radio", { name: firstName, exact: true })
       .or(tab.getByRole("checkbox", { name: firstName, exact: true }))
@@ -235,6 +277,7 @@ const page = browser<void, Act, string>({
         focus: form?.dataset.focus ?? "",
         named,
         parsed: one.parsed + many.parsed + folded.parsed,
+        dropped: form?.dataset.dropped ?? "",
       });
     }, named);
   },
@@ -397,6 +440,11 @@ export default test<Step, State, { ui: typeof page }>({
       `${snap.named} controls go by ${firstName}`,
     );
     assert(snap.parsed === 0, "parts-are-text", `${snap.parsed} <b> elements`);
+    assert(
+      snap.dropped === "",
+      "words-beside-control",
+      `${snap.dropped} dropped under the control at 200% text`,
+    );
 
     for (const group of groups) {
       const values = snap.value[group];
@@ -432,7 +480,7 @@ export async function mount(root: HTMLElement) {
   };
 
   const options = [
-    { value: "lemon", label: firstLabel, picture },
+    { value: "lemon", label: firstLabel, picture, recommended: true },
     // A line and a heading between the first and the rest
     { value: "carrot", label: "Carrot", group: "Further", picture },
     {

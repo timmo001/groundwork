@@ -370,12 +370,9 @@ export class GwChoiceGroup extends GwElement {
         border-color: var(--gw-color-border-danger);
       }
 
-      /* The words drop under the control where the chip has no room
-         beside it */
       label {
         display: flex;
-        flex-wrap: wrap;
-        gap: var(--gw-space-1) var(--_gw-pad);
+        gap: var(--_gw-pad);
         align-items: flex-start;
         padding: var(--_gw-pad);
         font-size: calc(
@@ -403,12 +400,13 @@ export class GwChoiceGroup extends GwElement {
         accent-color: var(--gw-color-fill-accent-resting);
       }
 
+      /* The words stay beside the control however narrow that leaves them */
       .text {
         display: flex;
         flex: 1 1 0;
         flex-direction: column;
         gap: var(--gw-space-1);
-        max-inline-size: 100%;
+        min-inline-size: 0;
         overflow-wrap: anywhere;
       }
 
