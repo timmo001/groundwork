@@ -179,9 +179,12 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
 /**
  * A video in a quiet frame, with the browser's own controls. With `preload`
  * at its default, `none`, it shows a play button over its `poster` and fetches
- * no video until that's pressed. `width` and `height` reserve its exact box,
- * so nothing moves as it loads; without them `--gw-video-aspect` holds until
- * the real size is known. A small one isn't enlarged.
+ * no video until that's pressed. It starts muted so nothing makes a sound
+ * unasked, with the browser's mute control ready to turn sound on; set
+ * `unmuted` (or `muted = false`) when an app wants sound from the start.
+ * `width` and `height` reserve its exact box, so nothing moves as it loads;
+ * without them `--gw-video-aspect` holds until the real size is known. A small
+ * one isn't enlarged.
  *
  * For an address an app has to fetch, set `resolveSrc`: it's asked when the
  * video is played (`load`), when the address it gave stops working
@@ -220,7 +223,8 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * @attr {number} height - The video's height in pixels.
  * @attr {"none"|"metadata"|"auto"} preload - How much to fetch before it's played. Counts as `none` with data saver or reduced data on. Defaults to `none`.
  * @attr {boolean} loop - Starts again when it ends.
- * @attr {boolean} muted - Starts without sound.
+ * @attr {boolean} muted - Starts without sound. On by default; set `unmuted` in HTML or `player.muted = false` in JavaScript to start with sound.
+ * @attr {boolean} unmuted - Starts with sound on. Ignored with `autoplay`.
  * @attr {boolean} autoplay - Starts by itself when it's on screen and stops when it isn't, always muted, with a Pause button. Add `loop` for a loop.
  * @attr {""|"anonymous"|"use-credentials"} crossorigin - The `<video>`'s `crossorigin`, which tracks from another origin need. The server must then allow the page's origin for the video too, or it won't play.
  * @attr {boolean} no-save - Hides Save, and leaves the browser's own download.
@@ -277,6 +281,7 @@ export class GwVideo extends GwElement {
     preload: { reflect: true },
     loop: { type: "boolean" },
     muted: { type: "boolean" },
+    unmuted: { type: "boolean" },
     autoplay: { type: "boolean" },
     crossOrigin: {},
     noSave: { type: "boolean", attribute: "no-save", reflect: true },
@@ -694,8 +699,9 @@ export class GwVideo extends GwElement {
     this.height = undefined;
     this.preload = "none";
     this.loop = false;
-    this.muted = false;
+    this.muted = true;
     this.autoplay = false;
+    this.#video.muted = true;
     this.crossOrigin = undefined;
     this.noSave = false;
     this.allowConcurrent = false;
@@ -714,6 +720,29 @@ export class GwVideo extends GwElement {
   /** The `<video>` inside, to read what it's doing. */
   get video() {
     return this.#video;
+  }
+
+  /** Starts with sound on. Ignored with `autoplay`. */
+  get unmuted() {
+    return !this.muted;
+  }
+
+  set unmuted(value: boolean) {
+    this.muted = !value;
+  }
+
+  override attributeChangedCallback(
+    attribute: string,
+    previous: string | null,
+    value: string | null,
+  ) {
+    if (attribute === "unmuted") {
+      if (previous !== value) this.muted = value === null;
+
+      return;
+    }
+
+    super.attributeChangedCallback(attribute, previous, value);
   }
 
   override connectedCallback() {

@@ -1,6 +1,8 @@
 /**
  * A tear model test for `gw-video` in Chromium. Nothing is asked for or
- * fetched before the play button is pressed; a new address carries on from
+ * fetched before the play button is pressed; a plain player starts muted and
+ * stays unmuted once the person turns sound on, while `unmuted` and
+ * `player.muted = false` opt out; a new address carries on from
  * the same time, playing or paused as it was; addresses that keep failing end
  * in the failure with no more asking; and an address that arrives after the
  * source changed or the player was removed is dropped. With `autoplay` it
@@ -19,6 +21,7 @@ type Op =
   | "before"
   | "playing"
   | "paused"
+  | "sound"
   | "dead"
   | "changed"
   | "removed"
@@ -41,7 +44,7 @@ interface Snap {
   /** Seconds past where it was when the address was turned down. */
   readonly moved: number;
   readonly failed: boolean;
-  /** With `autoplay`: whether it was muted each time it started by itself. */
+  /** Mute states sampled by `alone` and `sound`. */
   readonly muted: string;
   /** With `autoplay`: whether the play button is still over it. */
   readonly cover: boolean;
@@ -55,6 +58,11 @@ const expected: Readonly<Record<Op, (snap: Snap) => boolean>> = {
     s.asked === "load,expired" &&
     s.paused &&
     Math.abs(s.moved) < 0.3 &&
+    !s.failed,
+  sound: (s) =>
+    s.asked === "load,expired" &&
+    s.muted === "true,true,false,false,false,true,false,true,false" &&
+    !s.paused &&
     !s.failed,
   dead: (s) => s.asked === "load,expired,expired" && s.failed,
   changed: (s) => s.src === null && !s.failed,
@@ -214,6 +222,7 @@ const page = browser<void, Act, string>({
     );
 
     let moved = 0;
+    let muted = "";
 
     if (op !== "before") {
       // Pressed by keys: a click waits on animation frames, which tear holds
@@ -238,6 +247,87 @@ const page = browser<void, Act, string>({
           channel.port2.postMessage(null);
         });
       }, op === "changed");
+    } else if (op === "sound") {
+      muted = await tab.evaluate(async () => {
+        const { player, waiting } = window;
+        const video = player.video;
+        const samples: boolean[] = [video.muted];
+
+        const next = (name: string) =>
+          new Promise((resolve) => {
+            video.addEventListener(name, resolve, { once: true });
+          });
+
+        const answer = () => {
+          waiting.shift()?.();
+        };
+
+        const started = next("playing");
+
+        answer();
+        await started;
+        samples.push(video.muted);
+
+        // Visitor unmutes in the controls: pause/resume, seek and renewal keep it
+        video.muted = false;
+
+        const paused = next("pause");
+
+        video.pause();
+        await paused;
+
+        const resumed = next("playing");
+
+        await video.play();
+        await resumed;
+        samples.push(video.muted);
+
+        const sought = next("seeked");
+
+        video.currentTime = 2;
+        await sought;
+        samples.push(video.muted);
+
+        const back = next("playing");
+
+        video.dispatchEvent(new Event("error"));
+        answer();
+        await back;
+        samples.push(video.muted);
+
+        // Declarative and programmatic mute options on fresh players
+        const probe = document.createElement("div");
+
+        probe.innerHTML =
+          "<gw-video muted></gw-video><gw-video unmuted></gw-video><gw-video unmuted autoplay></gw-video>";
+        document.body.append(probe);
+
+        const [withMuted, withUnmuted, withAutoplay] = [
+          ...probe.querySelectorAll("gw-video"),
+        ];
+
+        const jsPlayer = document.createElement("gw-video");
+
+        jsPlayer.muted = false;
+        probe.append(jsPlayer);
+
+        await Promise.all([
+          withMuted?.updateComplete,
+          withUnmuted?.updateComplete,
+          withAutoplay?.updateComplete,
+          jsPlayer.updateComplete,
+        ]);
+
+        samples.push(
+          withMuted?.video.muted ?? false,
+          withUnmuted?.video.muted ?? true,
+          withAutoplay?.video.muted ?? false,
+          jsPlayer.video.muted,
+        );
+        probe.remove();
+
+        return samples.join(",");
+      });
     } else if (op !== "before") {
       moved = await tab.evaluate(async (kind) => {
         const { player, waiting } = window;
@@ -290,7 +380,7 @@ const page = browser<void, Act, string>({
     }
 
     await tab.evaluate(
-      ([now, askedBefore, past]) => {
+      ([now, askedBefore, past, sound]) => {
         const { player, asked } = window;
 
         Object.assign(window, {
@@ -301,6 +391,7 @@ const page = browser<void, Act, string>({
             src: player.video.getAttribute("src"),
             paused: player.video.paused,
             moved: past,
+            muted: sound,
             failed:
               player.shadowRoot
                 ?.querySelector("[part=error]")
@@ -308,7 +399,7 @@ const page = browser<void, Act, string>({
           }),
         });
       },
-      [op, askedEarly, moved] as const,
+      [op, askedEarly, moved, muted] as const,
     );
   },
   observe: (tab) => tab.evaluate(() => window.snap),
@@ -330,6 +421,7 @@ export default test<Step, { last: Op | null }, { ui: typeof page }>({
         "before",
         "playing",
         "paused",
+        "sound",
         "dead",
         "changed",
         "removed",
