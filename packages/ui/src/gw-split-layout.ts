@@ -27,10 +27,7 @@ export type SplitPage = "list" | "detail";
 export type SplitFocusTarget =
   | HTMLElement
   | (() =>
-      | HTMLElement
-      | null
-      | undefined
-      | Promise<HTMLElement | null | undefined>);
+      HTMLElement | null | undefined | Promise<HTMLElement | null | undefined>);
 
 /** What was last applied, to tell what changed. */
 interface View {
@@ -1019,7 +1016,8 @@ export class GwSplitLayout extends GwElement {
       return;
     }
 
-    if (this.#travelling === 0) this.#named = this.style.viewTransitionName === "";
+    if (this.#travelling === 0)
+      this.#named = this.style.viewTransitionName === "";
 
     this.#travelling += 1;
 
