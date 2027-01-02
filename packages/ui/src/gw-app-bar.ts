@@ -6,6 +6,7 @@
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
 import { escapeTaken } from "./escape.js";
+import { adoptStyles } from "./fields.js";
 import { deepActive } from "./focus-trap.js";
 import type { GwMenuButton } from "./gw-menu-button.js";
 import {
@@ -164,6 +165,30 @@ function holds(ancestor: Node, node: Node) {
 
   return false;
 }
+
+// A gw-button reads the custom properties, as its text is in its shadow root
+const menuLink = `
+  --_gw-button-white-space: normal;
+  --_gw-button-line-height: 1.35;
+  --_gw-button-padding-block: var(--gw-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+`;
+
+// What a wrapper in the nav may hold that opens over the page, and keeps its
+// own look
+const overlays =
+  "gw-popover, gw-menu-button, gw-sheet, gw-dialog, dialog, [popover]";
+
+/** The menu's links inside a wrapper, which `::slotted` doesn't reach. */
+const menuLinkStyles = css`
+  gw-app-bar[collapsed]
+    > :not([slot])
+    :is(a, gw-button):not(gw-app-bar :is(${overlays}) *) {
+    ${menuLink}
+  }
+`;
 
 const triggerOf = (menu: GwMenuButton) => {
   const trigger = menu.shadowRoot?.querySelector(".trigger");
@@ -476,15 +501,11 @@ export class GwAppBar extends GwElement {
           visibility var(--gw-motion-normal) allow-discrete;
       }
 
-      /* In the menu a long link wraps rather than widening the page. A
-         gw-button reads these, as its text is in its own shadow root */
-      :host([collapsed]) .nav ::slotted(*) {
-        --_gw-button-white-space: normal;
-        --_gw-button-line-height: 1.35;
-        --_gw-button-padding-block: var(--gw-space-1);
-        min-width: 0;
-        overflow-wrap: anywhere;
-        white-space: normal;
+      /* In the menu a long link wraps rather than widening the page. Only a
+         link itself, as all but min-width would be inherited by an overlay
+         in what's slotted. Links in a wrapper are in menuLinkStyles */
+      :host([collapsed]) .nav ::slotted(:is(a, gw-button)) {
+        ${menuLink}
       }
 
       :host([collapsed][menu-open]) .nav {
@@ -661,6 +682,7 @@ export class GwAppBar extends GwElement {
 
   override connectedCallback() {
     super.connectedCallback();
+    adoptStyles(this, menuLinkStyles);
     this.#watchWidth();
     // On itself first, so a sheet around it doesn't take an Esc for its menu
     this.addEventListener("keydown", this.#onKeydown);
