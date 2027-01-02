@@ -8,6 +8,7 @@ import { css, GwElement, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-spinner.js";
 import { base, controlSizes } from "./styles.js";
+import { VideoControls, videoControlsStyles } from "./video-controls.js";
 import { renewsAddress, videoDownloadName } from "./video.js";
 
 /** Why `gw-video` is asking for a video's address. */
@@ -104,9 +105,6 @@ class Clip {
   /** Whether an address was just set and the old one's events are still due. */
   swapping = false;
 
-  /** Whether Space and the arrows are answered here. */
-  ownKeys = false;
-
   /** New addresses asked for in a row. */
   tries = 0;
 
@@ -115,8 +113,6 @@ class Clip {
 }
 
 const playIcon = "M8,5.14V19.14L19,12.14L8,5.14Z";
-
-const pauseIcon = "M14,19H18V5H14M6,19H10V5H6V19Z";
 
 const lessMotion = "(prefers-reduced-motion: reduce)";
 
@@ -132,17 +128,6 @@ const settledFor = 10_000;
 
 /** How long the held frame waits for the next one before it goes anyway. */
 const holdFor = 500;
-
-/** How far Left and Right move, in seconds, and Up and Down, in volume. */
-const seekSteps = new Map([
-  ["ArrowLeft", -5],
-  ["ArrowRight", 5],
-]);
-
-const volumeSteps = new Map([
-  ["ArrowDown", -0.1],
-  ["ArrowUp", 0.1],
-]);
 
 /** How long from starting to play a new address that it's held muted. */
 const mutedFor = 100;
@@ -177,14 +162,23 @@ const savingData = () =>
 const restrained = () => window.matchMedia(lessMotion).matches || savingData();
 
 /**
- * A video in a quiet frame, with the browser's own controls. With `preload`
+ * A video in a quiet frame, with controls drawn over it. With `preload`
  * at its default, `none`, it shows a play button over its `poster` and fetches
  * no video until that's pressed. It starts muted so nothing makes a sound
- * unasked, with the browser's mute control ready to turn sound on; set
- * `unmuted` (or `muted = false`) when an app wants sound from the start.
+ * unasked, with Mute in the controls to turn sound on; set `unmuted` (or
+ * `muted = false`) when an app wants sound from the start.
  * `width` and `height` reserve its exact box, so nothing moves as it loads;
  * without them `--gw-video-aspect` holds until the real size is known. A small
  * one isn't enlarged.
+ *
+ * The controls are a scrub bar, Play or Replay, the volume, the time,
+ * captions when there are `<track>`s and full screen, which takes the controls
+ * and captions with it. They leave 3 seconds after the last movement while it
+ * plays, and stay while it's paused. A click on the video plays or pauses, a
+ * double click fills the screen, and a tap shows or hides them. With the focus
+ * in the player, Space or K plays and pauses, M mutes, F is full screen, C is
+ * captions, Left and Right move 5 seconds (30 with Shift), J and L move 10,
+ * Up and Down change the volume, and Home, End and 0 jump.
  *
  * For an address an app has to fetch, set `resolveSrc`: it's asked when the
  * video is played (`load`), when the address it gave stops working
@@ -192,7 +186,7 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * which is only passed to it. A new address carries on from the same time,
  * with its speed, volume, mute, captions and playing state, over the last
  * frame. Two new addresses in a row that fail, or a corrupt file, show the
- * failure with Try again, out of full screen if the video itself was in it. A
+ * failure with Try again, out of full screen if the player was in it. A
  * slow connection is waited for. Linux WebKit can lose one mid-play and say
  * nothing, so it waits until a seek finds out. The app owns any `blob:`
  * address it returns.
@@ -200,15 +194,12 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * Save downloads `download`, or else `src`, without reading it into memory.
  * A browser can't play every codec, H.265 in many, and Save still works
  * then. Playing one pauses the others, and it pauses when the page is hidden
- * unless it's in picture in picture. Once the play button or Try again hands
- * the focus to the video, Space plays and pauses, Left and Right move 5
- * seconds and Up and Down change the volume.
+ * unless it's in picture in picture.
  *
  * With `autoplay` it's a silent loop that starts alone: always muted, playing
- * while at least half of it is on screen, with a Pause button under it, in the
- * bar, so nothing covers the browser's own controls. The bar keeps its room
- * from the start. A pause by the person stays. With less motion or data saver on, or when the
- * browser refuses, it waits on its poster with the play button, and follows a
+ * while at least half of it is on screen, its controls hidden until someone
+ * reaches for them. A pause by the person stays. With less motion or data
+ * saver on, or when the browser refuses, it waits on its poster with the play button, and follows a
  * change of either setting. It leaves other videos playing, and they leave it
  * playing while it's silent.
  *
@@ -225,14 +216,26 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * @attr {boolean} loop - Starts again when it ends.
  * @attr {boolean} muted - Starts without sound. On by default; set `unmuted` in HTML or `player.muted = false` in JavaScript to start with sound.
  * @attr {boolean} unmuted - Starts with sound on. Ignored with `autoplay`.
- * @attr {boolean} autoplay - Starts by itself when it's on screen and stops when it isn't, always muted, with a Pause button. Add `loop` for a loop.
+ * @attr {boolean} autoplay - Starts by itself when it's on screen and stops when it isn't, always muted, with its controls hidden until reached for. Add `loop` for a loop.
  * @attr {""|"anonymous"|"use-credentials"} crossorigin - The `<video>`'s `crossorigin`, which tracks from another origin need. The server must then allow the page's origin for the video too, or it won't play.
- * @attr {boolean} no-save - Hides Save, and leaves the browser's own download.
+ * @attr {boolean} no-save - Hides Save, and the video's right-click menu, which would offer a download.
+ * @attr {boolean} no-controls - Hides the controls over the video.
+ * @attr {boolean} no-audio - Hides the volume, for a video with no sound.
  * @attr {boolean} allow-concurrent - Playing it leaves other videos playing.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The Save button's size, as `gw-button`'s. Defaults to `small`.
  * @attr {string} video-label - The accessible name with no `label` or `name`, for an app in another language. Defaults to `Video`.
  * @attr {string} play-label - The play button's name, followed by `label` or `name`. Defaults to `Play video`.
- * @attr {string} pause-label - The Pause button's name with `autoplay`, followed by `label` or `name`. Defaults to `Pause video`.
+ * @attr {string} pause-label - The Pause button's name, followed by `label` or `name`. Defaults to `Pause video`.
+ * @attr {string} replay-label - The play button's name once it has ended, followed by `label` or `name`. Defaults to `Replay video`.
+ * @attr {string} mute-label - The volume button's name while a press mutes. Defaults to `Mute`.
+ * @attr {string} unmute-label - The volume button's name while a press unmutes. Defaults to `Unmute`.
+ * @attr {string} volume-label - The volume slider's name. Defaults to `Volume`.
+ * @attr {string} seek-label - The scrub bar's name. Defaults to `Seek`.
+ * @attr {string} captions-label - The captions button's name. Defaults to `Captions`.
+ * @attr {string} captions-off-label - The choice that turns captions off, with more than one track. Defaults to `Off`.
+ * @attr {string} fullscreen-label - The full screen button's name. Defaults to `Full screen`.
+ * @attr {string} exit-fullscreen-label - Its name while in full screen. Defaults to `Exit full screen`.
+ * @attr {string} controls-label - The controls' name, and the button that shows them to a keyboard. Defaults to `Video controls`.
  * @attr {string} save-label - The Save button's text. Defaults to `Save`.
  * @attr {string} save-failed-label - What it says beside Save when the address can't be had. Defaults to `Couldn't save`.
  * @attr {string} retry-label - The button that tries a failed video again. Defaults to `Try again`.
@@ -250,8 +253,20 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * @csspart video - The `<video>`, and the frame held over it while its address is renewed.
  * @csspart cover - The play button over the video before it's played.
  * @csspart play-icon - The icon on it.
- * @csspart pause - The Pause button of a video that has `autoplay`, a `gw-button`, which reads Play while it's paused.
- * @csspart pause-bar - Its place under the video, at the start of the bar. It's a `bar` too.
+ * @csspart controls - The controls over the video.
+ * @csspart controls-handle - The button that shows hidden controls to a keyboard, unseen until it has the focus.
+ * @csspart scrub - The scrub bar, a slider.
+ * @csspart scrub-track - Its line.
+ * @csspart scrub-buffered - How much has been fetched.
+ * @csspart scrub-played - How much has played.
+ * @csspart scrub-thumb - The dot at the current time.
+ * @csspart scrub-tooltip - The time under the pointer.
+ * @csspart play - The Play, Pause or Replay button, a `gw-button`.
+ * @csspart volume - The volume, a `gw-volume`.
+ * @csspart time - The time and length.
+ * @csspart captions-button - The captions button, a `gw-button`, or a `gw-menu-button` with more than one track.
+ * @csspart fullscreen - The full screen button, a `gw-button`.
+ * @csspart captions - The captions over the video.
  * @csspart spinner - The spinner, a `gw-spinner`.
  * @csspart error - The failure, over the video's box.
  * @csspart error-message - Its text.
@@ -267,6 +282,7 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * @cssprop --gw-video-border - The frame's border color. Defaults to `--gw-color-border-quiet`.
  * @cssprop --gw-video-background - Behind the video. Defaults to `--gw-color-surface-lower`.
  * @cssprop --gw-video-tools-scale - Scales the Save button to any size, around 1 for medium. `size` sets it.
+ * @cssprop --gw-overlay-controls-height - Set on the stage to the height the controls cover, `0px` while hidden. Read it, don't set it.
  */
 export class GwVideo extends GwElement {
   static override properties = {
@@ -283,11 +299,23 @@ export class GwVideo extends GwElement {
     autoplay: { type: "boolean" },
     crossOrigin: {},
     noSave: { type: "boolean", attribute: "no-save", reflect: true },
+    noControls: { type: "boolean", attribute: "no-controls", reflect: true },
+    noAudio: { type: "boolean", attribute: "no-audio", reflect: true },
     allowConcurrent: { type: "boolean", attribute: "allow-concurrent" },
     size: { reflect: true },
     videoLabel: { attribute: "video-label" },
     playLabel: { attribute: "play-label" },
     pauseLabel: { attribute: "pause-label" },
+    replayLabel: { attribute: "replay-label" },
+    muteLabel: { attribute: "mute-label" },
+    unmuteLabel: { attribute: "unmute-label" },
+    volumeLabel: { attribute: "volume-label" },
+    seekLabel: { attribute: "seek-label" },
+    captionsLabel: { attribute: "captions-label" },
+    captionsOffLabel: { attribute: "captions-off-label" },
+    fullscreenLabel: { attribute: "fullscreen-label" },
+    exitFullscreenLabel: { attribute: "exit-fullscreen-label" },
+    controlsLabel: { attribute: "controls-label" },
     saveLabel: { attribute: "save-label" },
     saveFailedLabel: { attribute: "save-failed-label" },
     retryLabel: { attribute: "retry-label" },
@@ -423,8 +451,7 @@ export class GwVideo extends GwElement {
         margin: 0;
       }
 
-      .bar,
-      .pause-bar {
+      .bar {
         --_gw-video-tools-reach: calc(
           var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8)
         );
@@ -467,49 +494,8 @@ export class GwVideo extends GwElement {
         color: var(--gw-color-text-secondary);
       }
 
-      .bar gw-button,
-      .toggle {
+      .bar gw-button {
         --gw-button-scale: var(--gw-video-tools-scale, 0.8);
-      }
-
-      /* With autoplay, Pause is under the video, off the browser's own controls:
-         first for Tab, and beside the bar when there is one */
-      .frame.alone {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-      }
-
-      .alone .stage {
-        grid-area: 1 / 1 / 2 / -1;
-        inline-size: 100%;
-      }
-
-      .pause-bar {
-        grid-area: 2 / 1;
-        justify-content: flex-start;
-      }
-
-      .pause-bar:has(~ .bar:not([hidden])) {
-        padding-inline-end: 0;
-      }
-
-      .pause-bar:has(~ .bar[hidden]) {
-        grid-column: 1 / -1;
-      }
-
-      .alone .bar {
-        grid-area: 2 / 2;
-      }
-
-      /* No line box around the button, so the row is the same height everywhere */
-      .toggle {
-        display: flex;
-      }
-
-      /* Keeps its room, so nothing moves when the loop starts. Not \`hidden\`,
-         which takes the room too */
-      .toggle[data-waiting] {
-        visibility: hidden;
       }
 
       :host([size="medium"]) {
@@ -536,6 +522,7 @@ export class GwVideo extends GwElement {
         }
       }
     `,
+    videoControlsStyles,
   ];
 
   declare src: string;
@@ -549,11 +536,23 @@ export class GwVideo extends GwElement {
   declare autoplay: boolean;
   declare crossOrigin: "" | "anonymous" | "use-credentials" | undefined;
   declare noSave: boolean;
+  declare noControls: boolean;
+  declare noAudio: boolean;
   declare allowConcurrent: boolean;
   declare size: "xs" | "small" | "medium" | "large" | "xl";
   declare videoLabel: string;
   declare playLabel: string;
   declare pauseLabel: string;
+  declare replayLabel: string;
+  declare muteLabel: string;
+  declare unmuteLabel: string;
+  declare volumeLabel: string;
+  declare seekLabel: string;
+  declare captionsLabel: string;
+  declare captionsOffLabel: string;
+  declare fullscreenLabel: string;
+  declare exitFullscreenLabel: string;
+  declare controlsLabel: string;
   declare saveLabel: string;
   declare saveFailedLabel: string;
   declare retryLabel: string;
@@ -565,8 +564,6 @@ export class GwVideo extends GwElement {
   readonly #video = h("video", {
     part: "video",
     playsinline: true,
-    // Firefox would stop on it under the cover
-    tabindex: -1,
   });
 
   readonly #held = h("canvas", {
@@ -605,7 +602,8 @@ export class GwVideo extends GwElement {
 
   readonly #stage = h(
     "div",
-    { class: "stage", part: "stage" },
+    // Takes the focus a press leaves, so the keys work
+    { class: "stage", part: "stage", tabindex: -1 },
     this.#video,
     this.#held,
     this.#cover,
@@ -658,11 +656,7 @@ export class GwVideo extends GwElement {
   /** What it starts with; the person's own choice lives on the `<video>`. */
   #muted = true;
 
-  /** The Pause button, there only with `autoplay`. */
-  #toggle: HTMLElementTagNameMap["gw-button"] | undefined;
-
-  /** Its row under the video. */
-  #pauseBar: HTMLDivElement | undefined;
+  #controls: VideoControls | undefined;
 
   /** Watches what decides whether it plays by itself, with `autoplay`. */
   #watching: AbortController | undefined;
@@ -696,11 +690,23 @@ export class GwVideo extends GwElement {
     this.#video.muted = true;
     this.crossOrigin = undefined;
     this.noSave = false;
+    this.noControls = false;
+    this.noAudio = false;
     this.allowConcurrent = false;
     this.size = "small";
     this.videoLabel = "Video";
     this.playLabel = "Play video";
     this.pauseLabel = "Pause video";
+    this.replayLabel = "Replay video";
+    this.muteLabel = "Mute";
+    this.unmuteLabel = "Unmute";
+    this.volumeLabel = "Volume";
+    this.seekLabel = "Seek";
+    this.captionsLabel = "Captions";
+    this.captionsOffLabel = "Off";
+    this.fullscreenLabel = "Full screen";
+    this.exitFullscreenLabel = "Exit full screen";
+    this.controlsLabel = "Video controls";
     this.saveLabel = "Save";
     this.saveFailedLabel = "Couldn't save";
     this.retryLabel = "Try again";
@@ -815,15 +821,12 @@ export class GwVideo extends GwElement {
       const covered = this.shadowRoot?.activeElement === this.#cover;
 
       this.#showControls();
-      this.#showToggle();
 
-      if (covered) this.#toggle?.focus();
+      if (covered) this.#focusPlayer();
 
       this.#pauseOthers();
     });
     video.addEventListener("pause", () => {
-      this.#showToggle();
-
       // Chromium pauses a video itself as it fails, and says so after `error`
       if (this.#clip.ownPause) {
         this.#clip.ownPause = false;
@@ -895,27 +898,53 @@ export class GwVideo extends GwElement {
       video.addEventListener(event, this.#track);
     }
 
-    // Ahead of the browser's own controls, which would answer the same key
-    this.#stage.addEventListener(
-      "keydown",
-      (event) => {
-        if (event.target === video) this.#onKey(event);
-      },
-      true,
-    );
+    // The browser's menu on a video offers to save it
+    video.addEventListener("contextmenu", (event) => {
+      if (this.noSave) event.preventDefault();
+    });
 
-    // A second press on the way shouldn't take the focus off the video
+    // A second press on the way shouldn't take the focus off the player
     this.#wait.addEventListener("mousedown", (event) => {
       event.preventDefault();
     });
 
-    // Tabbing on or pressing reaches the browser's own controls, whose keys
-    // are theirs
-    for (const event of ["pointerdown", "blur"]) {
-      video.addEventListener(event, () => {
-        this.#clip.ownKeys = false;
-      });
-    }
+    // After the listeners above, so it draws what they've settled
+    this.#controls = new VideoControls({
+      video,
+      stage: this.#stage,
+      frame: this.#frame,
+      toggle: () => {
+        this.#onToggle();
+      },
+      state: () => ({
+        available:
+          this.#clip.asked &&
+          !this.#failed &&
+          !this.noControls &&
+          this.#wait.hidden === true,
+        autoplay: this.autoplay,
+        busy: !this.#wait.hidden,
+        held: this.#clip.held,
+        noAudio: this.noAudio,
+        name: this.label || this.name,
+        labels: {
+          play: this.playLabel,
+          pause: this.pauseLabel,
+          replay: this.replayLabel,
+          mute: this.muteLabel,
+          unmute: this.unmuteLabel,
+          volume: this.volumeLabel,
+          seek: this.seekLabel,
+          captions: this.captionsLabel,
+          captionsOff: this.captionsOffLabel,
+          fullscreen: this.fullscreenLabel,
+          exitFullscreen: this.exitFullscreenLabel,
+          controls: this.controlsLabel,
+        },
+      }),
+    });
+    this.#stage.prepend(this.#controls.handle);
+    this.#held.after(this.#controls.captions, this.#controls.element);
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -955,16 +984,6 @@ export class GwVideo extends GwElement {
       "aria-label",
       name === "" ? this.playLabel : `${this.playLabel}: ${name}`,
     );
-    video.setAttribute(
-      "controlslist",
-      [
-        this.noSave ? "" : "nodownload",
-        document.fullscreenEnabled ? "" : "nofullscreen",
-      ]
-        .join(" ")
-        .trim(),
-    );
-
     this.#spinner.setAttribute("label", this.loadingLabel);
     this.#retry.textContent = this.retryLabel;
     this.#saveButton.textContent = this.saveLabel;
@@ -981,7 +1000,7 @@ export class GwVideo extends GwElement {
       else this.#unwatch();
     }
 
-    this.#showToggle();
+    this.#controls?.sync();
 
     if (fresh) this.#follow();
   }
@@ -1087,6 +1106,7 @@ export class GwVideo extends GwElement {
     return (
       this.#inPicture() ||
       this.shadowRoot?.fullscreenElement === video ||
+      this.shadowRoot?.fullscreenElement === this.#stage ||
       video.webkitDisplayingFullscreen === true
     );
   }
@@ -1119,51 +1139,6 @@ export class GwVideo extends GwElement {
     this.#reset();
     this.#showPoster();
     this.#applySize();
-  }
-
-  /** The Pause button shows once it has started, and reads Play while paused. */
-  #showToggle() {
-    this.#frame.classList.toggle("alone", this.autoplay);
-
-    if (!this.autoplay) {
-      this.#pauseBar?.remove();
-      this.#pauseBar = undefined;
-      this.#toggle = undefined;
-
-      return;
-    }
-
-    if (this.#toggle === undefined) {
-      this.#toggle = h("gw-button", {
-        part: "pause",
-        class: "toggle",
-        variant: "neutral",
-        appearance: "plain",
-        labels: "hide",
-        "data-waiting": true,
-      });
-      this.#toggle.addEventListener("click", () => {
-        this.#onToggle();
-      });
-      this.#pauseBar = h(
-        "div",
-        { class: "pause-bar", part: "bar pause-bar" },
-        this.#toggle,
-      );
-      // Ahead of the video, so it's the first thing Tab reaches
-      this.#frame.prepend(this.#pauseBar);
-    }
-
-    const paused = this.#video.paused;
-    const action = paused ? this.playLabel : this.pauseLabel;
-    const name = this.label || this.name;
-
-    this.#toggle.toggleAttribute(
-      "data-waiting",
-      !this.#clip.asked || this.#failed,
-    );
-    this.#toggle.setAttribute("icon", paused ? playIcon : pauseIcon);
-    this.#toggle.textContent = name === "" ? action : `${action}: ${name}`;
   }
 
   #onToggle() {
@@ -1233,10 +1208,10 @@ export class GwVideo extends GwElement {
 
   /** Back to the start, for a new source. */
   #reset() {
-    const active = this.shadowRoot?.activeElement;
+    const active = this.shadowRoot?.activeElement ?? null;
 
-    const focused =
-      active === this.#video || (active !== null && active === this.#toggle);
+    // On something that's about to go
+    const focused = this.#stage.contains(active) && active !== this.#cover;
 
     const loaded = this.#video.hasAttribute("src");
 
@@ -1246,8 +1221,6 @@ export class GwVideo extends GwElement {
     this.#waiting(false);
     this.#wait.hidden = true;
     this.#saveFailed.textContent = "";
-    this.#video.controls = false;
-    this.#video.tabIndex = -1;
     this.#cover.hidden = false;
     this.#leaveFullScreen();
 
@@ -1256,7 +1229,8 @@ export class GwVideo extends GwElement {
       this.#video.load();
     }
 
-    this.#showToggle();
+    this.#controls?.reset();
+    this.#controls?.sync();
 
     if (focused) this.#cover.focus();
   }
@@ -1295,9 +1269,8 @@ export class GwVideo extends GwElement {
     this.#clip.intent = true;
     this.#clip.pressed = true;
     this.#showControls();
-    this.#showToggle();
 
-    if (focused) this.#focusVideo();
+    if (focused) this.#focusPlayer();
 
     this.#pauseOthers();
 
@@ -1315,6 +1288,7 @@ export class GwVideo extends GwElement {
     if (this.#request !== undefined) {
       this.#wait.hidden = false;
       this.#waiting(true);
+      this.#controls?.sync();
     }
   }
 
@@ -1322,62 +1296,14 @@ export class GwVideo extends GwElement {
     if (this.#clip.asked) return;
 
     this.#clip.asked = true;
-    this.#video.controls = true;
-    this.#video.removeAttribute("tabindex");
     this.#video.preload = "auto";
     this.#cover.hidden = true;
+    this.#controls?.sync();
   }
 
-  /** Moves the focus the play button or Try again had on to the video. */
-  #focusVideo() {
-    this.#video.focus();
-    this.#clip.ownKeys = true;
-  }
-
-  /**
-   * Space and the arrows on a video that was focused for the person, which
-   * WebKit's controls ignore there, and Chromium's for the arrows.
-   */
-  #onKey(event: KeyboardEvent) {
-    const video = this.#video;
-    const waiting = !this.#wait.hidden;
-
-    if (event.key === "Tab") this.#clip.ownKeys = false;
-
-    // A second press while the first still waits would pause it
-    if (waiting && (event.key === " " || event.key === "Enter")) {
-      event.preventDefault();
-
-      return;
-    }
-
-    if (
-      !this.#clip.ownKeys ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    ) {
-      return;
-    }
-
-    const step = seekSteps.get(event.key);
-    const louder = volumeSteps.get(event.key);
-
-    if (event.key === " ") {
-      if (video.paused) this.#play();
-      else video.pause();
-    } else if (step !== undefined) {
-      video.currentTime += step;
-    } else if (louder !== undefined) {
-      video.volume = Math.min(1, Math.max(0, video.volume + louder));
-    } else {
-      return;
-    }
-
-    // Handled, so the controls and the page's shortcuts leave it
-    event.preventDefault();
-    event.stopPropagation();
+  /** Moves the focus the play button or Try again had on to the player. */
+  #focusPlayer() {
+    this.#stage.focus({ preventScroll: true });
   }
 
   #play() {
@@ -1445,6 +1371,7 @@ export class GwVideo extends GwElement {
     this.#clip.source = source;
     this.#clip.swapping = true;
     this.#wait.hidden = true;
+    this.#controls?.sync();
     video.preload = this.#clip.asked ? "auto" : this.#effectivePreload;
     this.#showPoster();
     this.#applySize();
@@ -1665,12 +1592,9 @@ export class GwVideo extends GwElement {
   }
 
   #fail(code: number | undefined) {
-    const active = this.shadowRoot?.activeElement;
-
-    const focused =
-      active === this.#video ||
-      active === this.#cover ||
-      (active !== null && active === this.#toggle);
+    const focused = this.#stage.contains(
+      this.shadowRoot?.activeElement ?? null,
+    );
 
     this.#request?.abort();
     this.#request = undefined;
@@ -1686,10 +1610,7 @@ export class GwVideo extends GwElement {
     this.#message.textContent = this.failedLabel;
     this.#retry.hidden = false;
     this.#error.setAttribute("data-failed", "");
-    // Its controls are under the failure, so there's nothing to tab to
-    this.#video.controls = false;
-    this.#video.tabIndex = -1;
-    this.#showToggle();
+    this.#controls?.sync();
 
     if (focused) this.#retry.focus();
 
@@ -1703,14 +1624,16 @@ export class GwVideo extends GwElement {
   }
 
   /**
-   * The failure and the cover show beside the video, so full screen on the
-   * video itself would hide them. A panel around the player, full screen, still
-   * shows them.
+   * The failure and the cover are off the video, so iPhone's full screen of
+   * the video would hide them, and the player's own has nothing to play. A
+   * panel around the player, full screen, stays.
    */
   #leaveFullScreen() {
     const video: AppleVideo = this.#video;
 
-    if (this.shadowRoot?.fullscreenElement === video) {
+    const full = this.shadowRoot?.fullscreenElement;
+
+    if (full === video || full === this.#stage) {
       // Refused only if it has left already
       this.ownerDocument.exitFullscreen().catch(() => {});
     } else if (video.webkitDisplayingFullscreen) {
@@ -1739,9 +1662,8 @@ export class GwVideo extends GwElement {
     this.#clip.stopping = false;
     this.#clip.asked = false;
     this.#showControls();
-    this.#showToggle();
 
-    if (focused) this.#focusVideo();
+    if (focused) this.#focusPlayer();
 
     this.#pauseOthers();
     this.#video.removeAttribute("src");
@@ -1751,6 +1673,7 @@ export class GwVideo extends GwElement {
     if (this.#request !== undefined) {
       this.#wait.hidden = false;
       this.#waiting(true);
+      this.#controls?.sync();
     }
   }
 
@@ -1887,6 +1810,7 @@ export class GwVideo extends GwElement {
         .filter((element) => element instanceof HTMLTrackElement)
         .map((track) => track.cloneNode()),
     );
+    this.#controls?.tracksChanged();
   }
 }
 

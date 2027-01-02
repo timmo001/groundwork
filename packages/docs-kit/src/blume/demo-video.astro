@@ -2,7 +2,7 @@
 /**
  * `<DemoVideo>`: a recording of an app on a docs page, in a `gw-video` with its
  * caption under it and its transcript folded away. The content is the
- * transcript. It starts muted, with the browser's mute control ready to turn
+ * transcript. It starts muted, with Mute in the player's controls to turn
  * sound on, and with `loop` it's a silent loop that starts alone. The player
  * follows the docs' theme and mode, and without JavaScript it's a plain muted
  * video.
@@ -31,6 +31,19 @@ interface Shared {
   captionsLang?: string;
   "play-label"?: string;
   "pause-label"?: string;
+  "replay-label"?: string;
+  "mute-label"?: string;
+  "unmute-label"?: string;
+  "volume-label"?: string;
+  "seek-label"?: string;
+  /** The captions button's name, over the video. */
+  "captions-label"?: string;
+  "captions-off-label"?: string;
+  "fullscreen-label"?: string;
+  "exit-fullscreen-label"?: string;
+  "controls-label"?: string;
+  /** For a recording with no sound, which hides the volume. */
+  "no-audio"?: boolean;
   "loading-label"?: string;
   "retry-label"?: string;
   "failed-label"?: string;
@@ -215,10 +228,7 @@ const transcript = body || items.length > 0;
 
   /* As wide as the column, unless that would make it too tall for the window */
   gw-video {
-    --gw-video-max-height: calc(
-      var(--gw-demo-video-max-height, min(70svh, 40rem)) -
-        var(--_gw-demo-video-row, 0px)
-    );
+    --gw-video-max-height: var(--gw-demo-video-max-height, min(70svh, 40rem));
     --_gw-demo-video-size: min(
       100%,
       var(--gw-video-max-height) * var(--_gw-demo-video-ratio) + 2 *
@@ -226,15 +236,6 @@ const transcript = body || items.length > 0;
     );
 
     display: block;
-  }
-
-  /* A loop's row for Pause under the video, as tall as gw-video draws it */
-  gw-video[autoplay] {
-    --_gw-demo-video-row: calc(
-      2rem * var(--gw-control-scale, 1) + 2 *
-        max(var(--gw-space-1), (var(--gw-target-min, 0px) - 2rem) / 2) +
-        var(--gw-border-width)
-    );
   }
 
   .gw-demo-video[data-tall] gw-video {
@@ -259,7 +260,7 @@ const transcript = body || items.length > 0;
     max-inline-size: none;
     max-block-size: none;
     aspect-ratio: var(--_gw-demo-video-ratio);
-    padding: 0 0 var(--_gw-demo-video-row, 0px);
+    padding: 0;
     border: var(--gw-border-width) solid transparent;
   }
 

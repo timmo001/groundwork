@@ -164,8 +164,8 @@ the demo and lists its props, slots and CSS properties.
 ```
 
 `DemoVideo` shows a recording of an app: a `gw-video` without Save, with a
-caption under it and the transcript, which is its content, folded away. It
-starts muted, with the browser's mute control ready to turn sound on, and `loop`
+caption under it and the transcript, which is its content, folded away. The
+player draws its own controls over the video. It starts muted, and `loop`
 makes it a silent loop that starts when it's on screen and stays still for
 someone who asks for less motion. `width` and `height` hold its space, and
 without JavaScript it's a plain muted video. Import it from

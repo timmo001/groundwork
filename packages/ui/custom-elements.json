@@ -67244,7 +67244,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A video in a quiet frame, with the browser's own controls. With `preload`\nat its default, `none`, it shows a play button over its `poster` and fetches\nno video until that's pressed. It starts muted so nothing makes a sound\nunasked, with the browser's mute control ready to turn sound on; set\n`unmuted` (or `muted = false`) when an app wants sound from the start.\n`width` and `height` reserve its exact box, so nothing moves as it loads;\nwithout them `--gw-video-aspect` holds until the real size is known. A small\none isn't enlarged.\n\nFor an address an app has to fetch, set `resolveSrc`: it's asked when the\nvideo is played (`load`), when the address it gave stops working\n(`expired`) and on Save (`save`). Then nothing is requested from `src`,\nwhich is only passed to it. A new address carries on from the same time,\nwith its speed, volume, mute, captions and playing state, over the last\nframe. Two new addresses in a row that fail, or a corrupt file, show the\nfailure with Try again, out of full screen if the video itself was in it. A\nslow connection is waited for. Linux WebKit can lose one mid-play and say\nnothing, so it waits until a seek finds out. The app owns any `blob:`\naddress it returns.\n\nSave downloads `download`, or else `src`, without reading it into memory.\nA browser can't play every codec, H.265 in many, and Save still works\nthen. Playing one pauses the others, and it pauses when the page is hidden\nunless it's in picture in picture. Once the play button or Try again hands\nthe focus to the video, Space plays and pauses, Left and Right move 5\nseconds and Up and Down change the volume.\n\nWith `autoplay` it's a silent loop that starts alone: always muted, playing\nwhile at least half of it is on screen, with a Pause button under it, in the\nbar, so nothing covers the browser's own controls. The bar keeps its room\nfrom the start. A pause by the person stays. With less motion or data saver on, or when the\nbrowser refuses, it waits on its poster with the play button, and follows a\nchange of either setting. It leaves other videos playing, and they leave it\nplaying while it's silent.",
+          "description": "A video in a quiet frame, with controls drawn over it. With `preload`\nat its default, `none`, it shows a play button over its `poster` and fetches\nno video until that's pressed. It starts muted so nothing makes a sound\nunasked, with Mute in the controls to turn sound on; set `unmuted` (or\n`muted = false`) when an app wants sound from the start.\n`width` and `height` reserve its exact box, so nothing moves as it loads;\nwithout them `--gw-video-aspect` holds until the real size is known. A small\none isn't enlarged.\n\nThe controls are a scrub bar, Play or Replay, the volume, the time,\ncaptions when there are `<track>`s and full screen, which takes the controls\nand captions with it. They leave 3 seconds after the last movement while it\nplays, and stay while it's paused. A click on the video plays or pauses, a\ndouble click fills the screen, and a tap shows or hides them. With the focus\nin the player, Space or K plays and pauses, M mutes, F is full screen, C is\ncaptions, Left and Right move 5 seconds (30 with Shift), J and L move 10,\nUp and Down change the volume, and Home, End and 0 jump.\n\nFor an address an app has to fetch, set `resolveSrc`: it's asked when the\nvideo is played (`load`), when the address it gave stops working\n(`expired`) and on Save (`save`). Then nothing is requested from `src`,\nwhich is only passed to it. A new address carries on from the same time,\nwith its speed, volume, mute, captions and playing state, over the last\nframe. Two new addresses in a row that fail, or a corrupt file, show the\nfailure with Try again, out of full screen if the player was in it. A\nslow connection is waited for. Linux WebKit can lose one mid-play and say\nnothing, so it waits until a seek finds out. The app owns any `blob:`\naddress it returns.\n\nSave downloads `download`, or else `src`, without reading it into memory.\nA browser can't play every codec, H.265 in many, and Save still works\nthen. Playing one pauses the others, and it pauses when the page is hidden\nunless it's in picture in picture.\n\nWith `autoplay` it's a silent loop that starts alone: always muted, playing\nwhile at least half of it is on screen, its controls hidden until someone\nreaches for them. A pause by the person stays. With less motion or data\nsaver on, or when the browser refuses, it waits on its poster with the play button, and follows a\nchange of either setting. It leaves other videos playing, and they leave it\nplaying while it's silent.",
           "name": "GwVideo",
           "cssProperties": [
             {
@@ -67270,6 +67270,10 @@
             {
               "description": "Scales the Save button to any size, around 1 for medium. `size` sets it.",
               "name": "--gw-video-tools-scale"
+            },
+            {
+              "description": "Set on the stage to the height the controls cover, `0px` while hidden. Read it, don't set it.",
+              "name": "--gw-overlay-controls-height"
             }
           ],
           "cssParts": [
@@ -67294,12 +67298,60 @@
               "name": "play-icon"
             },
             {
-              "description": "The Pause button of a video that has `autoplay`, a `gw-button`, which reads Play while it's paused.",
-              "name": "pause"
+              "description": "The controls over the video.",
+              "name": "controls"
             },
             {
-              "description": "Its place under the video, at the start of the bar. It's a `bar` too.",
-              "name": "pause-bar"
+              "description": "The button that shows hidden controls to a keyboard, unseen until it has the focus.",
+              "name": "controls-handle"
+            },
+            {
+              "description": "The scrub bar, a slider.",
+              "name": "scrub"
+            },
+            {
+              "description": "Its line.",
+              "name": "scrub-track"
+            },
+            {
+              "description": "How much has been fetched.",
+              "name": "scrub-buffered"
+            },
+            {
+              "description": "How much has played.",
+              "name": "scrub-played"
+            },
+            {
+              "description": "The dot at the current time.",
+              "name": "scrub-thumb"
+            },
+            {
+              "description": "The time under the pointer.",
+              "name": "scrub-tooltip"
+            },
+            {
+              "description": "The Play, Pause or Replay button, a `gw-button`.",
+              "name": "play"
+            },
+            {
+              "description": "The volume, a `gw-volume`.",
+              "name": "volume"
+            },
+            {
+              "description": "The time and length.",
+              "name": "time"
+            },
+            {
+              "description": "The captions button, a `gw-button`, or a `gw-menu-button` with more than one track.",
+              "name": "captions-button"
+            },
+            {
+              "description": "The full screen button, a `gw-button`.",
+              "name": "fullscreen"
+            },
+            {
+              "description": "The captions over the video.",
+              "name": "captions"
             },
             {
               "description": "The spinner, a `gw-spinner`.",
@@ -67352,7 +67404,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ src: {}, poster: {}, label: {}, name: {}, width: { type: \"number\" }, height: { type: \"number\" }, preload: { reflect: true }, loop: { type: \"boolean\" }, muted: { type: \"boolean\" }, unmuted: { type: \"boolean\" }, autoplay: { type: \"boolean\" }, crossOrigin: {}, noSave: { type: \"boolean\", attribute: \"no-save\", reflect: true }, allowConcurrent: { type: \"boolean\", attribute: \"allow-concurrent\" }, size: { reflect: true }, videoLabel: { attribute: \"video-label\" }, playLabel: { attribute: \"play-label\" }, pauseLabel: { attribute: \"pause-label\" }, saveLabel: { attribute: \"save-label\" }, saveFailedLabel: { attribute: \"save-failed-label\" }, retryLabel: { attribute: \"retry-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, resolveSrc: { attribute: false }, }",
+              "default": "{ src: {}, poster: {}, label: {}, name: {}, width: { type: \"number\" }, height: { type: \"number\" }, preload: { reflect: true }, loop: { type: \"boolean\" }, muted: { type: \"boolean\" }, unmuted: { type: \"boolean\" }, autoplay: { type: \"boolean\" }, crossOrigin: {}, noSave: { type: \"boolean\", attribute: \"no-save\", reflect: true }, noControls: { type: \"boolean\", attribute: \"no-controls\", reflect: true }, noAudio: { type: \"boolean\", attribute: \"no-audio\", reflect: true }, allowConcurrent: { type: \"boolean\", attribute: \"allow-concurrent\" }, size: { reflect: true }, videoLabel: { attribute: \"video-label\" }, playLabel: { attribute: \"play-label\" }, pauseLabel: { attribute: \"pause-label\" }, replayLabel: { attribute: \"replay-label\" }, muteLabel: { attribute: \"mute-label\" }, unmuteLabel: { attribute: \"unmute-label\" }, volumeLabel: { attribute: \"volume-label\" }, seekLabel: { attribute: \"seek-label\" }, captionsLabel: { attribute: \"captions-label\" }, captionsOffLabel: { attribute: \"captions-off-label\" }, fullscreenLabel: { attribute: \"fullscreen-label\" }, exitFullscreenLabel: { attribute: \"exit-fullscreen-label\" }, controlsLabel: { attribute: \"controls-label\" }, saveLabel: { attribute: \"save-label\" }, saveFailedLabel: { attribute: \"save-failed-label\" }, retryLabel: { attribute: \"retry-label\" }, loadingLabel: { attribute: \"loading-label\" }, failedLabel: { attribute: \"failed-label\" }, resolveSrc: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -67365,7 +67417,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, controlSizes(\"video-tools\"), css` :host { display: block; max-inline-size: 100%; } .frame { display: flex; flex-direction: column; inline-size: min( 100%, var(--_gw-video-natural, 100vmax) + 2 * var(--gw-border-width), var(--gw-video-max-height, 24rem) * var(--_gw-video-ratio, (var(--gw-video-aspect, 16 / 9))) + 2 * var(--gw-border-width) ); overflow: hidden; border: var(--gw-border-width) solid var(--gw-video-border, var(--gw-color-border-quiet)); border-radius: var(--gw-video-radius, var(--gw-radius-panel)); } .stage { position: relative; aspect-ratio: var(--_gw-video-ratio, var(--gw-video-aspect, 16 / 9)); background: var(--gw-video-background, var(--gw-color-surface-lower)); } video, canvas, .cover, .wait { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; } video, canvas { object-fit: contain; } /* With no poster, Android draws a play icon of its own behind the cover */ video:not([poster]):has(~ .cover:not([hidden])) { opacity: 0; } canvas { pointer-events: none; } /* Inside, since the frame clips what reaches past its edge */ .stage :focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .cover { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--gw-color-text-primary); cursor: pointer; } .cover .icon { box-sizing: content-box; inline-size: 2rem; block-size: 2rem; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); } .cover:hover .icon { background: var(--gw-color-surface-lower); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); pointer-events: none; } .error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--gw-space-2); overflow: auto; padding: var(--gw-space-3) var(--gw-space-4); background: var(--gw-video-background, var(--gw-color-surface-lower)); text-align: center; } /* Kept in the tree while nothing's wrong, so filling it is announced */ .error:not([data-failed]) { inset: auto; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } .error p { margin: 0; } .bar, .pause-bar { --_gw-video-tools-reach: calc( var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8) ); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: max(var(--gw-space-1), var(--_gw-video-tools-reach)); padding: max(var(--gw-space-1), var(--_gw-video-tools-reach) / 2) var(--gw-space-2); background: var(--gw-color-surface-default); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } /* The tools take a line of their own before the name gets shorter */ .name { flex: 1 1 8rem; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name:empty { flex-basis: 0; } .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: inherit; margin-inline-start: auto; } .save-failed:not(:empty) { color: var(--gw-color-text-secondary); } .bar gw-button, .toggle { --gw-button-scale: var(--gw-video-tools-scale, 0.8); } /* With autoplay, Pause is under the video, off the browser's own controls: first for Tab, and beside the bar when there is one */ .frame.alone { display: grid; grid-template-columns: auto minmax(0, 1fr); } .alone .stage { grid-area: 1 / 1 / 2 / -1; inline-size: 100%; } .pause-bar { grid-area: 2 / 1; justify-content: flex-start; } .pause-bar:has(~ .bar:not([hidden])) { padding-inline-end: 0; } .pause-bar:has(~ .bar[hidden]) { grid-column: 1 / -1; } .alone .bar { grid-area: 2 / 2; } /* No line box around the button, so the row is the same height everywhere */ .toggle { display: flex; } /* Keeps its room, so nothing moves when the loop starts. Not \\`hidden\\`, which takes the room too */ .toggle[data-waiting] { visibility: hidden; } :host([size=\"medium\"]) { --gw-video-tools-scale: 1; } .bar[hidden], .bar [hidden], canvas[hidden], .cover[hidden], .wait[hidden], gw-spinner[hidden] { display: none; } @media (forced-colors: active) { .cover { color: ButtonText; } .cover .icon { border-color: ButtonText; background: ButtonFace; } } `, ]",
+              "default": "[ base, controlSizes(\"video-tools\"), css` :host { display: block; max-inline-size: 100%; } .frame { display: flex; flex-direction: column; inline-size: min( 100%, var(--_gw-video-natural, 100vmax) + 2 * var(--gw-border-width), var(--gw-video-max-height, 24rem) * var(--_gw-video-ratio, (var(--gw-video-aspect, 16 / 9))) + 2 * var(--gw-border-width) ); overflow: hidden; border: var(--gw-border-width) solid var(--gw-video-border, var(--gw-color-border-quiet)); border-radius: var(--gw-video-radius, var(--gw-radius-panel)); } .stage { position: relative; aspect-ratio: var(--_gw-video-ratio, var(--gw-video-aspect, 16 / 9)); background: var(--gw-video-background, var(--gw-color-surface-lower)); } video, canvas, .cover, .wait { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; } video, canvas { object-fit: contain; } /* With no poster, Android draws a play icon of its own behind the cover */ video:not([poster]):has(~ .cover:not([hidden])) { opacity: 0; } canvas { pointer-events: none; } /* Inside, since the frame clips what reaches past its edge */ .stage :focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .cover { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--gw-color-text-primary); cursor: pointer; } .cover .icon { box-sizing: content-box; inline-size: 2rem; block-size: 2rem; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); } .cover:hover .icon { background: var(--gw-color-surface-lower); } gw-spinner { --gw-spinner-size: 2rem; --gw-motion-delay: 0ms; position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: var(--gw-space-3); border: var(--gw-border-width) solid var(--gw-color-border-quiet); border-radius: 50%; background: var(--gw-color-surface-default); pointer-events: none; } .error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--gw-space-2); overflow: auto; padding: var(--gw-space-3) var(--gw-space-4); background: var(--gw-video-background, var(--gw-color-surface-lower)); text-align: center; } /* Kept in the tree while nothing's wrong, so filling it is announced */ .error:not([data-failed]) { inset: auto; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } .error p { margin: 0; } .bar { --_gw-video-tools-reach: calc( var(--gw-target-min, 0px) - 2.5rem * var(--gw-video-tools-scale, 0.8) ); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: max(var(--gw-space-1), var(--_gw-video-tools-reach)); padding: max(var(--gw-space-1), var(--_gw-video-tools-reach) / 2) var(--gw-space-2); background: var(--gw-color-surface-default); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); } /* The tools take a line of their own before the name gets shorter */ .name { flex: 1 1 8rem; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name:empty { flex-basis: 0; } .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: inherit; margin-inline-start: auto; } .save-failed:not(:empty) { color: var(--gw-color-text-secondary); } .bar gw-button { --gw-button-scale: var(--gw-video-tools-scale, 0.8); } :host([size=\"medium\"]) { --gw-video-tools-scale: 1; } .bar[hidden], .bar [hidden], canvas[hidden], .cover[hidden], .wait[hidden], gw-spinner[hidden] { display: none; } @media (forced-colors: active) { .cover { color: ButtonText; } .cover .icon { border-color: ButtonText; background: ButtonFace; } } `, videoControlsStyles, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -67461,6 +67513,22 @@
             },
             {
               "kind": "field",
+              "name": "noControls",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "noAudio",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "allowConcurrent",
               "type": {
                 "text": "boolean"
@@ -67498,6 +67566,86 @@
                 "text": "string"
               },
               "default": "\"Pause video\""
+            },
+            {
+              "kind": "field",
+              "name": "replayLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Replay video\""
+            },
+            {
+              "kind": "field",
+              "name": "muteLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Mute\""
+            },
+            {
+              "kind": "field",
+              "name": "unmuteLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Unmute\""
+            },
+            {
+              "kind": "field",
+              "name": "volumeLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Volume\""
+            },
+            {
+              "kind": "field",
+              "name": "seekLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Seek\""
+            },
+            {
+              "kind": "field",
+              "name": "captionsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Captions\""
+            },
+            {
+              "kind": "field",
+              "name": "captionsOffLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Off\""
+            },
+            {
+              "kind": "field",
+              "name": "fullscreenLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Full screen\""
+            },
+            {
+              "kind": "field",
+              "name": "exitFullscreenLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Exit full screen\""
+            },
+            {
+              "kind": "field",
+              "name": "controlsLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Video controls\""
             },
             {
               "kind": "field",
@@ -67663,21 +67811,11 @@
             },
             {
               "kind": "field",
-              "name": "#toggle",
+              "name": "#controls",
               "privacy": "private",
               "type": {
-                "text": "HTMLElementTagNameMap[\"gw-button\"] | undefined"
-              },
-              "description": "The Pause button, there only with `autoplay`."
-            },
-            {
-              "kind": "field",
-              "name": "#pauseBar",
-              "privacy": "private",
-              "type": {
-                "text": "HTMLDivElement | undefined"
-              },
-              "description": "Its row under the video."
+                "text": "VideoControls | undefined"
+              }
             },
             {
               "kind": "field",
@@ -67848,12 +67986,6 @@
             },
             {
               "kind": "method",
-              "name": "#showToggle",
-              "privacy": "private",
-              "description": "The Pause button shows once it has started, and reads Play while paused."
-            },
-            {
-              "kind": "method",
               "name": "#onToggle",
               "privacy": "private"
             },
@@ -67915,23 +68047,9 @@
             },
             {
               "kind": "method",
-              "name": "#focusVideo",
+              "name": "#focusPlayer",
               "privacy": "private",
-              "description": "Moves the focus the play button or Try again had on to the video."
-            },
-            {
-              "kind": "method",
-              "name": "#onKey",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "event",
-                  "type": {
-                    "text": "KeyboardEvent"
-                  }
-                }
-              ],
-              "description": "Space and the arrows on a video that was focused for the person, which\nWebKit's controls ignore there, and Chromium's for the arrows."
+              "description": "Moves the focus the play button or Try again had on to the player."
             },
             {
               "kind": "method",
@@ -68066,7 +68184,7 @@
               "kind": "method",
               "name": "#leaveFullScreen",
               "privacy": "private",
-              "description": "The failure and the cover show beside the video, so full screen on the\nvideo itself would hide them. A panel around the player, full screen, still\nshows them."
+              "description": "The failure and the cover are off the video, so iPhone's full screen of\nthe video would hide them, and the player's own has nothing to play. A\npanel around the player, full screen, stays."
             },
             {
               "kind": "method",
@@ -68491,7 +68609,7 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Starts by itself when it's on screen and stops when it isn't, always muted, with a Pause button. Add `loop` for a loop.",
+              "description": "Starts by itself when it's on screen and stops when it isn't, always muted, with its controls hidden until reached for. Add `loop` for a loop.",
               "name": "autoplay"
             },
             {
@@ -68505,8 +68623,22 @@
               "type": {
                 "text": "boolean"
               },
-              "description": "Hides Save, and leaves the browser's own download.",
+              "description": "Hides Save, and the video's right-click menu, which would offer a download.",
               "name": "no-save"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the controls over the video.",
+              "name": "no-controls"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the volume, for a video with no sound.",
+              "name": "no-audio"
             },
             {
               "type": {
@@ -68540,8 +68672,78 @@
               "type": {
                 "text": "string"
               },
-              "description": "The Pause button's name with `autoplay`, followed by `label` or `name`. Defaults to `Pause video`.",
+              "description": "The Pause button's name, followed by `label` or `name`. Defaults to `Pause video`.",
               "name": "pause-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The play button's name once it has ended, followed by `label` or `name`. Defaults to `Replay video`.",
+              "name": "replay-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The volume button's name while a press mutes. Defaults to `Mute`.",
+              "name": "mute-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The volume button's name while a press unmutes. Defaults to `Unmute`.",
+              "name": "unmute-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The volume slider's name. Defaults to `Volume`.",
+              "name": "volume-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The scrub bar's name. Defaults to `Seek`.",
+              "name": "seek-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The captions button's name. Defaults to `Captions`.",
+              "name": "captions-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The choice that turns captions off, with more than one track. Defaults to `Off`.",
+              "name": "captions-off-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The full screen button's name. Defaults to `Full screen`.",
+              "name": "fullscreen-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Its name while in full screen. Defaults to `Exit full screen`.",
+              "name": "exit-fullscreen-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The controls' name, and the button that shows them to a keyboard. Defaults to `Video controls`.",
+              "name": "controls-label"
             },
             {
               "type": {
@@ -76998,6 +77200,418 @@
           "declaration": {
             "name": "createTreeSvg",
             "module": "src/tree-lines.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/video-controls.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "",
+          "name": "VideoControls",
+          "members": [
+            {
+              "kind": "field",
+              "name": "captions",
+              "readonly": true,
+              "description": "The active cues, drawn clear of the controls."
+            },
+            {
+              "kind": "field",
+              "name": "handle",
+              "readonly": true,
+              "description": "Brings hidden controls back for a keyboard or screen reader."
+            },
+            {
+              "kind": "field",
+              "name": "#buffered",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#played",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#thumb",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#tooltip",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#scrub",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#play",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#volume",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#now",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#total",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#time",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#choice",
+              "privacy": "private",
+              "readonly": true,
+              "description": "Holds the captions button, or the menu with more than one track."
+            },
+            {
+              "kind": "field",
+              "name": "#fullscreen",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#row",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "element",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#options",
+              "privacy": "private",
+              "type": {
+                "text": "VideoControlsOptions"
+              },
+              "readonly": true,
+              "default": "options"
+            },
+            {
+              "kind": "field",
+              "name": "#timer",
+              "privacy": "private",
+              "type": {
+                "text": "ReturnType<typeof setTimeout> | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#dragging",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#hovering",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#dismissed",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether a tap put the controls away, even while paused."
+            },
+            {
+              "kind": "field",
+              "name": "#pointer",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"mouse\""
+            },
+            {
+              "kind": "field",
+              "name": "#height",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#captionButton",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElementTagNameMap[\"gw-button\"] | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#captionMenu",
+              "privacy": "private",
+              "type": {
+                "text": "HTMLElementTagNameMap[\"gw-menu-button\"] | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#track",
+              "privacy": "private",
+              "type": {
+                "text": "TextTrack | undefined"
+              },
+              "description": "The caption track that shows."
+            },
+            {
+              "kind": "field",
+              "name": "#picked",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The person's pick, `\"\"` for off, `undefined` before there's one."
+            },
+            {
+              "kind": "field",
+              "name": "#lastUsed",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "#native",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether iPhone's full screen draws the captions itself."
+            },
+            {
+              "kind": "method",
+              "name": "sync",
+              "description": "Redraws from the player's state."
+            },
+            {
+              "kind": "method",
+              "name": "poke",
+              "description": "Shows the controls for a while."
+            },
+            {
+              "kind": "method",
+              "name": "reset",
+              "description": "Forgets what the last clip was doing."
+            },
+            {
+              "kind": "method",
+              "name": "tracksChanged",
+              "description": "The `<track>`s were copied in afresh."
+            },
+            {
+              "kind": "method",
+              "name": "#show",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#focusStage",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#placeCaptions",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#duration",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#showTime",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#seek",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "time",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#showVolume",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#setMuted",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "muted",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#captionTracks",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#onTracks",
+              "privacy": "private",
+              "description": "Something else changed a track's mode: the browser, or the app."
+            },
+            {
+              "kind": "method",
+              "name": "#select",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "track",
+                  "type": {
+                    "text": "TextTrack | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#pick",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "track",
+                  "type": {
+                    "text": "TextTrack | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#toggleCaptions",
+              "privacy": "private"
+            },
+            {
+              "kind": "field",
+              "name": "#showCues",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "#showChoice",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#isFullscreen",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#toggleFullscreen",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#listenScrub",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#listenStage",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#onKey",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "variable",
+          "name": "videoControlsStyles",
+          "default": "css` .stage { container-type: inline-size; --_gw-page-text-primary: var(--gw-color-text-primary); --_gw-page-text-strong: var(--gw-color-text-strong); --_gw-page-text-secondary: var(--gw-color-text-secondary); --_gw-page-accent: var(--gw-color-accent); --_gw-page-focus: var(--gw-color-focus); } .stage:focus { outline: none; } /* Over the picture, which would paint over an outline on the stage */ .stage:focus-visible::after { content: \"\"; position: absolute; inset: 0; outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: calc(-1 * var(--gw-focus-width)); pointer-events: none; } .stage:fullscreen { aspect-ratio: auto; background: #000; } .stage:fullscreen:not([data-controls]) { cursor: none; } .handle { position: absolute; z-index: 1; inset-block-start: var(--gw-space-2); inset-inline-start: var(--gw-space-2); inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; border: 0; white-space: nowrap; } .handle:focus-visible { inline-size: auto; block-size: auto; clip-path: none; padding: var(--gw-space-1) var(--gw-space-3); border-radius: var(--gw-radius-panel); background: var(--gw-color-surface-default); color: var(--gw-color-text-primary); } .controls { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; flex-direction: column; padding: var(--gw-space-5) var(--gw-space-2) var(--gw-space-1); background: linear-gradient( to top, rgb(0 0 0 / 0.78) 0%, rgb(0 0 0 / 0.42) 60%, transparent 100% ); color: #fff; pointer-events: none; opacity: 0; visibility: hidden; translate: 0 var(--gw-space-2); transition: opacity var(--gw-motion-fast), translate var(--gw-motion-fast), visibility 0s linear var(--gw-motion-fast); --gw-color-text-primary: #fff; --gw-color-text-strong: #fff; --gw-color-text-secondary: rgb(255 255 255 / 0.85); --gw-color-accent: #fff; --gw-color-focus: #fff; } [data-controls] .controls { opacity: 1; visibility: visible; translate: 0; transition-delay: 0s; } /* Menus and popovers are the page's own surfaces */ .controls ::part(popover), .controls ::part(menu) { color: var(--_gw-page-text-primary); --gw-color-text-primary: var(--_gw-page-text-primary); --gw-color-text-strong: var(--_gw-page-text-strong); --gw-color-text-secondary: var(--_gw-page-text-secondary); --gw-color-accent: var(--_gw-page-accent); --gw-color-focus: var(--_gw-page-focus); } .scrub { position: relative; display: flex; align-items: center; block-size: 1rem; margin-inline: var(--gw-space-1); direction: ltr; cursor: pointer; pointer-events: auto; touch-action: none; } /* A finger's room, upwards only, clear of the buttons below */ .scrub::after { content: \"\"; position: absolute; inset: min(0px, 1rem - var(--gw-target-min, 0px)) 0 0; } .scrub:focus-visible { outline: var(--gw-focus-width) solid #fff; outline-offset: var(--gw-focus-width); } .track { position: relative; inline-size: 100%; block-size: 0.25rem; overflow: hidden; border-radius: 0.25rem; background: rgb(255 255 255 / 0.3); } .buffered, .played { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 0; } .buffered { background: rgb(255 255 255 / 0.45); } .played { background: #fff; } .thumb { position: absolute; inline-size: 0.75rem; block-size: 0.75rem; margin-inline-start: -0.375rem; inset-inline-start: 0; border-radius: 50%; background: #fff; } .tooltip { position: absolute; inset-block-end: 100%; padding: 0 var(--gw-space-2); border-radius: var(--gw-space-1); background: rgb(0 0 0 / 0.85); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; } .row { display: flex; align-items: center; gap: max(var(--gw-space-1), var(--gw-target-min, 0px) - 2rem); margin-block-start: max(0px, (var(--gw-target-min, 0px) - 2rem) / 2); padding-block-end: max(0px, (var(--gw-target-min, 0px) - 2rem) / 2); pointer-events: auto; } .row gw-button { --gw-button-scale: 0.8; } .time { font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; } .spacer { flex: 1; } .choice { display: flex; } .row [hidden], .controls[hidden], .handle[hidden], .tooltip[hidden] { display: none; } .captions { position: absolute; inset-inline: var(--gw-space-2); inset-block-end: calc( var(--gw-overlay-controls-height, 0px) + var(--gw-space-2) ); display: flex; flex-direction: column; align-items: center; gap: var(--gw-space-1); color: #fff; font-size: clamp(0.8125rem, 4cqi, 1.5rem); text-align: center; pointer-events: none; transition: inset-block-end var(--gw-motion-fast); } .captions span { padding: 0 var(--gw-space-2); border-radius: var(--gw-space-1); background: rgb(0 0 0 / 0.78); white-space: pre-line; } .stage:fullscreen .controls { padding-inline: var(--gw-safe-inline, var(--gw-space-4)); padding-block-end: var(--gw-safe-bottom, var(--gw-space-2)); } .stage:fullscreen .row gw-button { --gw-button-scale: 1; } @container (width < 19rem) { .total { display: none; } .track { block-size: 0.1875rem; } } @container (width < 16rem) { .choice { display: none; } } @container (width < 15rem) { .time { display: none; } } @media (prefers-reduced-motion: reduce) { .controls { translate: none; transition: opacity var(--gw-motion-fade), visibility 0s linear var(--gw-motion-fade); } [data-controls] .controls { transition-delay: 0s; } .captions { transition: none; } } @media (prefers-reduced-transparency: reduce) { .controls { background: #111; } .captions span { background: #000; } } @media (forced-colors: active) { .controls { background: Canvas; color: CanvasText; } .track { border: 1px solid CanvasText; } .played, .thumb { background: Highlight; } .scrub:focus-visible { outline-color: Highlight; } } `"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "VideoControls",
+          "declaration": {
+            "name": "VideoControls",
+            "module": "src/video-controls.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "videoControlsStyles",
+          "declaration": {
+            "name": "videoControlsStyles",
+            "module": "src/video-controls.ts"
           }
         }
       ]
