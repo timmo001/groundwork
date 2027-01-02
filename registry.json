@@ -505,7 +505,7 @@
       "kind": "element",
       "description": "Label and value pairs",
       "files": ["packages/ui/src/gw-facts.ts"],
-      "needs": ["ui-base", "gw-skeleton"]
+      "needs": ["ui-base", "gw-skeleton", "gw-mark"]
     },
     {
       "name": "gw-fade-in",
