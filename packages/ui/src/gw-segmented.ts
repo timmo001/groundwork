@@ -368,6 +368,16 @@ export class GwSegmented extends GwElement {
           );
         }
 
+        /* WebKit keeps a radio its own size whatever the insets say, so the
+           label reaches as far too. It comes before the radio, which stays
+           on top wherever it does stretch */
+        label::before {
+          position: absolute;
+          inset-inline: 0;
+          inset-block: min(0px, calc((100% - var(--_gw-segmented-touch)) / 2));
+          content: "";
+        }
+
         .more::part(trigger)::after {
           position: absolute;
           inset-inline: 0;
