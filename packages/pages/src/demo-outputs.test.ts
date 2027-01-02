@@ -80,6 +80,16 @@ describe("captions", () => {
     );
     expect(transcript(captions)).toBe("- Open an order\n- Go \\<back\\>");
   });
+
+  test("stay one list item each, whatever they start with", () => {
+    const texts = ["- One", "2. Two", "Three\n\n- still three", "4.5 stars"];
+
+    expect(
+      transcript(
+        texts.map((text, index) => ({ from: index, to: index + 1, text })),
+      ),
+    ).toBe("- \\- One\n- 2\\. Two\n- Three - still three\n- 4\\.5 stars");
+  });
 });
 
 describe("the manifest", () => {

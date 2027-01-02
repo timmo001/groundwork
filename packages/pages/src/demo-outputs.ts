@@ -45,13 +45,20 @@ export const vtt = (cues: readonly Cue[]) =>
     ),
   ].join("\n\n")}\n`;
 
+/** One caption as plain Markdown text, on one line and never a list itself. */
+const listText = (text: string) =>
+  text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[\\`*_[\]<>]/g, "\\$&")
+    .replace(/^[-+#]/, "\\$&")
+    .replace(/^(\d+)([.)])/, "$1\\$2");
+
 /** The captions as a Markdown list, a caption held across views said once. */
 export const transcript = (cues: readonly Cue[]) =>
   cues
     .flatMap((cue, index) =>
-      cue.text === cues[index - 1]?.text
-        ? []
-        : [`- ${cue.text.replace(/[\\`*_[\]<>]/g, "\\$&")}`],
+      cue.text === cues[index - 1]?.text ? [] : [`- ${listText(cue.text)}`],
     )
     .join("\n");
 
