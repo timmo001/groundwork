@@ -563,8 +563,11 @@ const modes = [
       min-inline-size: 0;
     }
 
+    /* The pill ends with its buttons. The element keeps the room it has, so
+       folded options come back as that grows */
     :global(:where(.gw-theme-picker gw-segmented)::part(track)) {
       display: flex;
+      inline-size: fit-content;
       min-inline-size: 0;
     }
 
