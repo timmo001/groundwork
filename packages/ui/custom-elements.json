@@ -30862,6 +30862,10 @@
             {
               "description": "Each value.",
               "name": "value"
+            },
+            {
+              "description": "A value's `gw-mark`.",
+              "name": "mark"
             }
           ],
           "slots": [
@@ -30891,7 +30895,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; } /* The labels grow to fit, up to the cap, so a long label wraps rather than squeezing its value down to a letter per line */ dl { display: grid; grid-template-columns: fit-content(var(--gw-facts-label-max-width, 50%)) 1fr; gap: var(--gw-space-1) var(--gw-space-3); margin: 0; font-size: var(--gw-font-size-s); } dt, ::slotted(dt) { min-width: var(--gw-facts-label-width, 7rem); color: var(--gw-color-text-secondary); overflow-wrap: anywhere; } dd, ::slotted(dd) { min-width: 0; margin: 0; font-variant-numeric: var(--gw-font-figures); color: var(--gw-color-text-strong); overflow-wrap: anywhere; } `, ]",
+              "default": "[ base, css` :host { display: block; } /* The labels grow to fit, up to the cap, so a long label wraps rather than squeezing its value down to a letter per line */ dl { display: grid; grid-template-columns: fit-content(var(--gw-facts-label-max-width, 50%)) 1fr; gap: var(--gw-space-1) var(--gw-space-3); margin: 0; font-size: var(--gw-font-size-s); } dt, ::slotted(dt) { min-width: var(--gw-facts-label-width, 7rem); color: var(--gw-color-text-secondary); overflow-wrap: anywhere; } dd, ::slotted(dd) { min-width: 0; margin: 0; font-variant-numeric: var(--gw-font-figures); color: var(--gw-color-text-strong); overflow-wrap: anywhere; } /* A mark stands beside its value, centered on the first line */ .marked { display: flex; gap: var(--gw-space-2); align-items: flex-start; } .marked > gw-mark { flex: none; margin-block: calc((1lh - var(--gw-mark-size, 1.25rem)) / 2); } .marked > span { min-width: 0; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30926,6 +30930,13 @@
               "name": "#list",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#marks",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, HTMLElement>()"
             },
             {
               "kind": "field",
@@ -31265,7 +31276,7 @@
               "type": {
                 "text": "Fact[]"
               },
-              "description": "The pairs, as JSON.",
+              "description": "The pairs, as JSON: a `label`, a `value` and an optional `mark`.",
               "name": "items"
             },
             {
