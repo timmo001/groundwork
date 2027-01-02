@@ -1,6 +1,6 @@
 {
   "name": "@timmo001/groundwork-pages",
-  "version": "0.125.0",
+  "version": "0.126.0",
   "description": "Groundwork's pages: reports, mockups, plans and explainers as one self-contained HTML file, and the groundwork-pages command that makes them",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,8 +51,8 @@
   "dependencies": {
     "@fontsource-variable/geist-mono": "6.0.2",
     "@fontsource-variable/mona-sans": "6.0.2",
-    "@timmo001/groundwork-tokens": "0.125.0",
-    "@timmo001/groundwork-ui": "0.125.0",
+    "@timmo001/groundwork-tokens": "0.126.0",
+    "@timmo001/groundwork-ui": "0.126.0",
     "mermaid": "13.0.0",
     "playwright-core": "1.66.1"
   },
