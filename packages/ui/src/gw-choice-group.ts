@@ -33,19 +33,56 @@ export interface ChoicePicture {
   readonly alt: string;
 }
 
+/**
+ * A choice's words: a string, or parts of one where some, such as a path or a
+ * command, are in the code font. Parts are joined as they are, spaces
+ * included, and always set as text, never read as HTML or Markdown.
+ */
+export type ChoiceText =
+  | string
+  | readonly (string | { readonly code: string })[];
+
 export interface ChoiceItem {
   readonly value: string;
-  readonly label: string;
+  readonly label: ChoiceText;
   /** A line or two under the label. */
-  readonly description?: string;
+  readonly description?: ChoiceText;
   readonly picture?: ChoicePicture;
   /** Marks it with the `recommended-label` chip. It doesn't pick it. */
   readonly recommended?: boolean;
   /** Shows the choice but stops it being picked. Say why in `reason`. */
   readonly disabled?: boolean;
   /** Why it's disabled, shown under it while it is. */
-  readonly reason?: string;
+  readonly reason?: ChoiceText;
+  /**
+   * Draws a line above the choice, starting a new group. There's none on the
+   * first choice, or where its `group` draws one already.
+   */
+  readonly separator?: boolean;
+  /**
+   * Names the group the choice is in. Choices in a row with the same group are
+   * listed together under it as a heading, after a line.
+   */
+  readonly group?: string;
 }
+
+/** The words alone, for a name. */
+const plainText = (text: ChoiceText) =>
+  typeof text === "string"
+    ? text
+    : text
+        .map((part) => (typeof part === "string" ? part : part.code))
+        .join("");
+
+/** The words as they're drawn, a path's direction kept from those around it. */
+const drawnText = (text: ChoiceText) =>
+  typeof text === "string"
+    ? [text]
+    : text.map((part) =>
+        typeof part === "string"
+          ? part
+          : h("code", { part: "code", dir: "auto" }, part.code),
+      );
 
 /** What one choice has drawn. */
 interface Drawn {
@@ -93,6 +130,10 @@ const ownsPress =
  * shows and hides it. What's picked, shown and focused holds across the two.
  * Choices without pictures are always a stacked list.
  *
+ * A label, description or reason can have parts in the code font, and choices
+ * can have lines and headings between them, all still one set of radios or
+ * checkboxes.
+ *
  * @element gw-choice-group
  * @summary One or several answers from choices with descriptions and pictures.
  *
@@ -122,6 +163,9 @@ const ownsPress =
  * @csspart recommended - The chip on a recommended choice.
  * @csspart description - Its description.
  * @csspart reason - Why it's disabled.
+ * @csspart code - A part of a label, description or reason in the code font.
+ * @csspart separator - The line before a group, or before a choice with `separator`.
+ * @csspart group-heading - A group's heading.
  * @csspart picture - Its picture.
  * @csspart picture-toggle - The button that shows a folded picture.
  * @csspart hint - The hint.
@@ -193,15 +237,19 @@ export class GwChoiceGroup extends GwElement {
         block-size: 0;
       }
 
-      .choices {
+      /* With groups, each is a run of choices inside the list */
+      .choices,
+      .run {
         display: flex;
         flex-direction: column;
         gap: var(--gw-space-2);
       }
 
       /* Large pictures sit side by side, never in more columns than there
-         are pictured choices, and a choice without one takes a whole row */
-      .choices[data-pictured]:not([data-inside]) {
+         are pictured choices in a run, and a choice without one takes a
+         whole row */
+      .choices[data-pictured]:not([data-inside]),
+      .choices:not([data-inside]) > .run[data-pictured] {
         display: grid;
         grid-template-columns: repeat(
           auto-fill,
@@ -218,9 +266,40 @@ export class GwChoiceGroup extends GwElement {
           )
         );
 
-        > .choice:not([data-pictured]) {
+        > .choice:not([data-pictured]),
+        > .separator,
+        > .group-heading {
           grid-column: 1 / -1;
         }
+      }
+
+      /* More room than between two choices, so it reads as a break */
+      .separator {
+        block-size: 0;
+        margin: var(--gw-space-1) 0;
+        border: 0;
+        border-block-start: max(var(--gw-border-width), 1px) solid
+          var(--gw-color-border-normal);
+      }
+
+      .group-heading {
+        margin: 0;
+        overflow-wrap: anywhere;
+        font-size: calc(
+          var(--gw-font-size-xs) * var(--gw-choice-group-scale, 1)
+        );
+        font-weight: var(--gw-font-weight-strong);
+        color: var(--gw-color-text-secondary);
+      }
+
+      /* Level with the words around it, and breaks anywhere, so a long path
+         never widens a choice */
+      code {
+        font-family: var(--gw-font-mono);
+        font-size: 0.9em;
+        line-height: 1;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
       }
 
       .choice {
@@ -823,7 +902,13 @@ export class GwChoiceGroup extends GwElement {
     const pictured = this.#drawn.flatMap(({ item, failed }) =>
       item.picture === undefined || failed
         ? []
-        : [{ value: item.value, src: item.picture.src, name: item.label }],
+        : [
+            {
+              value: item.value,
+              src: item.picture.src,
+              name: plainText(item.label),
+            },
+          ],
     );
 
     const images: readonly GwImage[] = pictured.map(({ src, name }) => ({
@@ -898,7 +983,7 @@ export class GwChoiceGroup extends GwElement {
       "aria-labelledby": `name-${index}`,
     });
 
-    const reason = item.reason
+    const reason = item.reason?.length
       ? h(
           "span",
           {
@@ -907,7 +992,7 @@ export class GwChoiceGroup extends GwElement {
             id: `reason-${index}`,
             hidden: item.disabled !== true,
           },
-          item.reason,
+          ...drawnText(item.reason),
         )
       : null;
 
@@ -926,7 +1011,7 @@ export class GwChoiceGroup extends GwElement {
           h(
             "span",
             { class: "name", part: "option-label", id: `name-${index}` },
-            item.label,
+            ...drawnText(item.label),
           ),
           chip
             ? h(
@@ -941,7 +1026,7 @@ export class GwChoiceGroup extends GwElement {
               )
             : null,
         ),
-        item.description
+        item.description?.length
           ? h(
               "span",
               {
@@ -949,7 +1034,7 @@ export class GwChoiceGroup extends GwElement {
                 part: "description",
                 id: `description-${index}`,
               },
-              item.description,
+              ...drawnText(item.description),
             )
           : null,
         reason,
@@ -1055,6 +1140,8 @@ export class GwChoiceGroup extends GwElement {
 
   /** Puts the words the app can change on a choice's chip and buttons. */
   #word({ item, chip, toggle, picture, failed }: Drawn) {
+    const name = plainText(item.label);
+
     if (chip !== null) {
       chip.textContent = this.recommendedLabel;
       chip.parentElement?.toggleAttribute(
@@ -1064,26 +1151,18 @@ export class GwChoiceGroup extends GwElement {
     }
 
     if (toggle !== null) {
-      setAttribute(
-        toggle,
-        "aria-label",
-        `${this.showPictureLabel}: ${item.label}`,
-      );
+      setAttribute(toggle, "aria-label", `${this.showPictureLabel}: ${name}`);
     }
 
     if (picture !== null && !failed) {
-      setAttribute(
-        picture,
-        "aria-label",
-        `${this.openPictureLabel}: ${item.label}`,
-      );
+      setAttribute(picture, "aria-label", `${this.openPictureLabel}: ${name}`);
     }
   }
 
   #describe({ item, index, input, reason, detail }: Drawn) {
     const ids = [
       item.recommended ? `recommended-${index}` : "",
-      item.description ? `description-${index}` : "",
+      item.description?.length ? `description-${index}` : "",
       reason === null || reason.hidden ? "" : reason.id,
       detail.hidden ? "" : detail.id,
     ].filter(Boolean);
@@ -1176,6 +1255,80 @@ export class GwChoiceGroup extends GwElement {
     (own ?? nearest?.input)?.focus({ preventScroll: true });
   }
 
+  /**
+   * Puts the choices in the list, with a line above each that has `separator`.
+   * With any in a group, choices in a row with the same one make a run, with
+   * the group's heading and a line before each run but the first.
+   */
+  #layOut() {
+    const grouped = this.#drawn.some(({ item }) => item.group !== undefined);
+    const runs: { group: string | undefined; drawn: Drawn[] }[] = [];
+
+    for (const drawn of this.#drawn) {
+      const run = runs.at(-1);
+
+      if (run !== undefined && run.group === drawn.item.group) {
+        run.drawn.push(drawn);
+      } else {
+        runs.push({ group: drawn.item.group, drawn: [drawn] });
+      }
+    }
+
+    const line = () => h("hr", { class: "separator", part: "separator" });
+
+    const cards = (run: readonly Drawn[]) =>
+      run.flatMap(({ item, card }, at) =>
+        item.separator && at > 0 ? [line(), card] : [card],
+      );
+
+    const pictured = (run: readonly Drawn[]) =>
+      run.filter(({ item }) => item.picture).length;
+
+    this.#choices.replaceChildren(
+      ...runs.flatMap(({ group, drawn }, index) => {
+        if (!grouped) return cards(drawn);
+
+        const id = `group-${index}`;
+
+        const run = h(
+          "div",
+          {
+            class: "run",
+            role: group === undefined ? null : "group",
+            "aria-labelledby": group === undefined ? null : id,
+            "data-pictured": pictured(drawn) > 0,
+          },
+          group === undefined
+            ? null
+            : h(
+                "p",
+                {
+                  class: "group-heading",
+                  part: "group-heading",
+                  id,
+                  role: "none",
+                },
+                group,
+              ),
+          ...cards(drawn),
+        );
+
+        return index === 0 ? [run] : [line(), run];
+      }),
+    );
+
+    this.#choices.toggleAttribute(
+      "data-pictured",
+      !grouped && pictured(this.#drawn) > 0,
+    );
+    // The most in any run, so pictures are one size across them, and at least
+    // two, so a lone picture isn't stretched across a wide page
+    this.#choices.style.setProperty(
+      "--_gw-columns",
+      String(Math.max(2, ...runs.map(({ drawn }) => pictured(drawn)))),
+    );
+  }
+
   protected override create(root: ShadowRoot) {
     root.append(this.#measure, this.#fieldset, this.#hint, this.#error);
   }
@@ -1190,16 +1343,7 @@ export class GwChoiceGroup extends GwElement {
       const options = Array.isArray(this.options) ? this.options : [];
 
       this.#drawn = options.map((item, index) => this.#draw(item, index));
-      this.#choices.replaceChildren(...this.#drawn.map(({ card }) => card));
-
-      const pictured = options.filter((item) => item.picture).length;
-
-      this.#choices.toggleAttribute("data-pictured", pictured > 0);
-      // At least two, so a lone picture isn't stretched across a wide page
-      this.#choices.style.setProperty(
-        "--_gw-columns",
-        String(Math.max(pictured, 2)),
-      );
+      this.#layOut();
     }
 
     if (
