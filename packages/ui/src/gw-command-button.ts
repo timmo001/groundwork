@@ -123,6 +123,9 @@ export class GwCommandButton extends GwElement {
 
       .label {
         overflow: hidden;
+        /* Room for descenders, which the button's line height of 1 cuts off
+           where overflow is hidden */
+        line-height: 1.3;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
