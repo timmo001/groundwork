@@ -151,7 +151,18 @@ const watched = async (
   return sha(lines.join("\n"));
 };
 
-/** The hashes of the demo file, its sound and what it watches. */
+/** The hash of a file the demo names in `field`. */
+const named = async (root: string, field: string, path: string) => {
+  const file = Bun.file(resolve(root, path));
+
+  if (!(await file.exists())) {
+    throw new Error(`${field}: there's no file at ${path}`);
+  }
+
+  return sha(await file.bytes());
+};
+
+/** The hashes of the demo file, its sound, its setup and what it watches. */
 export const inputHashes = async (
   root: string,
   file: string,
@@ -161,13 +172,13 @@ export const inputHashes = async (
   let hash: DemoEntry["hash"] = { demo: sha(text) };
 
   if (demo.sound !== undefined) {
-    const sound = Bun.file(join(root, demo.sound));
+    hash = { ...hash, sound: await named(root, "sound", demo.sound) };
+  }
 
-    if (!(await sound.exists())) {
-      throw new Error(`sound: there's no file at ${demo.sound}`);
-    }
+  if (demo.source === "terminal" && demo.terminal.setup !== undefined) {
+    const { setup } = demo.terminal;
 
-    hash = { ...hash, sound: sha(await sound.bytes()) };
+    hash = { ...hash, setup: await named(root, "terminal: setup", setup) };
   }
 
   if (demo.watch.length > 0) {
@@ -239,6 +250,10 @@ export const outOfDate = async (folder: string) => {
         }
 
         if (now.sound !== entry.hash.sound) reasons.push("its sound changed");
+
+        if (now.setup !== entry.hash.setup) {
+          reasons.push("its setup script changed");
+        }
 
         if (now.watch !== entry.hash.watch) {
           reasons.push("a file it watches changed");

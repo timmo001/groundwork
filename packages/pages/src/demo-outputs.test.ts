@@ -130,6 +130,46 @@ describe("the manifest", () => {
     ]);
   });
 
+  test("a changed setup script makes a terminal clip out of date", async () => {
+    const repository = join(root, "terminal");
+    const folder = join(repository, "docs/demos");
+    const path = join(folder, "shell.demo.yml");
+
+    const shell = `
+title: Shell
+source: terminal
+terminal: { setup: setup.sh }
+steps:
+  - { id: a, do: [] }
+`;
+
+    await mkdir(join(repository, ".git"), { recursive: true });
+    await Bun.write(path, shell);
+    await Bun.write(join(repository, "setup.sh"), "echo one");
+
+    await writeEntry(folder, "shell", {
+      src: "shell.mp4",
+      poster: "shell.webp",
+      captions: "shell.vtt",
+      width: 1920,
+      height: 1080,
+      title: "Shell",
+      transcript: "",
+      length: 1,
+      size: 1,
+      made: "2027-01-01T00:00:00.000Z",
+      hash: await inputHashes(repository, path, shell, parseDemo(shell)),
+    });
+
+    expect((await outOfDate(folder)).stale.size).toBe(0);
+
+    await Bun.write(join(repository, "setup.sh"), "echo two");
+
+    expect((await outOfDate(folder)).stale.get("shell")).toEqual([
+      "its setup script changed",
+    ]);
+  });
+
   test("watching everything leaves out what a run writes", async () => {
     const repository = join(root, "everything");
     const folder = join(repository, "docs/demos");

@@ -33,6 +33,7 @@ export const DemoEntry = Schema.Struct({
   hash: Schema.Struct({
     demo: Schema.String,
     sound: Schema.optionalKey(Schema.String),
+    setup: Schema.optionalKey(Schema.String),
     watch: Schema.optionalKey(Schema.String),
   }),
 });
