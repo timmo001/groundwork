@@ -1,10 +1,12 @@
 /**
  * A tear model test for the words `gw-annotation-picture` shows in Chromium:
- * comments come and go, some still being written, the picture is made wide and
- * narrow, and words are pressed. Wide, they're a column with each level with
- * its number on the picture; narrow, a list under it; with none, the picture
- * has its full width; room is never made while the first one is written; and
- * pressing words opens that comment. `mise run test:browser` runs it.
+ * comments come and go, some still being written, some no longer placed on the
+ * picture, which is made wide and narrow, and words are pressed and moved with
+ * the arrows. Wide, they're a column with each placed one level with its number
+ * on the picture; narrow, a list under it; with none, the picture has its full
+ * width; room is never made while the first one is written; pressing words
+ * opens that comment; and the arrows never move an unplaced one onto the
+ * picture. `mise run test:browser` runs it.
  *
  * @module
  */
@@ -16,7 +18,9 @@ type Act =
   | { readonly op: "done" }
   | { readonly op: "remove" }
   | { readonly op: "width"; readonly width: number }
-  | { readonly op: "press"; readonly at: number };
+  | { readonly op: "press"; readonly at: number }
+  | { readonly op: "lose"; readonly at: number }
+  | { readonly op: "arrow"; readonly at: number };
 
 interface Snap {
   readonly host: number;
@@ -34,6 +38,8 @@ interface Snap {
   /** Marks that are still a stop for the keyboard. */
   readonly stops: number;
   readonly opened: number | null;
+  /** The comment the last action moved. */
+  readonly moved: number | null;
 }
 
 interface State {
@@ -45,6 +51,9 @@ interface State {
   /** Whether the picture has made room beside it. */
   room: boolean;
   opened: number | null;
+  /** The numbers of those that couldn't be placed. */
+  lost: number[];
+  moved: number | null;
 }
 
 /** An action for the page, routed to its node by the `ui` key. */
@@ -70,7 +79,13 @@ const page = browser<void, Act, string>({
       await Promise.all(waits);
     }, action);
   },
-  observe: (tab) => tab.evaluate(() => document.body.dataset["snap"] ?? "null"),
+  // Read as tear looks, after the frames it advanced
+  observe: (tab) =>
+    tab.evaluate(() => {
+      document.dispatchEvent(new Event("test-snap"));
+
+      return document.body.dataset["snap"] ?? "null";
+    }),
 });
 
 const snapOf = (snapshot: string): Snap | undefined => {
@@ -93,6 +108,8 @@ export default test<Step, State, { ui: typeof page }>({
     writing: false,
     room: false,
     opened: null,
+    lost: [],
+    moved: null,
   }),
   choices: (w): Choice<Step>[] => {
     const { numbers, writing } = w.state;
@@ -111,6 +128,8 @@ export default test<Step, State, { ui: typeof page }>({
               ? [
                   step({ op: "remove" }),
                   ...numbers.map((_, at) => step({ op: "press", at })),
+                  ...numbers.map((_, at) => step({ op: "lose", at })),
+                  ...numbers.map((_, at) => step({ op: "arrow", at })),
                 ]
               : []),
           ]),
@@ -121,13 +140,28 @@ export default test<Step, State, { ui: typeof page }>({
   act(w, { ui: action }) {
     const state = w.state;
 
+    state.moved = null;
+
     if (action.op === "add") {
       state.numbers.push((state.numbers.at(-1) ?? 0) + 1);
       state.writing = action.writing;
     } else if (action.op === "done") {
       state.writing = false;
     } else if (action.op === "remove") {
-      state.numbers.pop();
+      const gone = state.numbers.pop();
+
+      state.lost = state.lost.filter((number) => number !== gone);
+    } else if (action.op === "lose") {
+      const number = state.numbers[action.at];
+
+      if (number !== undefined && !state.lost.includes(number)) {
+        state.lost.push(number);
+      }
+    } else if (action.op === "arrow") {
+      const number = state.numbers[action.at];
+
+      state.moved =
+        number === undefined || state.lost.includes(number) ? null : number;
     } else if (action.op === "press") {
       state.opened = state.numbers[action.at] ?? null;
     }
@@ -141,13 +175,15 @@ export default test<Step, State, { ui: typeof page }>({
     else if (resized || !state.writing) state.room = state.numbers.length > 0;
 
     w.hosts.ui.send(action);
+    // A frame for the resize observer's, which waits one to lay out again
+    w.env.advance(100);
   },
   check(w) {
     const snap = snapOf(JSON.stringify(w.snapshots.ui ?? null));
 
     if (snap === undefined) return;
 
-    const { numbers, wide, room, opened } = w.state;
+    const { numbers, wide, room, opened, lost, moved } = w.state;
     const said = JSON.stringify(snap);
 
     if (wide && room) {
@@ -159,8 +195,10 @@ export default test<Step, State, { ui: typeof page }>({
         said,
       );
       assert(
-        snap.words.every(
-          (word) => word.level !== null && Math.abs(word.level) <= 3,
+        snap.words.every((word) =>
+          lost.includes(word.number)
+            ? word.level === null
+            : word.level !== null && Math.abs(word.level) <= 3,
         ),
         "words-level-with-their-boxes",
         said,
@@ -198,11 +236,15 @@ export default test<Step, State, { ui: typeof page }>({
       said,
     );
     assert(
-      snap.stops === numbers.length - shown.length,
+      snap.stops ===
+        (shown.length > 0
+          ? 0
+          : numbers.filter((number) => !lost.includes(number)).length),
       "one-stop-for-each-comment",
       said,
     );
     assert(snap.opened === opened, "words-open-their-comment", said);
+    assert(snap.moved === moved, "only-a-placed-comment-moves", said);
   },
 });
 
@@ -230,7 +272,13 @@ export async function mount(root: HTMLElement) {
   });
 
   const numbers: number[] = [];
+  const lost = new Set<number>();
   let opened: number | null = null;
+  let moved: number | null = null;
+
+  picture.addEventListener("annotation-box", (event) => {
+    if (event instanceof CustomEvent) moved = Number(event.detail.id);
+  });
 
   picture.addEventListener("annotation-open", (event) => {
     if (event instanceof CustomEvent) opened = Number(event.detail.id);
@@ -241,13 +289,16 @@ export async function mount(root: HTMLElement) {
 
     if (shown === undefined) return;
 
+    picture.unplaced = new Set([...lost].map(String));
     picture.comments = numbers.map((number) => ({
       id: String(number),
       number,
       // Well apart, so each entry can be level with its own
       target: {
         _tag: "picture-box" as const,
-        picture: shown,
+        picture: lost.has(number)
+          ? { ...shown, name: "Before", hash: "sha256:before" }
+          : shown,
         box: {
           x: 0.1,
           y: 0.1 + ((number - 1) % 3) * 0.32,
@@ -282,7 +333,12 @@ export async function mount(root: HTMLElement) {
         const own = badge?.getBoundingClientRect();
 
         const mark = marks
-          .find((each) => "number" in each && each.number === number)
+          .find(
+            (each) =>
+              each.checkVisibility() &&
+              "number" in each &&
+              each.number === number,
+          )
           ?.getBoundingClientRect();
 
         const rect = button.getBoundingClientRect();
@@ -305,13 +361,25 @@ export async function mount(root: HTMLElement) {
       image: drawn.width,
       mode: list?.dataset["mode"] ?? "",
       words,
-      stops: marks.filter((each) => each.shadowRoot?.querySelector("button"))
-        .length,
+      stops: marks.filter(
+        (each) =>
+          each.checkVisibility() && each.shadowRoot?.querySelector("button"),
+      ).length,
       opened,
+      moved,
     });
   };
 
+  const wordsOf = (at: number) =>
+    [...(picture.shadowRoot?.querySelectorAll("ol button") ?? [])].find(
+      (button) =>
+        button.getClientRects().length > 0 &&
+        button.querySelector("gw-annotation-mark")?.number === numbers[at],
+    );
+
   const run = async (action: Act) => {
+    moved = null;
+
     if (action.op === "add") {
       const number = (numbers.at(-1) ?? 0) + 1;
 
@@ -321,20 +389,41 @@ export async function mount(root: HTMLElement) {
     } else if (action.op === "done") {
       picture.editing = "";
     } else if (action.op === "remove") {
-      numbers.pop();
+      const gone = numbers.pop();
+
+      if (gone !== undefined) lost.delete(gone);
+
       draw();
     } else if (action.op === "width") {
       box.style.width = `${action.width}px`;
-      // The resize observer waits a frame, which tear holds
-      window.dispatchEvent(new Event("resize"));
+    } else if (action.op === "lose") {
+      const number = numbers[action.at];
+
+      if (number !== undefined) lost.add(number);
+
+      draw();
+    } else if (action.op === "arrow") {
+      // Back where they were, whatever an arrow before did
+      draw();
+      await picture.updateComplete;
+
+      const stop =
+        wordsOf(action.at) ??
+        [...(picture.shadowRoot?.querySelectorAll(".mark") ?? [])].find(
+          (mark) => "number" in mark && mark.number === numbers[action.at],
+        );
+
+      stop?.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "ArrowRight",
+          bubbles: true,
+          composed: true,
+        }),
+      );
     } else {
-      [...(picture.shadowRoot?.querySelectorAll("ol button") ?? [])]
-        .find(
-          (button) =>
-            button.querySelector("gw-annotation-mark")?.number ===
-            numbers[action.at],
-        )
-        ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      wordsOf(action.at)?.dispatchEvent(
+        new MouseEvent("click", { bubbles: true }),
+      );
     }
 
     await picture.updateComplete;
@@ -344,10 +433,9 @@ export async function mount(root: HTMLElement) {
         ...(picture.shadowRoot?.querySelectorAll("gw-annotation-mark") ?? []),
       ].map((mark) => mark.updateComplete),
     );
-    window.dispatchEvent(new Event("resize"));
-    snap();
   };
 
+  document.addEventListener("test-snap", snap);
   document.addEventListener("test-step", (event) => {
     if (event instanceof CustomEvent)
       event.detail.waits.push(run(event.detail));

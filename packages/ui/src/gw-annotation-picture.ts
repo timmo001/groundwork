@@ -300,6 +300,9 @@ function* spotsAround(rings: number) {
   }
 }
 
+const sourceOf = (image: HTMLImageElement) =>
+  `${image.currentSrc} ${image.src}`;
+
 const clamp = (value: number, from: number, to: number) =>
   Math.min(to, Math.max(from, value));
 
@@ -467,6 +470,8 @@ export class GwAnnotationPicture extends GwElement {
 
   /** A layout waiting for the next frame, after a resize. */
   #resizing = 0;
+  // The address the picture was read from
+  #source = "";
 
   readonly #here = h("gw-button", { class: "here", part: "here" });
 
@@ -833,12 +838,14 @@ export class GwAnnotationPicture extends GwElement {
     if (image.naturalWidth === 0) return;
 
     const name = this.name || (this.#given === image ? image.alt : "");
+    const source = sourceOf(image);
     const picture = await pictureOf(image, name || undefined);
 
     if (image !== this.#image) return;
 
     image.style.cursor = this.disabled ? "" : "crosshair";
     this.#picture = picture;
+    this.#source = source;
     this.requestUpdate();
     await this.updateComplete;
     this.dispatchEvent(
@@ -851,6 +858,24 @@ export class GwAnnotationPicture extends GwElement {
       this.#picture !== undefined &&
       samePicture(comment.target.picture, this.#picture)
     );
+  }
+
+  // Whether its box can be changed: only on the picture showing now, not one
+  // the `<img>` has moved on from while the next is still being read
+  #changeable(comment: Comment | undefined): comment is Comment {
+    const image = this.#image;
+
+    return (
+      comment !== undefined &&
+      editable(comment) &&
+      this.#placed(comment) &&
+      image !== undefined &&
+      sourceOf(image) === this.#source
+    );
+  }
+
+  #comment(id: string | undefined) {
+    return this.comments.find((each) => each.id === id);
   }
 
   #indexOf(comment: Comment) {
@@ -1492,14 +1517,9 @@ export class GwAnnotationPicture extends GwElement {
     if (image === undefined || this.#painted() === undefined) return undefined;
 
     const comment =
-      this.#pending === undefined
-        ? this.comments.find((each) => each.id === this.#active)
-        : undefined;
+      this.#pending === undefined ? this.#comment(this.#active) : undefined;
 
-    const box =
-      comment !== undefined && editable(comment) && this.#placed(comment)
-        ? comment.target.box
-        : this.#pending;
+    const box = this.#changeable(comment) ? comment.target.box : this.#pending;
 
     if (box === undefined) return undefined;
 
@@ -1557,7 +1577,7 @@ export class GwAnnotationPicture extends GwElement {
         );
 
         if (id === undefined) this.#pending = box;
-        else this.#draw(id, box);
+        else if (this.#changeable(this.#comment(id))) this.#draw(id, box);
 
         this.#layout();
       },
@@ -1573,6 +1593,9 @@ export class GwAnnotationPicture extends GwElement {
 
         return;
       }
+
+      // The picture may have changed under the drag
+      if (id !== undefined && !this.#changeable(this.#comment(id))) return;
 
       this.#announce(this.movedLabel, box);
 
@@ -1625,6 +1648,7 @@ export class GwAnnotationPicture extends GwElement {
       if (
         from === undefined ||
         way === undefined ||
+        (comment !== undefined && !this.#changeable(comment)) ||
         (own !== undefined && !element.hasAttribute("data-movable"))
       ) {
         return;
@@ -1893,10 +1917,7 @@ export class GwAnnotationPicture extends GwElement {
       const painted = this.#painted();
       const [across = 0, down = 0] = way;
 
-      const from =
-        comment !== undefined && editable(comment)
-          ? comment.target.box
-          : pending;
+      const from = this.#changeable(comment) ? comment.target.box : pending;
 
       if (from === undefined || painted === undefined) return;
 
