@@ -5,7 +5,8 @@
  * reaching it by Tab with no search field, where it's one stop with a ring.
  * The active option is always a drawn row that says it's active, and Enter
  * picks the one that was showing as active, or nothing when none was. Rows
- * never overlap, a key that moves leaves the active one wholly in view, and
+ * never overlap or spill, also at 200% text, a key that moves leaves the
+ * active one wholly in view, and
  * with `no-initial-active` a reset leaves none active. `mise run test` runs
  * it.
  *
@@ -23,6 +24,8 @@ type Act =
   | { readonly op: "tab"; readonly key: string }
   /** The app swaps in the first `count` options, as async results arriving do. */
   | { readonly op: "options"; readonly count: number }
+  /** The person changes their text size, to `percent` of the default. */
+  | { readonly op: "text"; readonly percent: number }
   /** The app sets how it behaves, then shows it again. */
   | {
       readonly op: "reset";
@@ -124,6 +127,25 @@ const list = browser<void, Act, string>({
       return;
     }
 
+    if (action.op === "text") {
+      await page.evaluate(async (percent) => {
+        document.documentElement.style.fontSize = `${percent}%`;
+
+        // The list hears of it in the next resize observations, and places
+        // its rows in a frame tear runs after this returns
+        await new Promise<void>((resolve) => {
+          const seen = new ResizeObserver(() => {
+            seen.disconnect();
+            resolve();
+          });
+
+          seen.observe(document.body);
+        });
+      }, action.percent);
+
+      return;
+    }
+
     if (action.op === "reset") {
       await page.evaluate(async ({ wrap, noInitialActive }) => {
         const element = document.querySelector("gw-option-list");
@@ -207,11 +229,17 @@ const list = browser<void, Act, string>({
 
       const covered = drawn.find((item, index) => {
         const next = drawn[index + 1];
+        const own = item.getBoundingClientRect();
 
+        // What's in a row stays within it, and rows stay clear of each other
         return (
-          next !== undefined &&
-          item.getBoundingClientRect().bottom >
-            next.getBoundingClientRect().top + 1
+          [...item.children].some((child) => {
+            const box = child.getBoundingClientRect();
+
+            return box.top < own.top - 1 || box.bottom > own.bottom + 1;
+          }) ||
+          (next !== undefined &&
+            own.bottom > next.getBoundingClientRect().top + 1)
         );
       });
 
@@ -290,6 +318,7 @@ export default test<Step, State, { ui: typeof list }>({
     ...["ArrowDown", "Home", "End", "Enter"].map((key) =>
       step({ op: "tab", key }),
     ),
+    ...[100, 200].map((percent) => step({ op: "text", percent })),
     ...[3, 12, options.length].map((count) => step({ op: "options", count })),
     ...[false, true].flatMap((wrap) =>
       [false, true].map((noInitialActive) =>
@@ -396,7 +425,7 @@ export async function mount(root: HTMLElement) {
   element.setAttribute("foldable", "");
   element.setAttribute("focus-search", "always");
   element.setAttribute("options", JSON.stringify(options));
-  element.style.height = "320px";
+  element.style.height = "400px";
   // Narrow, so the long labels wrap
   element.style.width = "260px";
   // Short enough to keep its height with the search field or without
