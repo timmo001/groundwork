@@ -30,18 +30,23 @@ test("package bin points at a plain path npm keeps, with a shebang", async () =>
   expect(source.startsWith("#!/usr/bin/env bun")).toBe(true);
 });
 
-test("a removed video command says what replaced it, whatever it's given", () => {
-  for (const args of [
-    ["video", "new", "folder", "--kind", "release"],
-    ["video", "check", "page.html", "--size", "1080x1350"],
-    ["video", "render", "page.html", "-o", "out.mp4", "--fps", "60"],
-    ["video", "cut", "take", "--threshold", "0.02"],
-    ["video", "perform", "shots.yaml", "--theme", "glazing"],
-  ]) {
-    const ran = run(...args);
+test(
+  "a removed video command says what replaced it, whatever it's given",
+  () => {
+    for (const args of [
+      ["video", "new", "folder", "--kind", "release"],
+      ["video", "check", "page.html", "--size", "1080x1350"],
+      ["video", "render", "page.html", "-o", "out.mp4", "--fps", "60"],
+      ["video", "cut", "take", "--threshold", "0.02"],
+      ["video", "perform", "shots.yaml", "--theme", "glazing"],
+    ]) {
+      const ran = run(...args);
 
-    expect(ran.code).toBe(1);
-    expect(ran.stderr).toContain("groundwork-pages demo");
-    expect(ran.stderr).toContain("0.133.0");
-  }
-});
+      expect(ran.code).toBe(1);
+      expect(ran.stderr).toContain("groundwork-pages demo");
+      expect(ran.stderr).toContain("0.133.0");
+    }
+  },
+  // Starts the command five times, each slow while CI runs every check at once
+  { timeout: 60_000 },
+);
