@@ -205,7 +205,7 @@ Each frame takes:
 | `scaleBelow` | Scales only below this much room, for an app that can draw narrower than `width` first |
 | `scaledHeight` | The height in pixels the app is drawn at once scaled |
 
-The `note` slot adds a line under the frames and `clip` takes a recorded clip under the stage. `--gw-demo-stage-height` sets the frames' height. Without JavaScript there are no frames, so the status line and the note go too, leaving the full demo link and the clip.
+The `note` slot adds a line under the frames and `clip` takes a recorded clip under the stage. `--gw-demo-stage-height` sets the frames' height. Without JavaScript there are no frames, so the status line and the note go too, leaving the full demo link and the clip. A [`DemoVideo`](/workflow/app-demos#video) in the slot is centered under the demo where the window's height keeps it narrower than the column, and `--gw-demo-video-margin: 0` keeps it at the start.
 
 Two frames sit side by side with room for them and stack without it, with a wide frame that's only for watching on top. The second frame loads once the first says it's ready, or after five seconds, so the first press isn't held up.
 
