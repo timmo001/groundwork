@@ -528,13 +528,54 @@ const sizingRules = frames
     document.addEventListener(type, aim, true);
   }
 
+  /**
+   * What skipping the demo lands on: the first thing after it that the
+   * keyboard reaches, such as a link under it or the next heading's, or a
+   * heading with no link of its own. The stage's end when the page stops
+   * there.
+   */
+  const pastStage = (end: HTMLElement) => {
+    const next = htmlElements(
+      document,
+      "h1, h2, h3, h4, h5, h6, a[href], button, input, select, textarea, summary, video[controls], [tabindex]",
+    ).find((element) => {
+      const heading = element.matches("h1, h2, h3, h4, h5, h6");
+
+      return (
+        (end.compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING) !==
+          0 &&
+        (heading
+          ? !element.querySelector("a[href]")
+          : element.tabIndex >= 0 && !element.matches(":disabled")) &&
+        element.checkVisibility({ checkVisibilityCSS: true }) &&
+        !element.closest("[inert]")
+      );
+    });
+
+    // A heading takes the focus only while it has it
+    if (next && !next.matches("[tabindex]") && next.tabIndex < 0) {
+      next.tabIndex = -1;
+
+      next.addEventListener("blur", () => next.removeAttribute("tabindex"), {
+        once: true,
+      });
+    }
+
+    return next ?? end;
+  };
+
   document.addEventListener("click", (event) => {
     pressed(event, "[data-gw-stage-reset]")?.hit.run();
     pressed(event, "[data-gw-stage-go]")?.hit.go();
 
     const skip = pressed(event, "[data-gw-stage-skip]");
 
-    if (skip) htmlElements(skip.hit.stage, ".gw-stage-end")[0]?.focus();
+    if (skip) {
+      const [end] = htmlElements(skip.hit.stage, ".gw-stage-end");
+
+      if (end) pastStage(end).focus();
+    }
 
     const quick = pressed(event, "[data-gw-stage-quick]");
 
