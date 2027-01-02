@@ -126,10 +126,11 @@ const styles = css`
       var(--gw-annotation-color, #3f62ae)
     );
     --edge: var(--gw-annotation-picture-edge, #fff);
-    --halo: var(--gw-annotation-picture-halo, rgb(8 14 34 / 0.55));
+    /* A dark blue rim, which reads as part of the line */
+    --halo: var(--gw-annotation-picture-halo, rgb(12 26 72 / 0.65));
   }
 
-  /* The color with a thin light edge and a soft dark one: one of the three is
+  /* The color with a thin light edge and a thin dark one: one of the three is
      seen on any picture. Presses go through to the picture, so its menu and long
      press stay the picture's */
   .box {
@@ -140,16 +141,14 @@ const styles = css`
        color and a shadow show */
     box-shadow:
       inset 0 0 0 1px var(--edge),
-      0 0 0 1px var(--halo),
-      0 0 4px 1px color-mix(in srgb, var(--halo) 45%, transparent);
+      0 0 0 1px var(--halo);
     scroll-margin-block: var(--gw-space-8) 6rem;
   }
 
-  /* The open one stands out, without hiding what it's on */
+  /* The open one stands out by its weight, leaving the picture's colors alone */
   .box[data-open] {
     z-index: 1;
     border-width: 3px;
-    background: color-mix(in srgb, var(--color) 8%, transparent);
   }
 
   .layer:has(.box[data-open]:not([hidden])) .box:not([data-open]) {
@@ -166,7 +165,7 @@ const styles = css`
     border: 2px solid var(--color);
     border-radius: 50%;
     background: var(--edge);
-    box-shadow: 0 0 3px 1px var(--halo);
+    box-shadow: 0 0 0 1px var(--halo);
     pointer-events: auto;
     touch-action: none;
   }
@@ -316,7 +315,7 @@ const clamp = (value: number, from: number, to: number) =>
  * @cssprop --gw-annotation-color - The color of boxes and marks. Defaults to `#3f62ae` in every theme.
  * @cssprop --gw-annotation-picture-line - A box's line and a handle's ring. Defaults to `--gw-annotation-color`.
  * @cssprop --gw-annotation-picture-edge - The light edge beside a box's line, and a handle's fill. Defaults to `#fff`.
- * @cssprop --gw-annotation-picture-halo - The soft dark edge around them. Defaults to `rgb(8 14 34 / 0.55)`.
+ * @cssprop --gw-annotation-picture-halo - The dark edge around them. Defaults to `rgb(12 26 72 / 0.65)`.
  * @cssprop --gw-annotation-picture-radius - A box's corners. Defaults to `0.5rem`.
  * @cssprop --gw-annotation-picture-handle-size - A handle's size. Defaults to `0.875rem`.
  * @cssprop --gw-annotation-picture-button-scale - Scales Comment here. Defaults to `1`.

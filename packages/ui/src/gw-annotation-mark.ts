@@ -35,7 +35,7 @@ const styles = css`
       var(--gw-annotation-color, #3f62ae)
     );
     --ring: var(--gw-annotation-mark-ring, #fff);
-    --halo: var(--gw-annotation-mark-halo, rgb(8 14 34 / 0.55));
+    --halo: var(--gw-annotation-mark-halo, rgb(12 26 72 / 0.65));
     position: relative;
     display: inline-grid;
     place-items: center;
@@ -48,9 +48,7 @@ const styles = css`
        on any picture */
     border: 2px solid var(--ring);
     border-radius: var(--gw-annotation-mark-radius, 999px);
-    box-shadow:
-      0 0 0 1px var(--halo),
-      0 1px 4px 1px color-mix(in srgb, var(--halo) 45%, transparent);
+    box-shadow: 0 0 0 1px var(--halo);
     background: var(--color);
     color: var(--gw-annotation-mark-color, #fff);
     font-family: var(--gw-font-sans);
@@ -79,8 +77,7 @@ const styles = css`
   :host([data-active]) .mark {
     box-shadow:
       0 0 0 3px color-mix(in srgb, var(--color) 45%, transparent),
-      0 0 0 4px var(--halo),
-      0 1px 6px 4px color-mix(in srgb, var(--halo) 45%, transparent);
+      0 0 0 4px var(--halo);
   }
 
   /* Hollow: the color and white change places */
@@ -91,8 +88,7 @@ const styles = css`
     color: var(--color);
     box-shadow:
       0 0 0 1px var(--ring),
-      0 0 0 2px var(--halo),
-      0 1px 4px 2px color-mix(in srgb, var(--halo) 45%, transparent);
+      0 0 0 2px var(--halo);
   }
 
   :host([state="unplaced"]) .mark {
@@ -170,7 +166,7 @@ const styles = css`
  * @cssprop --gw-annotation-mark-background - A draft's fill, and a sent mark's number and edge. Defaults to `--gw-annotation-color`.
  * @cssprop --gw-annotation-mark-color - A draft's number. Defaults to `#fff`.
  * @cssprop --gw-annotation-mark-ring - The light edge around it. Defaults to `#fff`.
- * @cssprop --gw-annotation-mark-halo - The soft dark edge around that. Defaults to `rgb(8 14 34 / 0.55)`.
+ * @cssprop --gw-annotation-mark-halo - The dark edge around that. Defaults to `rgb(12 26 72 / 0.65)`.
  */
 export class GwAnnotationMark extends GwElement {
   static override properties = {
