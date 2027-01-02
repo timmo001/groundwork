@@ -14,6 +14,7 @@ import {
 } from "./annotation-box.js";
 import type { Rect } from "./annotation-box.js";
 import { pictureName, pictureOf } from "./annotation-picture.js";
+import { Words, wordsStyles, type Drawn } from "./annotation-words.js";
 import type { Box, Comment, Picture } from "./annotation.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-annotation-mark.js";
@@ -146,7 +147,8 @@ const styles = css`
   }
 
   /* The open one stands out by its weight, leaving the picture's colors alone */
-  .box[data-open] {
+  .box[data-open],
+  .box[data-lit] {
     z-index: 1;
     border-width: 3px;
   }
@@ -346,7 +348,7 @@ export class GwAnnotationPicture extends GwElement {
     failedLabel: { attribute: "failed-label" },
   } as const;
 
-  static override styles = [base, styles];
+  static override styles = [base, styles, wordsStyles];
 
   /** The comments to draw, those on other pictures left out by their hash. */
   declare comments: readonly Comment[];
@@ -371,6 +373,11 @@ export class GwAnnotationPicture extends GwElement {
     type: "button",
     class: "target",
     part: "target",
+  });
+
+  readonly #words = new Words(this, (id) => {
+    this.#activate(id);
+    this.dispatchEvent(composed("annotation-open", { id }));
   });
 
   readonly #here = h("gw-button", { class: "here", part: "here" });
@@ -531,7 +538,7 @@ export class GwAnnotationPicture extends GwElement {
   }
 
   protected override create(root: ShadowRoot | HTMLElement) {
-    root.append(this.#slot, this.#layer);
+    root.append(this.#slot, this.#layer, this.#words.element);
 
     this.#slot.addEventListener("slotchange", () => {
       if (this.#given === undefined) this.#watch(this.#slotted());
@@ -777,6 +784,7 @@ export class GwAnnotationPicture extends GwElement {
     );
 
     const taken: { x: number; y: number }[] = [];
+    const drawn: Drawn[] = [];
     const rtl = getComputedStyle(this).direction === "rtl";
     let handled: { box: Box; marked: boolean } | undefined;
 
@@ -801,9 +809,16 @@ export class GwAnnotationPicture extends GwElement {
 
       mark.style.left = `${at.x}px`;
       mark.style.top = `${at.y}px`;
+      drawn.push({ comment, rect, at, box });
 
       if (movable) handled = { box: comment.target.box, marked: true };
     }
+
+    this.#words.draw(
+      drawn,
+      painted,
+      this.#marks.values().next().value?.offsetWidth || 24,
+    );
 
     const pending = this.#pending;
 
