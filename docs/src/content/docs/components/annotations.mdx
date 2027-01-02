@@ -11,7 +11,8 @@ browser until they're sent.
 ## Try it
 
 Drag a box on the picture with a mouse, or press or tap it and then **Comment
-here**. Type, and press **Comment** or Ctrl+Enter (Cmd+Enter on a Mac). The
+here**. Type, and press **Comment** or Ctrl+Enter (Cmd+Enter on a Mac). It
+opens with a few comments already on it. The
 order screen is made up, and the send only pretends. **Open large** shows the
 same comments in the [image viewer](/components/image-viewer). **Change the
 picture** shows what happens to a comment whose picture is gone: it says it
@@ -19,7 +20,7 @@ couldn't be placed and shows what you marked.
 
 <Demo id="annotations" layout="stack">
   <div data-annotation-demo>
-    <gw-annotation-picture name="order-screen.svg" style={{ maxWidth: "25rem" }}>
+    <gw-annotation-picture name="order-screen.svg" style={{ maxWidth: "48rem" }}>
       <img data-no-zoom="" alt="A made-up order screen" style={{ width: "100%", margin: 0 }} />
     </gw-annotation-picture>
     <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--gw-space-2)", alignItems: "center", marginBlock: "var(--gw-space-3)" }}>
@@ -116,14 +117,38 @@ pictureAnnotations({
 A new box has corner handles. The arrows move it, Shift with the arrows sizes
 it, and Esc drops it. Nothing is kept until the comment has something in it.
 
-A kept box gets its handles back when its mark is pressed or focused. Drag
-inside it to move it, or a corner to size it, where its mark is one of the
-corners. A sent comment stays where it was made and can't be moved. Where two
-marks would cover each other, one sits beside its corner, and the one under
-the pointer or in focus comes to the front.
+A kept box gets its handles back when its mark or words are pressed or
+focused. Drag inside it to move it, or a corner to size it, where its mark is
+one of the corners. The arrows move it too, from its words. A sent comment
+stays where it was made and can't be moved. Where two marks would cover each
+other, one sits beside its corner, and the one under the pointer or in focus
+comes to the front.
 
 A long press and a right click on the picture stay the page's own. Set
 `disabled` to take the comments away.
+
+### What each one says
+
+From 38rem wide (608px at the usual text size, measured on the element and not
+the window), the words sit in a column beside the picture, each level with its
+box and pushed down where they would overlap. A long one is cut at four lines,
+and pressing it opens the whole comment. A narrower picture has them in a
+numbered list under it, in full. With no comments there's no column, and the
+picture has its full width.
+
+Room for the column is made once a comment is written, as its card closes, and
+never while a box is drawn, placed or moved, or a card is open, so the picture
+doesn't move under a pointer. It's taken back when the last comment goes.
+
+Pointing at words, or focusing them, lights up their box, and the other way
+round. Pressing them opens the card, as pressing the number does, and the words
+step out of the column while the card has them. A thumbs up with nothing typed
+says so beside its thumb. Sending, sent, couldn't send and couldn't place are
+said under the words, and a comment that couldn't be placed comes after the
+others, as it has no box to be level with.
+
+`--gw-annotation-picture-words-width` sets the column's width, and
+`::part(word)` and `::part(word-text)` style the words.
 
 ### In the image viewer
 
@@ -147,6 +172,10 @@ wheel, a pinch, the keys and the zoom button still zoom. A mouse drag draws, so
 the wheel or a finger moves a zoomed picture. Previous and Next on the bar turn
 to the picture a comment is on. Closing the viewer closes the card and keeps
 what was typed.
+
+The words are bubbles by the numbers here, off the boxes where there's room,
+and one with none shows while its box or number is pointed at. On a phone only
+the selected comment's words show.
 
 ### More than one picture
 
@@ -234,10 +263,13 @@ Comment: Put Rye first.
 ## Accessibility and other languages
 
 Every mark is a button in the page, named with its number and state, and its row
-in the list says the same state. A picture has one more button, to mark a spot
+in the list says the same state. Where a picture shows its words, those are
+each comment's one stop: a list, named for the picture, of buttons that say the
+number, the state and the words, and the marks on the picture are left to the
+pointer. A picture has one more button, to mark a spot
 on it from the keyboard or a screen reader, and says where a box is as it's
 placed and moved. Sent and failed sends are announced. Esc closes the card,
-which gives the focus back to the mark. Every word is a `*-label` attribute on
+which gives the focus back. Every word is a `*-label` attribute on
 its element. The list's words for a state are its `comment-draft-label`,
 `comment-sending-label`, `comment-sent-label` and `comment-failed-label`, which
 `pictureAnnotations` takes from the pictures' `draft-label`, `sending-label`,

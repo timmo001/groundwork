@@ -144,6 +144,19 @@ const { theme = "base", layout = "row", id } = Astro.props;
     min-block-size: 8rem;
   }
 
+  /* The comments demo's picture, with its words beside it or, narrow, under it,
+     before script draws them */
+  #demo-annotations :global(gw-annotation-picture:not([slot])) {
+    display: block;
+    min-block-size: 13.5rem;
+  }
+
+  @media (width < 43rem) {
+    #demo-annotations :global(gw-annotation-picture:not([slot])) {
+      min-block-size: 21.125rem;
+    }
+  }
+
   /* So does the library that draws a diff's lines */
   #demo-diff :global(gw-diff) {
     min-block-size: 35.5rem;

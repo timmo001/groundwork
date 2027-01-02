@@ -5,7 +5,9 @@
  *
  * @module
  */
+import { commentPictures, pictureOf } from "@timmo001/groundwork-ui/annotation-picture.js";
 import { pictureAnnotations } from "@timmo001/groundwork-ui/annotation-picture-session.js";
+import { PictureBoxSchema } from "@timmo001/groundwork-ui/annotation-schema.js";
 import { CommentStore } from "@timmo001/groundwork-ui/annotation-store.js";
 
 const name = "order-screen.svg";
@@ -20,10 +22,43 @@ const loaves = (names: readonly string[]) =>
 
 const screen = (names: readonly string[]) =>
   `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" font-family="sans-serif" font-size="14" fill="#2b2417"><rect width="400" height="240" fill="#f4efe7"/><text x="20" y="38" font-size="20" font-weight="bold">Saturday order</text>${loaves(names)}<rect x="20" y="180" width="360" height="36" rx="18" fill="#2e5e50"/><text x="200" y="203" text-anchor="middle" fill="#fff">Send order</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 400 240" font-family="sans-serif" font-size="14" fill="#2b2417"><rect width="400" height="240" fill="#f4efe7"/><text x="20" y="38" font-size="20" font-weight="bold">Saturday order</text><text x="380" y="38" text-anchor="end" fill="#6b5f49">Closes 4 pm Friday</text>${loaves(names)}<rect x="20" y="180" width="360" height="36" rx="18" fill="#2e5e50"/><text x="200" y="203" text-anchor="middle" fill="#fff">Send order</text></svg>`,
   )}`;
 
 const versions = [screen(["Sourdough", "Rye", "Buns"]), screen(["Rye", "Sourdough", "Buns"])] as const;
+
+// What the demo opens with, in the picture's own 400 by 240
+const said = [
+  { text: "Put Rye first. It sells out before ten.", box: [139, 64, 122, 96] },
+  { text: "Make the cut-off bolder, people miss it.", box: [250, 20, 136, 26] },
+  { text: "Show the total on this button.", box: [14, 174, 372, 48] },
+] as const;
+
+// Put on the picture once, where there are none yet, before it shows, so it
+// opens with them in place
+const sample = async (store: CommentStore, where: string) => {
+  await store.ready;
+
+  if (store.comments.length > 0) return;
+
+  const image = new Image();
+
+  image.src = versions[0];
+  await image.decode();
+
+  const shown = await pictureOf(image, name);
+
+  for (const {
+    text,
+    box: [x, y, width, height],
+  } of said) {
+    const box = { x: x / 400, y: y / 240, width: width / 400, height: height / 240 };
+    const target = PictureBoxSchema.make({ picture: shown, box });
+    const comment = store.draft({ target, where: where.replace("{name}", name) });
+
+    await store.save({ ...comment, text }, await commentPictures(image, box));
+  }
+};
 
 // The demo's own part, rather than the viewer's
 const own = <Tag extends keyof HTMLElementTagNameMap>(root: HTMLElement, tag: Tag) =>
@@ -51,10 +86,11 @@ const fill = (root: HTMLElement) => {
 
   // A store each for the page and the viewer, which keep in step by themselves
   const subject = "groundwork-docs:annotations";
+  const store = new CommentStore(subject);
 
   pictureAnnotations({
     pictures: [picture],
-    store: new CommentStore(subject),
+    store,
     card,
     bar,
     send,
@@ -74,7 +110,9 @@ const fill = (root: HTMLElement) => {
     });
   }
 
-  image.src = versions[0];
+  void sample(store, picture.whereLabel).finally(() => {
+    image.src = versions[0];
+  });
   open?.addEventListener("click", () => viewer.show([{ src: image.src, name }]));
   change?.addEventListener("click", () => {
     image.src = image.src === versions[0] ? versions[1] : versions[0];
