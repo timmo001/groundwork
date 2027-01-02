@@ -58,7 +58,7 @@ const usage = `Usage:
   groundwork-pages video render <page.html> -o <out.mp4> [--fps 60] [--size 1920x1080] [--theme id] [--mode dark|darker|light] [--data file.json]
   groundwork-pages demo <docs/demos/slug.demo.yml> [--base <address>]
   groundwork-pages demo check [folder]
-  groundwork-pages demo new <slug>
+  groundwork-pages demo new <slug> [terminal]
 
 Link options set the page's link preview (Open Graph and Twitter tags, from
 its title and description): --url <address> where it's published, --image
@@ -71,8 +71,9 @@ Video sizes: 1920x1080 (landscape, 16:9, the default), 1080x1350 (portrait,
 4:5) and 1080x1920 (vertical, 9:16), by name or as <width>x<height>.
 Video needs Bun on PATH, Chromium and ffmpeg. Run "video perform --help" for
 performed walkthrough options (Linux/Hyprland, gpu-screen-recorder, auto-editor).
-"demo" makes a captioned video of a web page from a file; it needs Chromium,
-ffmpeg, Vulkan and Bloodshot, and --base sets where its files will be served.`;
+"demo" makes a captioned video of a web page or a terminal from a file; it needs
+Chromium, ffmpeg, Vulkan and Bloodshot, a terminal demo also termctrl, and
+--base sets where its files will be served.`;
 
 const videoPerformUsage = `Usage:
   groundwork-pages video perform <shot-list.json|yaml> [-o dir] [options]

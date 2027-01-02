@@ -25,7 +25,7 @@ Stay with still screenshots, a table or a `gw-compare` page (`groundwork-pages`)
 
 ## 2. Capture the real thing
 
-For a tour of an app's web page (a captioned video with a title card, for its docs or a release), don't capture by hand: write `docs/demos/<slug>.demo.yml` (`groundwork-pages demo new <slug>`) and run `groundwork-pages demo <file> --base <address>`. It records, renders, checks and writes the manifest; follow [Demo videos](https://groundwork.timmo.dev/workflow/demo-videos), and commit the manifest only after the files are uploaded. The rest of this skill is for clips that explain a change.
+For a tour of an app's web page or a terminal (a captioned video with a title card, for its docs or a release), don't capture by hand: write `docs/demos/<slug>.demo.yml` in the project's Git repository (`groundwork-pages demo new <slug>` starts a web one, `demo new <slug> terminal` a terminal one) and run `groundwork-pages demo <file> --base <address>`. It records, renders, checks and writes the manifest. A terminal demo also needs termctrl 1.2.1, and fetches Geist Mono itself. Follow [Demo videos](https://groundwork.timmo.dev/workflow/demo-videos), and commit the manifest only after the files are uploaded. The rest of this skill is for clips that explain a change.
 
 - Make it from a real case: the real page or element, captured the same way on both sides, with the numbers and events read from the capture (the 44 px a paragraph moved, the `dismiss` events a click fired), never estimated.
 - Size or crop the app or page before recording (browser zoom or text size) and keep that scale fixed. Do not rely on animated zoom inside the video.

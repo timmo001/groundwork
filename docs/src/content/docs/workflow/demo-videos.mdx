@@ -10,7 +10,7 @@ search:
     - Bloodshot
 ---
 
-`groundwork-pages demo` records an app's web page from a file that says what to press, and makes a video with a title card, captions, the pointer and key caps. The app's real controls are pressed in a headless browser[^playwright], so the clip is made again after a change rather than recorded again by hand.
+`groundwork-pages demo` records an app's web page or a terminal from a file that says what to press or type, and makes a video with a title card, captions and key caps. The app's real controls are pressed in a headless browser[^playwright], with the pointer shown, and a terminal demo runs in a real shell, so the clip is made again after a change rather than recorded again by hand.
 
 ## Video or live demo [#when]
 
@@ -21,7 +21,7 @@ Web pages and [terminals](#terminals) are recorded.
 
 ## The demo file [#demo-file]
 
-A demo is `docs/demos/<slug>.demo.yml` in the project's own repository. The slug is lowercase letters, digits and hyphens, as it names the files. Start one with comments in place:
+A demo is `docs/demos/<slug>.demo.yml` in the project's own Git repository, which the command needs, so run `git init` first in a new folder. The slug is lowercase letters, digits and hyphens, as it names the files. Start one with comments in place:
 
 ```sh
 bunx @timmo001/groundwork-pages demo new example
@@ -97,7 +97,7 @@ views:
 | ----------- | ------------------------------------------------------------------------------------- |
 | `do`        | [Actions](#actions), in the order they happen. It can be empty                        |
 | `view`      | The view it happens in. Defaults to the step before's, or the first                   |
-| `caption`   | The line under the picture. A step without one keeps the last                         |
+| `caption`   | The line under the picture, on one line. A step without one keeps the last            |
 | `highlight` | A target ringed for a second or two before the actions                                |
 | `hold`      | How long to stay after, in seconds. Defaults to 1. It's the only time written by hand |
 
@@ -154,12 +154,15 @@ The outer fields and a step's `id`, `caption` and `hold` are as above. `site`, `
 
 A command that fails stops the recording, names the step and leaves a picture of the terminal in `.out/`, as does a wait that lasts a minute. To clear the screen between steps without showing it, use `keys: { press: [Control+l], show: false }`.
 
-The recording starts in an empty folder with a temporary `HOME`, a `$` prompt and none of your environment. `PATH` is the system's folders and `$HOME/.local/bin`, so a `setup` script links anything else there. A command that looks up the account or the machine, such as `ls -l`, `whoami` or `hostname`, still shows the real ones.
+The recording starts in an empty folder with a temporary `HOME`, a `$` prompt and none of your environment. `PATH` is the system's folders and `$HOME/.local/bin`, so a `setup` script links anything else there.
 
-The colors are the demo's theme and mode, and the text its mono font. A terminal demo needs, besides what [every demo does](#needs):
+The shell runs as a user called `demo` on a machine called `demo`, so `whoami`, `hostname`, `id` and `ls -l` say that instead of your names. This takes Linux's user namespaces, `unshare` and `hostname`. Without them, as on macOS or a hardened Linux, the command says your real names can show. As `demo`, files that aren't yours belong to `nobody` and `sudo` doesn't work. A link that `setup` made still shows where it points, and `setup` itself runs as you.
+
+The colors are the demo's theme and mode, and the text its mono font. Emoji come out blank. A terminal demo needs, besides what [every demo does](#needs):
 
 - termctrl 1.2.1 exactly, such as with `mise use -g cargo:terminal-control@1.2.1`.
-- The theme's mono font installed as `.ttf` or `.otf`, such as [Geist Mono](https://github.com/vercel/geist-font)[^geist] for the base theme, and fontconfig to find it.
+- fontconfig, to find the font.
+- The theme's mono font. The base theme's, [Geist Mono](https://github.com/vercel/geist-font)[^geist], is fetched for you from its 1.10.0 release, checked, and kept with its license in `~/.cache/groundwork/` (or under `XDG_CACHE_HOME`), so only the first run needs the network for it. Nothing is installed. Another theme's has to be installed as `.ttf` or `.otf`.
 
 ## Make it [#command]
 
@@ -225,7 +228,7 @@ docs-kit's [`<DemoVideo>`](/workflow/app-demos#video) takes the video, poster, c
 
 Agents reading the page's Markdown get the title as a link to the video, the caption and the transcript. A missing manifest, an unknown name or a missing field stops the build, and for an unknown name it says which names there are.
 
-The manifest also has the clip's `length` in seconds, its `size` in bytes, when it was `made`, and a `hash` of the demo file, its sound and what it watches. To read it elsewhere, take its schema from the package:
+The manifest also has the clip's `length` in seconds, its `size` in bytes, when it was `made`, and a `hash` of the demo file, its sound, its setup script and what it watches. To read it elsewhere, take its schema from the package:
 
 ```ts
 import { decodeDemoManifest } from "@timmo001/groundwork-pages/demo";
@@ -237,7 +240,7 @@ import { decodeDemoManifest } from "@timmo001/groundwork-pages/demo";
 bunx @timmo001/groundwork-pages demo check
 ```
 
-It names each clip whose demo file, sound or watched files changed since it was made, and each demo file with no clip, without recording anything. It exits with an error when there's one. A change that `watch` doesn't cover isn't seen.
+It names each clip whose demo file, sound, setup script or watched files changed since it was made, and each demo file with no clip, without recording anything. It exits with an error when there's one. A change that `watch` doesn't cover isn't seen.
 
 [^playwright]: The browser is driven with [Playwright](https://playwright.dev), by Microsoft.
 
