@@ -12,6 +12,7 @@ import { extname, join, resolve, sep } from "node:path";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
 import type { Action, DemoStep, DemoView, WebDemo } from "./demo-file.ts";
+import { untilPressable } from "./demo-ready.ts";
 import { hold, must } from "./demo-run.ts";
 import { launchVideoBrowser } from "./video-browser.ts";
 
@@ -647,20 +648,24 @@ const performer = (session: Session) => {
    * Also waits until nothing covers the point to be pressed, which a raw
    * pointer wouldn't notice.
    */
+  const pressableAt = (
+    target: Locator,
+    where: string,
+    from: readonly [number, number],
+    settle: boolean,
+  ) =>
+    naming(`${where}: waiting for it to take a press`, () =>
+      untilPressable(target, { from, settle, timeout: limit }),
+    );
+
   const takes = async (
     selector: string,
     where: string,
     from: readonly [number, number] = [0.5, 0.5],
   ) => {
-    const { target, box: found } = await reach(selector, where);
+    const { target } = await reach(selector, where);
 
-    await naming(`${where}: waiting for it to take a press`, () =>
-      target.click({
-        trial: true,
-        timeout: limit,
-        position: { x: found.width * from[0], y: found.height * from[1] },
-      }),
-    );
+    await pressableAt(target, where, from, true);
 
     return { target, box: await boxOf(target, where) };
   };
@@ -671,11 +676,14 @@ const performer = (session: Session) => {
 
     if (touch) {
       await sleep(0.4);
+      await pressableAt(found.target, where, [0.5, 0.5], false);
       notes.presses.push({ t: now(), ...toClip(to.x, to.y) });
       await page.touchscreen.tap(to.x, to.y);
     } else {
       await moveTo(to.x, to.y, 0.7);
       await sleep(0.25);
+      // Nothing may have come over it while the pointer went to it.
+      await pressableAt(found.target, where, [0.5, 0.5], false);
 
       // The control may have moved while the pointer went to it.
       const after = center(await boxOf(found.target, where));
@@ -708,6 +716,7 @@ const performer = (session: Session) => {
 
     if (touch) {
       await sleep(0.4);
+      await pressableAt(found.target, where, action.from, false);
       notes.presses.push({ t: now(), ...toClip(from.x, from.y) });
       await touching("touchStart", [from]);
 
@@ -720,6 +729,7 @@ const performer = (session: Session) => {
     } else {
       await moveTo(from.x, from.y, 0.7);
       await sleep(0.2);
+      await pressableAt(found.target, where, action.from, false);
       notes.presses.push({ t: now(), ...toClip(from.x, from.y) });
       down = true;
       await page.mouse.down();
