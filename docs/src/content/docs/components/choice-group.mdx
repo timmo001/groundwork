@@ -43,7 +43,7 @@ The image viewer is connected under [Pictures](#pictures).
 | Attribute            | Values                                                                                                                                              |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `label`              | The group's name, shown above it. `label-hidden` keeps it for assistive technology only                                                             |
-| `options`            | JSON: `[{ "value", "label", "description", "picture", "recommended", "disabled", "reason" }]`, or set the property. `picture` is `{ "src", "alt" }` |
+| `options`            | JSON: `[{ "value", "label", "description", "picture", "recommended", "disabled", "reason", "separator", "group" }]`, or set the property. `picture` is `{ "src", "alt" }` |
 | `value`              | The picked choice                                                                                                                                   |
 | `multiple`, `values` | Picks several, as checkboxes. `values` is the picked ones                                                                                           |
 | `name`               | The form field name                                                                                                                                 |
@@ -116,6 +116,60 @@ Where the component itself is narrower than `picture-inside-below` (`220`, in pi
   <gw-image-viewer></gw-image-viewer>
 </Demo>
 
+## Code in the words
+
+A `label`, `description` or `reason` is a string, or a list of parts, each a string or `{ "code": "…" }`, for a path or a command in the code font. Parts are joined as they are, so keep the spaces in the strings. They're always set as text, never read as HTML or Markdown, so words an app didn't write itself, such as what an agent asked for, stay as they came. The buttons and events that name a choice use its words alone.
+
+<Demo id="choice-group-code" layout="stack">
+  <gw-choice-group
+    label="Let the agent reach this folder?"
+    value="once"
+    options='[{"value":"once","label":"Allow once"},{"value":"folder","label":["Always allow reaching ",{"code":"~/repos/sensor-firmware"}," in sam/weather-station"],"description":["Reading and changing files under ",{"code":"~/repos/sensor-firmware"}]},{"value":"push","label":["Always allow ",{"code":"git push origin main"}],"disabled":true,"reason":["Pushes to ",{"code":"main"}," are always asked"]}]'
+  ></gw-choice-group>
+</Demo>
+
+```ts
+choices.options = [
+  {
+    value: "folder",
+    label: [
+      "Always allow reaching ",
+      { code: "~/repos/sensor-firmware" },
+      " in sam/weather-station",
+    ],
+  },
+];
+```
+
+## Groups
+
+`separator` draws a line above a choice, with nothing above the first. Choices in a row with the same `group` are listed together under it as a heading, after a line. Both work as they do on a [menu's items](/components/menu-button), and it stays one set of radios or checkboxes: arrow keys cross the lines and there's one answer. Pictured choices sit side by side within each group.
+
+<Demo id="choice-group-groups" layout="stack">
+  <gw-choice-group
+    label="Let the agent push?"
+    value="once"
+    options='[{"value":"once","label":"Allow once"},{"value":"no","label":"Don&#39;t allow"},{"value":"session","label":"Allow until this session ends","separator":true},{"value":"project","label":"Always allow in sam/weather-station","group":"From now on"},{"value":"everywhere","label":"Always allow in every project","group":"From now on"}]'
+  ></gw-choice-group>
+</Demo>
+
+```html
+<gw-choice-group
+  label="Let the agent push?"
+  value="once"
+  options='[
+  {"value":"once","label":"Allow once"},
+  {"value":"no","label":"Don&#39;t allow"},
+  {"value":"session","label":"Allow until this session ends",
+   "separator":true},
+  {"value":"project","label":"Always allow in sam/weather-station",
+   "group":"From now on"},
+  {"value":"everywhere","label":"Always allow in every project",
+   "group":"From now on"}
+]'
+></gw-choice-group>
+```
+
 ## Your own detail
 
 Put more under a choice's description with the `detail-` slot for its value. A link or control in it does only its own job, and pressing the rest of it picks the choice.
@@ -166,6 +220,8 @@ Native radios and checkboxes do the picking. Tab reaches a single-answer group's
 | `--gw-choice-group-picture-min`                                             | The least width of a pictured choice               |
 | `--gw-choice-group-picture-ratio`                                           | The shape of a picture's room                      |
 | `choice`, `control`, `option-label`, `description`, `reason`, `recommended` | Each choice and what's in it                       |
+| `code`                                                                      | The parts of the words in the code font            |
+| `separator`, `group-heading`                                                | A line between choices and a group's heading       |
 | `picture`, `picture-toggle`                                                 | Its picture and the button that shows a folded one |
 | `group`, `label`, `hint`, `error`                                           | The group and its lines                            |
 
