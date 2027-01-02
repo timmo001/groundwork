@@ -17166,7 +17166,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } /* It shrinks with its host, the label giving way first, so it fits a phone's app bar */ gw-button { min-width: 0; max-width: 100%; --gw-button-scale: var(--gw-command-button-scale, 1); } gw-button::part(button) { box-sizing: border-box; max-width: 100%; } gw-button::part(text) { min-width: 0; } /* Over the size the button gives its icon */ gw-mark { width: var(--gw-mark-size, 1.25rem); height: var(--gw-mark-size, 1.25rem); } /* A mark color can't be told from a solid fill, so an icon mark takes the label's color */ gw-button[appearance=\"accent\"] gw-mark { color: inherit; --_gw-mark-icon: currentColor; } /* The gap keeps chips, the shortcut and the chevron apart from the label, whatever margins a chip brings */ .content { display: inline-flex; gap: var(--gw-command-button-gap, var(--gw-space-2)); align-items: center; min-width: 0; max-width: 100%; vertical-align: middle; } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-secondary); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } ::slotted(*) { flex: none; } .chevron { flex: none; width: 1.1em; height: 1.1em; color: var(--gw-color-text-secondary); } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
+              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } /* It shrinks with its host, the label giving way first, so it fits a phone's app bar */ gw-button { min-width: 0; max-width: 100%; --gw-button-scale: var(--gw-command-button-scale, 1); } gw-button::part(button) { box-sizing: border-box; max-width: 100%; } gw-button::part(text) { min-width: 0; } /* Over the size the button gives its icon */ gw-mark { width: var(--gw-mark-size, 1.25rem); height: var(--gw-mark-size, 1.25rem); } /* A mark color can't be told from a solid fill, so an icon mark takes the label's color */ gw-button[appearance=\"accent\"] gw-mark { color: inherit; --_gw-mark-icon: currentColor; } /* The gap keeps chips, the shortcut and the chevron apart from the label, whatever margins a chip brings */ .content { display: inline-flex; gap: var(--gw-command-button-gap, var(--gw-space-2)); align-items: center; min-width: 0; max-width: 100%; vertical-align: middle; } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* Its own cap, as the button's fill, tint or surface can be too close to any one text color */ kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-primary); background: var(--gw-color-surface-default); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } ::slotted(*) { flex: none; } /* In the label's color, which reads on every fill the button draws */ .chevron { flex: none; width: 1.1em; height: 1.1em; } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -64024,9 +64024,9 @@
                   }
                 },
                 {
-                  "name": "label",
+                  "name": "group",
                   "type": {
-                    "text": "string"
+                    "text": "Extract<Shown, { readonly kind: \"group\" }>"
                   }
                 }
               ],
