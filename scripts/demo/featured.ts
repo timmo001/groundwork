@@ -13,7 +13,7 @@
  * Parts are kept in docs/demos/.out/featured/ and only filmed when missing.
  * The panel's part is panel.mp4 there, up to 1600x800, with an optional
  * panel.json of `presses` in its own pixels; it's used when the demo file has
- * a `desktop` step. Needs ffmpeg, Chromium, termctrl, and for the phone the
+ * a `desktop` step, and scripts/demo/featured-panel.ts films it. Needs ffmpeg, Chromium, termctrl, and for the phone the
  * groundwork emulator (`mise run android:setup`).
  */
 import { $ } from "bun";
