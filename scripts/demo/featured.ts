@@ -37,8 +37,16 @@ const demoFile = join(root, "docs/demos/groundwork.demo.yml");
 
 const fps = 30;
 const stage = { width: 1760, height: 840 };
-/** Every part's seconds add up to this: 19.2 s less the title and end cards. */
+/** The parts' seconds in a 19.2 s clip: less its title and end cards. */
 const parts = 14.6;
+/** The least a part shows its new theme, and the longest the parts can grow. */
+const held = 1.3;
+const longest = 17.4;
+/** The wait kept before a part's first move, and between one move and the next. */
+const lead = 0.8;
+const still = 0.2;
+/** How long the fade over a range left out takes. */
+const seam = 6 / fps;
 const backdrop = "0x1f2226";
 const from = "tokyo-night";
 
@@ -88,8 +96,11 @@ const toVideo =
 const save = (name: string, take: Take) =>
   Bun.write(join(out, `${name}.json`), `${JSON.stringify(take, null, 2)}\n`);
 
-/** The times the picture changes, to find stutters and when a tap took effect. */
-const changes = async (video: string) => {
+/**
+ * The times the picture changes, to find stutters and when a tap took effect.
+ * `share` is how much of the picture has to change.
+ */
+const changes = async (video: string, share = 0.001) => {
   const width = 270;
   const probe =
     await $`ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 ${video}`.text();
@@ -109,7 +120,7 @@ const changes = async (video: string) => {
         moved++;
     }
 
-    if (moved > size * 0.001) found.push(frame / 60);
+    if (moved > size * share) found.push(frame / 60);
   }
 
   return found;
@@ -905,12 +916,10 @@ const place = async (
     const [start, end] = before.at(-1)!;
     const length = before.reduce((sum, [a, b]) => sum + b - a, 0);
     // The range before runs on for the length of the fade, so no time is lost.
-    const fade = 6 / fps;
-
     cut =
-      `split[p][q];[p]${pick([...before.slice(0, -1), [start, end + fade]])}[a];` +
+      `split[p][q];[p]${pick([...before.slice(0, -1), [start, end + seam]])}[a];` +
       `[q]${pick(keep.slice(take.fadeInto))}[b];` +
-      `[a][b]xfade=transition=fade:duration=${fade}:offset=${length.toFixed(3)},`;
+      `[a][b]xfade=transition=fade:duration=${seam}:offset=${length.toFixed(3)},`;
   }
 
   const x = Math.round((canvas.width - window.width) / 2);
@@ -924,6 +933,53 @@ const place = async (
   } -frames:v ${frames} ${encode} ${file}`;
 
   return { x, y, scale: window.width / take.width };
+};
+
+/**
+ * Cuts short the waits before a take's new theme is on screen, but never the
+ * one between a press or key and what it does. `shown` is when that is, in the
+ * take's seconds: the last time much of the picture changes.
+ */
+const trim = async <T extends Take & { readonly video: string }>(take: T) => {
+  const shown = (await changes(take.video, 0.25)).at(-1);
+
+  if (shown === undefined) throw new Error(`${take.video} never changes theme`);
+
+  const acts = [...take.presses, ...(take.keys ?? [])].map(({ t }) => t);
+  const moves = [...(await changes(take.video, 0.0001)), ...acts]
+    .filter((t) => t <= shown)
+    .sort((a, b) => a - b);
+  let keep: readonly Segment[] = take.keep ?? [[0, 600]];
+
+  for (const [index, to] of moves.entries()) {
+    const from = moves[index - 1] ?? 0;
+    const room = index === 0 ? lead : still;
+
+    if (to - from <= room || (index > 0 && acts.includes(from))) continue;
+
+    const start = index === 0 ? 0 : from + room / 2;
+    const end = to - (index === 0 ? room : room / 2);
+
+    keep = keep.flatMap(([a, b, spare]) =>
+      [
+        [a, Math.min(b, start)] as const,
+        [Math.max(a, end), b] as const,
+      ].flatMap(([c, d]): Segment[] =>
+        d > c ? [spare ? [c, d, spare] : [c, d]] : [],
+      ),
+    );
+  }
+
+  // Where a spare range goes, the fade into the next one is over before it
+  // starts, as that may be on a press.
+  const spare = keep.findLastIndex(([, , each]) => each);
+
+  if (spare >= 0)
+    keep = keep.map((range, index): Segment =>
+      index === spare + 1 ? [range[0] - seam, range[1]] : range,
+    );
+
+  return { ...take, keep, shown };
 };
 
 const make = async () => {
@@ -941,15 +997,23 @@ const make = async () => {
   await ensure(names);
   await mkdir(dir, { recursive: true });
 
-  // The app, last, has 19 frames over an even share, so it's seen in its new
-  // colors; the others split what's left.
-  const total = Math.round(parts * fps);
-  const last = Math.floor(total / names.length) + 19;
+  // Every part shows its new theme for the same time, after its own way there.
+  const takes = await Promise.all(
+    names.map(async (name) => trim(await load(name))),
+  );
+  const ways = takes.map((take) => onPart(fit(take, 0), take.shown));
+  const way = ways.reduce((sum, each) => sum + each, 0);
+  const length = Math.max(parts, way + held * names.length);
+
+  if (length > longest)
+    throw new Error(`The parts need ${length.toFixed(1)} s, over ${longest} s`);
+
+  const share = (length - way) / names.length;
   /** The frame a part starts on. */
   const edge = (index: number) =>
-    index === names.length
-      ? total
-      : Math.round((index * (total - last)) / (names.length - 1));
+    Math.round(
+      ways.slice(0, index).reduce((sum, each) => sum + each + share, 0) * fps,
+    );
   const steps: { id: string; start: number; end: number }[] = [];
   const clicks: Press[] = [];
   const keys: { t: number; key: string }[] = [];
@@ -958,8 +1022,12 @@ const make = async () => {
   for (const [index, name] of names.entries()) {
     const start = edge(index) / fps;
     const seconds = (edge(index + 1) - edge(index)) / fps;
-    const take = fit(await load(name), seconds);
+    const take = fit(takes[index]!, seconds);
     const file = join(dir, `${name}.mp4`);
+
+    console.log(
+      `${name}: ${seconds.toFixed(2)} s, the new theme for ${(seconds - onPart(take, take.shown)).toFixed(2)} s`,
+    );
     // A part is shrunk to the stage, never grown.
     const shrink = Math.min(
       1,
