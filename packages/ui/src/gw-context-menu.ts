@@ -212,7 +212,7 @@ export class GwContextMenu extends GwElement {
   #at: ContextMenuPoint | Element | undefined;
 
   /** Where the focus was before it opened, to go back to. */
-  #returnFocus: HTMLElement | undefined;
+  #returnFocus: HTMLElement | SVGElement | undefined;
 
   /** Where what it's anchored to was as it opened. */
   #from: DOMRect | undefined;

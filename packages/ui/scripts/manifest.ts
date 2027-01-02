@@ -60,6 +60,7 @@ const detailTypes = [
   { name: "Box", from: "./annotation.js" },
   { name: "CloseWay", from: "./scrim.js" },
   { name: "Comment", from: "./annotation.js" },
+  { name: "DiagramNode", from: "./gw-diagram.js" },
   { name: "DiffSelection", from: "./gw-diff.js" },
   { name: "GwImage", from: "./gw-image-viewer.js" },
   { name: "OptionItem", from: "./gw-option-list.js" },

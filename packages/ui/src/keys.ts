@@ -22,12 +22,14 @@ export const deepFocus = () => {
     focused = focused.shadowRoot.activeElement;
   }
 
-  return focused instanceof HTMLElement ? focused : undefined;
+  return focused instanceof HTMLElement || focused instanceof SVGElement
+    ? focused
+    : undefined;
 };
 
 /** Controls that move between their own parts with the arrow keys. */
 export const arrowOwners =
-  "gw-segmented, gw-table, gw-menu-button, gw-option-list, gw-range, gw-calendar, gw-sortable, gw-resize-handle, input[type=range], input[type=radio], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=slider], [role=tablist], [role=grid], [role=tree]";
+  "gw-segmented, gw-table, gw-menu-button, gw-option-list, gw-range, gw-calendar, gw-sortable, gw-resize-handle, gw-diagram[interactive], input[type=range], input[type=radio], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=slider], [role=tablist], [role=grid], [role=tree]";
 
 /** Overlays whose keys are their own while they're open. */
 export const keyOverlays =

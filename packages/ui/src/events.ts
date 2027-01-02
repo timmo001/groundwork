@@ -6,6 +6,8 @@ import type { CloseWay } from "./scrim.js";
 
 import type { Comment } from "./annotation.js";
 
+import type { DiagramNode } from "./gw-diagram.js";
+
 import type { DiffSelection } from "./gw-diff.js";
 
 import type { GwImage } from "./gw-image-viewer.js";
@@ -71,6 +73,9 @@ export interface GwEventMap {
   "gw-date-picker": {
     month: CustomEvent<{ month: string }>;
     change: Event;
+  };
+  "gw-diagram": {
+    pick: CustomEvent<{ id: string, node: DiagramNode }>;
   };
   "gw-dialog": {
     "before-close": CustomEvent<{ reason: CloseWay | "action", returnValue: string }>;

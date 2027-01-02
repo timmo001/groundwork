@@ -8,6 +8,7 @@ import tokens from "@timmo001/groundwork-tokens/themes.json";
 import {
   GwButton,
   GwCommandMenu,
+  GwDiagram,
   GwDialog,
   GwElement,
   GwImageViewer,
@@ -129,67 +130,67 @@ export class GwDemoFrame extends GwElement {
 
   static override styles = [
     css`
-    :host {
-      display: block;
-      overflow: hidden;
-      font-family: var(--gw-font-sans);
-      color: var(--gw-color-text-primary);
-      background: var(--gw-color-surface-default);
-      border: 1px solid var(--gw-color-border-normal);
-      border-radius: var(--gw-radius-panel);
-    }
+      :host {
+        display: block;
+        overflow: hidden;
+        font-family: var(--gw-font-sans);
+        color: var(--gw-color-text-primary);
+        background: var(--gw-color-surface-default);
+        border: 1px solid var(--gw-color-border-normal);
+        border-radius: var(--gw-radius-panel);
+      }
 
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--gw-space-3) var(--gw-space-6);
-      align-items: center;
-      padding: var(--gw-space-3) var(--gw-space-4);
-      font-size: var(--gw-font-size-s);
-      background: var(--gw-color-surface-lower);
-      border-bottom: 1px solid var(--gw-color-border-quiet);
-    }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--gw-space-3) var(--gw-space-6);
+        align-items: center;
+        padding: var(--gw-space-3) var(--gw-space-4);
+        font-size: var(--gw-font-size-s);
+        background: var(--gw-color-surface-lower);
+        border-bottom: 1px solid var(--gw-color-border-quiet);
+      }
 
-    .stage {
-      position: relative;
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--gw-space-3);
-      align-items: center;
-      padding: var(--gw-space-6) var(--gw-space-5);
-    }
+      .stage {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--gw-space-3);
+        align-items: center;
+        padding: var(--gw-space-6) var(--gw-space-5);
+      }
 
-    :host([layout="stack"]) .stage {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-    }
+      :host([layout="stack"]) .stage {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+      }
 
-    /* An overlay in the stage's corner, so a new event never moves the
+      /* An overlay in the stage's corner, so a new event never moves the
        layout around it */
-    .event {
-      position: absolute;
-      inset-block-start: var(--gw-space-2);
-      inset-inline-end: var(--gw-space-2);
-      padding: var(--gw-space-1) var(--gw-space-3);
-      font-family: var(--gw-font-mono);
-      font-size: var(--gw-font-size-xs);
-      color: var(--gw-color-text-secondary);
-      pointer-events: none;
-      background: var(--gw-color-surface-raised);
-      border: 1px solid var(--gw-color-border-quiet);
-      border-radius: var(--gw-radius-pill);
-      box-shadow: var(--gw-shadow-s);
-      transition:
-        opacity var(--gw-motion-normal) var(--gw-motion-easing),
-        translate var(--gw-motion-normal) var(--gw-motion-easing);
-    }
+      .event {
+        position: absolute;
+        inset-block-start: var(--gw-space-2);
+        inset-inline-end: var(--gw-space-2);
+        padding: var(--gw-space-1) var(--gw-space-3);
+        font-family: var(--gw-font-mono);
+        font-size: var(--gw-font-size-xs);
+        color: var(--gw-color-text-secondary);
+        pointer-events: none;
+        background: var(--gw-color-surface-raised);
+        border: 1px solid var(--gw-color-border-quiet);
+        border-radius: var(--gw-radius-pill);
+        box-shadow: var(--gw-shadow-s);
+        transition:
+          opacity var(--gw-motion-normal) var(--gw-motion-easing),
+          translate var(--gw-motion-normal) var(--gw-motion-easing);
+      }
 
-    .event[data-empty] {
-      opacity: 0;
-      translate: 0 calc(var(--gw-space-1) * -1);
-    }
-  `,
+      .event[data-empty] {
+        opacity: 0;
+        translate: 0 calc(var(--gw-space-1) * -1);
+      }
+    `,
   ];
 
   declare theme: string;
@@ -210,10 +211,7 @@ export class GwDemoFrame extends GwElement {
       // as gw-code's Wrap, is the component's own to flip.
       const toggle = event
         .composedPath()
-        .find(
-          (node) =>
-            node instanceof GwButton && node.toggle && this.contains(node),
-        );
+        .find((node) => node instanceof GwButton && node.toggle && this.contains(node));
 
       if (toggle instanceof GwButton) toggle.pressed = !toggle.pressed;
 
@@ -306,6 +304,15 @@ export class GwDemoFrame extends GwElement {
     this.addEventListener("pick", (event) => {
       const source = event.target;
 
+      // A diagram's selection is its app's to set
+      if (
+        source instanceof GwDiagram &&
+        source.dataset.sample === "pick" &&
+        event instanceof CustomEvent
+      ) {
+        source.selected = String(event.detail?.id ?? "");
+      }
+
       if (
         !(source instanceof GwSegmented) ||
         !(event instanceof CustomEvent) ||
@@ -388,12 +395,7 @@ export class GwDemoFrame extends GwElement {
       this.pickMode(this.#segmented.value);
     });
     root.append(
-      h(
-        "div",
-        { class: "toolbar" },
-        this.#select,
-        this.#segmented,
-      ),
+      h("div", { class: "toolbar" }, this.#select, this.#segmented),
       h("div", { class: "stage" }, h("slot"), this.#event),
     );
   }

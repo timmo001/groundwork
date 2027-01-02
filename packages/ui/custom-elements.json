@@ -19903,7 +19903,7 @@
               "name": "#returnFocus",
               "privacy": "private",
               "type": {
-                "text": "HTMLElement | undefined"
+                "text": "HTMLElement | SVGElement | undefined"
               },
               "description": "Where the focus was before it opened, to go back to."
             },
@@ -24265,16 +24265,32 @@
         },
         {
           "kind": "class",
-          "description": "A flow or structure, drawn two ways. With Mermaid source, in its text or\n`source`, it's drawn by Mermaid, themed from the page's tokens and drawn\nagain when the theme or mode changes. Mermaid comes from the page's own\n`mermaid` global when it has one, else from the loader an app that installs\nthe optional `mermaid` package passes to `setMermaidLoader`; without\neither, or if it can't load, the source is shown in a code block with a\nshort note.\nWithout source, `nodes` and `edges` are drawn as SVG in the theme's colors,\nfor a small overview: each node's column (or row) is its longest path from\na start. For anything bigger, split it into a drill-down.",
+          "description": "A flow or structure, drawn two ways. With Mermaid source, in its text or\n`source`, it's drawn by Mermaid, themed from the page's tokens and drawn\nagain when the theme or mode changes. Mermaid comes from the page's own\n`mermaid` global when it has one, else from the loader an app that installs\nthe optional `mermaid` package passes to `setMermaidLoader`; without\neither, or if it can't load, the source is shown in a code block with a\nshort note.\nWithout source, `nodes` and `edges` are drawn as SVG in the theme's colors.\nIn the `rank` layout each node's column (or row) is its longest path from a\nstart. The `tree` layout places each node under one parent, centered on its\nchildren, and draws any other edge dashed behind them. With `interactive`,\nnodes are picked with a press, Enter or Space, and the arrows, Home and End\nmove between them. New `nodes` update the drawing in place, so focus and\nscrolling stay put.",
           "name": "GwDiagram",
           "cssProperties": [
             {
-              "description": "A lite node's width. Defaults to `9rem`.",
+              "description": "A lite node's width. Defaults to `9rem`, and grows with `--gw-font-size-multiplier`.",
               "name": "--gw-diagram-node-width"
             },
             {
-              "description": "The space between lite nodes. Defaults to `2.5rem`.",
+              "description": "The space between lite nodes along the flow. Defaults to `2.5rem`.",
               "name": "--gw-diagram-gap"
+            },
+            {
+              "description": "The space between lite nodes across the flow. Defaults to `--gw-diagram-gap`, or `0.75rem` in the `tree` layout.",
+              "name": "--gw-diagram-cross-gap"
+            },
+            {
+              "description": "The selected node's border. Defaults to `--gw-color-accent`.",
+              "name": "--gw-diagram-selected-border"
+            },
+            {
+              "description": "A muted node's border dashes. Defaults to `4 3`.",
+              "name": "--gw-diagram-muted-dash"
+            },
+            {
+              "description": "A dashed edge's dashes. Defaults to `6 4`.",
+              "name": "--gw-diagram-edge-dash"
             }
           ],
           "cssParts": [
@@ -24285,6 +24301,26 @@
             {
               "description": "Each lite node.",
               "name": "node"
+            },
+            {
+              "description": "The selected node, as `::part(node selected)`.",
+              "name": "selected"
+            },
+            {
+              "description": "A node's second line.",
+              "name": "node-detail"
+            },
+            {
+              "description": "A node's status dot.",
+              "name": "node-status"
+            },
+            {
+              "description": "A node's badge.",
+              "name": "node-badge"
+            },
+            {
+              "description": "The ring around a focused node.",
+              "name": "node-focus"
             },
             {
               "description": "Each lite edge's line.",
@@ -24313,7 +24349,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ source: {}, nodes: { type: \"json\" }, edges: { type: \"json\" }, direction: { reflect: true }, label: {}, toLabel: { attribute: \"to-label\" }, unavailableLabel: { attribute: \"unavailable-label\" }, errorLabel: { attribute: \"error-label\" }, }",
+              "default": "{ source: {}, nodes: { type: \"json\" }, edges: { type: \"json\" }, direction: { reflect: true }, layout: { reflect: true }, interactive: { type: \"boolean\", reflect: true }, selected: { reflect: true }, fit: { reflect: true }, label: {}, toLabel: { attribute: \"to-label\" }, unavailableLabel: { attribute: \"unavailable-label\" }, errorLabel: { attribute: \"error-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -24326,7 +24362,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; } .diagram { overflow-x: auto; } .diagram svg { display: block; max-width: 100%; height: auto; margin-inline: auto; } .node rect { fill: var(--gw-color-surface-raised); stroke: var(--gw-color-border-loud); stroke-width: 1.5; } .node text, .edge-label { font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s); } .node text { fill: var(--gw-color-text-strong); text-anchor: middle; } .edge { fill: none; stroke: var(--gw-color-text-secondary); stroke-width: 1.5; } .arrow { fill: var(--gw-color-text-secondary); } /* A halo in the page's surface keeps a label readable over its line */ .edge-label { font-size: var(--gw-font-size-xs); fill: var(--gw-color-text-secondary); text-anchor: middle; paint-order: stroke; stroke: var(--gw-color-surface-default); stroke-width: 4px; stroke-linejoin: round; } .note { margin: 0 0 var(--gw-space-2); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } ${tones .map( (tone) => `.node[data-tone=\"${tone}\"] rect { fill: var(--gw-color-fill-${tone}-quiet); stroke: var(--gw-color-border-${tone}); }`, ) .join(\"\\n\")} @media (forced-colors: active) { .node rect, .node[data-tone] rect { fill: Canvas; stroke: CanvasText; } .node text, .edge-label { fill: CanvasText; stroke: none; } .edge { stroke: CanvasText; } .arrow { fill: CanvasText; } } `, ]",
+              "default": "[ base, css` :host { display: block; } .diagram { overflow-x: auto; } .diagram svg { display: block; max-width: 100%; height: auto; margin-inline: auto; } .diagram[data-fit=\"scroll\"] { overscroll-behavior-x: contain; } .diagram[data-fit=\"scroll\"] svg { max-width: none; } /* Only watched for size, as the tokens it's made of change */ .ruler { position: absolute; visibility: hidden; pointer-events: none; width: calc( var(--gw-diagram-node-width, 9rem) + var(--gw-diagram-gap, 2.5rem) + var(--gw-diagram-cross-gap, 0px) + var(--gw-target-min, 0px) ); height: 1em; font-size: var(--gw-font-size-s); } .node-box { fill: var(--gw-color-surface-raised); stroke: var(--gw-color-border-loud); stroke-width: 1.5; } .node text, .edge-label { font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s); } .node text { fill: var(--gw-color-text-strong); text-anchor: middle; } .node text.node-detail { font-size: var(--gw-font-size-xs); fill: var(--gw-color-text-secondary); } .node .break { font-size: 0; } .node-badge rect { fill: var(--gw-color-fill-neutral-resting); } .node .node-badge text { font-size: var(--gw-font-size-2xs); } .node-hit { fill: transparent; } .node-focus { fill: none; stroke: var(--gw-color-focus); stroke-width: var(--gw-focus-width); visibility: hidden; pointer-events: none; } .node:focus-visible { outline: none; } .node:focus-visible .node-focus { visibility: visible; } .node[role=\"button\"] { cursor: pointer; user-select: none; } .node[aria-disabled=\"true\"] { cursor: default; opacity: 0.6; } @media (hover: hover) { .node[role=\"button\"]:not([aria-disabled=\"true\"]):hover .node-box { stroke-width: 2.5; } } .status-dot[data-pulse] { animation: gw-diagram-pulse 1.6s ease-in-out infinite; } @keyframes gw-diagram-pulse { 50% { opacity: 0.4; } } @media (prefers-reduced-motion: reduce) { .status-dot[data-pulse] { animation: none; } } .status-dot { fill: var(--gw-color-text-secondary); } .edge { fill: none; stroke: var(--gw-color-text-secondary); stroke-width: 1.5; } .edge[data-dashed] { stroke-dasharray: var(--gw-diagram-edge-dash, 6 4); } .arrow { fill: var(--gw-color-text-secondary); } /* A halo in the page's surface keeps a label readable over its line */ .edge-label { font-size: var(--gw-font-size-xs); fill: var(--gw-color-text-secondary); text-anchor: middle; paint-order: stroke; stroke: var(--gw-color-surface-default); stroke-width: 4px; stroke-linejoin: round; } .note { margin: 0 0 var(--gw-space-2); font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } ${tones .map( (tone) => `.node[data-tone=\"${tone}\"] .node-box { fill: var(--gw-color-fill-${tone}-quiet); stroke: var(--gw-color-border-${tone}); } .status-dot[data-tone=\"${tone}\"] { fill: var(--gw-color-${tone}); } .edge[data-tone=\"${tone}\"] { stroke: var(--gw-color-${tone}); } .arrow[data-tone=\"${tone}\"] { fill: var(--gw-color-${tone}); }`, ) .join(\"\\n\")} .node[data-muted] .node-box { fill: var(--gw-color-surface-default); stroke: var(--gw-color-border-loud); stroke-dasharray: var(--gw-diagram-muted-dash, 4 3); } .node[data-muted] text.node-label { fill: var(--gw-color-text-secondary); } .node[data-selected] .node-box { stroke: var(--gw-diagram-selected-border, var(--gw-color-accent)); stroke-width: 2; stroke-dasharray: none; } @media (forced-colors: active) { .node .node-box, .node[data-tone] .node-box, .node[data-muted] .node-box, .node-badge rect { fill: Canvas; stroke: CanvasText; } .node text, .node text.node-detail, .node[data-muted] text.node-label, .edge-label { fill: CanvasText; stroke: none; } .node[data-muted] .node-box, .node[aria-disabled=\"true\"] .node-box { stroke: GrayText; } .node[data-muted] text.node-label, .node[aria-disabled=\"true\"] text { fill: GrayText; } .node[aria-disabled=\"true\"] { opacity: 1; } .node[data-selected] .node-box { stroke: Highlight; stroke-width: 3; } .node .node-focus { stroke: Highlight; } .status-dot, .status-dot[data-tone] { fill: CanvasText; } .edge, .edge[data-tone] { stroke: CanvasText; } .arrow, .arrow[data-tone] { fill: CanvasText; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -24366,6 +24402,38 @@
             },
             {
               "kind": "field",
+              "name": "layout",
+              "type": {
+                "text": "\"rank\" | \"tree\""
+              },
+              "default": "\"rank\""
+            },
+            {
+              "kind": "field",
+              "name": "interactive",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "fit",
+              "type": {
+                "text": "\"contain\" | \"scroll\" | undefined"
+              },
+              "default": "undefined"
+            },
+            {
+              "kind": "field",
               "name": "label",
               "type": {
                 "text": "string"
@@ -24399,6 +24467,118 @@
             {
               "kind": "field",
               "name": "#view",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#ruler",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#svg",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#edgeLayer",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#nodeLayer",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#group",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#drawn",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, Drawn>()"
+            },
+            {
+              "kind": "field",
+              "name": "#placed",
+              "privacy": "private",
+              "default": "new Map<string, Placed>()"
+            },
+            {
+              "kind": "field",
+              "name": "#order",
+              "privacy": "private",
+              "type": {
+                "text": "readonly string[]"
+              },
+              "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "#current",
+              "privacy": "private",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#mirrored",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#metrics",
+              "privacy": "private",
+              "type": {
+                "text": "Metrics | undefined"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "#rulerSize",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "#resize",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new ResizeObserver(() => { const { width, height } = this.#ruler.getBoundingClientRect(); const size = `${width} ${height}`; if (size === this.#rulerSize) return; this.#rulerSize = size; this.#remeasure(); })"
+            },
+            {
+              "kind": "field",
+              "name": "#hostAttributes",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new MutationObserver(() => { this.#remeasure(); })"
+            },
+            {
+              "kind": "field",
+              "name": "#coarse",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#remeasure",
               "privacy": "private",
               "readonly": true
             },
@@ -24444,6 +24624,13 @@
               "readonly": true
             },
             {
+              "kind": "field",
+              "name": "#direction",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new MutationObserver(() => { this.#remeasure(); })"
+            },
+            {
               "kind": "method",
               "name": "create",
               "privacy": "protected",
@@ -24460,6 +24647,19 @@
                 "name": "GwElement",
                 "module": "src/element.ts"
               }
+            },
+            {
+              "kind": "method",
+              "name": "scrollToNode",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Scrolls a lite node into view, smoothly unless motion is reduced."
             },
             {
               "kind": "method",
@@ -24534,8 +24734,109 @@
             },
             {
               "kind": "method",
+              "name": "#measure",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Metrics"
+                }
+              },
+              "description": "The sizes the drawing is made from, read once until they change."
+            },
+            {
+              "kind": "method",
               "name": "#drawLite",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#drawNode",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "parts",
+                  "type": {
+                    "text": "Drawn"
+                  }
+                },
+                {
+                  "name": "node",
+                  "type": {
+                    "text": "DiagramNode"
+                  }
+                },
+                {
+                  "name": "placing",
+                  "type": {
+                    "text": "{\n      readonly x: number;\n      readonly y: number;\n      readonly width: number;\n      readonly height: number;\n      readonly label: readonly string[];\n      readonly detail: readonly string[];\n      readonly tall: number;\n      readonly lineHeight: number;\n      readonly detailHeight: number;\n      readonly badgeHeight: number;\n      readonly between: number;\n      readonly sizes: Metrics;\n      readonly right: boolean;\n    }"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#idOf",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "Event"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#pick",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#tabStop",
+              "privacy": "private",
+              "description": "One node takes Tab: the last focused, else the selected, else the first."
+            },
+            {
+              "kind": "method",
+              "name": "#key",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "KeyboardEvent"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#step",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "on",
+                  "type": {
+                    "text": "boolean"
+                  }
+                }
+              ],
+              "description": "The node a step along the flow from `id`, on or back."
             },
             {
               "kind": "field",
@@ -24825,6 +25126,15 @@
               }
             }
           ],
+          "events": [
+            {
+              "name": "pick",
+              "type": {
+                "text": "CustomEvent<{ id: string, node: DiagramNode }>"
+              },
+              "description": "A node of an `interactive` diagram was pressed, unless it's `disabled`."
+            }
+          ],
           "attributes": [
             {
               "type": {
@@ -24837,14 +25147,14 @@
               "type": {
                 "text": "DiagramNode[]"
               },
-              "description": "The lite diagram's nodes, as JSON: `{ id, label, tone? }`.",
+              "description": "The lite diagram's nodes, as JSON: `{ id, label, detail?, tone?, status?, badge?, muted?, disabled? }`, with `status` as `{ tone, label, pulse? }`.",
               "name": "nodes"
             },
             {
               "type": {
                 "text": "DiagramEdge[]"
               },
-              "description": "The lite diagram's edges, as JSON: `{ from, to, label? }`.",
+              "description": "The lite diagram's edges, as JSON: `{ from, to, label?, tone?, dashed? }`.",
               "name": "edges"
             },
             {
@@ -24853,6 +25163,34 @@
               },
               "description": "Which way the lite diagram flows. Defaults to `right`.",
               "name": "direction"
+            },
+            {
+              "type": {
+                "text": "\"rank\"|\"tree\""
+              },
+              "description": "How the lite diagram places its nodes. Defaults to `rank`.",
+              "name": "layout"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Lite nodes can be picked, by pointer and keys. Without it the drawing is one image.",
+              "name": "interactive"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The id of the node shown as selected. A pick doesn't change it; set it from `pick`.",
+              "name": "selected"
+            },
+            {
+              "type": {
+                "text": "\"contain\"|\"scroll\""
+              },
+              "description": "Whether a wide lite diagram shrinks to fit or keeps its size and scrolls sideways. Defaults to `contain`, or `scroll` with `interactive` or the `tree` layout.",
+              "name": "fit"
             },
             {
               "type": {
@@ -24889,7 +25227,15 @@
           },
           "tagName": "gw-diagram",
           "customElement": true,
-          "summary": "A diagram from Mermaid source, or a small one from nodes and edges."
+          "summary": "A diagram from Mermaid source, or from nodes and edges."
+        },
+        {
+          "kind": "variable",
+          "name": "width"
+        },
+        {
+          "kind": "variable",
+          "name": "gap"
         }
       ],
       "exports": [
@@ -70969,7 +71315,7 @@
           "type": {
             "text": "string"
           },
-          "default": "\"gw-segmented, gw-table, gw-menu-button, gw-option-list, gw-range, gw-calendar, gw-sortable, gw-resize-handle, input[type=range], input[type=radio], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=slider], [role=tablist], [role=grid], [role=tree]\"",
+          "default": "\"gw-segmented, gw-table, gw-menu-button, gw-option-list, gw-range, gw-calendar, gw-sortable, gw-resize-handle, gw-diagram[interactive], input[type=range], input[type=radio], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=slider], [role=tablist], [role=grid], [role=tree]\"",
           "description": "Controls that move between their own parts with the arrow keys."
         },
         {

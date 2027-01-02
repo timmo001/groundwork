@@ -80,7 +80,77 @@ diagram.edges = [
 ];
 ```
 
-It doesn't route around nodes, so keep it to a handful. Split anything bigger into a drill-down, a diagram per part inside an [expansion panel](/components/expansion-panel), or use Mermaid.
+It doesn't route around nodes, so keep the `rank` layout to a handful. For a hierarchy use the [tree layout](#trees), split a bigger flow into a drill-down, a diagram per part inside an [expansion panel](/components/expansion-panel), or use Mermaid.
+
+## Live state
+
+A node takes a `detail` line, a `status` dot in a tone (with `pulse` while it's working), a `badge` and `muted`. An edge takes a `tone` and `dashed`. Set `nodes` again as the state changes: the drawing updates in place, so focus, the pulse and the scroll stay put.
+
+<Demo id="diagram-live" layout="stack">
+  <gw-diagram nodes='[{"id":"gateway","label":"Gateway","detail":"3 replicas","tone":"info","status":{"tone":"success","label":"Healthy"}},{"id":"queue","label":"Queue","badge":"12 waiting","status":{"tone":"warning","label":"Busy","pulse":true}},{"id":"worker","label":"Worker","detail":"Resizing images","status":{"tone":"accent","label":"Running","pulse":true}},{"id":"archive","label":"Archive","detail":"Paused until Monday","muted":true}]' edges='[{"from":"gateway","to":"queue"},{"from":"queue","to":"worker","tone":"accent"},{"from":"worker","to":"archive","dashed":true}]'></gw-diagram>
+</Demo>
+
+```ts
+diagram.nodes = [
+  { id: "gateway", label: "Gateway", detail: "3 replicas", tone: "info", status: { tone: "success", label: "Healthy" } },
+  { id: "queue", label: "Queue", badge: "12 waiting", status: { tone: "warning", label: "Busy", pulse: true } },
+  { id: "worker", label: "Worker", detail: "Resizing images", status: { tone: "accent", label: "Running", pulse: true } },
+  { id: "archive", label: "Archive", detail: "Paused until Monday", muted: true },
+];
+diagram.edges = [
+  { from: "gateway", to: "queue" },
+  { from: "queue", to: "worker", tone: "accent" },
+  { from: "worker", to: "archive", dashed: true },
+];
+```
+
+## Picking nodes
+
+With `interactive`, a press, Enter or Space on a node fires `pick` with its `id` and `node`, unless it's `disabled`. The diagram doesn't select it itself: set `selected` from the event. The arrows along the flow move to the next or previous step, the other two across it, and Home and End go to the first and last node. A wide diagram keeps its size and scrolls sideways, by swipe or mouse drag, and `scrollToNode(id)` brings a node into view. `fit="contain"` shrinks it to fit instead.
+
+<Demo id="diagram-pick" layout="stack">
+  <gw-diagram interactive selected="worker" data-sample="pick" nodes='[{"id":"gateway","label":"Gateway","detail":"3 replicas","tone":"info","status":{"tone":"success","label":"Healthy"}},{"id":"queue","label":"Queue","badge":"12 waiting","status":{"tone":"warning","label":"Busy","pulse":true}},{"id":"worker","label":"Worker","detail":"Resizing images","status":{"tone":"accent","label":"Running","pulse":true}}]' edges='[{"from":"gateway","to":"queue"},{"from":"queue","to":"worker","tone":"accent"}]'></gw-diagram>
+</Demo>
+
+```ts
+diagram.interactive = true;
+diagram.selected = "worker";
+diagram.addEventListener("pick", (event) => {
+  diagram.selected = event.detail.id;
+});
+```
+
+## Trees
+
+`layout="tree"` places each node under one parent, centered on its children, with several starts side by side. Any other edge, such as a second parent or a loop back, is drawn dashed behind the nodes.
+
+<Demo id="diagram-tree" layout="stack">
+  <gw-diagram layout="tree" interactive data-sample="pick" nodes='[{"id":"site","label":"Site"},{"id":"docs","label":"Docs"},{"id":"shop","label":"Shop"},{"id":"guides","label":"Guides","detail":"12 pages"},{"id":"api","label":"API reference"},{"id":"cart","label":"Cart"},{"id":"pay","label":"Payment","tone":"warning","badge":"Draft"},{"id":"search","label":"Search"}]' edges='[{"from":"site","to":"docs"},{"from":"site","to":"shop"},{"from":"docs","to":"guides"},{"from":"docs","to":"api"},{"from":"shop","to":"cart"},{"from":"shop","to":"pay"},{"from":"site","to":"search"},{"from":"guides","to":"search"}]'></gw-diagram>
+</Demo>
+
+```ts
+diagram.layout = "tree";
+diagram.nodes = [
+  { id: "site", label: "Site" },
+  { id: "docs", label: "Docs" },
+  { id: "shop", label: "Shop" },
+  { id: "guides", label: "Guides", detail: "12 pages" },
+  { id: "api", label: "API reference" },
+  { id: "cart", label: "Cart" },
+  { id: "pay", label: "Payment", tone: "warning", badge: "Draft" },
+  { id: "search", label: "Search" },
+];
+diagram.edges = [
+  { from: "site", to: "docs" },
+  { from: "site", to: "shop" },
+  { from: "docs", to: "guides" },
+  { from: "docs", to: "api" },
+  { from: "shop", to: "cart" },
+  { from: "shop", to: "pay" },
+  { from: "site", to: "search" },
+  { from: "guides", to: "search" },
+];
+```
 
 ## Top to bottom
 
@@ -101,9 +171,13 @@ It doesn't route around nodes, so keep it to a handful. Split anything bigger in
 | Attribute | What it does |
 | --- | --- |
 | `source` | Mermaid source. The element's text does the same; `source` wins when both are set |
-| `nodes` | The lite diagram's nodes, as `[{ "id", "label", "tone" }]`, with `tone` as a [chip's](/components/status#chip-and-dot) |
-| `edges` | Its edges, as `[{ "from", "to", "label" }]`; an edge to an unknown node is skipped |
+| `nodes` | The lite diagram's nodes, as `[{ "id", "label", "detail", "tone", "status", "badge", "muted", "disabled" }]`, with `tone` as a [chip's](/components/status#chip-and-dot) and only `id` and `label` required |
+| `edges` | Its edges, as `[{ "from", "to", "label", "tone", "dashed" }]`; an edge to an unknown node is skipped |
 | `direction` | `right` (columns, the default) or `down` (rows) |
+| `layout` | `rank` (the default) or `tree` |
+| `interactive` | Nodes can be picked, and fire `pick` |
+| `selected` | The id of the node shown as selected |
+| `fit` | `contain` shrinks a wide diagram, `scroll` keeps its size. `contain` unless `interactive` or `tree` |
 | `label` | The flow in words, for assistive technology. Without it, the lite diagram builds one from its edges, such as `Read the source to Plan, Plan to Build it` |
 | `to-label` | The word between two nodes in that built description (`to`) |
 | `unavailable-label`, `error-label` | The notes over the source when Mermaid can't load or can't draw it, for an app in another language |
@@ -112,11 +186,11 @@ It doesn't route around nodes, so keep it to a handful. Split anything bigger in
 
 Mermaid is themed from the page's tokens (the text, surfaces, borders, accent and font) with `securityLevel: "strict"`, and drawn again when the theme or mode changes.
 
-`diagram` is the frame for both kinds, and `note` the fallback's note. The lite parts are `node`, `edge` and `edge-label`. `--gw-diagram-node-width` (`9rem`) and `--gw-diagram-gap` (`2.5rem`) size it.
+`diagram` is the frame for both kinds, and `note` the fallback's note. The lite parts are `node` (with `selected` on the selected one), `node-detail`, `node-status`, `node-badge`, `node-focus`, `edge` and `edge-label`. `--gw-diagram-node-width` (`9rem`), `--gw-diagram-gap` (`2.5rem`) and `--gw-diagram-cross-gap` size it, and `--gw-diagram-selected-border`, `--gw-diagram-muted-dash` and `--gw-diagram-edge-dash` change those lines.
 
 ## Accessibility and other languages
 
-The drawing is an image with the `label` as its name, so say what it shows in the words a screen reader should hear, and keep the same facts in the text around it. The fallback's note is a status. Lines and text take the system colors in forced colors.
+The drawing is an image with the `label` as its name, so say what it shows in the words a screen reader should hear, and keep the same facts in the text around it. With `interactive` it's a group of buttons instead, each named by its label, detail, badge and status, with one Tab stop between them. In right-to-left text an interactive or tree diagram is mirrored, and the arrows follow it. Hit areas reach `--gw-target-min`. The fallback's note is a status. Nodes, states, lines and text take the system colors in forced colors, and the status pulse stops under reduced motion.
 
 ## API reference
 

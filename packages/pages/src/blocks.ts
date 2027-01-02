@@ -237,9 +237,7 @@ export const breakdown = (
     class="gw-report-breakdown"
     data-size="${options.size ?? "medium"}"
     role="img"
-    aria-label="${segments
-      .map((segment) => `${segment.value} ${segment.label}`)
-      .join(", ")}"
+    aria-label="${segments.map((segment) => `${segment.value} ${segment.label}`).join(", ")}"
   >
     ${segments.map(
       (segment) =>
@@ -302,11 +300,7 @@ export const cards = (
               level="3"
               heading="${item.heading}"
               ${item.id === undefined ? "" : html` id="${item.id}"`}
-              ${
-                item.href === undefined
-                  ? ""
-                  : html` href="${item.href}" title-link`
-              }${
+              ${item.href === undefined ? "" : html` href="${item.href}" title-link`}${
                 item.description === undefined
                   ? ""
                   : html` description="${item.description}"`
@@ -359,19 +353,21 @@ export const list = (
   const isItem = (item: Content | ListItem): item is ListItem =>
     !(item instanceof Html) && Predicate.hasProperty(item, "content");
 
-  return html`<${tag} class="gw-report-list">${items.map((item) =>
-    isItem(item)
-      ? html`<li>
-          ${item.content}${
-            item.items === undefined || item.items.length === 0
-              ? ""
-              : html`<ul>
-                  ${item.items.map((child) => html`<li>${child}</li>`)}
-                </ul>`
-          }
-        </li>`
-      : html`<li>${item}</li>`,
-  )}</${tag}>`;
+  return html`<${tag} class="gw-report-list"
+    >${items.map((item) =>
+      isItem(item)
+        ? html`<li>
+            ${item.content}${
+              item.items === undefined || item.items.length === 0
+                ? ""
+                : html`<ul>
+                    ${item.items.map((child) => html`<li>${child}</li>`)}
+                  </ul>`
+            }
+          </li>`
+        : html`<li>${item}</li>`,
+    )}</${tag}
+  >`;
 };
 
 /** Joins blocks into one, for building a report in pieces. */
@@ -405,11 +401,7 @@ export const picture = (options: PictureOptions) =>
       alt="${options.alt}"
       loading="lazy"
       ${options.width === undefined ? "" : html` style="max-width: ${options.width}px"`}
-    />${
-      options.caption === undefined
-        ? ""
-        : html`<figcaption>${options.caption}</figcaption>`
-    }
+    />${options.caption === undefined ? "" : html`<figcaption>${options.caption}</figcaption>`}
   </figure>`;
 
 /** Marks the option a proposal picks, as a success badge. */
@@ -463,7 +455,17 @@ export const steps = (
 export interface DiagramNode {
   readonly id: string;
   readonly label: string;
+  readonly detail?: string | undefined;
   readonly tone?: Tone | undefined;
+  readonly status?:
+    | {
+        readonly tone: Tone;
+        readonly label: string;
+        readonly pulse?: boolean | undefined;
+      }
+    | undefined;
+  readonly badge?: string | undefined;
+  readonly muted?: boolean | undefined;
 }
 
 /** A diagram edge for the light renderer. */
@@ -471,6 +473,8 @@ export interface DiagramEdge {
   readonly from: string;
   readonly to: string;
   readonly label?: string | undefined;
+  readonly tone?: Tone | undefined;
+  readonly dashed?: boolean | undefined;
 }
 
 /**
@@ -490,6 +494,8 @@ export const diagram = (
         readonly nodes: readonly DiagramNode[];
         readonly edges: readonly DiagramEdge[];
         readonly direction?: "right" | "down" | undefined;
+        /** `tree` places each node under one parent; `rank` is the default. */
+        readonly layout?: "rank" | "tree" | undefined;
         readonly label?: string | undefined;
         readonly id?: string | undefined;
       },
@@ -505,6 +511,7 @@ export const diagram = (
         nodes="${json(options.nodes.map((node) => ({ ...node })))}"
         edges="${json(options.edges.map((edge) => ({ ...edge })))}"
         ${options.direction === undefined ? "" : html` direction="${options.direction}"`}
+        ${options.layout === undefined ? "" : html` layout="${options.layout}"`}
       ></gw-diagram>`;
 };
 
