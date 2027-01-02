@@ -134,7 +134,7 @@ Agents reading the page's Markdown get the headline, a link to the demo, each co
 
 ## The opening's links
 
-The `actions` slot takes the page's main links, with the first filled in the theme's accent. They sit beside the headline on wide screens, or under it when it's long. Below 52rem they move under the stage, so the stage shows sooner. The slot is drawn in both places and one is hidden, so don't give a link there an `id`: the page would have it twice.
+The `actions` slot takes the page's main links, with the first filled in the theme's accent. They sit beside the headline on wide screens, or under it when it's long. Below 52rem they move under the stage, so the stage shows sooner. A stage with a clip is too tall for that, so there they stay under the headline, in the first screen. The slot is drawn in both places and one is hidden, so don't give a link there an `id`: the page would have it twice.
 
 A headline whose longest word wouldn't fit a line, such as on a 320px screen with text at 200%, is drawn smaller there, so the word stays whole. `--gw-landing-headline-size` sets the size instead, and `--gw-landing-actions-space` the room round the links under a headline.
 

@@ -4,8 +4,9 @@
  * `mode: custom`, which has no sidebar, page contents or title of its own. One
  * headline, with the stage right under it in the default slot, and links in
  * the `actions` slot: beside the headline on wide screens, and under the stage
- * on narrow ones. The slot is drawn in both places with one hidden, so the
- * focus order is the order seen.
+ * on narrow ones, or under the headline there when the stage has a clip. The
+ * slot is drawn in both places with one hidden, so the focus order is the
+ * order seen.
  *
  * It takes the page's full width, and keeps what follows it on the page to a
  * readable one.
@@ -146,6 +147,23 @@ const longestWord = Math.max(
 
     .gw-landing-actions-under {
       display: flex;
+    }
+
+    /* A clip makes the stage too tall to have them under it, where they'd be
+       screens away, so there they stay under the headline */
+    .gw-landing:has(:global(.gw-stage-clip))
+      .gw-landing-head:has(.gw-landing-actions) {
+      margin-block-end: var(--gw-landing-actions-space, 1rem);
+    }
+
+    .gw-landing:has(:global(.gw-stage-clip))
+      .gw-landing-head
+      .gw-landing-actions {
+      display: flex;
+    }
+
+    .gw-landing:has(:global(.gw-stage-clip)) .gw-landing-actions-under {
+      display: none;
     }
   }
 
