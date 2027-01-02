@@ -17166,7 +17166,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } /* It shrinks with its host, the label giving way first, so it fits a phone's app bar */ gw-button { min-width: 0; max-width: 100%; --gw-button-scale: var(--gw-command-button-scale, 1); } gw-button::part(button) { box-sizing: border-box; max-width: 100%; } gw-button::part(text) { min-width: 0; } /* Over the size the button gives its icon */ gw-mark { width: var(--gw-mark-size, 1.25rem); height: var(--gw-mark-size, 1.25rem); } /* The gap keeps chips, the shortcut and the chevron apart from the label, whatever margins a chip brings */ .content { display: inline-flex; gap: var(--gw-command-button-gap, var(--gw-space-2)); align-items: center; min-width: 0; max-width: 100%; vertical-align: middle; } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-secondary); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } ::slotted(*) { flex: none; } .chevron { flex: none; width: 1.1em; height: 1.1em; color: var(--gw-color-text-secondary); } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
+              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } /* It shrinks with its host, the label giving way first, so it fits a phone's app bar */ gw-button { min-width: 0; max-width: 100%; --gw-button-scale: var(--gw-command-button-scale, 1); } gw-button::part(button) { box-sizing: border-box; max-width: 100%; } gw-button::part(text) { min-width: 0; } /* Over the size the button gives its icon */ gw-mark { width: var(--gw-mark-size, 1.25rem); height: var(--gw-mark-size, 1.25rem); } /* A mark color can't be told from a solid fill, so an icon mark takes the label's color */ gw-button[appearance=\"accent\"] gw-mark { color: inherit; --_gw-mark-icon: currentColor; } /* The gap keeps chips, the shortcut and the chevron apart from the label, whatever margins a chip brings */ .content { display: inline-flex; gap: var(--gw-command-button-gap, var(--gw-space-2)); align-items: center; min-width: 0; max-width: 100%; vertical-align: middle; } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-secondary); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } ::slotted(*) { flex: none; } .chevron { flex: none; width: 1.1em; height: 1.1em; color: var(--gw-color-text-secondary); } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -38951,7 +38951,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { --_size: 1.25rem; display: inline-block; flex: none; width: var(--gw-mark-size, var(--_size)); height: var(--gw-mark-size, var(--_size)); vertical-align: middle; container-type: size; } :host([size=\"small\"]) { --_size: 1rem; } :host([size=\"large\"]) { --_size: 1.75rem; } .mark { position: relative; display: grid; place-items: center; width: 100%; height: 100%; } .mark[data-kind=\"icon\"] { color: var(--_color); } /* Only the letters have a tile. A quarter of the square at most, so a theme's pill controls don't turn it into a circle */ .mark[data-kind=\"letters\"]:not([data-logo=\"loaded\"]) { overflow: hidden; color: var(--gw-mark-color, oklch(1 0 0)); background: var(--gw-mark-fill, var(--_color)); border-radius: var( --gw-mark-radius, min(var(--gw-radius-control, 8px), 25%) ); /* Seen only in forced colors, which drop the fill */ outline: 1px solid transparent; outline-offset: -1px; } /* One cell for both, the letters first, so every kind of mark sits on their baseline and an icon never moves what's beside it */ .mark > :is(.letters, .icon) { grid-area: 1 / 1; } /* Drawn from an attribute, so a link or button's text is only its name, and left to right in a right-to-left page, as a name's letters run */ .letters { direction: ltr; font-size: 56cqmin; font-weight: var(--gw-font-weight-strong, 600); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; } .letters::before { content: attr(data-letters); /* No alt text, so screen readers pass over them. The line above is for browsers without it */ content: attr(data-letters) / \"\"; } /* A zero-width space keeps the baseline with no letters to draw */ .letters[data-letters=\"\"]::before { content: \"\\\\200B\"; content: \"\\\\200B\" / \"\"; } .icon { width: 100%; height: 100%; fill: currentColor; } img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .mark[data-logo=\"loaded\"] img { visibility: visible; } .mark[data-logo=\"loaded\"] :is(.letters, .icon) { visibility: hidden; } @media (forced-colors: active) { /* The tile keeps its edge, in a row that keeps its own colors too */ .mark[data-kind=\"letters\"]:not([data-logo=\"loaded\"]) { forced-color-adjust: auto; outline-color: CanvasText; } /* An icon takes the row's text color: the system's, a selected row's included. The host too, which the base styles color */ :host, .mark[data-kind=\"icon\"] { color: inherit; } } `, ]",
+              "default": "[ base, css` :host { --_size: 1.25rem; display: inline-block; flex: none; width: var(--gw-mark-size, var(--_size)); height: var(--gw-mark-size, var(--_size)); vertical-align: middle; container-type: size; } :host([size=\"small\"]) { --_size: 1rem; } :host([size=\"large\"]) { --_size: 1.75rem; } .mark { position: relative; display: grid; place-items: center; width: 100%; height: 100%; } .mark[data-kind=\"icon\"] { /* A component on a solid fill sets this to its label's color */ color: var(--_gw-mark-icon, var(--_color)); } /* Only the letters have a tile. A quarter of the square at most, so a theme's pill controls don't turn it into a circle */ .mark[data-kind=\"letters\"]:not([data-logo=\"loaded\"]) { overflow: hidden; color: var(--gw-mark-color, oklch(1 0 0)); background: var(--gw-mark-fill, var(--_color)); border-radius: var( --gw-mark-radius, min(var(--gw-radius-control, 8px), 25%) ); /* Seen only in forced colors, which drop the fill */ outline: 1px solid transparent; outline-offset: -1px; } /* One cell for both, the letters first, so every kind of mark sits on their baseline and an icon never moves what's beside it */ .mark > :is(.letters, .icon) { grid-area: 1 / 1; } /* Drawn from an attribute, so a link or button's text is only its name, and left to right in a right-to-left page, as a name's letters run */ .letters { direction: ltr; font-size: 56cqmin; font-weight: var(--gw-font-weight-strong, 600); line-height: 1; letter-spacing: -0.03em; white-space: nowrap; } .letters::before { content: attr(data-letters); /* No alt text, so screen readers pass over them. The line above is for browsers without it */ content: attr(data-letters) / \"\"; } /* A zero-width space keeps the baseline with no letters to draw */ .letters[data-letters=\"\"]::before { content: \"\\\\200B\"; content: \"\\\\200B\" / \"\"; } .icon { width: 100%; height: 100%; fill: currentColor; } img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .mark[data-logo=\"loaded\"] img { visibility: visible; } .mark[data-logo=\"loaded\"] :is(.letters, .icon) { visibility: hidden; } @media (forced-colors: active) { /* The tile keeps its edge, in a row that keeps its own colors too */ .mark[data-kind=\"letters\"]:not([data-logo=\"loaded\"]) { forced-color-adjust: auto; outline-color: CanvasText; } /* An icon takes the row's text color: the system's, a selected row's included. The host too, which the base styles color */ :host, .mark[data-kind=\"icon\"] { color: inherit; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -51667,7 +51667,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, controlSizes(\"segmented\"), css` :host { --gw-size: var(--gw-segmented-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); display: inline-block; } /* A pill track with the picked option as a pill inside, as Home Assistant's toggles are */ fieldset { display: inline-flex; gap: 2px; padding: 3px; margin: 0; background: var(--gw-color-surface-lower); border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-pill); } legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } label { position: relative; display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; /* 32px options in a 40px track at medium, matching fields and buttons */ height: calc(2rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-3) * var(--gw-size)); font-size: calc(var(--gw-font-size-s) * var(--gw-size)); color: var(--gw-color-text-primary); cursor: pointer; background: transparent; border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: calc(1.125rem * var(--gw-scale)); } label.compact.has-icon { padding-inline: var(--gw-space-2); } label.compact.has-icon .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } label:hover { background: var(--gw-color-fill-neutral-hovered); } label:active:not(:has(input:checked)) { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } label:has(input:disabled) { color: var(--gw-color-text-disabled); cursor: not-allowed; background: transparent; } input:disabled { cursor: not-allowed; } input { position: absolute; inset: 0; margin: 0; cursor: pointer; opacity: 0; } /* The picked pill is one element that slides between options, under their text, so the choice moves rather than jumps */ fieldset { position: relative; isolation: isolate; } .indicator { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: -1; background: var(--gw-color-fill-accent-resting); border-radius: var(--gw-radius-pill); box-shadow: var(--gw-shadow-s); opacity: 0; } .indicator.placed { opacity: 1; } .indicator.moving { transition: translate var(--gw-motion-normal) var(--gw-motion-easing), width var(--gw-motion-normal) var(--gw-motion-easing), height var(--gw-motion-normal) var(--gw-motion-easing); } label { transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), color var(--gw-motion-normal) var(--gw-motion-easing); } label:has(input:checked), label:has(input:checked):hover { color: var(--gw-color-on-accent); background: transparent; } label:has(input:focus-visible) { outline: var(--gw-focus-width) solid var(--gw-color-focus); /* Inset, so the ring sits inside the track rather than on its border */ outline-offset: calc(var(--gw-focus-width) * -1); } /* Forced colors drop the pill's background, so the picked option takes the system's selection colors instead */ @media (forced-colors: active) { .indicator { background: Highlight; forced-color-adjust: none; } label:has(input:checked) { color: HighlightText; forced-color-adjust: none; } } /* With overflow it's as wide as every option, or the room it has, down to the chosen one and More; the widths come from measuring */ :host([overflow]) { inline-size: var(--_gw-segmented-natural, auto); min-inline-size: var(--_gw-segmented-least, 0); max-inline-size: 100%; } :host([overflow]) label { flex: none; white-space: nowrap; } label[hidden], .more[hidden] { display: none; } /* More reads as one more option: the same height and pill, quiet until hovered */ .more { --gw-menu-button-scale: var(--gw-size); flex: none; } .more::part(trigger) { justify-content: center; min-inline-size: calc(2rem * var(--gw-scale)); height: calc(2rem * var(--gw-scale)); padding: 0; color: var(--gw-color-text-primary); border-radius: var(--gw-radius-pill); } .more::part(trigger):hover { background: var(--gw-color-fill-neutral-hovered); } .more::part(trigger):active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .more::part(trigger):focus-visible { outline-offset: calc(var(--gw-focus-width) * -1); } /* A finger needs a bigger target than the 32px option: a touch area that reaches past the track top and bottom, and options at least as wide, since they sit side by side with no room to reach into */ @media (any-pointer: coarse) { :host { --_gw-segmented-touch: var( --gw-segmented-touch-size, max(var(--gw-target-min, 0px), calc(2.75rem * var(--gw-scale))) ); } label, .more::part(trigger) { justify-content: center; min-inline-size: var(--_gw-segmented-touch); } input, .more::part(trigger)::after { inset-block: min( 0px, calc((2rem * var(--gw-scale) - var(--_gw-segmented-touch)) / 2) ); } .more::part(trigger)::after { position: absolute; inset-inline: 0; content: \"\"; } } `, ]",
+              "default": "[ base, controlSizes(\"segmented\"), css` :host { --gw-size: var(--gw-segmented-scale, 1); --gw-scale: calc(var(--gw-size) * var(--gw-control-scale, 1)); display: inline-block; } /* A pill track with the picked option as a pill inside, as Home Assistant's toggles are */ fieldset { display: inline-flex; gap: 2px; padding: 3px; margin: 0; background: var(--gw-color-surface-lower); border: max(var(--gw-border-width), 1px) solid var(--gw-color-border-normal); border-radius: var(--gw-radius-pill); } legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } label { position: relative; display: inline-flex; gap: calc(var(--gw-space-2) * var(--gw-size)); align-items: center; box-sizing: border-box; /* 32px options in a 40px track at medium, matching fields and buttons */ height: calc(2rem * var(--gw-scale)); padding: 0 calc(var(--gw-space-3) * var(--gw-size)); font-size: calc(var(--gw-font-size-s) * var(--gw-size)); color: var(--gw-color-text-primary); cursor: pointer; background: transparent; border-radius: var(--gw-radius-pill); transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); --gw-icon-size: calc(1.125rem * var(--gw-scale)); } label.compact.has-icon { padding-inline: var(--gw-space-2); } label.compact.has-icon .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } label:hover { background: var(--gw-color-fill-neutral-hovered); } label:active:not(:has(input:checked)) { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } label:has(input:disabled) { color: var(--gw-color-text-disabled); cursor: not-allowed; background: transparent; } input:disabled { cursor: not-allowed; } input { position: absolute; inset: 0; margin: 0; cursor: pointer; opacity: 0; } /* The picked pill is one element that slides between options, under their text, so the choice moves rather than jumps */ fieldset { position: relative; isolation: isolate; } .indicator { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: -1; background: var(--gw-color-fill-accent-resting); border-radius: var(--gw-radius-pill); box-shadow: var(--gw-shadow-s); opacity: 0; } .indicator.placed { opacity: 1; } .indicator.moving { transition: translate var(--gw-motion-normal) var(--gw-motion-easing), width var(--gw-motion-normal) var(--gw-motion-easing), height var(--gw-motion-normal) var(--gw-motion-easing); } label { transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), color var(--gw-motion-normal) var(--gw-motion-easing); } label:has(input:checked), label:has(input:checked):hover { color: var(--gw-color-on-accent); background: transparent; } /* A mark color can't be told from the pill's fill, so an icon mark takes the label's color, as an icon does */ label:has(input:checked) gw-mark { color: inherit; --_gw-mark-icon: currentColor; } label:has(input:focus-visible) { outline: var(--gw-focus-width) solid var(--gw-color-focus); /* Inset, so the ring sits inside the track rather than on its border */ outline-offset: calc(var(--gw-focus-width) * -1); } /* Forced colors drop the pill's background, so the picked option takes the system's selection colors instead */ @media (forced-colors: active) { .indicator { background: Highlight; forced-color-adjust: none; } label:has(input:checked) { color: HighlightText; forced-color-adjust: none; } } /* With overflow it's as wide as every option, or the room it has, down to the chosen one and More; the widths come from measuring */ :host([overflow]) { inline-size: var(--_gw-segmented-natural, auto); min-inline-size: var(--_gw-segmented-least, 0); max-inline-size: 100%; } :host([overflow]) label { flex: none; white-space: nowrap; } label[hidden], .more[hidden] { display: none; } /* More reads as one more option: the same height and pill, quiet until hovered */ .more { --gw-menu-button-scale: var(--gw-size); flex: none; } .more::part(trigger) { justify-content: center; min-inline-size: calc(2rem * var(--gw-scale)); height: calc(2rem * var(--gw-scale)); padding: 0; color: var(--gw-color-text-primary); border-radius: var(--gw-radius-pill); } .more::part(trigger):hover { background: var(--gw-color-fill-neutral-hovered); } .more::part(trigger):active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } .more::part(trigger):focus-visible { outline-offset: calc(var(--gw-focus-width) * -1); } /* A finger needs a bigger target than the 32px option: a touch area that reaches past the track top and bottom, and options at least as wide, since they sit side by side with no room to reach into */ @media (any-pointer: coarse) { :host { --_gw-segmented-touch: var( --gw-segmented-touch-size, max(var(--gw-target-min, 0px), calc(2.75rem * var(--gw-scale))) ); } label, .more::part(trigger) { justify-content: center; min-inline-size: var(--_gw-segmented-touch); } input, .more::part(trigger)::after { inset-block: min( 0px, calc((2rem * var(--gw-scale) - var(--_gw-segmented-touch)) / 2) ); } .more::part(trigger)::after { position: absolute; inset-inline: 0; content: \"\"; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -70734,6 +70734,25 @@
               }
             }
           ]
+        },
+        {
+          "kind": "function",
+          "name": "dropMarks",
+          "parameters": [
+            {
+              "name": "kept",
+              "type": {
+                "text": "Map<string, HTMLElement>"
+              }
+            },
+            {
+              "name": "keys",
+              "type": {
+                "text": "Iterable<string>"
+              }
+            }
+          ],
+          "description": "Lets go of the marks whose keys have gone."
         }
       ],
       "exports": [
@@ -70750,6 +70769,14 @@
           "name": "keptMark",
           "declaration": {
             "name": "keptMark",
+            "module": "src/kept-mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "dropMarks",
+          "declaration": {
+            "name": "dropMarks",
             "module": "src/kept-mark.ts"
           }
         }
@@ -73311,8 +73338,11 @@
               "kind": "field",
               "name": "#marks",
               "privacy": "private",
+              "type": {
+                "text": "object"
+              },
               "readonly": true,
-              "default": "new Map<string, HTMLElement>()"
+              "default": "{ item: new Map<string, HTMLElement>(), action: new Map<string, HTMLElement>(), }"
             },
             {
               "kind": "field",
@@ -73493,6 +73523,26 @@
             },
             {
               "kind": "method",
+              "name": "#dropMarks",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "kind",
+                  "type": {
+                    "text": "\"item\" | \"action\""
+                  }
+                },
+                {
+                  "name": "items",
+                  "type": {
+                    "text": "readonly MenuItem[]"
+                  }
+                }
+              ],
+              "description": "`first` in its list or group, where a `separator` draws nothing."
+            },
+            {
+              "kind": "method",
               "name": "#renderItem",
               "privacy": "private",
               "parameters": [
@@ -73514,8 +73564,7 @@
                     "text": "boolean"
                   }
                 }
-              ],
-              "description": "`first` in its list or group, where a `separator` draws nothing."
+              ]
             },
             {
               "kind": "method",

@@ -48,7 +48,7 @@ import type {} from "./gw-input.js";
 import type {} from "./gw-mark.js";
 import type { ResizeMenuItem } from "./gw-resize-handle.js";
 import type {} from "./gw-skeleton.js";
-import { keptMark } from "./kept-mark.js";
+import { dropMarks, keptMark } from "./kept-mark.js";
 import { isText, keep, keptAt, listsOf, sizesOf, textsOf } from "./kept.js";
 import { deepFocus, arrowOwners, typingTargets } from "./keys.js";
 import type { MarkData } from "./mark.js";
@@ -3008,6 +3008,14 @@ export class GwTable extends GwElement {
         sets.flatMap(({ filter, on }) =>
           on.size > 0 ? [[filter.id, [...on]]] : [],
         ),
+      );
+    }
+
+    if (grouping !== undefined && this.#groupMarks.size > 0) {
+      // From every row, so a search doesn't drop a group's mark
+      dropMarks(
+        this.#groupMarks,
+        this.rows.map((row) => String(this.#valueOf(grouping, row) ?? "")),
       );
     }
 

@@ -18,7 +18,7 @@ import {
 } from "./adaptive.js";
 import { css, h } from "./element.js";
 import type {} from "./gw-mark.js";
-import { keptMark } from "./kept-mark.js";
+import { dropMarks, keptMark } from "./kept-mark.js";
 import { listIndex } from "./keys.js";
 import type { MarkData } from "./mark.js";
 import { Scrim } from "./scrim.js";
@@ -547,7 +547,11 @@ export class Menu {
   // Stops watching the screen for a switch between sheet and popup
   #unwatch: (() => void) | undefined;
 
-  readonly #marks = new Map<string, HTMLElement>();
+  // Items and actions apart, as each is set on its own
+  readonly #marks = {
+    item: new Map<string, HTMLElement>(),
+    action: new Map<string, HTMLElement>(),
+  };
 
   // The popover's name says the same, so this is only for the eye
   readonly #heading = h("p", {
@@ -825,6 +829,7 @@ export class Menu {
         ? [h("p", { class: "empty", part: "empty", role: "none" }, empty)]
         : [];
 
+    this.#dropMarks("item", [...items, ...after]);
     this.#items.replaceChildren(
       ...(items.length === 0 ? none : this.#renderItems(items)),
       // Set apart from the items by a separator, when there are any
@@ -847,6 +852,7 @@ export class Menu {
   }
 
   setActions(actions: readonly MenuItem[]) {
+    this.#dropMarks("action", actions);
     this.#actions.replaceChildren(
       ...actions.flatMap((item, index) =>
         this.#renderItem(item, "action", index === 0),
@@ -856,6 +862,13 @@ export class Menu {
   }
 
   /** `first` in its list or group, where a `separator` draws nothing. */
+  #dropMarks(kind: "item" | "action", items: readonly MenuItem[]) {
+    dropMarks(
+      this.#marks[kind],
+      items.map(({ value }) => value),
+    );
+  }
+
   #renderItem(item: MenuItem, kind: "item" | "action", first: boolean) {
     const checkbox = item.checkbox === true;
     const choice = !checkbox && item.checked !== undefined;
@@ -884,7 +897,7 @@ export class Menu {
       checkbox ? this.#box(item.checked === true) : null,
       choice ? this.#tick() : null,
       item.mark !== undefined
-        ? keptMark(this.#marks, `${kind}:${item.value}`, item.mark, item.label)
+        ? keptMark(this.#marks[kind], item.value, item.mark, item.label)
         : item.icon
           ? createIcon(item.icon, { part: "item-icon" })
           : h("span", { class: "lead-space", "aria-hidden": "true" }),

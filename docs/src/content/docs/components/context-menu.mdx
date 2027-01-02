@@ -27,6 +27,8 @@ description: A menu of an item's own actions, or a button's variants, opened by 
 
 Use `gw-context-menu` for the actions of one thing in a list or a view, such as a session's Rename, Move and Archive. Right-click a row, focus it and press the ContextMenu key or Shift+F10, or press and hold it on a touch screen, and the menu opens there. Each row's ⋮ opens the same menu under it. Choosing an item fires `select` with its `value` and the row it's for.
 
+An item takes a `mark` as a [menu button's](/components/menu-button#marks) does, such as `{"value":"kite","label":"Kite","mark":{}}` in a list of projects to move to.
+
 ```html
 <gw-context-menu targets="li" label="Session actions" items='[
   {"value":"rename","label":"Rename","icon":"M…"},

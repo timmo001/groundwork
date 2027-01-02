@@ -165,7 +165,8 @@ export class GwMark extends GwElement {
       }
 
       .mark[data-kind="icon"] {
-        color: var(--_color);
+        /* A component on a solid fill sets this to its label's color */
+        color: var(--_gw-mark-icon, var(--_color));
       }
 
       /* Only the letters have a tile. A quarter of the square at most, so a

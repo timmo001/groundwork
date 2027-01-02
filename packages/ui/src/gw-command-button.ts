@@ -102,6 +102,13 @@ export class GwCommandButton extends GwElement {
         height: var(--gw-mark-size, 1.25rem);
       }
 
+      /* A mark color can't be told from a solid fill, so an icon mark takes
+         the label's color */
+      gw-button[appearance="accent"] gw-mark {
+        color: inherit;
+        --_gw-mark-icon: currentColor;
+      }
+
       /* The gap keeps chips, the shortcut and the chevron apart from the
          label, whatever margins a chip brings */
       .content {
@@ -245,7 +252,7 @@ export class GwCommandButton extends GwElement {
     this.#key.textContent = shortcut;
     this.#key.hidden = shortcut === "";
     this.#chevron.toggleAttribute("hidden", this.noChevron);
-    setAttribute(this.#button, "icon", this.icon || null);
+    setAttribute(this.#button, "icon", this.mark ? null : this.icon || null);
 
     if (this.mark) {
       setMark(this.#mark, this.mark, this.label);

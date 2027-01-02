@@ -15,7 +15,7 @@ import { LightElement, fieldId } from "./fields.js";
 import type {} from "./gw-mark.js";
 import type {} from "./gw-option-list.js";
 import type { OptionItem } from "./gw-option-list.js";
-import { markAttributes } from "./mark.js";
+import { setMark } from "./kept-mark.js";
 import { findOption, flattenOptions } from "./option-tree.js";
 import { Scrim } from "./scrim.js";
 import {
@@ -620,11 +620,7 @@ export class GwSelect extends LightElement {
     if (selected?.mark === undefined) {
       this.#mark.remove();
     } else {
-      for (const [name, value] of Object.entries(
-        markAttributes(selected.mark, selected.label),
-      )) {
-        setAttribute(this.#mark, name, value);
-      }
+      setMark(this.#mark, selected.mark, selected.label);
 
       if (!this.#mark.isConnected) this.#icon.before(this.#mark);
     }

@@ -13,7 +13,7 @@ import { Below } from "./below.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type { MenuItem } from "./gw-menu-button.js";
 import type {} from "./gw-mark.js";
-import { keptMark } from "./kept-mark.js";
+import { dropMarks, keptMark } from "./kept-mark.js";
 import type { MarkData } from "./mark.js";
 import { base, controlSizes, createIcon } from "./styles.js";
 
@@ -261,6 +261,13 @@ export class GwSegmented extends GwElement {
       label:has(input:checked):hover {
         color: var(--gw-color-on-accent);
         background: transparent;
+      }
+
+      /* A mark color can't be told from the pill's fill, so an icon mark
+         takes the label's color, as an icon does */
+      label:has(input:checked) gw-mark {
+        color: inherit;
+        --_gw-mark-icon: currentColor;
       }
 
       label:has(input:focus-visible) {
@@ -827,6 +834,11 @@ export class GwSegmented extends GwElement {
       const options = Array.isArray(this.options) ? this.options : [];
 
       for (const { label } of this.#segments) label.remove();
+
+      dropMarks(
+        this.#marks,
+        options.map(({ value }) => value),
+      );
 
       this.#segments = options.map((option) => {
         const input = h("input", { type: "radio", value: option.value });

@@ -27,3 +27,15 @@ export const keptMark = (
 
   return element;
 };
+
+/** Lets go of the marks whose keys have gone. */
+export const dropMarks = (
+  kept: Map<string, HTMLElement>,
+  keys: Iterable<string>,
+) => {
+  const there = new Set(keys);
+
+  for (const key of kept.keys()) {
+    if (!there.has(key)) kept.delete(key);
+  }
+};

@@ -90,7 +90,17 @@ Neither is ever see-through: a color with transparency is drawn opaque.
 
 ## In lists, selects and chips
 
-An item of a [nav list](/components/nav-list#marks), an [option list](/components/option-list#marks), a [select](/components/select) or a [command menu](/components/command-menu) takes a `mark`, with the same fields as the element: `name`, `logo`, `logoDark`, `icon`, `color`, `colorDark` and `label`. `name` is the item's label unless given, so `"mark": {}` is enough for letters. A mark takes the place of the item's `icon`, and in a list with any mark, the other rows keep its width, so labels line up.
+An item of a [nav list](/components/nav-list#marks), an [option list](/components/option-list#marks), a [select](/components/select) or a [command menu](/components/command-menu) takes a `mark`, with the same fields as the element: `name`, `logo`, `logoDark`, `icon`, `color`, `colorDark` and `label`. `name` is the item's label unless given, so `"mark": {}` is enough for letters. A mark takes the place of the item's `icon`, and beside rows with a mark, the others keep its width, so labels line up.
+
+These take a `mark` with the same fields:
+
+- An item of a [menu button](/components/menu-button#marks) or a [context menu](/components/context-menu).
+- An option of a [segmented control](/components/segmented-control#icons-and-responsive-labels).
+- A choice of a [filter bar](/components/filter-bar), and of a [table's filter](/components/table).
+- A [command button](/components/command-menu), in its icon's place.
+- A [section](/components/sections-dividers-and-frames#a-mark) and an [expansion panel](/components/expansion-panel), before the heading.
+
+A [table](/components/table#grouping) draws one on a group's heading through the grouped column's `groupMark`. On a solid fill, such as a chosen segment, an icon mark takes the label's color.
 
 <Demo id="mark-list" layout="stack">
   <gw-nav-list label="Projects" current="#kite" style="max-width: 16rem" items='[{"label":"Groundwork","href":"#groundwork","mark":{"logo":"/logo-light.svg","logoDark":"/logo-dark.svg"}},{"label":"Kite","href":"#kite","mark":{}},{"label":"Weather Station","href":"#weather","mark":{"icon":"M19 18H6A5 5 0 0 1 6 8A7 7 0 0 1 19 9A4.5 4.5 0 0 1 19 18Z"}},{"label":"Saved","href":"#saved","icon":"M5 3H19V21L12 17L5 21Z"},{"label":"Everything else","href":"#else"}]'></gw-nav-list>

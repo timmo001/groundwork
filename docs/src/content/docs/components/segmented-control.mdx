@@ -30,7 +30,7 @@ Use `gw-segmented` to pick one of a few options, such as which view to show. It 
 | --- | --- |
 | `label` | Names the group for assistive technology |
 | `value` | The picked option |
-| `options` | JSON: `[{ "value", "label", "icon", "hint", "disabled" }]`, or set the property. `hint` is the option's tooltip, for a short label such as ½ |
+| `options` | JSON: `[{ "value", "label", "icon", "mark", "hint", "disabled" }]`, or set the property. `hint` is the option's tooltip, for a short label such as ½ |
 | `name` | The radio group name; one is made up if left out |
 
 ## Anatomy
@@ -83,6 +83,15 @@ Options can carry an icon as path data. `labels="auto"` shows the text on wide s
   {"value":"light","label":"Light","icon":"M…"},
   {"value":"dark","label":"Dark","icon":"M…"},
   {"value":"darker","label":"Darker","icon":"M…"}
+]'></gw-segmented>
+```
+
+An option's `mark` draws a [`gw-mark`](/components/mark) in the icon's place, such as a project's logo, an icon or its letters, named by the label unless it gives its own `name`. With `labels` it hides and shows its text as an icon does. On the chosen option an icon mark takes the label's color, so it reads on the pill.
+
+```html
+<gw-segmented label="Project" value="kite" options='[
+  {"value":"kite","label":"Kite","mark":{}},
+  {"value":"harbor","label":"Harbor Notes","mark":{"color":"teal"}}
 ]'></gw-segmented>
 ```
 

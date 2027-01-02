@@ -43,6 +43,8 @@ interface Snap {
   readonly missing: boolean;
   /** Every `pick` so far, by value. */
   readonly picks: readonly string[];
+  /** What the button with an icon and a mark draws before its label. */
+  readonly lead: readonly ("icon" | "mark")[];
 }
 
 interface State {
@@ -118,6 +120,17 @@ const ui = browser<void, Act, string>({
       const row = id === null ? null : root?.getElementById(id);
       const active = document.activeElement;
 
+      const button = document.querySelector("gw-command-button")?.shadowRoot;
+
+      const icon = button
+        ?.querySelector("gw-button")
+        ?.shadowRoot?.querySelector("svg.icon");
+
+      const lead = [
+        ...(icon && getComputedStyle(icon).display !== "none" ? ["icon"] : []),
+        ...(button?.querySelector("gw-mark") ? ["mark"] : []),
+      ];
+
       const inView = (element: Element, box: Element) => {
         const inner = element.getBoundingClientRect();
         const outer = box.getBoundingClientRect();
@@ -144,6 +157,7 @@ const ui = browser<void, Act, string>({
               },
         missing: id !== null && (row === null || row === undefined),
         picks: JSON.parse(document.body.dataset.picks ?? "[]"),
+        lead,
       });
     }),
 });
@@ -297,6 +311,12 @@ export default test<Step, State, { ui: typeof ui }>({
     if (snap === undefined) return;
 
     assert(
+      snap.lead.join() === "mark",
+      "one-lead",
+      `the button draws ${snap.lead.join(" and ") || "nothing"} before its label`,
+    );
+
+    assert(
       snap.open === snap.shown,
       "open-matches",
       `open is ${snap.open} while the menu ${snap.shown ? "shows" : "is hidden"}`,
@@ -328,11 +348,17 @@ export default test<Step, State, { ui: typeof ui }>({
 export async function mount(root: HTMLElement) {
   // By the package's name, since the build moves this function elsewhere
   await import("@timmo001/groundwork-ui/define/gw-command-menu.js");
+  await import("@timmo001/groundwork-ui/define/gw-command-button.js");
 
   const picks: string[] = [];
   const menu = document.createElement("gw-command-menu");
+  const button = document.createElement("gw-command-button");
   const plain = document.createElement("input");
   const editor = document.createElement("textarea");
+
+  // Both set, so the mark takes the icon's place
+  button.icon = "M4 4H20V20H4Z";
+  button.mark = { icon: "M4 4H20V20H4Z" };
 
   plain.id = "plain";
   editor.id = "editor";
@@ -350,5 +376,5 @@ export async function mount(root: HTMLElement) {
     }
   });
 
-  root.append(plain, editor, menu);
+  root.append(plain, editor, menu, button);
 }
