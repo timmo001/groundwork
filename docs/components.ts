@@ -21,7 +21,7 @@ import DemoApp from "./components/demo-app.astro";
 import ElementApi from "./components/element-api.astro";
 import FontSpecimen from "./components/font-specimen.astro";
 import HeaderSearch from "./components/header-search.astro";
-import HomeSample from "./components/home-sample.astro";
+import HomeLook from "./components/home-look.astro";
 import LabelSet from "./components/label-set.astro";
 import MovedSections from "./components/moved-sections.astro";
 import OverlayPlayer from "./components/overlay-player.astro";
@@ -55,7 +55,7 @@ export default defineComponents({
     Question,
     ElementApi,
     FontSpecimen,
-    HomeSample,
+    HomeLook,
     LabelSet,
     MovedSections,
     OverlayPlayer,

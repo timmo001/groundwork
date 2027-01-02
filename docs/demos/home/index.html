@@ -1,0 +1,241 @@
+<!doctype html>
+<!-- The home page's demo, filled in by scripts/demo-embed.ts. All four views
+     are written out here so nothing is added, and nothing moves, once the
+     script runs. The terminal and panel are drawn in HTML from the tokens. -->
+<html lang="en-US" data-gw-theme="base">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Greenhouse demo</title>
+    <!-- boot -->
+    <link rel="stylesheet" href="main.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="leaf" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l.95-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8Z"
+        />
+      </symbol>
+      <symbol id="sun" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10m-1-6h2v4h-2V1m0 18h2v4h-2v-4M1 11h4v2H1v-2m18 0h4v2h-4v-2M3.5 4.9l1.4-1.4 2.8 2.8-1.4 1.4-2.8-2.8m12.8 12.8 1.4-1.4 2.8 2.8-1.4 1.4-2.8-2.8m2.8-14.2 1.4 1.4-2.8 2.8-1.4-1.4 2.8-2.8M6.3 16.3l1.4 1.4-2.8 2.8-1.4-1.4 2.8-2.8Z"
+        />
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8A9 9 0 0 0 12 3Z"
+        />
+      </symbol>
+    </svg>
+
+    <main class="views">
+      <h1 class="unseen">Greenhouse demo</h1>
+      <section class="view web" data-view="website" aria-labelledby="web-name">
+        <h2 id="web-name" class="name">Website</h2>
+        <div class="window browser">
+          <div class="chrome" aria-hidden="true">
+            <i></i><i></i><i></i>
+            <span>greenhouse.example</span>
+          </div>
+          <div class="app">
+            <p class="title">
+              <svg class="leaf" aria-hidden="true"><use href="#leaf" /></svg>
+              <strong>Greenhouse</strong>
+              <span class="summary" data-summary>1 of 3 watered</span>
+            </p>
+            <div class="tools">
+              <gw-button appearance="outlined" data-act="theme">
+                <span data-theme-name>Base</span>
+              </gw-button>
+              <gw-button appearance="outlined" data-act="mode" label="Mode">
+                <svg class="icon sun" aria-hidden="true">
+                  <use href="#sun" />
+                </svg>
+                <svg class="icon moon" aria-hidden="true">
+                  <use href="#moon" />
+                </svg>
+              </gw-button>
+            </div>
+            <div class="jobs" role="group" aria-label="Water today">
+              <gw-checkbox label="Tomatoes" data-job="0" checked></gw-checkbox>
+              <gw-checkbox label="Beans" data-job="1"></gw-checkbox>
+              <gw-checkbox label="Chillies" data-job="2"></gw-checkbox>
+            </div>
+            <div class="vent" data-vent-row>
+              <span class="vent-label">Vent opens at</span>
+              <div class="stepper">
+                <gw-button appearance="filled" data-act="down" label="Cooler">
+                  −
+                </gw-button>
+                <output data-vent>24°</output>
+                <gw-button appearance="filled" data-act="up" label="Warmer">
+                  +
+                </gw-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view phone" data-view="phone" aria-labelledby="phone-name">
+        <h2 id="phone-name" class="name">Phone</h2>
+        <div class="window handset">
+          <div class="status" aria-hidden="true">
+            <span>9:41</span><i class="camera"></i><i class="battery"></i>
+          </div>
+          <div class="app">
+            <p class="title">
+              <svg class="leaf" aria-hidden="true"><use href="#leaf" /></svg>
+              <strong>Greenhouse</strong>
+            </p>
+            <div class="tools">
+              <gw-button appearance="plain" data-act="theme">
+                <span data-theme-name>Base</span>
+              </gw-button>
+              <gw-button appearance="plain" data-act="mode" label="Mode">
+                <svg class="icon sun" aria-hidden="true">
+                  <use href="#sun" />
+                </svg>
+                <svg class="icon moon" aria-hidden="true">
+                  <use href="#moon" />
+                </svg>
+              </gw-button>
+            </div>
+            <p class="summary" data-summary>1 of 3 watered</p>
+            <div class="jobs" role="group" aria-label="Water today">
+              <gw-checkbox label="Tomatoes" data-job="0" checked></gw-checkbox>
+              <gw-checkbox label="Beans" data-job="1"></gw-checkbox>
+              <gw-checkbox label="Chillies" data-job="2"></gw-checkbox>
+            </div>
+            <div class="vent" data-vent-row>
+              <span class="vent-label">Vent opens at</span>
+              <div class="stepper">
+                <gw-button appearance="filled" data-act="down" label="Cooler">
+                  −
+                </gw-button>
+                <output data-vent>24°</output>
+                <gw-button appearance="filled" data-act="up" label="Warmer">
+                  +
+                </gw-button>
+              </div>
+            </div>
+          </div>
+          <div class="gesture" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section class="view term" data-view="terminal" aria-labelledby="term-name">
+        <h2 id="term-name" class="name">Terminal</h2>
+        <div class="window terminal">
+          <div class="titlebar" aria-hidden="true">
+            <span>greenhouse</span>
+            <i></i><i></i><i></i>
+          </div>
+          <div class="screen">
+            <p class="crumbs">
+              <span class="muted">greenhouse ›</span>
+              <strong>today</strong>
+              <span class="state">● <span data-count>1/3</span></span>
+            </p>
+            <div class="jobs" role="group" aria-label="Water today">
+              <button type="button" role="checkbox" aria-checked="true" data-job="0">
+                <span class="glyph" aria-hidden="true"></span>Tomatoes
+              </button>
+              <button type="button" role="checkbox" aria-checked="false" data-job="1">
+                <span class="glyph" aria-hidden="true"></span>Beans
+              </button>
+              <button type="button" role="checkbox" aria-checked="false" data-job="2">
+                <span class="glyph" aria-hidden="true"></span>Chillies
+              </button>
+            </div>
+            <div class="vent" data-vent-row>
+              <span class="vent-label">Vent at</span>
+              <div class="stepper">
+                <button type="button" data-act="down" aria-label="Cooler">
+                  ‹
+                </button>
+                <output data-vent>24°</output>
+                <button type="button" data-act="up" aria-label="Warmer">›</button>
+              </div>
+            </div>
+            <div class="tools help">
+              <button type="button" data-act="theme">
+                <kbd>t</kbd> <span data-theme-name>Base</span>
+              </button>
+              <button type="button" data-act="mode">
+                <kbd>m</kbd> <span data-mode-name>dark</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view panel" data-view="panel" aria-labelledby="panel-name">
+        <h2 id="panel-name" class="name">Desktop panel</h2>
+        <div class="window desktop">
+          <div class="topbar" aria-hidden="true">
+            <span class="spaces"><b>1</b><b>2</b><b>3</b></span>
+            <span class="clock">14:05</span>
+            <span class="widget">
+              <svg class="leaf"><use href="#leaf" /></svg>
+              <span data-count>1/3</span>
+            </span>
+          </div>
+          <div class="popup">
+            <div class="header">
+              <span class="tile" aria-hidden="true">
+                <svg class="leaf"><use href="#leaf" /></svg>
+              </span>
+              <p>
+                <strong>Greenhouse</strong>
+                <span class="muted" data-summary>1 of 3 watered</span>
+              </p>
+            </div>
+            <div class="jobs" role="group" aria-label="Water today">
+              <button type="button" role="checkbox" aria-checked="true" data-job="0">
+                Tomatoes<span class="check" aria-hidden="true"></span>
+              </button>
+              <button type="button" role="checkbox" aria-checked="false" data-job="1">
+                Beans<span class="check" aria-hidden="true"></span>
+              </button>
+              <button type="button" role="checkbox" aria-checked="false" data-job="2">
+                Chillies<span class="check" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="vent" data-vent-row>
+              <span class="vent-label">Vent at</span>
+              <div class="stepper">
+                <button type="button" data-act="down" aria-label="Cooler">
+                  −
+                </button>
+                <output data-vent>24°</output>
+                <button type="button" data-act="up" aria-label="Warmer">+</button>
+              </div>
+            </div>
+            <div class="tools">
+              <button type="button" data-act="theme">
+                <span data-theme-name>Base</span>
+              </button>
+              <button type="button" data-act="mode" aria-label="Mode">
+                <svg class="icon sun" aria-hidden="true">
+                  <use href="#sun" />
+                </svg>
+                <svg class="icon moon" aria-hidden="true">
+                  <use href="#moon" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <p class="said" role="status"></p>
+  </body>
+</html>

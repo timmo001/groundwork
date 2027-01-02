@@ -1,0 +1,43 @@
+---
+/**
+ * `<HomeLook />`: the home page's changes to the stage, whose one frame holds
+ * four views of the demo. It sits on the page with no box of its own, as tall
+ * as the demo draws itself at each width, so nothing moves as it loads.
+ */
+---
+
+<style is:global>
+  /* The demo's own height at each width, measured from it */
+  .gw-landing [data-gw-stage] {
+    --gw-demo-stage-height: 37rem;
+  }
+
+  @media (width < 66rem) {
+    .gw-landing [data-gw-stage] {
+      --gw-demo-stage-height: 49rem;
+    }
+  }
+
+  @media (width < 39rem) {
+    .gw-landing [data-gw-stage] {
+      --gw-demo-stage-height: 41.5rem;
+    }
+  }
+
+  /* Large text on a phone, where the views are one above the other */
+  @media (width < 19rem) {
+    .gw-landing [data-gw-stage] {
+      --gw-demo-stage-height: 81rem;
+    }
+  }
+
+  /* The views name themselves and have their own edges */
+  .gw-landing [data-gw-stage] figcaption {
+    display: none;
+  }
+
+  .gw-landing [data-gw-stage] .gw-stage-screen {
+    border: 0;
+    border-radius: 0;
+  }
+</style>

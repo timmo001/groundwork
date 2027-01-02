@@ -1,7 +1,7 @@
 /**
  * Builds the framed demos into `public/embeds/`: `demo/` for the App demos
- * page and `stage/` for the Landing pages page. Like the sample report, the
- * dev, build and test scripts run it first.
+ * page, `home/` for the home page and `stage/` for the Landing pages page.
+ * Like the sample report, the dev, build and test scripts run it first.
  *
  * @module
  */
@@ -11,6 +11,11 @@ import { demoTheme } from "../demos/embed/theme.ts";
 
 const demos = [
   { from: "embed", to: "demo", theme: demoTheme },
+  {
+    from: "home",
+    to: "home",
+    theme: { ...demoTheme, key: "groundwork-home-demo:theme" },
+  },
   // Only its first paint needs the theme, so it shares these choices
   {
     from: "stage",
