@@ -617,11 +617,20 @@ const modes = [
 
     :global(:where([data-blume-header]:has(> nav > :nth-child(4)) > :has(> .gw-theme-picker))) {
       min-inline-size: 0;
+      /* Aligned to the end it's as wide as what it holds, so it's held to
+         its track for the mode switch to fold in */
+      max-inline-size: 100%;
     }
 
-    :global(:where([data-blume-header]:has(> nav > :nth-child(4))) .gw-theme-picker) {
+    /* Heavy enough to replace this file's own flex-shrink above */
+    :global([data-blume-header]:has(> nav > :nth-child(4)) .gw-theme-picker) {
       flex-shrink: 1;
       min-inline-size: 0;
+    }
+
+    /* The mode switch folds, so the theme's name stays whole */
+    :global(:where([data-blume-header]:has(> nav > :nth-child(4)) .gw-theme-picker gw-select)) {
+      flex-shrink: 0;
     }
 
     :global(:where([data-blume-header]:has(> nav > :nth-child(4)) .gw-theme-picker gw-segmented)) {
