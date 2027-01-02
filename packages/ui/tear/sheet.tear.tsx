@@ -161,6 +161,7 @@ export default test<Step, State, { ui: typeof page }>({
         `focus went from ${prev?.focus} to ${snap.focus}`,
       );
     }
+
     if (prev?.asking === true) {
       assert(
         snap.open && !snap.asking,
