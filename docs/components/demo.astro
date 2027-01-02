@@ -106,6 +106,39 @@ const { theme = "base", layout = "row", id } = Astro.props;
     min-block-size: 15rem;
   }
 
+  /* Three pictures in a row, then two, then one above the other */
+  #demo-choice-group :global(gw-choice-group:not(:defined)) {
+    display: block;
+    min-block-size: 14.5rem;
+  }
+
+  @media (width < 43rem) {
+    #demo-choice-group :global(gw-choice-group:not(:defined)) {
+      min-block-size: 28.625rem;
+    }
+  }
+
+  @media (width < 30rem) {
+    #demo-choice-group :global(gw-choice-group:not(:defined)) {
+      min-block-size: 49.5rem;
+    }
+  }
+
+  #demo-choice-group-multiple :global(gw-choice-group:not(:defined)) {
+    display: block;
+    min-block-size: 18.5rem;
+  }
+
+  #demo-choice-group-narrow :global(gw-choice-group:not(:defined)) {
+    display: block;
+    min-block-size: 16rem;
+  }
+
+  #demo-choice-group-detail :global(gw-choice-group:not(:defined)) {
+    display: block;
+    min-block-size: 13.25rem;
+  }
+
   /* Mermaid and the pairing service finish after the elements upgrade. */
   #demo-diagram :global(gw-diagram) {
     min-block-size: 8rem;
