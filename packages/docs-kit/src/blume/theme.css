@@ -132,6 +132,43 @@
   }
 }
 
+/* A finger gets 44px to press, and the control looks the size it did. Blume's
+   Copy code button is 30px square, and its corner of the code block has room
+   for the area round it. `--gw-target-min` sets the size, `0px` turning it off */
+@media (pointer: coarse) {
+  [data-blume-copy]:not(.absolute) {
+    position: relative;
+  }
+
+  [data-blume-copy]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    inline-size: max(100%, var(--gw-target-min, 2.75rem));
+    block-size: max(100%, var(--gw-target-min, 2.75rem));
+    translate: -50% -50%;
+  }
+
+  /* The header's logo link is as small as its 20px picture once the title has
+     no room. Its area grows forward, and back only as far as the menu button
+     leaves */
+  [data-blume-header] a:has(> img) {
+    position: relative;
+    overflow: visible;
+  }
+
+  [data-blume-header] a:has(> img)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-start: -0.25rem;
+    inline-size: max(100% + 0.25rem, var(--gw-target-min, 2.75rem));
+    block-size: max(100%, var(--gw-target-min, 2.75rem));
+    translate: 0 -50%;
+  }
+}
+
 /* Even out the lines of a heading that wraps. :where keeps it at no
    specificity, so a site's own rule wins */
 :where(main) :where(h1, h2, h3, h4, h5, h6) {
