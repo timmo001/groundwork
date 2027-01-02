@@ -54,7 +54,7 @@ import {
 } from "./demo-run.ts";
 import { checkSound, prepareSound } from "./demo-sound.ts";
 import { findTermctrl, recordTerminal } from "./demo-terminal.ts";
-import { launchVideoBrowser } from "./video-browser.ts";
+import { launchBrowser } from "./browser.ts";
 
 const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
   const specs: CardSpec[] = [
@@ -153,7 +153,7 @@ const fontsFrom = (folders: readonly string[]) => {
 };
 
 const checkBrowser = async () => {
-  const browser = await launchVideoBrowser(undefined, "recording a demo", [], {
+  const browser = await launchBrowser(undefined, "recording a demo", [], {
     demo: true,
   });
 
@@ -235,7 +235,7 @@ const build = async (
 
   /** The page the words are drawn on, which also reads the theme. */
   const openDrawer = async (folders: readonly string[]) => {
-    const browser = await launchVideoBrowser(
+    const browser = await launchBrowser(
       undefined,
       "drawing a demo's words",
       [],

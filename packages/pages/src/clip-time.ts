@@ -1,6 +1,6 @@
 /**
  * Moving a recording's times onto a clip with parts of it taken out, for
- * `demo` and for `video perform`.
+ * `demo`.
  *
  * @module
  */
@@ -15,8 +15,8 @@ export interface KeptSegment {
 }
 
 /**
- * Maps a source timestamp (seconds in `raw.mp4`) onto the cut timeline
- * (seconds in `cut.mp4`), or `undefined` if it fell inside a cut-out pause.
+ * Maps a source timestamp (seconds in the recording) onto the cut timeline,
+ * or `undefined` if it fell inside a cut-out pause.
  */
 export const remapTime = (
   sourceTime: number,

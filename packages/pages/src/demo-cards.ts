@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Browser } from "playwright-core";
 
 import { escape as escapeHtml } from "./html.ts";
-import { readGenerated } from "./video-browser.ts";
+import { readGenerated } from "./generated.ts";
 
 export interface CardSpec {
   readonly id: string;

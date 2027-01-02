@@ -14,7 +14,7 @@ import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 import type { Action, DemoStep, DemoView, WebDemo } from "./demo-file.ts";
 import { untilPressable } from "./demo-ready.ts";
 import { hold, must } from "./demo-run.ts";
-import { launchVideoBrowser } from "./video-browser.ts";
+import { launchBrowser } from "./browser.ts";
 
 /** A box in the clip's own pixels, or the page's. */
 export interface Box {
@@ -463,7 +463,7 @@ const openSession = async (
   );
 
   // The screencast's pictures are only this size when the whole browser is.
-  const browser = await launchVideoBrowser(
+  const browser = await launchBrowser(
     undefined,
     "recording a demo",
     [`--force-device-scale-factor=${scale}`],
@@ -1143,7 +1143,7 @@ export const recordDemo = async (
   let current: Page | undefined;
 
   const prober = async () => {
-    probe ??= launchVideoBrowser(undefined, "recording a demo", [], {
+    probe ??= launchBrowser(undefined, "recording a demo", [], {
       demo: true,
     });
 

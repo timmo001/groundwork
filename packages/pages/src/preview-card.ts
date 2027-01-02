@@ -3,16 +3,24 @@
  * title, kind, description and date, in the page's theme, for the image
  * place of a link preview. It's a small HTML card of its own, not a
  * screenshot of the page, so the text is sized for a thumbnail. It's drawn
- * in the headless Chromium the video commands use, so it needs no display.
+ * in the headless Chromium `demo` uses, so it needs no display.
  *
  * @module
  */
 import { Option, Schema } from "effect";
 
+import { launchBrowser } from "./browser.ts";
+import { readGenerated } from "./generated.ts";
 import { escape } from "./html.ts";
 import { previewImageSize } from "./link-preview.ts";
-import { launchVideoBrowser, readGenerated } from "./video-browser.ts";
-import type { VideoMode } from "./video-sweep.ts";
+
+export type ColorMode = "dark" | "darker" | "light";
+
+/** Every mode `--mode` accepts. */
+export const colorModes: readonly ColorMode[] = ["dark", "darker", "light"];
+
+export const parseColorMode = (raw: string): ColorMode | undefined =>
+  colorModes.find((mode) => mode === raw);
 
 /** What the card says, read from a built page. */
 export interface PageCard {
@@ -123,7 +131,7 @@ export interface CardOptions {
   /** The Groundwork theme CSS, from `generated/themes.css`. */
   readonly css: string;
   readonly theme?: string | undefined;
-  readonly mode?: VideoMode | undefined;
+  readonly mode?: ColorMode | undefined;
   readonly siteName?: string | undefined;
 }
 
@@ -223,7 +231,7 @@ ${description === undefined || description === card.title ? "" : `<p>${escape(de
 
 export interface RenderPreviewOptions {
   readonly theme?: string | undefined;
-  readonly mode?: VideoMode | undefined;
+  readonly mode?: ColorMode | undefined;
   readonly siteName?: string | undefined;
   /** A Chromium or Chrome binary, in place of the one found on the machine. */
   readonly executablePath?: string | undefined;
@@ -238,7 +246,7 @@ export const renderPreview = async (
 
   const markup = cardMarkup(readPageCard(source), { ...options, css });
 
-  const browser = await launchVideoBrowser(
+  const browser = await launchBrowser(
     options.executablePath,
     "the preview card",
   );

@@ -1,22 +1,22 @@
 /**
- * End-to-end perform workflow for `groundwork-pages video perform`:
- * 1. Guides the performer through a 3 to 5 step shot list while recording one
- *    steady-frame-rate take with `gpu-screen-recorder` (cursor hidden) and
- *    logging pointer, click, scroll and privacy-filtered key events.
- * 2. On stop, cuts still stretches (and silence when audio is enabled) with
- *    `auto-editor`, ignoring the Hyprland bar clock, exports its `v3` timeline
- *    and maps the logged events onto the cut video.
- * 3. Scaffolds a Groundwork video `page.html` and runs `video check` so the
- *    performer sees a contact sheet before `video render`.
+ * `groundwork-pages video perform`: guides the performer through a 3 to 5 step
+ * shot list while recording one steady-frame-rate take with
+ * `gpu-screen-recorder` (cursor hidden) and logging pointer, click, scroll and
+ * privacy-filtered key events. A `recording` demo makes the video from the take.
  *
  * @module
  */
-import { existsSync, readdirSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
-import { homedir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 
-import { checkVideoPage, type VideoCheckResult } from "./video-check.ts";
+import {
+  formatEventsJsonl,
+  type CaptureRect,
+  type KeyLogMode,
+  type PerformEvent,
+  type PerformTakeMeta,
+  type StepEvent,
+} from "./take.ts";
 import { isSensitiveWindow, startEvdevReader } from "./video-perform-evdev.ts";
 import {
   finishStepPrompt,
@@ -30,83 +30,59 @@ import {
   showStepPrompt,
 } from "./video-perform-hyprland.ts";
 import {
-  buildPerformPageHtml,
-  computeMotionRegion,
-  mapEventsToStage,
-  parseAutoEditorTimeline,
-} from "./video-perform-timeline.ts";
-import {
-  formatEventsJsonl,
-  parseAutoEditorTimelineText,
-  parseEventsJsonl,
-  parseFfprobeJson,
   parseShotListText,
-  parseTakeMetaText,
-  type CaptureRect,
-  type KeptSegment,
-  type KeyLogMode,
   type MonitorInfo,
-  type PerformEvent,
-  type PerformKind,
-  type PerformTakeMeta,
   type PromptMode,
   type ShotList,
-  type VideoProbeInfo,
 } from "./video-perform-types.ts";
-import { parseSize, type VideoMode, type VideoSize } from "./video-sweep.ts";
 
-/** Options for `performVideo` (full record + cut + scaffold + check). */
+/** Options for `performVideo`. */
 export interface PerformVideoOptions {
   readonly shotListPath: string;
   readonly outDir: string;
-  readonly kind?: PerformKind | undefined;
   readonly monitor?: string | undefined;
   readonly region?: string | undefined;
   readonly fps?: number | undefined;
-  readonly size?: string | undefined;
-  readonly theme?: string | undefined;
-  readonly mode?: VideoMode | undefined;
   readonly audio?: string | undefined;
   readonly keys?: KeyLogMode | undefined;
   readonly prompt?: PromptMode | undefined;
   /** Optional fixed recording duration in seconds (for scripted or synthetic takes). */
   readonly duration?: number | undefined;
-  /** Auto-editor margin around active motion (e.g. `0.35s`). */
-  readonly margin?: string | undefined;
-  /** Auto-editor motion threshold (default `0.015`). */
-  readonly threshold?: number | undefined;
 }
 
-/** Options for `cutPerformTake` (re-cut, remap, scaffold and check an existing take). */
-export interface CutPerformTakeOptions {
-  readonly takeDir: string;
-  readonly kind?: PerformKind | undefined;
-  readonly size?: string | undefined;
-  readonly theme?: string | undefined;
-  readonly mode?: VideoMode | undefined;
-  readonly margin?: string | undefined;
-  readonly threshold?: number | undefined;
-  /** Optional override shot list path. */
-  readonly shotListPath?: string | undefined;
-}
-
-/** Result returned by `performVideo` and `cutPerformTake`. */
+/** The take `performVideo` wrote. */
 export interface PerformVideoResult {
   readonly outDir: string;
   readonly rawPath: string;
-  readonly cutPath: string;
-  readonly timelinePath: string;
   readonly eventsPath: string;
-  readonly pagePath: string;
-  readonly rawDuration: number;
-  readonly cutDuration: number;
-  readonly segments: readonly KeptSegment[];
-  readonly waypointsCount: number;
-  readonly keyCuesCount: number;
-  readonly captionCuesCount: number;
-  readonly check: VideoCheckResult;
-  readonly warnings: readonly string[];
+  readonly takePath: string;
+  /** Seconds from the start of the recording to the stop. */
+  readonly duration: number;
+  /** The steps the performer got to. */
+  readonly steps: readonly StepEvent[];
 }
+
+/** What to do next with a take: the `recording` demo that makes it a video. */
+export const demoSteps = (
+  takeDir: string,
+  steps: readonly StepEvent[],
+  from: string = process.cwd(),
+): string =>
+  [
+    "To make a demo of this take, run from the repository's root:",
+    "  groundwork-pages demo new <name> recording",
+    `In docs/demos/<name>.demo.yml, replace "recording:" and "steps:" with:`,
+    "",
+    "recording:",
+    `  take: ${JSON.stringify(relative(from, takeDir) || ".")}`,
+    "steps:",
+    ...steps.flatMap((step, index) => [
+      `  - id: step-${index + 1}`,
+      `    caption: ${JSON.stringify(step.caption.replaceAll(/\s+/g, " "))}`,
+    ]),
+    "",
+    "Then: groundwork-pages demo docs/demos/<name>.demo.yml",
+  ].join("\n");
 
 /** Verifies `gpu-screen-recorder` is installed on `PATH`. */
 export const requireGpuScreenRecorder = (): string => {
@@ -119,88 +95,6 @@ export const requireGpuScreenRecorder = (): string => {
   }
 
   return path;
-};
-
-/**
- * Finds a working `auto-editor` binary on `PATH` (or in mise's user install
- * folder when only an unpinned mise shim is on `PATH`), throwing with clear
- * no-root install instructions if missing.
- */
-export const requireAutoEditor = (): string => {
-  const onPath = Bun.which("auto-editor");
-
-  if (onPath !== null && !onPath.includes("/mise/shims/")) return onPath;
-
-  if (onPath !== null) {
-    const check = Bun.spawnSync([onPath, "--version"], {
-      stdout: "ignore",
-      stderr: "ignore",
-    });
-
-    if (check.success) return onPath;
-  }
-
-  const miseBase = join(
-    homedir(),
-    ".local",
-    "share",
-    "mise",
-    "installs",
-    "github-wyatt-blue-auto-editor",
-  );
-
-  if (existsSync(miseBase)) {
-    const versions = readdirSync(miseBase).toSorted().toReversed();
-
-    for (const version of versions) {
-      const candidate = join(miseBase, version, "auto-editor");
-
-      if (existsSync(candidate)) return candidate;
-    }
-  }
-
-  throw new Error(
-    "auto-editor not found on PATH. Install its static binary with mise (no root needed):\n" +
-      "  mise use --global github:WyattBlue/auto-editor@latest\n" +
-      "Or download a release binary from https://github.com/WyattBlue/auto-editor/releases",
-  );
-};
-
-/** Probes a video file's width, height and duration via `ffprobe`. */
-export const probeVideo = (videoPath: string): VideoProbeInfo => {
-  const ffprobe = Bun.which("ffprobe");
-
-  if (ffprobe === null) {
-    throw new Error(
-      "ffprobe not found on PATH. Install ffmpeg (which includes ffprobe) and try again.",
-    );
-  }
-
-  const proc = Bun.spawnSync(
-    [
-      ffprobe,
-      "-v",
-      "error",
-      "-select_streams",
-      "v:0",
-      "-show_entries",
-      "stream=width,height,duration",
-      "-show_entries",
-      "format=duration",
-      "-of",
-      "json",
-      videoPath,
-    ],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-
-  if (!proc.success) {
-    const err = new TextDecoder().decode(proc.stderr).trim();
-
-    throw new Error(`ffprobe failed on ${videoPath}: ${err}`);
-  }
-
-  return parseFfprobeJson(new TextDecoder().decode(proc.stdout), videoPath);
 };
 
 const pickMonitor = (
@@ -381,231 +275,14 @@ const driveTakeSteps = async (options: {
 };
 
 /**
- * Runs `auto-editor` to cut pauses/silence, remaps logged events onto the cut
- * video, scaffolds `page.html`, and runs `video check` to generate the contact
- * sheet.
- */
-export const cutPerformTake = async (
-  options: CutPerformTakeOptions,
-): Promise<PerformVideoResult> => {
-  const autoEditor = requireAutoEditor();
-  const takeDir = resolve(options.takeDir);
-  const rawPath = join(takeDir, "raw.mp4");
-  const eventsPath = join(takeDir, "events.jsonl");
-  const metaPath = join(takeDir, "take.json");
-
-  if (!(await Bun.file(rawPath).exists())) {
-    throw new Error(`Missing raw recording at ${rawPath}`);
-  }
-
-  if (!(await Bun.file(metaPath).exists())) {
-    throw new Error(`Missing take metadata at ${metaPath}`);
-  }
-
-  const meta = parseTakeMetaText(await Bun.file(metaPath).text());
-
-  const shotList =
-    options.shotListPath !== undefined
-      ? parseShotListText(
-          await Bun.file(options.shotListPath).text(),
-          options.shotListPath,
-        )
-      : meta.shotList;
-
-  const events = (await Bun.file(eventsPath).exists())
-    ? parseEventsJsonl(await Bun.file(eventsPath).text())
-    : [];
-
-  const kind: PerformKind = options.kind ?? meta.kind;
-  const theme = options.theme ?? meta.theme;
-  const mode: VideoMode = options.mode ?? meta.mode;
-  const sizeStr = options.size ?? meta.size;
-  const stageSize: VideoSize = parseSize(sizeStr);
-  const margin = options.margin ?? "0.35s,0.35s";
-  const threshold = options.threshold ?? 0.015;
-
-  const motionRegion = computeMotionRegion(meta.monitor, meta.captureRect);
-  const motionExpr = `motion:threshold=${threshold},x=${motionRegion.x},y=${motionRegion.y},w=${motionRegion.w},h=${motionRegion.h}`;
-
-  const editExpr = meta.hasAudio
-    ? `(or audio:threshold=0.04 ${motionExpr})`
-    : motionExpr;
-
-  const timelinePath = join(takeDir, "timeline.v3");
-  const cutPath = join(takeDir, "cut.mp4");
-  const warnings: string[] = [];
-
-  const exportProc = Bun.spawnSync(
-    [
-      autoEditor,
-      rawPath,
-      "--edit",
-      editExpr,
-      "--margin",
-      margin,
-      "--smooth",
-      "0.4s,0.2s",
-      "--export",
-      "v3",
-      "-o",
-      timelinePath,
-      "--no-open",
-      "--quiet",
-    ],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-
-  let segments: readonly KeptSegment[];
-
-  if (exportProc.success && (await Bun.file(timelinePath).exists())) {
-    const timeline = parseAutoEditorTimelineText(
-      await Bun.file(timelinePath).text(),
-    );
-
-    segments = parseAutoEditorTimeline(timeline);
-
-    const renderProc = Bun.spawnSync(
-      [
-        autoEditor,
-        timelinePath,
-        "-o",
-        cutPath,
-        "-c:v",
-        "libx264",
-        "-crf",
-        "18",
-        "-pix_fmt",
-        "yuv420p",
-        "--no-open",
-        "--quiet",
-      ],
-      { stdout: "pipe", stderr: "pipe" },
-    );
-
-    if (!renderProc.success) {
-      const err = new TextDecoder().decode(renderProc.stderr).trim();
-
-      throw new Error(`auto-editor failed to render cut video: ${err}`);
-    }
-  } else {
-    const err = new TextDecoder().decode(exportProc.stderr).trim();
-    const rawInfo = probeVideo(rawPath);
-
-    warnings.push(
-      `auto-editor found no cuts (${err || "empty timeline"}); keeping full raw recording.`,
-    );
-    await Bun.write(cutPath, Bun.file(rawPath));
-    segments = [
-      {
-        sourceStart: 0,
-        sourceEnd: rawInfo.duration,
-        cutStart: 0,
-        cutEnd: rawInfo.duration,
-        speed: 1,
-      },
-    ];
-    await Bun.write(
-      timelinePath,
-      JSON.stringify(
-        {
-          version: "3",
-          timebase: `${meta.fps}/1`,
-          v: [
-            [
-              {
-                src: rawPath,
-                start: 0,
-                dur: Math.round(rawInfo.duration * meta.fps),
-                offset: 0,
-                stream: 0,
-              },
-            ],
-          ],
-        },
-        null,
-        2,
-      ),
-    );
-  }
-
-  const cutInfo = probeVideo(cutPath);
-
-  const cutDuration =
-    cutInfo.duration > 0
-      ? cutInfo.duration
-      : (segments.at(-1)?.cutEnd ?? meta.rawDuration);
-
-  const mapped = mapEventsToStage({
-    events,
-    segments,
-    captureRect: meta.captureRect,
-    stageSize,
-    videoSize: { width: cutInfo.width, height: cutInfo.height },
-    frame: kind === "release",
-    frameInset: 40,
-    shotList,
-    cutDuration,
-  });
-
-  const pagePath = join(takeDir, "page.html");
-
-  const html = buildPerformPageHtml({
-    title: shotList.title ?? meta.title,
-    kind,
-    theme,
-    mode,
-    size: stageSize,
-    duration: cutDuration,
-    clipSrc: basename(cutPath),
-    frameInset: 40,
-    waypoints: mapped.waypoints,
-    keyCues: mapped.keyCues,
-    captionCues: mapped.captionCues,
-    keyframes: mapped.keyframes,
-  });
-
-  await Bun.write(pagePath, html);
-
-  const check = await checkVideoPage({
-    html,
-    baseDir: takeDir,
-    outDir: join(takeDir, "check"),
-    size: stageSize,
-    theme,
-    mode,
-    name: shotList.title ?? meta.title,
-  });
-
-  return {
-    outDir: takeDir,
-    rawPath,
-    cutPath,
-    timelinePath,
-    eventsPath,
-    pagePath,
-    rawDuration: meta.rawDuration,
-    cutDuration,
-    segments,
-    waypointsCount: mapped.waypoints.length,
-    keyCuesCount: mapped.keyCues.length,
-    captionCuesCount: mapped.captionCues.length,
-    check,
-    warnings,
-  };
-};
-
-/**
- * Runs the full perform mode: records one take with `gpu-screen-recorder` and
- * input logging, cuts pauses with `auto-editor`, maps events onto the cut,
- * scaffolds `page.html` and runs `video check`.
+ * Records one take with `gpu-screen-recorder` and input logging, and writes
+ * `raw.mp4`, `events.jsonl` and `take.json` to `outDir`.
  */
 export const performVideo = async (
   options: PerformVideoOptions,
 ): Promise<PerformVideoResult> => {
   const hypr = requireHyprland();
   const gsrPath = requireGpuScreenRecorder();
-
-  requireAutoEditor();
 
   const shotList = parseShotListText(
     await Bun.file(options.shotListPath).text(),
@@ -624,11 +301,7 @@ export const performVideo = async (
   const monitor = pickMonitor(monitors, options.monitor, parsedRegion);
   const captureRect: CaptureRect = parsedRegion ?? monitorLogicalRect(monitor);
 
-  const kind: PerformKind = options.kind ?? shotList.kind ?? "technical";
   const fps = options.fps ?? shotList.fps ?? 60;
-  const theme = options.theme ?? shotList.theme ?? "glazing";
-  const mode: VideoMode = options.mode ?? shotList.mode ?? "dark";
-  const size = options.size ?? shotList.size ?? "1920x1080";
   const keyLogMode: KeyLogMode = options.keys ?? "shortcuts";
 
   const promptMode = resolvePromptMode(options.prompt ?? "auto", {
@@ -644,6 +317,7 @@ export const performVideo = async (
 
   const rawPath = join(outDir, "raw.mp4");
   const eventsPath = join(outDir, "events.jsonl");
+  const takePath = join(outDir, "take.json");
 
   const gsrArgs: string[] = [
     "-w",
@@ -669,6 +343,7 @@ export const performVideo = async (
   }
 
   const events: PerformEvent[] = [];
+  const steps: StepEvent[] = [];
 
   let lastPos = (await queryCursorPos(hypr)) ?? {
     x: captureRect.x + captureRect.width / 2,
@@ -759,6 +434,8 @@ export const performVideo = async (
     );
   }
 
+  let duration = 0;
+
   try {
     await driveTakeSteps({
       shotList,
@@ -770,20 +447,24 @@ export const performVideo = async (
 
         if (step === undefined) return;
 
-        events.push({
+        const event: StepEvent = {
           type: "step",
           t,
           index,
           prompt: step.prompt,
           caption: step.caption ?? step.prompt,
           label: step.label,
-        });
+        };
+
+        events.push(event);
+        steps.push(event);
       },
     });
   } finally {
+    duration = elapsed();
     clearInterval(pointerTimer);
     evdev.close();
-    finishStepPrompt(promptMode, "Take finished. Cutting pauses...");
+    finishStepPrompt(promptMode, "Take finished.");
 
     gsr.kill("SIGINT");
   }
@@ -802,34 +483,11 @@ export const performVideo = async (
     );
   }
 
-  const rawInfo = probeVideo(rawPath);
-
   await Bun.write(eventsPath, formatEventsJsonl(events));
 
-  const meta: PerformTakeMeta = {
-    title: shotList.title ?? basename(outDir),
-    kind,
-    theme,
-    mode,
-    fps,
-    size,
-    monitor,
-    captureRect,
-    rawDuration: rawInfo.duration,
-    hasAudio: options.audio !== undefined && options.audio !== "",
-    keyLogMode,
-    shotList,
-  };
+  const meta: PerformTakeMeta = { captureRect, keyLogMode };
 
-  await Bun.write(join(outDir, "take.json"), JSON.stringify(meta, null, 2));
+  await Bun.write(takePath, JSON.stringify(meta, null, 2));
 
-  return cutPerformTake({
-    takeDir: outDir,
-    kind,
-    size,
-    theme,
-    mode,
-    margin: options.margin,
-    threshold: options.threshold,
-  });
+  return { outDir, rawPath, eventsPath, takePath, duration, steps };
 };

@@ -27,8 +27,7 @@
     "LICENSE"
   ],
   "sideEffects": [
-    "./src/client.ts",
-    "./src/video-elements.ts"
+    "./src/client.ts"
   ],
   "publishConfig": {
     "access": "public",

@@ -1,38 +1,37 @@
 ---
 title: Videos
-description: Guidance for technical, release and looping videos made with Groundwork, from deciding when a video beats a still to rendering an MP4 with groundwork-pages.
+description: When a video beats a picture, the standards every video meets, and how to make one with groundwork-pages demo.
 search:
   keywords:
     - video
     - MP4
     - H.264
-    - groundwork-pages video
+    - groundwork-pages demo
     - groundwork-videos
+    - video perform
     - contact sheet
-    - A/B comparison
-    - timing sweep
-    - termctrl
-    - Plannotator Inbox
+    - loop
+    - Remotion
 ---
 
-Use a video when motion, timing or a sequence of states explains a change faster than text or screenshots. Everything on this page is guidance rather than a hard rule: treat these as defaults to start from and bend them when the subject calls for it.
+Use a video when motion, timing or a sequence of states explains a change faster than text or screenshots. Everything on this page is a default to start from: bend it when the subject calls for it.
 
 The same format works across pull requests, the [Plannotator Inbox](/workflow/presenting/messages), docs pages and public updates.
 
-**If a picture would show the same thing, send the picture.** A video has to show something a still cannot: a change over time, an interaction, a position that moves. A timing chart on its own counts as a picture, unless the race itself is the point. And make one video per change, with the whole comparison in one frame: never a second view that repeats it, or a separate clip for each side.
+**If a picture would show the same thing, send the picture.** A video has to show something a still cannot: a change over time, an interaction, a position that moves. A timing chart on its own counts as a picture, unless the race itself is the point. And make one video per change, with the whole comparison in it: never a second view that repeats it, or a separate clip for each side.
 
 ## When a video beats text or a picture
 
-A video should earn its weight: it should be clearer and easier to scan than the text or still image it replaces, without feeling heavy.
+A video should be clearer and easier to scan than the text or still image it replaces, without feeling heavy.
 
 | What changed | Prefer |
 | --- | --- |
-| Motion or position (a cursor move, a drag, a layout shifting while it loads) | A short video, with A and B in one frame on one clock |
-| An interaction that behaves differently (a double click, a shortcut, an event firing twice) | A video playing A then B in the same frame, with the cursor, the keys and the events counted beside it |
+| Motion or position (a cursor move, a drag, a layout shifting while it loads) | A short video, with before and after in it |
+| An interaction that behaves differently (a double click, a shortcut, an event firing twice) | A video of before then after, with the cursor, the keys and what happened shown |
 | A sequence of steps across states or screens | A video instead of a wall of screenshots |
-| A stack of related changes on the same view | One video stepping through them (with A and B in one frame) rather than separate clips or image pairs |
-| A matrix of variants (languages, themes, devices, sources) | One clip stepping through the variants with a short caption instead of a wall of images |
-| A race where watching it is the point (serial work finishing step by step while parallel work finishes early) | One timed A/B video on one clock |
+| A stack of related changes on the same view | One video stepping through them, not separate clips or image pairs |
+| A matrix of variants (languages, themes, devices, sources) | One clip stepping through them with a short caption, not a wall of images |
+| A race where watching it is the point (serial work finishing step by step while parallel work finishes early) | One timed video with both on one clock |
 | A comparison of speed or size as numbers | A picture or a table: the chart is a still |
 | A new interface someone cannot picture yet | A short video showing the real UI |
 | A single wording or layout check, pixel-level check (hairline dividers, contrast), text to read closely (logs, code, truncation) or a static error/empty state | Still screenshots or a [`gw-compare`](/workflow/presenting/visuals#mockups) mockup, so the reader can inspect and zoom at their own pace |
@@ -40,178 +39,19 @@ A video should earn its weight: it should be clearer and easier to scan than the
 
 When an agent finishes a change that fits one of the video rows above, offer a video in the closing question alongside the other evidence and make it only if the reader asks for it.
 
-## Three kinds of video
+## Make one [#the-command]
 
-| Kind | Used for | Style |
-| --- | --- | --- |
-| **Technical** | Pull requests, reports, demos, benchmarks, bug fixes | Straight to the data, real footage, flat and readable. Silent on pull requests. No title card or end card. |
-| **Release** | Public launches, announcements, overview clips | Stylized camera moves, a short brand card at the end and music are fine. Still the real product, still Groundwork, still one thought per moment. The real recording can sit in a framed window: see [Framed window](#framed-window). |
-| **Looping clip** | A docs page or website, beside the text it shows | Silent, no title card or end card, a real capture whose last frame runs back into the first without a jump, under 5 MB. See [Looping clip](#looping-clip). |
+[Demo videos](/workflow/demo-videos) has the command. `groundwork-pages demo` makes a captioned video from a file, and that page covers the file, what it needs and how to publish the clip. Pick the footage by what has to be on screen:
 
-Default to the **technical** style unless you are making a release piece or a looping clip on purpose.
+- **A web page**: `source: web`. Groundwork presses the real controls in a headless browser and records them.
+- **A command-line tool or terminal UI**: `source: terminal`.
+- **Anything else**: `source: recording`, from footage the project's script makes, or a take of the desktop.
 
-## What a video is made of
+### Record a desktop with `video perform` [#video-perform]
 
-Build a video from whatever presents the data most clearly:
-
-- **Animated Groundwork scenes**: HTML pages built with Groundwork tokens, themes and components, stepped frame by frame on a stopped clock.
-- **A recording of the real app**: captured from the running app (including a signed-in browser session) and played inside a `<video>` element seeked from the page's clock, so captions and highlights share the same timeline.
-- **A performed walkthrough**: recorded in one take while a person drives the app and an agent guides the steps, cuts out pauses and maps the pointer and key overlays onto the cut (`video perform`).
-- **A terminal run**: recorded with `termctrl` and exported without its branded footer, with `--font-family` set to a monospace font the machine has.
-
-Real app and terminal recordings can sit inside an A/B frame alongside Groundwork labels, captions and timing readouts.
-
-## Content
-
-- **Open straight on the change.** Skip splash screens, logo stings, page controls, navigation chrome and details the viewer does not need, such as build times or tool versions.
-- **Keep related changes in one clip.** For a stack of changes on the same screen, prefer one video that walks through them with A and B in one frame instead of separate clips or paired screenshots.
-- **Put A/B first.** Measure both sides the same way, from identical runs or captures (for agent benchmarks, exported sessions), never an estimate on one side. Report timings in real seconds or milliseconds rather than percentages alone, and show the evidence in the frame, such as the events counted beside an interaction.
-- **One thought at a time.** Keep each beat focused on one claim or state change. Leave out extra tiles, badges, decorative bars or labels that are only there to impress.
-
-## Pace and length
-
-There is no fixed length: run as long as the data needs, without dragging on. Pace the video so someone can either watch it straight through or scrub between holds.
-
-- **Single fix or speed proof**: usually 5 to 10 seconds.
-- **Multi-step demo or comparison**: usually 4 to 7 seconds per point, with a 1 to 3 second hold on each settled state so the reader can read the numbers before the cut.
-- **Timing sweeps** (only when the race itself is the point): sweep at a constant speed with the multiplier shown on screen (for example `20x`), with no non-linear time warping. When a run fits under about 2 seconds, play it at literal `1:1` real time. Fade the playhead out over about 200 ms once the sweep finishes so it never crosses callout labels during the hold. Set the axis maximum to a whole multiple of the tick step so tick labels do not collide.
-
-## A/B layouts
-
-Pick the layout that matches what is being compared, and keep overlays on solid Groundwork surfaces so text stays readable over footage.
-
-| Comparison | Layout | Notes |
-| --- | --- | --- |
-| Timings, benchmarks or parallel runs, and a page loading | **Side by side** | Two equal panes, same crop and scale, one shared clock, clearly labeled (`Before` / `After`, `main` / `PR` or the two versions). State the speed on screen when it isn't real time. |
-| An interaction or cursor movement | **Sequence** | Play A then B back to back in the same frame with a clean label swap rather than a crossfade. |
-| A static visual change | **Split wipe** | One divider sweeping from right to left across two aligned captures of the same view, opening on Before and ending on After. Often a picture shows it as well. |
-
-## Pointing at the change
-
-Guide the eye only where the change would be easy to miss on its own:
-
-- **Caption**: a few plain words in sentence case at the bottom of the frame, on a solid Groundwork surface.
-- **Highlight**: one box for 1 to 2 seconds around the area that proves the result, such as the count that stays at one or the passing line in a test run, then remove it. Never put it on a change the viewer can already see, such as a paragraph jumping: a plain A/B shows that on its own. Avoid stacking several competing callouts at once.
-- **Cursor and keys**: render a large, clearly visible cursor moving between targets, with the keys pressed shown as key caps.
-- **No animated zoom.** Size or crop the page or app before recording (using browser zoom or text size) and keep that scale fixed for the whole video.
-
-## Size, type and theme
-
-- **Stage**: `1920x1080` (16:9) by default, for pull requests, the Inbox and docs. Use `1080x1350` (4:5, `--size portrait`) for a feed or a phone-first release card, and `1080x1920` (9:16, `--size vertical`) for stories and shorts. Any `<width>x<height>` works, and with no `--size` the stage's own `width` and `height` are used. Use `60 fps` for sweeps, scrolling and smooth motion; `30 fps` is fine for still-heavy pieces.
-- **Capture cleanly**: avoid raw full-screen captures with browser tabs, window chrome, 4K frames or long unedited tours. Size and crop the page or app to the changed area before recording, and keep that scale fixed for the whole video.
-- **Type**: set `--gw-font-size-multiplier: 1.3` with `--gw-font-size-s` as the floor (avoid `xs` for table or row data) so text stays crisp at half size inside GitHub or Inbox players.
-- **Theme**: use the app's own Groundwork theme, defaulting to [Glazing](/design/themes/glazing) dark when the app does not have one. Prefer dark mode by default, and `--mode` takes any mode the themes define: `dark`, `darker` or `light`. Use light mode only when it fits the subject.
-- **Components and motion**: use real Groundwork tokens, components and [motion tokens](/design/foundations/motion) (`--gw-motion-*`) rather than custom chrome. The UI tokens run 75 to 350 ms, which is too quick to follow on screen, so a video uses its own durations (`--gw-video-motion-quick`, `-normal`, `-slow` and `-linger`: 0.3, 0.6, 1 and 1.5 s) along the same easing curves.
-
-## Framed window
-
-For a release piece, the real recording can sit in a rounded app window on a calm dark canvas instead of filling the frame. Set `frame` on the clip:
-
-```html
-<gw-video-clip src="recording.mp4" frame></gw-video-clip>
-```
-
-The window takes the recording's own shape, with a Groundwork surface border and elevation, on the quiet `--gw-color-surface-lower` canvas (`--gw-video-frame-canvas` and `--gw-video-frame-inset` change the canvas and its inset). It is the real product, so there are no fake window buttons, no decorative bars and no gradients beyond that quiet canvas. It is off by default: technical videos stay flat, and the `--kind release` starter turns it on.
-
-## Looping clip
-
-A short clip for a docs page or a website, played beside the text it shows rather than in a pull request or the Inbox. It is a real capture of the product, with:
-
-- **No sound**, so it can autoplay muted.
-- **No title card or end card**, and no brand sting.
-- **A closed loop**: the last frame runs back into the first without a jump, so end on the state the clip starts in (return the list to its first row, the cursor to where it began).
-- **Under 5 MB**, so it loads with the page.
-
-Mark the stage with `loop`. `video check` then renders the first frame and the state at the full duration, shows both on the contact sheet and fails when they differ, and `video render` warns over 5 MB rather than 10 MB. Embed it with the muted, looping attributes:
-
-```html
-<video src="row-menu.mp4" autoplay muted loop playsinline></video>
-```
-
-`muted` and `playsinline` are what let browsers autoplay it. Leave out `controls`, and add an `aria-label` or nearby text so the clip has a description.
-
-## Sound
-
-Default to **silent** with short on-screen captions. Pull request videos are always silent, since inline players are watched muted and GitHub does not load sidecar caption tracks. Music is reserved for release pieces.
-
-## Assets and generated footage
-
-Prefer real material over synthetic material, in this order:
-
-1. **Real capture**: recordings and screenshots of the actual product, data and benchmarks.
-2. **Gathered licensed assets**: stock media, icons or audio from sources with a clear license. Look at every candidate before using it, skip anything marked NC or ND or lacking a license, and keep a short note beside the video listing each asset's source, author, license and link.
-3. **Art drawn in code**: SVG, canvas or procedural graphics driven by Groundwork tokens.
-4. **Generated footage**: use only when nothing real fits, such as mood or illustrative shots for a release piece.
-
-Never use generated footage to stand in for product UI, real data or benchmark results. Labeling generated footage is optional when it is obvious or personal; label it when a viewer could mistake it for real footage.
-
-## Delivery
-
-- **Format**: H.264 MP4 (`libx264`, `yuv420p`, CRF 18, `-movflags +faststart`) so every browser and player starts playback immediately.
-- **Size**: stay under **10 MB** to fit GitHub's free upload limit (100 MB on paid plans), and under **5 MB** for a looping clip. A 10 to 30 second 1080p flat-UI video usually lands well under 2 MB.
-- **Plannotator Inbox**: plays MP4, MOV and WebM inline beside the message, and comments come back with the timestamp and paused frame.
-
-## Make one with `groundwork-pages video` [#the-command]
-
-`@timmo001/groundwork-pages` includes a `video` command that scaffolds a video page, checks its key frames and renders the MP4 using headless Chromium (Playwright, loaded only for this command) and `ffmpeg`. Run it with `bunx`, the same way as [Pages](/workflow/presenting/pages#the-command).
-
-<Steps>
-  <Step title="Scaffold a video page">
-
-```sh
-bunx @timmo001/groundwork-pages video new ./demo
-bunx @timmo001/groundwork-pages video new ./launch --kind release
-```
-
-The technical template (the default) is an A/B of one interaction, one after the other in the same frame, with a large cursor, the keys pressed, one highlight on the status that proves the result and one caption. `--kind release` starts a 4:5 piece with a slow camera push on a real recording in a framed window and a short end card with the name and version, and no highlight. Both need `bun` on `PATH` (the command runs through Bun, so `npx` works only where Bun is installed), plus Chromium and `ffmpeg`.
-
-  </Step>
-  <Step title="Edit the scenes and timing">
-
-Wrap the page in `<gw-video-stage duration="6.0">` (which wires `window.renderAt(t)`, `window.videoDuration` and `window.videoKeyframes` automatically, and calls `window.onVideoFrame(t)` for custom per-frame updates), or expose `window.renderAt(t)` and `window.videoDuration` directly. Render any user or benchmark data as text (`textContent`), never raw HTML, so placeholders like `<key>` are never lost.
-
-Draw state as a function of the clock. `window.gwVideo` has `ease(t, name)` and `tween(time, from, to, start, duration, name)` along the motion token curves (`standard`, `enter`, `exit`) and `motion` with the video-sized durations, so a script never parses the CSS curves itself:
-
-```js
-window.onVideoFrame = (t) => {
-  const { tween, motion } = window.gwVideo;
-
-  card.style.opacity = String(tween(t, 0, 1, 0.4, motion.normal, "enter"));
-};
-```
-
-When a page loads data asynchronously, set `window.videoReady` to a promise: `check` and `render` wait for it before drawing the first frame. Pass a JSON file with `--data <file.json>` to `check` and `render`, and the page reads it as `window.videoData` before any of its scripts run.
-
-  </Step>
-  <Step title="Check key frames and inspect the contact sheet">
-
-```sh
-bunx @timmo001/groundwork-pages video check ./demo/page.html -o ./demo/check
-```
-
-`check` renders the declared key frames as PNGs plus `contact-sheet.png`, titled with the video's name and length so it reads as frames from that video, each frame with its time and moment name. It checks stage overflow, clipping, overlaps, floor font size, axis multiples, duration and blank frames. An element counts only when it is visible as drawn, through every ancestor's opacity, `visibility` and `display`, so a scene that faded out doesn't report. Text cut off by a container with `overflow: hidden` is reported too, even when the container has no text of its own. Look at the contact sheet before encoding to catch text collisions or cramped labels early.
-
-  </Step>
-  <Step title="Render the MP4">
-
-```sh
-bunx @timmo001/groundwork-pages video render ./demo/page.html -o ./demo/demo.mp4 --fps 60 --size 1920x1080 --theme glazing --mode dark
-```
-
-`render` runs `check` first, then steps `renderAt(t)` on a stopped clock and pipes exact PNG frames into `ffmpeg` with the H.264 `+faststart` preset (silent, warning over 10 MB).
-
-  </Step>
-</Steps>
-
-### Perform a walkthrough with `video perform`
-
-Use `video perform` when a person should drive the UI themselves (feature walkthroughs, multi-window flows or anything where human pacing matters). Keep bug fixes, terminal runs and A/B comparisons agent-made with `browse`, `termctrl` and `video new`.
-
-Write a short 3 to 5 step shot list in JSON or YAML:
+Use `video perform` when a person should drive a Linux/Hyprland desktop themselves: several windows, a panel, a notification or anything where human pacing matters. Write a 3 to 5 step shot list in JSON or YAML:
 
 ```yaml
-title: Theme picker walkthrough
-kind: release
 steps:
   - prompt: Open the theme picker
     caption: Open the theme picker
@@ -221,49 +61,108 @@ steps:
     caption: Escape closes the picker
 ```
 
-Then run one take end to end on Linux/Hyprland:
-
 ```sh
 bunx @timmo001/groundwork-pages video perform ./shots.yaml -o ./take --region 1280x720+80+60
 ```
 
-While you perform, `video perform` shows each step (as a quiet desktop notification when recording a region or second monitor, or in the terminal otherwise so it never enters the frame), records a steady-frame-rate take with `gpu-screen-recorder` with the cursor hidden, and logs pointer positions from Hyprland plus clicks, scrolls and keys from `/dev/input/event*` (no root needed when your user is in the `input` group). By default (`--keys shortcuts`), only modifier chords and navigation/action keys are logged: plain typing and anything typed into password fields are never written to disk.
+It shows each step as you go (as a quiet desktop notification when recording a region or one of several monitors, otherwise in the terminal, so it stays out of the picture), records one take with `gpu-screen-recorder`[^gsr] with the cursor hidden, and logs the pointer, clicks, scrolls and keys (reading input devices needs your user in the `input` group). By default (`--keys shortcuts`), only modifier chords and navigation and action keys are logged: plain typing and anything typed into password fields are never written to disk.
 
-When you stop (`q`, `Ctrl+C`, or `Enter` after the last step), `video perform` runs `auto-editor` (`mise use --global github:WyattBlue/auto-editor@latest`) to cut still stretches and silence while ignoring Hyprland's reserved bar clock, maps the logged pointer and key events onto the cut times, scaffolds `page.html` (flat for `technical`, `frame` for `release`) with draft captions from the shot list, and runs `video check` so you can inspect `check/contact-sheet.png` before running `video render`. To tweak `--margin`, `--threshold` or `--kind` without re-recording, run `groundwork-pages video cut ./take`.
+Stop with `q`, `Ctrl+C` or `Enter` after the last step. The take is `raw.mp4`, `events.jsonl` and `take.json`, and the command prints the lines to put in a demo file to make the video from it. A take isn't cut, so wait and fumble as little as you can.
 
-### Capture the real thing
+## Standards
 
-A real case is a recording of the real element, page or terminal, played in a `gw-video-clip` inside the A/B, with the annotations drawn over it by the video elements. These worked examples show the method:
+### What's in it
 
-- **A layout shift while a page loads.** The docs Status page, loading on 0.74.5 and on 0.74.6, side by side in one frame. Build or serve each version, hold the page's scripts for a known time so the chips upgrade when you say, screenshot the page with its real timestamps and play the frames back at their real times (1x). Measure the paragraph that moves in the page itself: it moved 44 px on 0.74.5 and 0 px on 0.74.6. One caption gives the numbers. Nothing marks the paragraph: the jump is plain to see, so a plain A/B shows it.
+- **Open straight on the change.** Skip splash screens, logo stings, page controls, navigation chrome and details the viewer does not need, such as build times or tool versions.
+- **Real footage.** Prefer a real capture of the product, data and benchmarks, then stock media, icons or audio with a clear license (skip anything marked NC or ND, and note each asset's source, author, license and link beside the video), then art drawn in code, and generated footage only when nothing real fits. Generated footage never stands in for product UI, real data or benchmark results.
+- **Before and after.** Measure both the same way, from identical runs or captures, never an estimate on one side. Give timings in real seconds or milliseconds rather than percentages alone, and show the evidence in the picture, such as the events counted beside an interaction.
+- **One thought at a time.** Keep each step on one claim or change of state. Leave out tiles, badges and bars that are only there to impress.
+- **No fake chrome.** No drawn window buttons or title bars, and no animated zoom, tilt or blur over real UI. Size the page or app before recording and keep that scale.
+
+### Size and type
+
+- **Size**: 1920x1080 (16:9) for pull requests, the Inbox and docs, which is what `demo` makes, at 30 fps. A feed or a phone takes 1080x1350 (4:5) or 1080x1920 (9:16).
+- **Least text**: words drawn over or around the footage are at least 18px on the 1920x1080 picture, and text in the footage at least 12px, so it reads at half size in an inline player. `demo` fails on smaller text.
+- **Theme**: the app's own Groundwork theme in dark, set with `theme` and `mode` in the demo file. Use light only when it fits the subject.
+
+### Pointing at the change
+
+- **Caption**: a few plain words in sentence case, never over the footage it describes.
+- **Highlight**: one box for 1 to 2 seconds around what proves the result, such as a count that stays at one, then nothing. Never put it on a change the viewer can already see, such as a paragraph jumping.
+- **Cursor and keys**: a large pointer that moves smoothly and shows its clicks, with the keys pressed as key caps.
+- **Motion**: slower than the interface's own [motion tokens](/design/foundations/motion), which are too quick to follow in a video, along the same curves.[^material][^apple]
+- **Charts of a race**: only when the race is the point. Play at a constant speed with the multiplier on screen, and at real speed when a run fits under about 2 seconds.
+
+### Sound, length and size
+
+- **Silent by default**, with captions on screen. Pull request videos are always silent: inline players are watched muted. Keep music for launches and announcements.
+- **Length**: as long as it needs and no longer. A single fix is usually 5 to 10 seconds, a walkthrough 4 to 7 seconds a point with a 1 to 3 second rest on each settled state. Over 120 seconds is too long.
+- **File**: H.264 MP4 (`yuv420p`, `+faststart`) under 10 MB, which fits GitHub's free upload limit.[^github]
+
+### Look at the contact sheet
+
+Never ship a video without looking at its contact sheet, and then at the clip. `demo` writes one beside the video and fails on what it can measure, but not on a wrong step, a name that shouldn't be public or a moment nobody can follow.
+
+## Looping clip [#looping-clip]
+
+A short clip for a docs page or a website, beside the text it shows. It's a real capture with no sound, no title or end card, a last frame that runs back into the first without a jump, and under 5 MB. Embed it so it can play by itself, with an `aria-label` or nearby text to describe it:
+
+```html
+<video src="row-menu.mp4" autoplay muted loop playsinline></video>
+```
+
+`demo` doesn't make a closed loop yet: see [Alternatives](#alternatives).
+
+## Alternatives [#alternatives]
+
+- **groundwork-pages 0.133.0**, pinned, was the last with the old renderer, which drew a video from an HTML page of video elements. Until `demo` does them, it's still the way to a looping clip, a portrait or vertical clip, or before and after side by side. Its [Videos page](https://github.com/timmo001/groundwork/blob/0.133.0/docs/src/content/docs/workflow/presenting/videos.mdx) has the elements and the commands:
+
+  ```sh
+  bunx @timmo001/groundwork-pages@0.133.0 video new ./clip
+  bunx @timmo001/groundwork-pages@0.133.0 video check ./clip/page.html
+  bunx @timmo001/groundwork-pages@0.133.0 video render ./clip/page.html -o ./clip/out.mp4
+  ```
+
+- **Remotion**[^remotion] makes videos from React components, for a piece that's mostly animation. It has its own license, so read it first.
+- **Static fonts for letters that move.** `demo` draws words in the browser, once each, as pictures. Letters that have to move one by one need to be text in the renderer, and [Bloodshot](https://github.com/anomalyco/bloodshot)[^bloodshot] takes no variable fonts, so that needs your own Bloodshot project with static font files pinned in it.
+
+## Delivery
+
+The [Plannotator Inbox](/workflow/presenting/messages) plays MP4, MOV and WebM beside the message, and comments come back with the timestamp and paused frame. On a docs page, [`<DemoVideo>`](/workflow/app-demos#video) shows a demo with its captions.
+
+## Worked examples
+
+Each is a real case, captured the same way on both sides. They were made with the old renderer.
+
+- **A layout shift while a page loads.** The docs Status page on 0.74.5 and 0.74.6, side by side. Each version's scripts were held for a known time, and the paragraph was measured in the page: it moved 44 px, then 0 px. Nothing marks it, as the jump is plain to see.
 
   <figure>
     <video src="/videos/chip-layout-shift-ab.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
     <figcaption>The Status page loading on 0.74.5 and 0.74.6 side by side: the paragraph jumps 44 px, then stays put.</figcaption>
   </figure>
 
-- **An event firing twice.** The `gw-notification` Dismiss pressed twice 133 ms apart, 0.74.4 and then 0.74.5 in the same frame. Step the page's animations on a 60 fps clock, send real mouse input and log the element's own `dismiss` events with the same clock. A counter beside the clip shows the events, read from that log through `--data`: 2 on 0.74.4 and 1 on 0.74.5. A large cursor shows the clicks, and the highlight frames the count staying at 1, the proof of the fix.
+- **An event firing twice.** The `gw-notification` Dismiss pressed twice 133 ms apart, on 0.74.4 and then 0.74.5. A counter shows the element's own `dismiss` events, and the highlight frames the count staying at 1.
 
   <figure>
     <video src="/videos/notification-double-dismiss.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
     <figcaption>Dismiss pressed twice on 0.74.4 and then 0.74.5: two dismiss events, then one.</figcaption>
   </figure>
 
-- **A control a form leaves out.** A form around `gw-segmented` on 0.74.2 and then 0.74.3: pick Grid, press Save. The page prints the `FormData` the form really built on submit, so the clip shows `Nothing` on 0.74.2 and `view = grid` on 0.74.3. The highlight frames that line on 0.74.3.
+- **A control a form leaves out.** A form around `gw-segmented` on 0.74.2 and then 0.74.3. The page prints the `FormData` the form really built on submit, and the highlight frames that line.
 
   <figure>
     <video src="/videos/segmented-form-submit.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
     <figcaption>Grid picked and Save pressed: the form sends Nothing on 0.74.2 and view = grid on 0.74.3.</figcaption>
   </figure>
 
-- **A test run.** `bun test` on one test file before and after the commit that let it run alone, recorded with `termctrl` on both sides and played side by side at 1x, with the Enter key shown. The highlight frames the `5 pass` lines of the after run. Export with `--font-family` set to a monospace font the machine has, or the terminal text renders blank.
+- **A test run.** `bun test` on one file before and after the commit that let it run alone, recorded with Terminal Control[^termctrl] and played side by side at real speed.
 
   <figure>
     <video src="/videos/terminal-dirty-tests-alone.mp4" width="1920" height="1080" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
     <figcaption>bun test on one file before and after the fix, side by side: the after run passes all 5 tests alone.</figcaption>
   </figure>
 
-- **A still visual change.** An app tone that starts darker than Glazing's dark surfaces, solved by `appToneRoles` on 0.74.0 and 0.74.1, on each text surface with its contrast ratio read from the solver through `--data`. A split wipe crosses from 0.74.0 to 0.74.1 over the same view. A still picture of the two rows shows this just as well; send the picture unless the video is wanted.
+- **A still visual change.** An app tone on each text surface with its contrast ratio, on 0.74.0 and 0.74.1. The picture shows it as well as the video does: send the picture unless the video is wanted.
 
   <figure>
     <img src="/videos/tone-contrast-picture.png" width="1280" height="1014" style="max-width: 100%; height: auto" alt="The two rows of text surfaces on 0.74.0 and 0.74.1, each with its contrast ratio" />
@@ -275,60 +174,30 @@ A real case is a recording of the real element, page or terminal, played in a `g
     <figcaption>A split wipe crossing from 0.74.0 to 0.74.1 over the same view.</figcaption>
   </figure>
 
-- **A release piece.** `video new --kind release` with a real capture of the 0.74.0 row menus, a right-click opening a row's menu, in a framed window on a calm canvas, the slow camera push and the end card with the version.
+- **A release piece.** A real capture of the 0.74.0 row menus in a framed window, with a slow camera push and an end card.
 
   <figure>
     <video src="/videos/groundwork-0.74-row-menus-framed.mp4" width="1080" height="1350" style="max-width: 100%; height: auto" controls muted playsinline preload="metadata"></video>
     <figcaption>The 0.74.0 row menus in a framed window, as a release piece.</figcaption>
   </figure>
 
-- **A looping clip.** A right-click opening a row's menu on `gw-option-list`, then Escape and an arrow key putting the list back as it began, captured at 30 fps with real input, played in a `loop` stage with the cursor returning to its start. 4.2 s and 30 KB.
+- **A looping clip.** A row's menu opening on `gw-option-list`, then the list put back as it began. 4.2 s and 30 KB.
 
   <figure>
     <video src="/videos/groundwork-row-menu-loop.mp4" width="1024" height="464" style="max-width: 100%; height: auto" aria-label="A right-click opening a row's menu on gw-option-list, then the list returning to its first state" autoplay muted loop playsinline></video>
     <figcaption>A row menu opening and closing on gw-option-list, looping.</figcaption>
   </figure>
 
-Keep the page or app at one fixed size and crop to the changed area before recording, so the clip plays at its own size.
+[^gsr]: [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/), by dec05eba, records the screen.
 
-### Video elements
+[^material]: Google's Material Design 3, on [motion](https://m3.material.io/styles/motion/overview).
 
-Video pages use Groundwork custom elements (`GwElement`, `gw-` prefix) styled with Groundwork tokens:
+[^apple]: Apple's Human Interface Guidelines, on [motion](https://developer.apple.com/design/human-interface-guidelines/motion).
 
-| Element | Role |
-| --- | --- |
-| `gw-video-stage` | The canvas (`1920x1080` unless `width` and `height` say otherwise) with `--gw-font-size-multiplier: 1.3`, `--gw-font-size-s` floor, theme, mode and shared clock; `loop` marks a looping clip |
-| `gw-video-caption` | Short sentence-case line at the bottom (or top) on a solid Groundwork surface, with static text or timed `cues` |
-| `gw-video-highlight` | One box held for 1 to 2 seconds around the area that proves the result, by CSS `target` or explicit coordinates |
-| `gw-video-cursor` | Large pointer moving smoothly between `waypoints` or target elements, with a ring on `click` |
-| `gw-video-keys` | Key caps showing shortcuts or keys pressed, static or timed `cues` |
-| `gw-video-ab` | Side-by-side, `sequence` or split-`wipe` layout with equal panes, same crop and one shared clock |
-| `gw-video-clip` | Real app or terminal recording in a `<video>`, seeked from `renderAt(t)`; `frame` sits it in a rounded window for release pieces |
-| `gw-timing-sweep` | For a race that is the point: real-seconds axis at a constant speed with multiplier readout (`1:1` under ~2 s), playhead fading out ~200 ms after the sweep, axis max a multiple of the tick step |
+[^github]: GitHub Docs, [attaching files](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).
 
-### Minimal scene shape
+[^remotion]: [Remotion](https://www.remotion.dev), by Remotion AG, and its [license](https://www.remotion.dev/docs/license).
 
-```html
-<!-- A technical A/B of one interaction, driven by <gw-video-stage> -->
-<gw-video-stage width="1920" height="1080" duration="8" theme="glazing" mode="dark">
-  <gw-video-ab layout="sequence" before-label="Before" after-label="After" switch-at="4">
-    <div slot="before"><gw-video-clip src="before.mp4"></gw-video-clip></div>
-    <div slot="after"><gw-video-clip src="after.mp4" start="4.2"></gw-video-clip></div>
-  </gw-video-ab>
-  <gw-video-highlight target="#result" start="5" end="6.5"></gw-video-highlight>
-  <gw-video-cursor waypoints='[{ "t": 0.5, "x": 900, "y": 600 }, { "t": 1.2, "target": "#button", "click": true }]'></gw-video-cursor>
-  <gw-video-keys cues='[{ "start": 2, "end": 3, "keys": ["Ctrl", "S"] }]'></gw-video-keys>
-  <gw-video-caption cues='[{ "start": 0.3, "end": 3.8, "text": "Ctrl+S did nothing" }]'></gw-video-caption>
-</gw-video-stage>
-```
+[^bloodshot]: [Bloodshot](https://github.com/anomalyco/bloodshot), by Anomaly, lays out and renders the video.
 
-## References
-
-- Material Design 3: [Motion](https://m3.material.io/styles/motion/overview)
-- Apple Human Interface Guidelines: [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
-- Playwright: [Clock API](https://playwright.dev/docs/clock)
-- FFmpeg: [Filters documentation](https://ffmpeg.org/ffmpeg-filters.html)
-- GitHub Docs: [Attaching files](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files)
-- Observable Plot: [Documentation](https://observablehq.com/plot/)
-- HyperFrames: [GitHub](https://github.com/heygen-com/hyperframes)
-- Terminal Control: [GitHub](https://github.com/anomalyco/terminal-control)
+[^termctrl]: [Terminal Control](https://github.com/anomalyco/terminal-control), by Anomaly, runs a terminal and records it.

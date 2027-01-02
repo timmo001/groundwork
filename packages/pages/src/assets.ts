@@ -15,10 +15,8 @@
  */
 import { fileURLToPath } from "node:url";
 
+import { readGenerated } from "./generated.ts";
 import type { PageAssets } from "./page.ts";
-
-const generated = (name: string) =>
-  Bun.file(new URL(`../generated/${name}`, import.meta.url)).text();
 
 const mermaidBrowserBuild = () =>
   Bun.file(
@@ -33,8 +31,8 @@ export const assets = async (
   options: { readonly mermaid?: boolean | undefined } = {},
 ): Promise<PageAssets> => {
   const [css, script, mermaid] = await Promise.all([
-    generated("themes.css"),
-    generated("page.js"),
+    readGenerated("themes.css"),
+    readGenerated("page.js"),
     options.mermaid === false ? undefined : mermaidBrowserBuild(),
   ]);
 

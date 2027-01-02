@@ -103,7 +103,7 @@ When a page's link is pasted into a chat, Discord, Slack, GitHub or the Inbox, t
 
 Without an image the card is the small `summary` type. Addresses must be absolute `http` or `https`; a relative one fails with what's wrong, since the service that fetches the preview can't resolve it. The flags work on `build` for an HTML source, on `findings` and on `render`; in code `page` and `findingsPage` take the options, and `PageData` takes `url`, `image`, `imageAlt` and `siteName`.
 
-`preview` draws the image, a 1200x630 PNG with the page's kind, date, title and description in its theme. It's a small HTML card rendered in the headless Chromium the video commands use, so it runs with no display. Set `CHROMIUM_PATH` or run `bunx playwright-core install chromium` where there isn't one. Publish in this order:
+`preview` draws the image, a 1200x630 PNG with the page's kind, date, title and description in its theme. It's a small HTML card rendered in the headless Chromium `demo` uses, so it runs with no display. Set `CHROMIUM_PATH` or run `bunx playwright-core install chromium` where there isn't one. Publish in this order:
 
 ```sh
 bunx @timmo001/groundwork-pages findings findings.md -o findings.html
