@@ -393,10 +393,15 @@ export class GwImageViewer extends GwElement {
         display: none;
       }
 
-      dialog[open][data-footer] {
-        display: flex;
+      /* Not on [open], which goes while the closing viewer is still on
+         screen */
+      dialog[data-footer] {
         flex-direction: column;
         gap: var(--gw-space-2);
+      }
+
+      dialog[open][data-footer] {
+        display: flex;
       }
 
       dialog[data-footer] > .stage {

@@ -7221,6 +7221,10 @@ ${String.raw({raw:e},...t)}
 `).map((s)=>u("slot",{name:`gw-note-${s}`}))),onPostRender:()=>{if(e.container)e.container.style.minBlockSize="";this.#U(e),this.#N()}};if(!(t instanceof Function))return n;return{...n,loadDiffFiles:async()=>{e.failed.hidden=!0;try{return this.#V(i,await t(i),e.key)}catch(r){throw e.failed.hidden=!1,r}}}}#D(e){if(!e.open||e.view||!e.container)return;let t=Number.parseFloat(getComputedStyle(document.documentElement).fontSize);e.view=e.parsed.view(this.#_(e),{hunkLineCount:50,lineHeight:t*1.625,diffHeaderHeight:44,spacing:8}),e.view.draw(e.container,this.#$(e))}#W(){this.#x();for(let e of this.#a){if(!e.view||!e.container)continue;e.view.setOptions(this.#_(e)),e.view.draw(e.container,this.#$(e))}}#$(e){let t=new Map;for(let i of this.notes){let n=i.end??i.start;if(i.path!==e.file.path)continue;let r=`${i.side}:${n}`,s=t.get(r)?.metadata;t.set(r,{side:i0(i.side),lineNumber:n,metadata:s===void 0?i.id:`${s}
 ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(Zy(n,t,i))return!0;let r=t==="old"?n.deletionLines:n.additionLines;return!n.isPartial&&i>=1&&i<=r.length&&e.view?.collapsed(i,i0(t))===!1}#U(e){let t=this.notes.filter((n)=>n.path===e.file.path&&!this.#q(e,n.side,n.end??n.start)),i=JSON.stringify(t.map((n)=>n.id));if(i===e.above)return;e.above=i,e.outside.replaceChildren(...t.map((n)=>u("slot",{name:`gw-note-${n.id}`})))}#K(){let e=new Set;for(let t of this.notes){e.add(t.id);let i=this.#p.get(t.id),n=i?.note!==t;if(i===void 0){let r=u("div",{slot:`gw-note-${t.id}`,"data-gw-note":t.id});i={note:t,target:r},this.#p.set(t.id,i),this.append(r)}if(i.note=t,n)this.renderNote?.(t,i.target)}for(let[t,{target:i}]of this.#p){if(e.has(t))continue;i.remove(),this.#p.delete(t)}for(let t of this.#a){this.#U(t),this.#T(t);let i=this.#$(t),n=JSON.stringify(i);if(t.view&&t.container&&n!==t.annotations)t.view.draw(t.container,i);t.annotations=n}}#P(e,t,i){this.dispatchEvent(new CustomEvent("line-select",{bubbles:!0,composed:!0,detail:{path:e.file.path,side:t0(t.side),start:t.line,end:i.line,endSide:t0(i.side)}}))}#G(e){for(let t of this.#a)if(t!==e)this.#b(t)}#Y(e,t){let i=this.#w,n=(r)=>Dn(r.side==="deletions"?i.oldLine:i.newLine,{line:String(r.line)});return e===t?n(e):Dn(i.lineRange,{first:n(e),last:n(t)})}#j(e){let{cursor:t,rows:i}=e;if(!t)return;let n=i[t.anchor],r=i[t.head],s=i[Math.min(t.anchor,t.head)],o=i[Math.max(t.anchor,t.head)];if(!n||!r||!s||!o)return;e.view?.select({start:n.line,side:n.side,end:r.line,endSide:r.side}),this.#o.textContent=this.#Y(s,o)}#J(e){if(!e.code?.matches(":focus-visible"))return;if(e.cursor||e.pointed||e.rows.length===0)return;e.cursor={anchor:0,head:0},e.resting=!0,this.#j(e)}#X(e,t){if(t===null)return;let i=t.side??"additions",n={side:i,line:t.start},r={side:t.endSide??i,line:t.end},s=e.view?.row(n.line,n.side)??n.line,o=e.view?.row(r.line,r.side)??r.line;if(s>o)[n,r]=[r,n];this.#G(e),e.resting=!1,e.pointed=!0,this.#P(e,n,r)}#ee(e,t){if(t.altKey||t.ctrlKey||t.metaKey)return;if(t.composedPath()[0]!==e.code)return;let{cursor:i,rows:n}=e;if(t.key==="Escape"&&i){t.preventDefault(),this.#b(e),this.#o.textContent=this.#w.cleared;return}if((t.key==="Enter"||t.key===" ")&&i){t.preventDefault();let a=n[Math.min(i.anchor,i.head)],l=n[Math.max(i.anchor,i.head)];if(a&&l)this.#G(e),e.resting=!1,this.#P(e,a,l),this.#o.textContent=Dn(this.#w.picked,{lines:this.#Y(a,l)});return}let r={ArrowDown:1,ArrowUp:-1}[t.key];if(r===void 0||n.length===0)return;t.preventDefault(),this.#G(e);let s=i?Math.min(n.length-1,Math.max(0,i.head+r)):0,o=t.shiftKey?i?.anchor??s:s;e.cursor={anchor:o,head:s},e.resting=!1,this.#j(e),requestAnimationFrame(()=>{let a=e.container?.shadowRoot?.querySelectorAll("[data-line][data-selected-line]");a?.[s<o?0:a.length-1]?.scrollIntoView({block:"nearest",inline:"nearest"})})}create(e){this.#e.addEventListener("pick",(t)=>t.stopPropagation()),this.#e.addEventListener("change",(t)=>{t.stopPropagation(),this.#Q("view",this.#e.value==="split"?"split":"unified")}),this.#t.addEventListener("click",()=>{this.#Q("lines",this.#y()==="wrap"?"scroll":"wrap")}),this.#i.addEventListener("click",()=>{this.#d.copy(this.patch)}),e.append(this.#n,this.#r,this.#o)}#Q(e,t){if(this.#m={...this.#m,[e]:t},this.storageKey!=="")ze().set(`${this.storageKey}-${e}`,t);this.#W()}#ie(){if(this.storageKey==="")return;let e=ze().get(`${this.storageKey}-view`),t=ze().get(`${this.storageKey}-lines`),i={};if(e==="unified"||e==="split")i.view=e;if(t==="wrap"||t==="scroll")i.lines=t;this.#m=i}update(e){if(e.has("storageKey"))this.#ie();if(["patch","texts","foldLines","foldReason","messages"].some((t)=>e.has(t))){this.#M=this.#I();return}if(e.has("notes")||e.has("renderNote")){if(e.has("renderNote"))for(let[t,i]of this.#p)this.renderNote?.(i.note,i.target),this.#p.set(t,i);this.#K()}if(["view","lines","splitWidth","storageKey"].some((t)=>e.has(t)))this.#W()}}vu.define("gw-diff");var aA="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z";class yu extends O{static properties={heading:{},open:{type:"boolean",reflect:!0},live:{type:"boolean",reflect:!0},sheetBelow:{type:"number",attribute:"sheet-below"},sheetBelowHeight:{type:"number",attribute:"sheet-below-height"},closeLabel:{attribute:"close-label"},discardQuestion:{attribute:"discard-question"},keepLabel:{attribute:"keep-label"},discardLabel:{attribute:"discard-label"},...et};static styles=[I,tr("var(--gw-space-4)"),Vi,T`
       dialog {
+        /* A column, so the heading and actions stay put while a long body
+           scrolls. Set here, not on [open], which goes while the closing
+           dialog is still on screen */
+        flex-direction: column;
         width: min(
           var(--gw-dialog-width, 32rem),
           calc(100vw - 2 * var(--gw-space-3))
@@ -7272,9 +7276,7 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(Zy(n,t,i))ret
       }
 
       dialog[open] {
-        /* The heading and actions stay put while a long body scrolls */
         display: flex;
-        flex-direction: column;
         scale: 1;
       }
 
@@ -9380,10 +9382,15 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(Zy(n,t,i))ret
         display: none;
       }
 
-      dialog[open][data-footer] {
-        display: flex;
+      /* Not on [open], which goes while the closing viewer is still on
+         screen */
+      dialog[data-footer] {
         flex-direction: column;
         gap: var(--gw-space-2);
+      }
+
+      dialog[open][data-footer] {
+        display: flex;
       }
 
       dialog[data-footer] > .stage {

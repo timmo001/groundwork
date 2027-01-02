@@ -132,6 +132,10 @@ export class GwDialog extends GwElement {
     dismissalStyles,
     css`
       dialog {
+        /* A column, so the heading and actions stay put while a long body
+           scrolls. Set here, not on [open], which goes while the closing
+           dialog is still on screen */
+        flex-direction: column;
         width: min(
           var(--gw-dialog-width, 32rem),
           calc(100vw - 2 * var(--gw-space-3))
@@ -183,9 +187,7 @@ export class GwDialog extends GwElement {
       }
 
       dialog[open] {
-        /* The heading and actions stay put while a long body scrolls */
         display: flex;
-        flex-direction: column;
         scale: 1;
       }
 
