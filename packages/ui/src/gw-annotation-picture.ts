@@ -102,6 +102,7 @@ const styles = css`
   ::slotted(img) {
     display: block;
     max-width: 100%;
+    border-radius: var(--gw-annotation-picture-radius, 0.5rem);
   }
 
   /* A handle's hit area at the picture's edge never scrolls the page */
@@ -366,7 +367,7 @@ const clamp = (value: number, from: number, to: number) =>
  * @cssprop --gw-annotation-picture-line - A box's line and a handle's ring. Defaults to `--gw-annotation-color`.
  * @cssprop --gw-annotation-picture-edge - The light edge beside a box's line, and a handle's fill. Defaults to `#fff`.
  * @cssprop --gw-annotation-picture-halo - The dark edge around them. Defaults to `rgb(12 26 72 / 0.65)`.
- * @cssprop --gw-annotation-picture-radius - A box's corners. Defaults to `0.5rem`.
+ * @cssprop --gw-annotation-picture-radius - The corners of the `<img>` and of a box. Defaults to `0.5rem`.
  * @cssprop --gw-annotation-picture-handle-size - A handle's size. Defaults to `0.875rem`.
  * @cssprop --gw-annotation-picture-button-scale - Scales Comment here. Defaults to `1`.
  * @cssprop --gw-annotation-picture-words-width - The column of words' width. Defaults to `16rem`.
