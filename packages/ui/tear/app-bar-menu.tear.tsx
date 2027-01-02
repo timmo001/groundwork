@@ -130,6 +130,7 @@ export async function mount(root: HTMLElement) {
 
       const child = item.firstElementChild;
       const nav = action.kind === "shadow" ? second : first;
+
       const node =
         action.kind === "direct" && child instanceof HTMLElement ? child : item;
 
