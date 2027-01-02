@@ -12,6 +12,8 @@ import type { GwImage } from "./gw-image-viewer.js";
 
 import type { OptionItem } from "./gw-option-list.js";
 
+import type { SplitFocusTarget } from "./gw-split-layout.js";
+
 /** The events each `gw-` element fires, by tag. `on()` reads it. */
 export interface GwEventMap {
   "gw-action-button": {
@@ -178,7 +180,7 @@ export interface GwEventMap {
     resize: CustomEvent<{ size: number, stacked: boolean, reset: boolean }>;
     "stacked-change": CustomEvent<{ stacked: boolean }>;
     toggle: CustomEvent<{ page: "list" | "detail", paged: boolean }>;
-    "before-focus": CustomEvent<{ page: "list" | "detail" }>;
+    "before-focus": CustomEvent<{ page: "list" | "detail", focusOn: (target: SplitFocusTarget) => void }>;
     back: CustomEvent<{ discarded: boolean }>;
   };
   "gw-suggestions": {

@@ -59140,7 +59140,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A list beside its detail, such as messages and the one picked, or\nsettings' sections and the one shown. It fills its container, so give that\na height, such as a page below an app bar, a dialog or a `gw-sheet`; in a\nbottom sheet it fills the sheet by itself. For an app's frame, with a main\narea that always shows between panes, use `gw-dock-layout`, and for a\ncolumn beside a scrolling page, `gw-side-layout`.\n\nA `gw-resize-handle` between the panes sets the list's width, which never\nsnaps shut. With `stacked`, the list is above the detail and the handle\nsets its height, and `switchable` gives people a button to change between\nthe two. `storage-key` keeps what they chose. Below `below` one pane shows\nat a time, the one `page` names, and changing it travels; with\n`narrow=\"stack\"` both show, one after the other. With `list-alone`, the\nlist takes the whole frame on a wide screen until `page` is `detail`. A\npane out of sight keeps its content and its scroll, and can't be reached.\n\nGoing to the detail moves the focus into it, to its `autofocus` element if\nit has one, and coming back restores the list's scroll and the focus to\nwhat opened it. Esc in the detail goes back, as `back()` does for the app's\nown Back button, and `ask-before-back` asks first when the detail holds\nedits. Addresses and history stay the app's.",
+          "description": "A list beside its detail, such as messages and the one picked, or\nsettings' sections and the one shown. It fills its container, so give that\na height, such as a page below an app bar, a dialog or a `gw-sheet`; in a\nbottom sheet it fills the sheet by itself. For an app's frame, with a main\narea that always shows between panes, use `gw-dock-layout`, and for a\ncolumn beside a scrolling page, `gw-side-layout`.\n\nA `gw-resize-handle` between the panes sets the list's width, which never\nsnaps shut. With `stacked`, the list is above the detail and the handle\nsets its height, and `switchable` gives people a button to change between\nthe two. `storage-key` keeps what they chose. Below `below` one pane shows\nat a time, the one `page` names, and changing it travels; with\n`narrow=\"stack\"` both show, one after the other. With `list-alone`, the\nlist takes the whole frame on a wide screen until `page` is `detail`. A\npane out of sight keeps its content and its scroll, and can't be reached.\n\nGoing to the detail moves the focus into it, to its `autofocus` element if\nit has one, and coming back restores the list's scroll and the focus to\nwhat opened it. Esc in the detail goes back, as `back()` does for the app's\nown Back button, and `ask-before-back` asks first when the detail holds\nedits. With `list-alone` on a wide screen, Esc in the list goes back too.\nAddresses and history stay the app's.",
           "name": "GwSplitLayout",
           "cssProperties": [
             {
@@ -59248,7 +59248,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ page: { reflect: true }, listAlone: { type: \"boolean\", attribute: \"list-alone\", reflect: true }, stacked: { type: \"boolean\", reflect: true }, switchable: { type: \"boolean\" }, size: { type: \"number\" }, below: {}, narrow: {}, listWidth: { attribute: \"list-width\" }, listMin: { attribute: \"list-min\" }, listMax: { attribute: \"list-max\" }, detailMin: { attribute: \"detail-min\" }, listHeight: { attribute: \"list-height\" }, listMinHeight: { attribute: \"list-min-height\" }, listMaxHeight: { attribute: \"list-max-height\" }, detailMinHeight: { attribute: \"detail-min-height\" }, storageKey: { attribute: \"storage-key\" }, askBeforeBack: { type: \"boolean\", attribute: \"ask-before-back\" }, discardQuestion: { attribute: \"discard-question\" }, keepLabel: { attribute: \"keep-label\" }, discardLabel: { attribute: \"discard-label\" }, noTransition: { type: \"boolean\", attribute: \"no-transition\" }, listLabel: { attribute: \"list-label\" }, detailLabel: { attribute: \"detail-label\" }, stackLabel: { attribute: \"stack-label\" }, sideBySideLabel: { attribute: \"side-by-side-label\" }, increaseLabel: { attribute: \"increase-label\" }, decreaseLabel: { attribute: \"decrease-label\" }, tallerLabel: { attribute: \"taller-label\" }, shorterLabel: { attribute: \"shorter-label\" }, resetLabel: { attribute: \"reset-label\" }, }",
+              "default": "{ page: { reflect: true }, listAlone: { type: \"boolean\", attribute: \"list-alone\", reflect: true }, stacked: { type: \"boolean\", reflect: true }, switchable: { type: \"boolean\" }, size: { type: \"number\" }, below: {}, narrow: {}, listWidth: { attribute: \"list-width\" }, listMin: { attribute: \"list-min\" }, listMax: { attribute: \"list-max\" }, detailMin: { attribute: \"detail-min\" }, listHeight: { attribute: \"list-height\" }, listMinHeight: { attribute: \"list-min-height\" }, listMaxHeight: { attribute: \"list-max-height\" }, detailMinHeight: { attribute: \"detail-min-height\" }, storageKey: { attribute: \"storage-key\" }, askBeforeBack: { type: \"boolean\", attribute: \"ask-before-back\" }, discardQuestion: { attribute: \"discard-question\" }, keepLabel: { attribute: \"keep-label\" }, discardLabel: { attribute: \"discard-label\" }, noTransition: { type: \"boolean\", attribute: \"no-transition\" }, listLabel: { attribute: \"list-label\" }, resizeLabel: { attribute: \"resize-label\" }, detailLabel: { attribute: \"detail-label\" }, stackLabel: { attribute: \"stack-label\" }, sideBySideLabel: { attribute: \"side-by-side-label\" }, increaseLabel: { attribute: \"increase-label\" }, decreaseLabel: { attribute: \"decrease-label\" }, tallerLabel: { attribute: \"taller-label\" }, shorterLabel: { attribute: \"shorter-label\" }, resetLabel: { attribute: \"reset-label\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -59462,8 +59462,17 @@
               "type": {
                 "text": "string"
               },
-              "description": "The list pane's accessible name and its handle's.",
+              "description": "The list pane's accessible name.",
               "default": "\"List\""
+            },
+            {
+              "kind": "field",
+              "name": "resizeLabel",
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's accessible name, saying what it does.",
+              "default": "\"Resize list\""
             },
             {
               "kind": "field",
@@ -59707,9 +59716,10 @@
               "name": "#scrolled",
               "privacy": "private",
               "type": {
-                "text": "{ readonly top: number; readonly left: number } | undefined"
+                "text": "readonly Scrolled[]"
               },
-              "description": "Where the list and its pane were scrolled as the detail was gone to."
+              "default": "[]",
+              "description": "Where the list's pane and what's in it were scrolled as the detail was gone to."
             },
             {
               "kind": "field",
@@ -59720,6 +59730,26 @@
               },
               "default": "false",
               "description": "Whether `back()` asked for the change coming, so the focus follows."
+            },
+            {
+              "kind": "field",
+              "name": "#backed",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether `back()` ran during the Esc being handled, by the app's own."
+            },
+            {
+              "kind": "field",
+              "name": "#stay",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the change coming is from an Esc in the list, which stays put."
             },
             {
               "kind": "field",
@@ -59892,7 +59922,45 @@
             {
               "kind": "method",
               "name": "#focusList",
-              "privacy": "private"
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "opener",
+                  "default": "this.#opener"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#focusNamed",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "view",
+                  "type": {
+                    "text": "View"
+                  }
+                },
+                {
+                  "name": "wanted",
+                  "type": {
+                    "text": "SplitFocusTarget"
+                  }
+                },
+                {
+                  "name": "pane",
+                  "type": {
+                    "text": "HTMLElement"
+                  }
+                },
+                {
+                  "name": "otherwise",
+                  "type": {
+                    "text": "() => void"
+                  }
+                }
+              ],
+              "description": "Focuses what the app named in `before-focus`, waiting for it if need be."
             },
             {
               "kind": "method",
@@ -60294,15 +60362,15 @@
             {
               "name": "before-focus",
               "type": {
-                "text": "CustomEvent<{ page: \"list\" | \"detail\" }>"
+                "text": "CustomEvent<{ page: \"list\" | \"detail\", focusOn: (target: SplitFocusTarget) => void }>"
               },
-              "description": "Before it moves the focus and scroll for a change of `page`. Cancel it with `preventDefault()` to place them yourself. It doesn't bubble."
+              "description": "Before it moves the focus and scroll for a change of `page`. Name where the focus goes with `focusOn()`, or cancel it with `preventDefault()` to place both yourself. It doesn't bubble."
             },
             {
               "type": {
                 "text": "CustomEvent<{ discarded: boolean }>"
               },
-              "description": "On Esc in the detail, or `back()`, once any question is answered and before `page` becomes `list`. Cancel it with `preventDefault()` to do that yourself, such as with `history.back()`. It doesn't bubble.",
+              "description": "On Esc in the detail, or in the list beside it with `list-alone`, or `back()`, once any question is answered and before `page` becomes `list`. Cancel it with `preventDefault()` to do that yourself, such as with `history.back()`. It doesn't bubble.",
               "name": "back"
             }
           ],
@@ -60458,8 +60526,15 @@
               "type": {
                 "text": "string"
               },
-              "description": "The list pane's accessible name and its handle's. Defaults to `List`.",
+              "description": "The list pane's accessible name. Defaults to `List`.",
               "name": "list-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The handle's accessible name and its menu's heading. Defaults to `Resize list`.",
+              "name": "resize-label"
             },
             {
               "type": {

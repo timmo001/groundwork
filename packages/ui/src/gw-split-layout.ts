@@ -20,6 +20,18 @@ import { base } from "./styles.js";
 /** A pane of a `gw-split-layout`. */
 export type SplitPage = "list" | "detail";
 
+/**
+ * What `before-focus`'s `focusOn` takes: an element to focus, or what finds
+ * one, at once or once it's drawn.
+ */
+export type SplitFocusTarget =
+  | HTMLElement
+  | (() =>
+      | HTMLElement
+      | null
+      | undefined
+      | Promise<HTMLElement | null | undefined>);
+
 /** What was last applied, to tell what changed. */
 interface View {
   readonly page: SplitPage;
@@ -161,7 +173,7 @@ let layouts = 0;
  * @cssprop --gw-discard-scale - Scales the discard view's buttons. Defaults to `0.8`, small.
  *
  * @fires {CustomEvent<{ discarded: boolean }>} back - On Esc in the detail, or in the list beside it with `list-alone`, or `back()`, once any question is answered and before `page` becomes `list`. Cancel it with `preventDefault()` to do that yourself, such as with `history.back()`. It doesn't bubble.
- * @fires {CustomEvent<{ page: "list" | "detail" }>} before-focus - Before it moves the focus and scroll for a change of `page`. Cancel it with `preventDefault()` to place them yourself. It doesn't bubble.
+ * @fires {CustomEvent<{ page: "list" | "detail", focusOn: (target: SplitFocusTarget) => void }>} before-focus - Before it moves the focus and scroll for a change of `page`. Name where the focus goes with `focusOn()`, or cancel it with `preventDefault()` to place both yourself. It doesn't bubble.
  * @fires {CustomEvent<{ page: "list" | "detail", paged: boolean }>} toggle - When `page` or `paged` changes.
  * @fires {CustomEvent<{ size: number, stacked: boolean, reset: boolean }>} resize - When someone settles the list's width, or its height with `stacked`, in pixels, or resets it to its default.
  * @fires {CustomEvent<{ stacked: boolean }>} stacked-change - When someone changes `stacked` with the switch.
@@ -898,8 +910,8 @@ export class GwSplitLayout extends GwElement {
     if (!this.#holds(this.#detail)) this.#focusPane(this.#detail);
   }
 
-  #focusList() {
-    for (const element of this.#opener) {
+  #focusList(opener = this.#opener) {
+    for (const element of opener) {
       if (!element.isConnected || !element.checkVisibility()) continue;
 
       element.focus({ preventScroll: true });
@@ -908,6 +920,44 @@ export class GwSplitLayout extends GwElement {
     }
 
     this.#focusPane(this.#list);
+  }
+
+  /** Focuses what the app named in `before-focus`, waiting for it if need be. */
+  async #focusNamed(
+    view: View,
+    wanted: SplitFocusTarget,
+    pane: HTMLElement,
+    otherwise: () => void,
+  ) {
+    let found = wanted instanceof HTMLElement ? wanted : wanted();
+
+    if (found instanceof Promise) {
+      // Held by the pane meanwhile, so keys still land in the layout
+      this.#focusPane(pane);
+      found = await found;
+
+      const now = deepActive();
+
+      // A newer change, or the person has moved on
+      if (
+        view !== this.#view ||
+        (now !== pane && now !== document.body && now !== null)
+      ) {
+        return;
+      }
+    }
+
+    if (found) {
+      found.focus({ preventScroll: true });
+
+      if (found.matches(":focus-within, :focus")) {
+        found.scrollIntoView({ block: "nearest", inline: "nearest" });
+
+        return;
+      }
+    }
+
+    otherwise();
   }
 
   /** Shows what `page`, `list-alone` and the screen's width say, and moves the focus and scroll with it. */
@@ -1041,9 +1091,16 @@ export class GwSplitLayout extends GwElement {
       return;
     }
 
+    let wanted: SplitFocusTarget | undefined;
+
     const own = this.dispatchEvent(
       new CustomEvent("before-focus", {
-        detail: { page },
+        detail: {
+          page,
+          focusOn: (target: SplitFocusTarget) => {
+            wanted = target;
+          },
+        },
         cancelable: true,
       }),
     );
@@ -1053,14 +1110,16 @@ export class GwSplitLayout extends GwElement {
     if (page === "detail") {
       detail.scrollTop = 0;
 
-      if (!inDetail) this.#focusDetail();
+      if (wanted !== undefined) {
+        void this.#focusNamed(view, wanted, detail, () => this.#focusDetail());
+      } else if (!inDetail) this.#focusDetail();
 
       return;
     }
 
     // The person is already in the list, so it stays where they have it,
     // with what they're on still in view as it widens
-    if (stay) {
+    if (stay && wanted === undefined) {
       if (active !== list) {
         active?.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
@@ -1081,6 +1140,16 @@ export class GwSplitLayout extends GwElement {
     }
 
     this.#scrolled = [];
+
+    // The app's own choice wins, wherever the focus is
+    if (wanted !== undefined) {
+      const opener = this.#opener;
+
+      this.#opener = [];
+      void this.#focusNamed(view, wanted, list, () => this.#focusList(opener));
+
+      return;
+    }
 
     // A change nobody here asked for, such as an item removed elsewhere,
     // leaves the focus alone outside the panes

@@ -63,6 +63,7 @@ const detailTypes = [
   { name: "DiffSelection", from: "./gw-diff.js" },
   { name: "GwImage", from: "./gw-image-viewer.js" },
   { name: "OptionItem", from: "./gw-option-list.js" },
+  { name: "SplitFocusTarget", from: "./gw-split-layout.js" },
 ];
 
 const imports = detailTypes.flatMap(({ name, from }) =>
