@@ -1197,6 +1197,280 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/annotation-words.ts",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "wordsStyles",
+          "default": "css` .words { --color: var(--gw-annotation-color, #3f62ae); margin: 0; padding: 0; list-style: none; font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s, 0.875rem); line-height: 1.35; text-align: start; } .words[data-mode=\"beside\"], .words[data-mode=\"bubble\"] { position: absolute; inset: 0; pointer-events: none; z-index: 2; } [data-mode=\"beside\"] li, [data-mode=\"bubble\"] li { position: absolute; top: 0; left: 0; } [data-mode=\"beside\"] li { width: var(--gw-annotation-picture-words-width, 16rem); } [data-mode=\"bubble\"] li { width: max-content; } .words[data-mode=\"under\"] { display: grid; gap: 0.125rem; margin-block-start: var(--gw-space-2, 0.5rem); } .words[hidden], .words li[hidden], .words .word [hidden] { display: none; } .word { position: relative; box-sizing: border-box; display: flex; align-items: flex-start; gap: 0.5rem; width: 100%; min-height: var(--gw-target-min, 2.25rem); margin: 0; padding: 0.5rem 0.625rem; border: 1px solid var(--gw-color-border-quiet, rgb(127 127 127 / 0.35)); border-radius: 0.5rem; background: var(--gw-color-surface-overlay, #fff); box-shadow: var(--gw-shadow-s, 0 1px 2px rgb(16 20 28 / 0.06)); color: var(--gw-color-text-primary, #222); font: inherit; text-align: start; cursor: pointer; pointer-events: auto; scroll-margin-block: var(--gw-space-8) 6rem; } [data-mode=\"under\"] .word { border-color: transparent; background: transparent; box-shadow: none; } [data-mode=\"bubble\"] .word { gap: 0.35rem; min-height: 0; padding: 0.125rem 0.5rem; border-color: var(--color); box-shadow: 0 1px 4px rgb(8 14 34 / 0.25); } /* A finger's hit area reaches the theme's least, without growing a bubble */ [data-mode=\"bubble\"] .word::after { content: \"\"; position: absolute; inset: min(0px, (100% - var(--gw-target-min, 0px)) / 2); } .word:focus-visible { outline: var(--gw-focus-width, 2px) solid var(--gw-color-focus, #000); outline-offset: 2px; } /* No box to be level with */ .word[data-unplaced] { border-style: dashed; border-color: var(--gw-color-border-strong, rgb(127 127 127 / 0.8)); } .word[data-lit] { border-color: var(--color); background: color-mix( in srgb, var(--color) 10%, var(--gw-color-surface-overlay, #fff) ); } /* Its words are in the card meanwhile, and its place is kept */ [data-mode=\"beside\"] .word[data-editing]:not(:focus-visible) { opacity: 0; pointer-events: none; } .word gw-annotation-mark { --gw-annotation-mark-halo: transparent; --gw-annotation-mark-size: 1.5rem; } .body { display: grid; flex: 1; min-width: 0; align-self: center; gap: 0.125rem; } .line { display: flex; gap: 0.35rem; min-width: 0; } .word svg { width: 1.1em; height: 1.1em; flex: none; fill: var(--color); margin-block-start: 0.1em; } .text { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; /* Each comment reads in its own direction */ unicode-bidi: plaintext; } [data-mode=\"beside\"] .text, [data-mode=\"bubble\"] .text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 4); } .word[data-empty] .text { color: var(--gw-color-text-secondary, #555); font-style: italic; } .state { display: block; color: var(--gw-color-text-secondary, #555); font-weight: var(--gw-font-weight-strong, 600); } .state::first-letter { text-transform: uppercase; } [data-mode=\"bubble\"] .state { display: none; } @media (forced-colors: active) { .word { border-color: CanvasText !important; } .word[data-lit] { border-color: Highlight !important; border-width: 2px; } .word svg { fill: currentcolor; } } `"
+        },
+        {
+          "kind": "class",
+          "description": "The words, as a list the picture fills and places.",
+          "name": "Words",
+          "members": [
+            {
+              "kind": "field",
+              "name": "element",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#presses",
+              "privacy": "private",
+              "type": {
+                "text": "WordsPresses"
+              },
+              "readonly": true,
+              "default": "presses"
+            },
+            {
+              "kind": "field",
+              "name": "#words",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, Word>()"
+            },
+            {
+              "kind": "field",
+              "name": "#mode",
+              "privacy": "private",
+              "type": {
+                "text": "WordsMode"
+              },
+              "default": "\"under\""
+            },
+            {
+              "kind": "method",
+              "name": "idOf",
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "EventTarget"
+                  }
+                }
+              ],
+              "description": "The comment whose words `target` is."
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "return": {
+                "type": {
+                  "text": "HTMLButtonElement | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A comment's words, where they're the stop for it rather than its mark."
+            },
+            {
+              "kind": "field",
+              "name": "shown",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "fill",
+              "parameters": [
+                {
+                  "name": "said",
+                  "type": {
+                    "text": "readonly Said[]"
+                  }
+                },
+                {
+                  "name": "mode",
+                  "type": {
+                    "text": "WordsMode"
+                  }
+                },
+                {
+                  "name": "shown",
+                  "type": {
+                    "text": "boolean"
+                  }
+                },
+                {
+                  "name": "labels",
+                  "type": {
+                    "text": "WordsLabels"
+                  }
+                }
+              ],
+              "description": "What's said, in number order, and whether it shows."
+            },
+            {
+              "kind": "method",
+              "name": "#order",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "ids",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#fill",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "{ comment, state }",
+                  "type": {
+                    "text": "Said"
+                  }
+                },
+                {
+                  "name": "labels",
+                  "type": {
+                    "text": "WordsLabels"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#word",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "Word"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "mark",
+              "parameters": [
+                {
+                  "name": "lit",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "editing",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Marks the words lit or open in the card."
+            },
+            {
+              "kind": "method",
+              "name": "column",
+              "parameters": [
+                {
+                  "name": "drawn",
+                  "type": {
+                    "text": "readonly Drawn[]"
+                  }
+                },
+                {
+                  "name": "left",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "end",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ],
+              "description": "The column from `left`: each level with its box's number, pushed down off\nthe one above, then up off the picture's `end`, and those with no box\nafter them. Returns where it ends."
+            },
+            {
+              "kind": "method",
+              "name": "bubbles",
+              "parameters": [
+                {
+                  "name": "drawn",
+                  "type": {
+                    "text": "readonly Drawn[]"
+                  }
+                },
+                {
+                  "name": "painted",
+                  "type": {
+                    "text": "Rect"
+                  }
+                },
+                {
+                  "name": "size",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "{\n      lit,\n      only,\n      editing,\n    }",
+                  "type": {
+                    "text": "{ lit: string; only: string | undefined; editing: string }"
+                  }
+                },
+                {
+                  "name": "comments",
+                  "type": {
+                    "text": "ReadonlyMap<string, Comment>"
+                  }
+                }
+              ],
+              "description": "Each bubble by its number, off every box and other bubble. One with no\nroom, and with `only`, any but that one, is left out."
+            },
+            {
+              "kind": "method",
+              "name": "plain",
+              "description": "Back to the list's own layout, after a column or bubbles."
+            }
+          ]
+        },
+        {
+          "kind": "variable",
+          "name": "row"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "wordsStyles",
+          "declaration": {
+            "name": "wordsStyles",
+            "module": "src/annotation-words.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Words",
+          "declaration": {
+            "name": "Words",
+            "module": "src/annotation-words.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/annotation.ts",
       "declarations": [],
       "exports": []
@@ -5462,7 +5736,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, styles, css` gw-popover { --gw-popover-width: var(--gw-annotation-card-width, 20rem); /* Light, so the mark and what's around it stay readable */ --gw-popover-backdrop: rgb(0 0 0 / 15%); /* Room over the sheet for the mark, at any text size */ --gw-adaptive-sheet-top-gap: calc( var(--gw-annotation-mark-size, 1.75rem) + 1.5rem ); } gw-button { --gw-button-scale: var(--gw-annotation-card-button-scale, 1); } /* Clear of a badge centred on the edge it opens beside, where it isn't a sheet */ @media (min-width: 600px) and (min-height: 500px) { gw-popover[data-beside] { --gw-popover-gap: calc( var(--gw-annotation-mark-size, 1.75rem) / 2 + var(--gw-space-2) ); } gw-popover[data-beside]::part(surface) { margin-inline: var(--gw-popover-gap); } } `, ]",
+              "default": "[ base, styles, css` gw-popover { --gw-popover-width: var(--gw-annotation-card-width, 20rem); /* Light, so the mark and what's around it stay readable */ --gw-popover-backdrop: rgb(0 0 0 / 15%); /* Room over the sheet for the mark, at any text size */ --gw-adaptive-sheet-top-gap: calc( var(--gw-annotation-mark-size, 1.5rem) + 1.5rem ); } gw-button { --gw-button-scale: var(--gw-annotation-card-button-scale, 1); } /* Clear of a badge centred on the edge it opens beside, where it isn't a sheet */ @media (min-width: 600px) and (min-height: 500px) { gw-popover[data-beside] { --gw-popover-gap: calc( var(--gw-annotation-mark-size, 1.5rem) / 2 + var(--gw-space-2) ); } gw-popover[data-beside]::part(surface) { margin-inline: var(--gw-popover-gap); } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -6289,7 +6563,7 @@
           "name": "GwAnnotationMark",
           "cssProperties": [
             {
-              "description": "The badge's size. Defaults to `1.75rem`.",
+              "description": "The badge's size. Defaults to `1.5rem`.",
               "name": "--gw-annotation-mark-size"
             },
             {
@@ -6297,19 +6571,23 @@
               "name": "--gw-annotation-mark-radius"
             },
             {
-              "description": "A draft's fill. Defaults to `--gw-color-accent`.",
+              "description": "The color of marks, and of a picture's boxes. Defaults to `#3f62ae` in every theme.",
+              "name": "--gw-annotation-color"
+            },
+            {
+              "description": "A draft's fill, and a sent mark's number and edge. Defaults to `--gw-annotation-color`.",
               "name": "--gw-annotation-mark-background"
             },
             {
-              "description": "A draft's number. Defaults to `--gw-color-on-accent`.",
+              "description": "A draft's number. Defaults to `#fff`.",
               "name": "--gw-annotation-mark-color"
             },
             {
-              "description": "The light stroke around it. Defaults to `#fff`.",
+              "description": "The light edge around it. Defaults to `#fff`.",
               "name": "--gw-annotation-mark-ring"
             },
             {
-              "description": "The dark stroke around that. Defaults to `#000`.",
+              "description": "The dark edge around that. Defaults to `rgb(12 26 72 / 0.65)`.",
               "name": "--gw-annotation-mark-halo"
             }
           ],
@@ -6877,16 +7155,28 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A picture that takes comments. A mouse drags a box, or clicks one into\nplace and presses Comment here; a finger taps, while a swipe still scrolls.\nFrom the keyboard, Enter places a box, the arrows move it, Shift with them\nsizes it, typing or Enter writes the comment and Esc drops it. A box keeps\nits handles after its mark is pressed, and moves and resizes until it's\nsent.\n\nPut the `<img>` inside it. In a `gw-image-viewer`, put it empty in the\n`layer` slot, and it follows the picture through zoom and pan. It draws the\ncomments it's given and says what someone asked for; `pictureAnnotations`,\nfrom `annotation-picture-session.js`, joins it to a store, card and bar.",
+          "description": "A picture that takes comments. A mouse drags a box, or clicks one into\nplace and presses Comment here; a finger taps, while a swipe still scrolls.\nFrom the keyboard, Enter places a box, the arrows move it, Shift with them\nsizes it, typing or Enter writes the comment and Esc drops it. A box keeps\nits handles after its mark is pressed, and moves and resizes until it's\nsent.\n\nWhat each comment says shows with it: in a column beside the picture, level\nwith the boxes, from 38rem wide, and in a numbered list under a narrower\none. Each comment's words are then its one stop for the keyboard and a\nscreen reader. Room for the column is made once a comment is written, never\nwhile a box is drawn or a card is open, and taken back with the last one.\nOver a viewer's picture they're bubbles by the numbers, and on a phone only\nthe selected one's.\n\nPut the `<img>` inside it. In a `gw-image-viewer`, put it empty in the\n`layer` slot, and it follows the picture through zoom and pan. It draws the\ncomments it's given and says what someone asked for; `pictureAnnotations`,\nfrom `annotation-picture-session.js`, joins it to a store, card and bar.",
           "name": "GwAnnotationPicture",
           "cssProperties": [
             {
-              "description": "A box's light line and a handle's fill. Defaults to `#fff`.",
+              "description": "The color of boxes and marks. Defaults to `#3f62ae` in every theme.",
+              "name": "--gw-annotation-color"
+            },
+            {
+              "description": "A box's line and a handle's ring. Defaults to `--gw-annotation-color`.",
               "name": "--gw-annotation-picture-line"
             },
             {
-              "description": "The dark line around them. Defaults to `#000`.",
+              "description": "The light edge beside a box's line, and a handle's fill. Defaults to `#fff`.",
+              "name": "--gw-annotation-picture-edge"
+            },
+            {
+              "description": "The dark edge around them. Defaults to `rgb(12 26 72 / 0.65)`.",
               "name": "--gw-annotation-picture-halo"
+            },
+            {
+              "description": "A box's corners. Defaults to `0.5rem`.",
+              "name": "--gw-annotation-picture-radius"
             },
             {
               "description": "A handle's size. Defaults to `0.875rem`.",
@@ -6895,6 +7185,10 @@
             {
               "description": "Scales Comment here. Defaults to `1`.",
               "name": "--gw-annotation-picture-button-scale"
+            },
+            {
+              "description": "The column of words' width. Defaults to `16rem`.",
+              "name": "--gw-annotation-picture-words-width"
             }
           ],
           "cssParts": [
@@ -6921,6 +7215,22 @@
             {
               "description": "The Comment here `gw-button`.",
               "name": "here"
+            },
+            {
+              "description": "The list of what comments say.",
+              "name": "words"
+            },
+            {
+              "description": "One comment's words, as a button.",
+              "name": "word"
+            },
+            {
+              "description": "What it says.",
+              "name": "word-text"
+            },
+            {
+              "description": "Sending, sent, couldn't send or couldn't place.",
+              "name": "word-state"
             }
           ],
           "slots": [
@@ -6937,7 +7247,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ comments: { attribute: false }, disabled: { type: \"boolean\", reflect: true }, name: {}, targetLabel: { attribute: \"target-label\" }, hereLabel: { attribute: \"here-label\" }, whereLabel: { attribute: \"where-label\" }, positionLabel: { attribute: \"position-label\" }, placedLabel: { attribute: \"placed-label\" }, movedLabel: { attribute: \"moved-label\" }, droppedLabel: { attribute: \"dropped-label\" }, commentLabel: { attribute: \"comment-label\" }, draftLabel: { attribute: \"draft-label\" }, sendingLabel: { attribute: \"sending-label\" }, sentLabel: { attribute: \"sent-label\" }, failedLabel: { attribute: \"failed-label\" }, }",
+              "default": "{ comments: { attribute: false }, disabled: { type: \"boolean\", reflect: true }, name: {}, targetLabel: { attribute: \"target-label\" }, hereLabel: { attribute: \"here-label\" }, whereLabel: { attribute: \"where-label\" }, positionLabel: { attribute: \"position-label\" }, placedLabel: { attribute: \"placed-label\" }, movedLabel: { attribute: \"moved-label\" }, droppedLabel: { attribute: \"dropped-label\" }, commentLabel: { attribute: \"comment-label\" }, draftLabel: { attribute: \"draft-label\" }, sendingLabel: { attribute: \"sending-label\" }, sentLabel: { attribute: \"sent-label\" }, failedLabel: { attribute: \"failed-label\" }, unplacedLabel: { attribute: \"unplaced-label\" }, thumbsUpLabel: { attribute: \"thumbs-up-label\" }, emptyLabel: { attribute: \"empty-label\" }, listLabel: { attribute: \"list-label\" }, unplaced: { attribute: false }, editing: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -6950,7 +7260,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[base, styles]",
+              "default": "[base, styles, wordsStyles]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -6964,6 +7274,56 @@
               },
               "description": "The comments to draw, those on other pictures left out by their hash.",
               "default": "[]"
+            },
+            {
+              "kind": "field",
+              "name": "unplaced",
+              "type": {
+                "text": "ReadonlySet<string>"
+              },
+              "description": "Those with no picture to go on, listed here after the others.",
+              "default": "new Set()"
+            },
+            {
+              "kind": "field",
+              "name": "editing",
+              "type": {
+                "text": "string"
+              },
+              "description": "The comment whose card is open, or `\"\"`.",
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "unplacedLabel",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "thumbsUpLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Thumbs up\""
+            },
+            {
+              "kind": "field",
+              "name": "emptyLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"No words yet\""
+            },
+            {
+              "kind": "field",
+              "name": "listLabel",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"Comments on {name}\""
             },
             {
               "kind": "field",
@@ -7088,6 +7448,91 @@
               "name": "#target",
               "privacy": "private",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#words",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Words({ open: (id) => { this.#activate(id); this.dispatchEvent(composed(\"annotation-open\", { id })); }, focus: (id) => { this.#activate(id); }, light: (id) => { this.#light(id); }, })"
+            },
+            {
+              "kind": "field",
+              "name": "#lit",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\"",
+              "description": "The comment pointed at or in focus."
+            },
+            {
+              "kind": "field",
+              "name": "#side",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether there's a column, and whether it was wide enough for one."
+            },
+            {
+              "kind": "field",
+              "name": "#wide",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#pressing",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Held while these are true, so the picture doesn't move under someone."
+            },
+            {
+              "kind": "field",
+              "name": "#starting",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
+              "name": "#grown",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the column made it taller than its picture."
+            },
+            {
+              "kind": "field",
+              "name": "#bounds",
+              "privacy": "private",
+              "type": {
+                "text": "object"
+              },
+              "default": "{ left: 0, right: 0, bottom: 0 }",
+              "description": "Where marks and handles can go: off the words."
+            },
+            {
+              "kind": "field",
+              "name": "#resizing",
+              "privacy": "private",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "A layout waiting for the next frame, after a resize."
             },
             {
               "kind": "field",
@@ -7341,6 +7786,24 @@
             },
             {
               "kind": "method",
+              "name": "stopOf",
+              "return": {
+                "type": {
+                  "text": "HTMLElement | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "What takes the focus for a comment here: its words, or where those don't\nshow, its mark."
+            },
+            {
+              "kind": "method",
               "name": "focus",
               "parameters": [
                 {
@@ -7460,6 +7923,70 @@
                   "text": "Rect | undefined"
                 }
               }
+            },
+            {
+              "kind": "method",
+              "name": "#say",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#columnFrom",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#wait",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#unsay",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#grow",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "height",
+                  "type": {
+                    "text": "number"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#light",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#paint",
+              "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#refocus",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "focused",
+                  "type": {
+                    "text": "Element"
+                  }
+                }
+              ]
             },
             {
               "kind": "method",
@@ -8197,6 +8724,34 @@
               },
               "description": "Each mark's `failed-label`.",
               "name": "failed-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "Each mark's `unplaced-label`.",
+              "name": "unplaced-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The words of a thumbs up with none. Defaults to `Thumbs up`.",
+              "name": "thumbs-up-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The words of a comment with nothing in it. Defaults to `No words yet`.",
+              "name": "empty-label"
+            },
+            {
+              "type": {
+                "text": "string"
+              },
+              "description": "The name of the list of words, with `{name}`. Defaults to `Comments on {name}`.",
+              "name": "list-label"
             }
           ],
           "superclass": {
@@ -8206,6 +8761,10 @@
           "tagName": "gw-annotation-picture",
           "customElement": true,
           "summary": "A picture that takes comments on boxes."
+        },
+        {
+          "kind": "variable",
+          "name": "left"
         }
       ],
       "exports": [

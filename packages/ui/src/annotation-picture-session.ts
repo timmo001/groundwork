@@ -38,6 +38,8 @@ export const pictureAnnotations = ({
   const listening = new AbortController();
   const { signal } = listening;
   let last = pictures[0];
+  // The comment whose card is open, or about to be
+  let editing = "";
 
   // The bar's rows say a comment's state in the words its mark does, so what
   // the pictures were given goes to the bar too
@@ -59,13 +61,33 @@ export const pictureAnnotations = ({
   const showing = (id: string) =>
     pictures.find((picture) => picture.boxOf(id) !== undefined);
 
+  // Each one that couldn't be placed is listed by one picture, of its name if
+  // there is one
+  const unplaced = (comments: readonly Comment[]) => {
+    for (const picture of pictures) {
+      picture.unplaced = new Set(
+        comments.flatMap(({ id, target }) =>
+          store.unplaced.has(id) &&
+          (pictures.find(
+            (each) => each.picture?.name === target.picture.name,
+          ) ?? pictures[0]) === picture
+            ? [id]
+            : [],
+        ),
+      );
+    }
+  };
+
   const session = annotationSession({
     store,
     card,
     bar,
     send,
     draw: async (comments) => {
-      for (const picture of pictures) picture.comments = comments;
+      for (const picture of pictures) {
+        picture.editing = editing;
+        picture.comments = comments;
+      }
 
       // Nothing is lost until every picture has been read
       if (pictures.some((picture) => picture.picture === undefined)) return;
@@ -79,8 +101,14 @@ export const pictureAnnotations = ({
             pictures.some((picture) => picture.elsewhere(comment)),
         );
       }
+
+      unplaced(comments);
+      // So the card opens beside where things end up
+      await Promise.all(pictures.map((picture) => picture.updateComplete));
     },
     reveal: async (comment: Comment) => {
+      editing = comment.id;
+
       if (showing(comment.id) !== undefined) return;
 
       await pictures
@@ -88,9 +116,19 @@ export const pictureAnnotations = ({
         ?.reveal(comment);
     },
     anchor: (id) => showing(id)?.boxOf(id),
-    focus: (id) => showing(id)?.markOf(id),
+    focus: (id) =>
+      pictures.map((picture) => picture.stopOf(id)).find((stop) => stop),
     discarded: () => last?.focus(),
   });
+
+  // The pictures hear of it with the comments the close leaves
+  card.addEventListener(
+    "annotation-close",
+    () => {
+      if (!card.open) editing = "";
+    },
+    { signal },
+  );
 
   for (const picture of pictures) {
     picture.addEventListener("annotation-load", () => void session.render(), {

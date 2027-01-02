@@ -14,7 +14,8 @@ import {
 } from "./annotation-box.js";
 import type { Rect } from "./annotation-box.js";
 import { pictureName, pictureOf } from "./annotation-picture.js";
-import { Words, wordsStyles, type Drawn } from "./annotation-words.js";
+import { Words, wordsStyles } from "./annotation-words.js";
+import type { Drawn, Said, WordsMode } from "./annotation-words.js";
 import type { Box, Comment, Picture } from "./annotation.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-annotation-mark.js";
@@ -52,6 +53,13 @@ const least = 24;
 // A default box is at least this across on screen
 const roomy = 96;
 
+// How wide it is, in rem, before words go beside the picture
+const columnFrom = 38;
+
+// Where the words over a viewer's picture are too many for a phone, as the
+// card takes a sheet
+const notPhone = "(min-width: 600px) and (min-height: 500px)";
+
 // The attributes passed on to each mark, by the mark's own names
 /** The viewer's own zoom keys, which don't start a comment over its picture. */
 const viewerZoomKeys = "zZ+=-_0";
@@ -65,6 +73,7 @@ const markLabels = [
   ["sending-label", "sending-label"],
   ["sent-label", "sent-label"],
   ["failed-label", "failed-label"],
+  ["unplaced-label", "unplaced-label"],
 ] as const;
 
 const styles = css`
@@ -80,6 +89,14 @@ const styles = css`
     inset: 0;
     pointer-events: none;
     z-index: 1;
+  }
+
+  /* Room for the column of words, which a page's reset mustn't take away */
+  :host([data-side]) {
+    box-sizing: border-box;
+    padding-inline-end: calc(
+      var(--gw-annotation-picture-words-width, 16rem) + 1rem
+    ) !important;
   }
 
   ::slotted(img) {
@@ -210,6 +227,18 @@ const styles = css`
     touch-action: none;
   }
 
+  /* Where its words are the stop, the mark is only for a pointer, and keeps
+     its hit area */
+  .mark[decorative]::part(badge) {
+    cursor: pointer;
+  }
+
+  .mark[decorative]::part(badge)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, (100% - var(--gw-target-min, 0px)) / 2);
+  }
+
   .here {
     z-index: 6;
     pointer-events: auto;
@@ -282,6 +311,14 @@ const clamp = (value: number, from: number, to: number) =>
  * its handles after its mark is pressed, and moves and resizes until it's
  * sent.
  *
+ * What each comment says shows with it: in a column beside the picture, level
+ * with the boxes, from 38rem wide, and in a numbered list under a narrower
+ * one. Each comment's words are then its one stop for the keyboard and a
+ * screen reader. Room for the column is made once a comment is written, never
+ * while a box is drawn or a card is open, and taken back with the last one.
+ * Over a viewer's picture they're bubbles by the numbers, and on a phone only
+ * the selected one's.
+ *
  * Put the `<img>` inside it. In a `gw-image-viewer`, put it empty in the
  * `layer` slot, and it follows the picture through zoom and pan. It draws the
  * comments it's given and says what someone asked for; `pictureAnnotations`,
@@ -304,6 +341,10 @@ const clamp = (value: number, from: number, to: number) =>
  * @attr {string} sending-label - Each mark's `sending-label`.
  * @attr {string} sent-label - Each mark's `sent-label`.
  * @attr {string} failed-label - Each mark's `failed-label`.
+ * @attr {string} unplaced-label - Each mark's `unplaced-label`.
+ * @attr {string} thumbs-up-label - The words of a thumbs up with none. Defaults to `Thumbs up`.
+ * @attr {string} empty-label - The words of a comment with nothing in it. Defaults to `No words yet`.
+ * @attr {string} list-label - The name of the list of words, with `{name}`. Defaults to `Comments on {name}`.
  *
  * @slot - The `<img>`. Empty in a viewer.
  *
@@ -313,6 +354,10 @@ const clamp = (value: number, from: number, to: number) =>
  * @csspart handle - A corner handle.
  * @csspart mark - A comment's `gw-annotation-mark`.
  * @csspart here - The Comment here `gw-button`.
+ * @csspart words - The list of what comments say.
+ * @csspart word - One comment's words, as a button.
+ * @csspart word-text - What it says.
+ * @csspart word-state - Sending, sent, couldn't send or couldn't place.
  *
  * @cssprop --gw-annotation-color - The color of boxes and marks. Defaults to `#3f62ae` in every theme.
  * @cssprop --gw-annotation-picture-line - A box's line and a handle's ring. Defaults to `--gw-annotation-color`.
@@ -321,6 +366,7 @@ const clamp = (value: number, from: number, to: number) =>
  * @cssprop --gw-annotation-picture-radius - A box's corners. Defaults to `0.5rem`.
  * @cssprop --gw-annotation-picture-handle-size - A handle's size. Defaults to `0.875rem`.
  * @cssprop --gw-annotation-picture-button-scale - Scales Comment here. Defaults to `1`.
+ * @cssprop --gw-annotation-picture-words-width - The column of words' width. Defaults to `16rem`.
  *
  * @fires {CustomEvent<{ box: import("./annotation.js").Box, text: string }>} annotation-start - A new comment was asked for on `box`.
  * @fires {CustomEvent<{ text: string }>} annotation-typed - More was typed before the comment's field took the cursor.
@@ -346,12 +392,26 @@ export class GwAnnotationPicture extends GwElement {
     sendingLabel: { attribute: "sending-label" },
     sentLabel: { attribute: "sent-label" },
     failedLabel: { attribute: "failed-label" },
+    unplacedLabel: { attribute: "unplaced-label" },
+    thumbsUpLabel: { attribute: "thumbs-up-label" },
+    emptyLabel: { attribute: "empty-label" },
+    listLabel: { attribute: "list-label" },
+    unplaced: { attribute: false },
+    editing: { attribute: false },
   } as const;
 
   static override styles = [base, styles, wordsStyles];
 
   /** The comments to draw, those on other pictures left out by their hash. */
   declare comments: readonly Comment[];
+  /** Those with no picture to go on, listed here after the others. */
+  declare unplaced: ReadonlySet<string>;
+  /** The comment whose card is open, or `""`. */
+  declare editing: string;
+  declare unplacedLabel: string | null;
+  declare thumbsUpLabel: string;
+  declare emptyLabel: string;
+  declare listLabel: string;
   declare disabled: boolean;
   declare name: string;
   declare targetLabel: string;
@@ -375,10 +435,38 @@ export class GwAnnotationPicture extends GwElement {
     part: "target",
   });
 
-  readonly #words = new Words(this, (id) => {
-    this.#activate(id);
-    this.dispatchEvent(composed("annotation-open", { id }));
+  readonly #words = new Words({
+    open: (id) => {
+      this.#activate(id);
+      this.dispatchEvent(composed("annotation-open", { id }));
+    },
+    focus: (id) => {
+      this.#activate(id);
+    },
+    light: (id) => {
+      this.#light(id);
+    },
   });
+
+  /** The comment pointed at or in focus. */
+  #lit = "";
+
+  /** Whether there's a column, and whether it was wide enough for one. */
+  #side = false;
+  #wide = false;
+
+  /** Held while these are true, so the picture doesn't move under someone. */
+  #pressing = false;
+  #starting = false;
+
+  /** Whether the column made it taller than its picture. */
+  #grown = false;
+
+  /** Where marks and handles can go: off the words. */
+  #bounds = { left: 0, right: 0, bottom: 0 };
+
+  /** A layout waiting for the next frame, after a resize. */
+  #resizing = 0;
 
   readonly #here = h("gw-button", { class: "here", part: "here" });
 
@@ -458,6 +546,12 @@ export class GwAnnotationPicture extends GwElement {
     this.sendingLabel = null;
     this.sentLabel = null;
     this.failedLabel = null;
+    this.unplacedLabel = null;
+    this.thumbsUpLabel = "Thumbs up";
+    this.emptyLabel = "No words yet";
+    this.listLabel = "Comments on {name}";
+    this.unplaced = new Set();
+    this.editing = "";
   }
 
   /** The picture it's over. A viewer sets this; otherwise it's the `<img>` inside. */
@@ -532,6 +626,14 @@ export class GwAnnotationPicture extends GwElement {
     return mark === undefined || mark.hidden ? undefined : mark;
   }
 
+  /**
+   * What takes the focus for a comment here: its words, or where those don't
+   * show, its mark.
+   */
+  stopOf(id: string): HTMLElement | undefined {
+    return this.#words.stop(id) ?? this.markOf(id);
+  }
+
   /** Focuses the button for a new box. */
   override focus(options?: FocusOptions) {
     this.#target.focus(options);
@@ -580,6 +682,10 @@ export class GwAnnotationPicture extends GwElement {
   }
 
   protected override update(changed: ReadonlySet<string>) {
+    if (changed.has("comments") || changed.has("editing")) {
+      this.#starting = false;
+    }
+
     if (changed.has("name") && this.#image !== undefined) {
       void this.#read(this.#image);
     }
@@ -680,15 +786,45 @@ export class GwAnnotationPicture extends GwElement {
       this.#layout();
     };
 
+    // Making room for the words resizes what's watched, which a frame later is
+    // no loop
+    const later = () => {
+      cancelAnimationFrame(this.#resizing);
+      this.#resizing = requestAnimationFrame(layout);
+    };
+
     // A zoom or pan only changes the picture's style
     const styled = new MutationObserver(layout);
-    const sized = new ResizeObserver(layout);
+    const sized = new ResizeObserver(later);
 
     styled.observe(image, { attributeFilter: ["style", "class"] });
     sized.observe(image);
     sized.observe(this);
     this.#observers = [styled, sized];
     window.addEventListener("resize", layout, { signal });
+    // A font that arrives changes how tall the words are
+    void document.fonts.ready.then(layout);
+
+    const released = () => {
+      if (!this.#pressing) return;
+
+      // After the click, which marks a spot where the picture is now
+      requestAnimationFrame(() => {
+        this.#pressing = false;
+        this.#layout();
+      });
+    };
+
+    window.addEventListener("pointerup", released, { signal });
+    window.addEventListener("pointercancel", released, { signal });
+
+    image.addEventListener(
+      "pointerleave",
+      () => {
+        this.#light("");
+      },
+      { signal },
+    );
 
     if (image.complete) void this.#read(image);
   }
@@ -746,9 +882,146 @@ export class GwAnnotationPicture extends GwElement {
     };
   }
 
+  // What's said, and the room it takes, before anything is placed on the picture
+  #say() {
+    const viewer = this.slot === "layer";
+
+    const said: Said[] = this.comments.flatMap((comment) => {
+      if (this.#placed(comment)) return { comment, state: comment.state };
+
+      // A viewer's bubbles are by boxes, which one without a picture hasn't
+      return !viewer && this.unplaced.has(comment.id)
+        ? { comment, state: "unplaced" as const }
+        : [];
+    });
+
+    const has = said.length > 0;
+    const wide = !viewer && this.offsetWidth >= this.#columnFrom();
+
+    const busy =
+      this.editing !== "" ||
+      this.#pending !== undefined ||
+      this.#moving ||
+      this.#pressing ||
+      this.#starting;
+
+    // Made or taken back only between one thing and the next, though a resize
+    // doesn't wait
+    const side = wide && (busy && this.#wide ? this.#side : has);
+
+    this.#wide = wide;
+    this.#side = side;
+    this.toggleAttribute("data-side", side);
+
+    const mode: WordsMode = viewer ? "bubble" : wide ? "beside" : "under";
+
+    this.#words.fill(said, mode, wide ? side && has : has, {
+      thumbsUp: this.thumbsUpLabel,
+      empty: this.emptyLabel,
+      list: this.listLabel.replace("{name}", this.#picture?.name ?? ""),
+      marks: markLabels.map(
+        ([own, theirs]) => [theirs, this.getAttribute(own)] as const,
+      ),
+    });
+
+    return { mode, side };
+  }
+
+  #columnFrom() {
+    const rem = Number.parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
+
+    return columnFrom * (rem || 16);
+  }
+
+  // Until the picture is read, room for the comments that go by its name, so
+  // it loads at the size it stays
+  #wait() {
+    const name = this.name || pictureName(this.#image?.src ?? "");
+
+    if (
+      this.slot !== "layer" &&
+      this.offsetWidth >= this.#columnFrom() &&
+      this.comments.some((comment) => comment.target.picture.name === name)
+    ) {
+      this.#wide = true;
+      this.#side = true;
+      this.toggleAttribute("data-side", true);
+    }
+
+    return { mode: "under" as const, side: this.#side };
+  }
+
+  #unsay() {
+    this.#wide = false;
+    this.#side = false;
+    this.removeAttribute("data-side");
+    this.#words.fill([], "under", false, {
+      thumbsUp: "",
+      empty: "",
+      list: "",
+      marks: [],
+    });
+    this.#grow(0);
+  }
+
+  // A column taller than its picture makes the room, so nothing is cut off
+  #grow(height: number) {
+    if (height > 0) this.style.minHeight = `${height}px`;
+    else if (this.#grown) this.style.minHeight = "";
+
+    this.#grown = height > 0;
+  }
+
+  // Words pointed at or in focus light their box, and the other way round
+  #light(id: string) {
+    const focused = this.shadowRoot?.activeElement;
+
+    // Leaving with the pointer doesn't put out what's in focus
+    const lit = id || (focused ? (this.#words.idOf(focused) ?? "") : "") || "";
+
+    if (this.#lit === lit) return;
+
+    this.#lit = lit;
+
+    // A viewer's bubbles come and go with it
+    if (this.slot === "layer") this.#layout();
+    else this.#paint();
+  }
+
+  #paint() {
+    for (const [id, box] of this.#boxes) {
+      box.toggleAttribute("data-lit", id === this.#lit);
+    }
+
+    this.#words.mark(this.#lit, this.editing);
+  }
+
+  // Keeps the focus on a comment as its stop changes between mark and words,
+  // or its words move
+  async #refocus(focused: Element) {
+    const marked = [...this.#marks].find(([, each]) => each === focused)?.[0];
+    const id = marked ?? this.#words.idOf(focused);
+
+    if (id === undefined) return;
+
+    const words = this.#words.stop(id);
+    const next = words ?? this.#marks.get(id);
+
+    if (next === undefined || this.shadowRoot?.activeElement === next) {
+      if (next === focused || next === undefined) return;
+    }
+
+    // A mark that's a button again has to draw it first
+    if (words === undefined) await this.#marks.get(id)?.updateComplete;
+
+    next.focus({ preventScroll: true });
+  }
+
   #layout() {
-    const painted = this.#painted();
     const kept = new Set(this.comments.map(({ id }) => id));
+    const focused = this.shadowRoot?.activeElement;
 
     for (const [id, mark] of this.#marks) {
       if (kept.has(id)) continue;
@@ -759,9 +1032,43 @@ export class GwAnnotationPicture extends GwElement {
       this.#boxes.delete(id);
     }
 
+    if (this.disabled || this.#image === undefined) {
+      this.#layer.hidden = true;
+      this.#unsay();
+
+      return;
+    }
+
+    // Said first, whether or not the picture has a size: a column can be what
+    // leaves it none. One still being read keeps its words and their room
+    const said = this.#picture === undefined ? this.#wait() : this.#say();
+
+    // Measured after, as the column's room changes the picture's size
+    const painted = this.#painted();
+
     this.#layer.hidden = painted === undefined;
 
     if (painted === undefined) return;
+
+    const rtl = getComputedStyle(this).direction === "rtl";
+
+    const gutter = said.side
+      ? Number.parseFloat(getComputedStyle(this).paddingInlineEnd) || 0
+      : 0;
+
+    const list = this.#words.element;
+
+    this.#bounds = {
+      left: rtl ? gutter : 0,
+      right: this.clientWidth - (rtl ? 0 : gutter),
+      bottom:
+        said.mode === "under" && this.#words.shown
+          ? list.offsetTop -
+            (Number.parseFloat(getComputedStyle(list).marginTop) || 0)
+          : this.clientHeight,
+    };
+
+    const bounds = this.#bounds;
 
     const place = (element: HTMLElement, rect: Rect) => {
       element.style.left = `${rect.x}px`;
@@ -785,7 +1092,6 @@ export class GwAnnotationPicture extends GwElement {
 
     const taken: { x: number; y: number }[] = [];
     const drawn: Drawn[] = [];
-    const rtl = getComputedStyle(this).direction === "rtl";
     let handled: { box: Box; marked: boolean } | undefined;
 
     for (const comment of this.comments) {
@@ -804,21 +1110,55 @@ export class GwAnnotationPicture extends GwElement {
       box.toggleAttribute("data-open", active && this.#pending === undefined);
       mark.toggleAttribute("data-active", active);
       mark.toggleAttribute("data-movable", movable);
+      // Where its words show they're its one stop, and the mark is a pointer's
+      mark.decorative = this.#words.stop(comment.id) !== undefined;
 
       const at = this.#badge(mark, rect, rtl, taken);
 
       mark.style.left = `${at.x}px`;
       mark.style.top = `${at.y}px`;
-      drawn.push({ comment, rect, at, box });
+      drawn.push({ id: comment.id, rect, at });
 
       if (movable) handled = { box: comment.target.box, marked: true };
     }
 
-    this.#words.draw(
-      drawn,
-      painted,
-      this.#marks.values().next().value?.offsetWidth || 24,
-    );
+    let tall = 0;
+
+    if (said.mode === "bubble") {
+      this.#words.bubbles(
+        drawn,
+        painted,
+        this.#marks.values().next().value?.offsetWidth || 24,
+        {
+          lit: this.#lit,
+          // A phone has room for the selected one's only
+          only: window.matchMedia(notPhone).matches
+            ? undefined
+            : this.#lit || this.#active,
+          editing: this.editing,
+        },
+        new Map(this.comments.map((comment) => [comment.id, comment])),
+      );
+    } else {
+      this.#words.plain();
+
+      if (said.mode === "beside" && this.#words.shown) {
+        // A gap of 1rem is what the room has over the column
+        const width =
+          this.#words.element.querySelector("li")?.offsetWidth ?? gutter;
+
+        const bottom = this.#words.column(
+          drawn,
+          rtl ? painted.x - gutter : painted.x + painted.width + gutter - width,
+          painted.y + painted.height,
+        );
+
+        if (bottom > painted.y + painted.height) tall = bottom;
+      }
+    }
+
+    this.#grow(tall);
+    this.#paint();
 
     const pending = this.#pending;
 
@@ -849,23 +1189,30 @@ export class GwAnnotationPicture extends GwElement {
 
       // Kept whole inside the picture, and its hit area moved in from the edge:
       // what hangs over is clipped, and not every browser lets it be pressed
-      const kept = (value: number, room: number) => {
-        const at = clamp(value, size / 2, Math.max(size / 2, room - size / 2));
+      const kept = (value: number, from: number, to: number) => {
+        const at = clamp(
+          value,
+          from + size / 2,
+          Math.max(from + size / 2, to - size / 2),
+        );
 
         const shift =
-          Math.max(0, reach / 2 - at) - Math.max(0, reach / 2 - (room - at));
+          Math.max(0, reach / 2 - (at - from)) -
+          Math.max(0, reach / 2 - (to - at));
 
         return [at, shift] as const;
       };
 
       const [x, across] = kept(
         rect.x + (corner.endsWith("e") ? rect.width : 0),
-        this.clientWidth,
+        bounds.left,
+        bounds.right,
       );
 
       const [y, down] = kept(
         rect.y + (corner.startsWith("s") ? rect.height : 0),
-        this.clientHeight,
+        0,
+        bounds.bottom,
       );
 
       handle.style.left = `${x}px`;
@@ -876,21 +1223,24 @@ export class GwAnnotationPicture extends GwElement {
 
     this.#here.hidden = pending === undefined;
 
-    if (pending === undefined) return;
+    if (pending !== undefined) {
+      const rect = within(pending);
 
-    const rect = within(pending);
+      place(this.#pendingBox, rect);
+      this.#here.textContent = this.hereLabel;
 
-    place(this.#pendingBox, rect);
-    this.#here.textContent = this.hereLabel;
+      // Under the box, or over it where the picture ends, kept inside
+      const width = this.#here.offsetWidth;
+      const height = this.#here.offsetHeight;
+      const gap = 28;
+      const under = rect.y + rect.height + gap;
 
-    // Under the box, or over it where the picture ends, kept inside
-    const width = this.#here.offsetWidth;
-    const height = this.#here.offsetHeight;
-    const gap = 28;
-    const under = rect.y + rect.height + gap;
+      this.#here.style.left = `${clamp(rect.x + (rect.width - width) / 2, bounds.left, Math.max(bounds.left, bounds.right - width))}px`;
+      this.#here.style.top = `${under + height <= bounds.bottom ? under : Math.max(0, rect.y - gap - height)}px`;
+    }
 
-    this.#here.style.left = `${clamp(rect.x + (rect.width - width) / 2, 0, Math.max(0, this.clientWidth - width))}px`;
-    this.#here.style.top = `${under + height <= this.clientHeight ? under : Math.max(0, rect.y - gap - height)}px`;
+    // Last, as taking the focus lays out again
+    if (focused) void this.#refocus(focused);
   }
 
   // A badge sits on its box's corner, or in the nearest free spot where
@@ -911,10 +1261,10 @@ export class GwAnnotationPicture extends GwElement {
     const y = rect.y - lift;
 
     // A finger's hit area is wider than the badge
-    const button = mark.shadowRoot?.querySelector("button");
+    const hit = mark.shadowRoot?.querySelector('[part="badge"]');
 
-    const reach = button
-      ? Number.parseFloat(getComputedStyle(button, "::after").width) || size
+    const reach = hit
+      ? Number.parseFloat(getComputedStyle(hit, "::after").width) || size
       : size;
 
     // Its focus ring stays in too
@@ -923,20 +1273,19 @@ export class GwAnnotationPicture extends GwElement {
     // A gap between badges, so no number is ever covered
     const step = size + 4;
 
-    const inside = (value: number, room: number) =>
-      clamp(value, edge, Math.max(edge, room - edge));
+    const inside = (value: number, from: number, to: number) =>
+      clamp(value, from + edge, Math.max(from + edge, to - edge));
 
-    const rings = Math.ceil(
-      Math.max(this.clientWidth, this.clientHeight) / step,
-    );
+    const { left, right, bottom } = this.#bounds;
+    const rings = Math.ceil(Math.max(right - left, bottom) / step);
 
     let at = { x, y };
     let clearest = -1;
 
     for (const [across, down] of spotsAround(rings)) {
       const spot = {
-        x: inside(x + across * into * step, this.clientWidth),
-        y: inside(y + down * step, this.clientHeight),
+        x: inside(x + across * into * step, left, right),
+        y: inside(y + down * step, 0, bottom),
       };
 
       const clear = Math.min(
@@ -982,6 +1331,16 @@ export class GwAnnotationPicture extends GwElement {
 
       badge.addEventListener("focusin", () => {
         this.#activate(id);
+        this.#light(id);
+      });
+      badge.addEventListener("focusout", () => {
+        this.#light("");
+      });
+      badge.addEventListener("pointerenter", () => {
+        this.#light(id);
+      });
+      badge.addEventListener("pointerleave", () => {
+        this.#light("");
       });
       badge.addEventListener("click", () => {
         // The end of a drag isn't a press
@@ -1066,6 +1425,8 @@ export class GwAnnotationPicture extends GwElement {
     if (box === undefined) return;
 
     this.#pending = undefined;
+    // The card is on its way, and the room waits for it
+    this.#starting = true;
     this.#layout();
     this.#status.textContent = "";
 
@@ -1307,6 +1668,8 @@ export class GwAnnotationPicture extends GwElement {
 
     if (outside) return;
 
+    this.#pressing = true;
+
     const from = pointOnPicture(shown, event.clientX, event.clientY);
     const held = this.#movableAt(event.clientX, event.clientY);
 
@@ -1406,6 +1769,30 @@ export class GwAnnotationPicture extends GwElement {
         : "move";
 
     if (image.style.cursor !== cursor) image.style.cursor = cursor;
+
+    // Boxes let the pointer through, so the one it's in is read here
+    const point = pointOnPicture(
+      paintedIn(image),
+      event.clientX,
+      event.clientY,
+    );
+
+    const [hit] = this.comments
+      .filter(
+        (comment) =>
+          this.#placed(comment) &&
+          point.x >= comment.target.box.x &&
+          point.x <= comment.target.box.x + comment.target.box.width &&
+          point.y >= comment.target.box.y &&
+          point.y <= comment.target.box.y + comment.target.box.height,
+      )
+      .toSorted(
+        (a, b) =>
+          a.target.box.width * a.target.box.height -
+          b.target.box.width * b.target.box.height,
+      );
+
+    this.#light(hit?.id ?? "");
   };
 
   #draw(id: string, box: Box) {
@@ -1484,7 +1871,14 @@ export class GwAnnotationPicture extends GwElement {
           target.localName === "gw-annotation-mark",
       );
 
-    const id = [...this.#marks].find(([, each]) => each === mark)?.[0];
+    // A comment's stop is its mark, or its words
+    const id =
+      [...this.#marks].find(([, each]) => each === mark)?.[0] ??
+      event
+        .composedPath()
+        .map((target) => this.#words.idOf(target))
+        .find((each) => each !== undefined);
+
     const comment = this.comments.find((each) => each.id === id);
     const pending = comment === undefined ? this.#pending : undefined;
 

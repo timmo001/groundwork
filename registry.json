@@ -307,6 +307,7 @@
         "packages/ui/src/annotation.ts",
         "packages/ui/src/annotation-box.ts",
         "packages/ui/src/annotation-picture.ts",
+        "packages/ui/src/annotation-words.ts",
         "packages/ui/src/gw-annotation-picture.ts"
       ],
       "needs": [

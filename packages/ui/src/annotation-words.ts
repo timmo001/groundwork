@@ -1,77 +1,189 @@
 /**
- * Trial ways for `gw-annotation-picture` to show what each comment says without
- * a press, behind its `words` attribute: `label` (a bubble by each number),
- * `beside` (a column level with the boxes) and `under` (a list). To choose
- * from; only one of them, if any, stays.
+ * What `gw-annotation-picture` shows of each comment's words: a column beside
+ * the picture, level with the boxes, a list under a narrow one, or, over a
+ * viewer's picture, bubbles by the numbers. Docs:
+ * https://groundwork.timmo.dev/components/annotations
  *
  * @module
  */
 import type { Comment } from "./annotation.js";
-import { css, h } from "./element.js";
-import type { GwAnnotationMark } from "./gw-annotation-mark.js";
+import type { Rect } from "./annotation-box.js";
+import { css, h, setAttribute } from "./element.js";
+import type { GwAnnotationMark, MarkState } from "./gw-annotation-mark.js";
 
-interface Word {
-  readonly button: HTMLButtonElement;
-  readonly number: GwAnnotationMark;
-  readonly icon: SVGSVGElement;
-  readonly text: HTMLSpanElement;
-}
+/** Where the words go. */
+export type WordsMode = "beside" | "under" | "bubble";
 
-interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+/** A comment to say, as far as it's got. */
+export interface Said {
+  readonly comment: Comment;
+  readonly state: MarkState;
 }
 
 /** A comment on the picture, with its box and its number's middle. */
 export interface Drawn {
-  readonly comment: Comment;
+  readonly id: string;
   readonly rect: Rect;
   readonly at: { x: number; y: number };
-  readonly box: HTMLElement;
+}
+
+export interface WordsLabels {
+  readonly thumbsUp: string;
+  readonly empty: string;
+  readonly list: string;
+  /** The marks' own label attributes, by the mark's names. */
+  readonly marks: readonly (readonly [string, string | null])[];
+}
+
+interface Word {
+  readonly row: HTMLLIElement;
+  readonly button: HTMLButtonElement;
+  readonly number: GwAnnotationMark;
+  readonly icon: SVGSVGElement;
+  readonly text: HTMLSpanElement;
+  readonly state: HTMLSpanElement;
 }
 
 // MDI's thumb-up
 const thumb =
   "M23,10C23,8.89 22.1,8 21,8H14.68L15.64,3.43C15.66,3.33 15.67,3.22 15.67,3.11C15.67,2.7 15.5,2.32 15.23,2.05L14.17,1L7.59,7.58C7.22,7.95 7,8.45 7,9V19A2,2 0 0,0 9,21H18C18.83,21 19.54,20.5 19.84,19.78L22.86,12.73C22.95,12.5 23,12.26 23,12V10M1,21H5V9H1V21Z";
 
+// Between the entries of the column, and over an unplaced group
+const gap = 6;
+
 export const wordsStyles = css`
   .words {
     --color: var(--gw-annotation-color, #3f62ae);
+    margin: 0;
+    padding: 0;
+    list-style: none;
     font-family: var(--gw-font-sans);
     font-size: var(--gw-font-size-s, 0.875rem);
     line-height: 1.35;
     text-align: start;
   }
 
-  .words[data-mode="label"],
-  .words[data-mode="beside"] {
+  .words[data-mode="beside"],
+  .words[data-mode="bubble"] {
     position: absolute;
     inset: 0;
     pointer-events: none;
     z-index: 2;
   }
 
+  [data-mode="beside"] li,
+  [data-mode="bubble"] li {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  [data-mode="beside"] li {
+    width: var(--gw-annotation-picture-words-width, 16rem);
+  }
+
+  [data-mode="bubble"] li {
+    width: max-content;
+  }
+
+  .words[data-mode="under"] {
+    display: grid;
+    gap: 0.125rem;
+    margin-block-start: var(--gw-space-2, 0.5rem);
+  }
+
+  .words[hidden],
+  .words li[hidden],
+  .words .word [hidden] {
+    display: none;
+  }
+
   .word {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
+    width: 100%;
+    min-height: var(--gw-target-min, 2.25rem);
     margin: 0;
-    border: 0;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--gw-color-border-quiet, rgb(127 127 127 / 0.35));
     border-radius: 0.5rem;
     background: var(--gw-color-surface-overlay, #fff);
+    box-shadow: var(--gw-shadow-s, 0 1px 2px rgb(16 20 28 / 0.06));
     color: var(--gw-color-text-primary, #222);
     font: inherit;
     text-align: start;
     cursor: pointer;
     pointer-events: auto;
+    scroll-margin-block: var(--gw-space-8) 6rem;
+  }
+
+  [data-mode="under"] .word {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  [data-mode="bubble"] .word {
+    gap: 0.35rem;
+    min-height: 0;
+    padding: 0.125rem 0.5rem;
+    border-color: var(--color);
+    box-shadow: 0 1px 4px rgb(8 14 34 / 0.25);
+  }
+
+  /* A finger's hit area reaches the theme's least, without growing a bubble */
+  [data-mode="bubble"] .word::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, (100% - var(--gw-target-min, 0px)) / 2);
   }
 
   .word:focus-visible {
     outline: var(--gw-focus-width, 2px) solid var(--gw-color-focus, #000);
     outline-offset: 2px;
+  }
+
+  /* No box to be level with */
+  .word[data-unplaced] {
+    border-style: dashed;
+    border-color: var(--gw-color-border-strong, rgb(127 127 127 / 0.8));
+  }
+
+  .word[data-lit] {
+    border-color: var(--color);
+    background: color-mix(
+      in srgb,
+      var(--color) 10%,
+      var(--gw-color-surface-overlay, #fff)
+    );
+  }
+
+  /* Its words are in the card meanwhile, and its place is kept */
+  [data-mode="beside"] .word[data-editing]:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .word gw-annotation-mark {
+    --gw-annotation-mark-halo: transparent;
+    --gw-annotation-mark-size: 1.5rem;
+  }
+
+  .body {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    gap: 0.125rem;
+  }
+
+  .line {
+    display: flex;
+    gap: 0.35rem;
+    min-width: 0;
   }
 
   .word svg {
@@ -83,86 +195,52 @@ export const wordsStyles = css`
   }
 
   .text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    /* Each comment reads in its own direction */
+    unicode-bidi: plaintext;
+  }
+
+  [data-mode="beside"] .text,
+  [data-mode="bubble"] .text {
     display: -webkit-box;
     overflow: hidden;
-    overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: var(--lines, 2);
+    -webkit-line-clamp: var(--lines, 4);
   }
 
-  /* A: a small bubble by the number */
-  [data-mode="label"] .word {
-    position: absolute;
-    gap: 0.35rem;
-    width: max-content;
-    padding: 0.125rem 0.5rem;
-    border: 1px solid var(--color);
-    box-shadow: 0 1px 4px rgb(8 14 34 / 0.25);
+  .word[data-empty] .text {
+    color: var(--gw-color-text-secondary, #555);
+    font-style: italic;
   }
 
-  [data-mode="label"] .word[data-lit] {
-    z-index: 5;
-    border-width: 2px;
-    padding: calc(0.125rem - 1px) calc(0.5rem - 1px);
+  .state {
+    display: block;
+    color: var(--gw-color-text-secondary, #555);
+    font-weight: var(--gw-font-weight-strong, 600);
   }
 
-  /* B: a column level with the boxes */
-  [data-mode="beside"] .word {
-    position: absolute;
-    width: 16rem;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--gw-color-border-quiet, rgb(127 127 127 / 0.35));
-    box-shadow: var(--gw-shadow-s, 0 1px 2px rgb(16 20 28 / 0.06));
-    --lines: 4;
+  .state::first-letter {
+    text-transform: uppercase;
   }
 
-  /* C: a list under the picture */
-  .words[data-mode="under"] {
-    display: grid;
-    gap: 2px;
-    margin-block-start: var(--gw-space-2, 0.5rem);
-  }
-
-  [data-mode="under"] .word {
-    min-height: var(--gw-target-min, 2.25rem);
-    align-items: center;
-    padding: 0.375rem 0.625rem;
-    border: 1px solid transparent;
-    background: transparent;
-    --lines: 99;
-  }
-
-  .word[data-lit] {
-    border-color: var(--color);
-  }
-
-  .word[hidden],
-  .text[hidden] {
+  [data-mode="bubble"] .state {
     display: none;
-  }
-
-  [data-mode="beside"] .word[data-lit],
-  [data-mode="under"] .word[data-lit] {
-    background: color-mix(
-      in srgb,
-      var(--color) 10%,
-      var(--gw-color-surface-overlay, #fff)
-    );
-    border-color: var(--color);
-  }
-
-  .word gw-annotation-mark {
-    --gw-annotation-mark-halo: transparent;
-    --gw-annotation-mark-size: 1.35rem;
-  }
-
-  :host([words="beside"][data-side]) {
-    padding-inline-end: 17rem;
   }
 
   @media (forced-colors: active) {
     .word {
-      border: 1px solid CanvasText !important;
+      border-color: CanvasText !important;
+    }
+
+    .word[data-lit] {
+      border-color: Highlight !important;
+      border-width: 2px;
+    }
+
+    .word svg {
+      fill: currentcolor;
     }
   }
 `;
@@ -179,116 +257,152 @@ const inner = ({ x, y, width, height }: Rect): Rect => ({
   height: Math.max(0, height - 6),
 });
 
+export interface WordsPresses {
+  /** Words were pressed. */
+  readonly open: (id: string) => void;
+  /** Words were focused. */
+  readonly focus: (id: string) => void;
+  /** Words are pointed at or focused, or with `""`, no longer. */
+  readonly light: (id: string) => void;
+}
+
+/** The words, as a list the picture fills and places. */
 export class Words {
-  readonly element = h("div", { class: "words" });
-  readonly #host: HTMLElement;
-  readonly #open: (id: string) => void;
-  readonly #items = new Map<string, Word>();
-  #drawn: readonly Drawn[] = [];
-  #painted: Rect = { x: 0, y: 0, width: 0, height: 0 };
-  #size = 24;
-  #lit = "";
+  readonly element = h("ol", {
+    class: "words",
+    part: "words",
+    role: "list",
+    hidden: true,
+  });
 
-  constructor(host: HTMLElement, open: (id: string) => void) {
-    this.#host = host;
-    this.#open = open;
+  readonly #presses: WordsPresses;
+  readonly #words = new Map<string, Word>();
+  #mode: WordsMode = "under";
 
-    // Boxes let presses through, so pointing at one is read from the host
-    host.addEventListener("pointermove", (event) => {
-      if (event.composedPath().includes(this.element)) return;
-
-      const { left, top } = host.getBoundingClientRect();
-
-      const point = {
-        x: event.clientX - left,
-        y: event.clientY - top,
-        width: 1,
-        height: 1,
-      };
-
-      const [hit] = this.#drawn
-        .filter(({ rect }) => overlap(rect, point) > 0)
-        .toSorted(
-          (a, b) => a.rect.width * a.rect.height - b.rect.width * b.rect.height,
-        );
-
-      this.#light(hit?.comment.id ?? "");
-    });
-    host.addEventListener("pointerleave", () => {
-      this.#light("");
-    });
+  constructor(presses: WordsPresses) {
+    this.#presses = presses;
   }
 
-  draw(drawn: readonly Drawn[], painted: Rect, size: number) {
-    this.#drawn = drawn;
-    this.#painted = painted;
-    this.#size = size;
+  /** The comment whose words `target` is. */
+  idOf(target: EventTarget) {
+    return [...this.#words].find(([, word]) => word.button === target)?.[0];
+  }
 
-    const asked = this.#host.getAttribute("words");
+  /** A comment's words, where they're the stop for it rather than its mark. */
+  stop(id: string): HTMLButtonElement | undefined {
+    return this.element.hidden || this.#mode === "bubble"
+      ? undefined
+      : this.#words.get(id)?.button;
+  }
 
-    // The large viewer has no room beside or under its picture
-    const mode =
-      asked !== null && this.#host.slot === "layer" ? "label" : asked;
+  get shown() {
+    return !this.element.hidden;
+  }
 
-    const side =
-      mode === "beside" && this.#host.getBoundingClientRect().width >= 640;
+  /** What's said, in number order, and whether it shows. */
+  fill(
+    said: readonly Said[],
+    mode: WordsMode,
+    shown: boolean,
+    labels: WordsLabels,
+  ) {
+    this.#mode = mode;
+    this.element.dataset["mode"] = mode;
+    this.element.hidden = !shown;
 
-    this.#host.toggleAttribute("data-side", side);
-    this.#host.style.minHeight = "";
-    this.element.hidden = mode === null;
+    // A viewer's bubbles are for the eye and the pointer: the marks say it all
+    setAttribute(
+      this.element,
+      "aria-hidden",
+      mode === "bubble" ? "true" : null,
+    );
+    this.element.setAttribute("aria-label", labels.list);
 
-    if (mode === null) return;
+    const kept = new Set(said.map(({ comment }) => comment.id));
 
-    this.element.dataset["mode"] = mode === "beside" && !side ? "under" : mode;
-
-    const kept = new Set(drawn.map(({ comment }) => comment.id));
-
-    for (const [id, item] of this.#items) {
+    for (const [id, word] of this.#words) {
       if (kept.has(id)) continue;
 
-      item.button.remove();
-      this.#items.delete(id);
+      word.row.remove();
+      this.#words.delete(id);
     }
 
-    for (const { comment } of drawn) this.#fill(comment);
+    for (const each of said) this.#fill(each, labels);
 
-    // Only moved when out of order, as moving one drops its focus
-    drawn
-      .toSorted((a, b) => a.comment.number - b.comment.number)
-      .forEach(({ comment }, index) => {
-        const item = this.#items.get(comment.id)?.button;
-
-        if (item && this.element.children[index] !== item) {
-          this.element.insertBefore(item, this.element.children[index] ?? null);
-        }
-      });
-
-    if (this.element.dataset["mode"] === "label") this.#labels();
-    else if (side) this.#column();
-    else this.#plain();
-
-    this.#mark();
+    if (mode !== "beside") {
+      this.#order(
+        said
+          .toSorted((a, b) => a.comment.number - b.comment.number)
+          .map(({ comment }) => comment.id),
+      );
+    }
   }
 
-  #fill(comment: Comment) {
-    const word = this.#items.get(comment.id) ?? this.#word(comment.id);
-    const words = comment.text || (comment.thumbsUp ? "Thumbs up" : "");
+  // Only moved when out of order, as moving one drops its focus
+  #order(ids: readonly string[]) {
+    ids.forEach((id, index) => {
+      const row = this.#words.get(id)?.row;
+
+      if (row && this.element.children[index] !== row) {
+        this.element.insertBefore(row, this.element.children[index] ?? null);
+      }
+    });
+  }
+
+  #fill({ comment, state }: Said, labels: WordsLabels) {
+    const word = this.#words.get(comment.id) ?? this.#word(comment.id);
+
+    const text =
+      comment.text || (comment.thumbsUp ? labels.thumbsUp : labels.empty);
 
     word.number.number = comment.number;
-    word.number.state = comment.state;
+    word.number.state = state;
+
+    for (const [name, value] of labels.marks) {
+      setAttribute(word.number, name, value);
+    }
+
+    const states: Readonly<Record<MarkState, string>> = {
+      draft: word.number.draftLabel,
+      sending: word.number.sendingLabel,
+      sent: word.number.sentLabel,
+      failed: word.number.failedLabel,
+      unplaced: word.number.unplacedLabel,
+    };
+
+    const empty = comment.text === "" && !comment.thumbsUp;
+
     word.icon.style.display = comment.thumbsUp ? "" : "none";
-    word.text.textContent = words;
-    word.text.hidden = false;
+    word.text.textContent = text;
+    word.state.textContent = states[state] ?? "";
+    word.state.hidden = state === "draft";
+    word.button.toggleAttribute("data-empty", empty);
+    word.button.toggleAttribute("data-unplaced", state === "unplaced");
+
+    // In the order it's seen, so what's said holds what's shown
     word.button.setAttribute(
       "aria-label",
-      `Comment ${comment.number}, ${words}`,
+      [
+        (word.number.label ?? "Comment {number}").replace(
+          "{number}",
+          String(comment.number),
+        ),
+        text,
+        states[state],
+        comment.thumbsUp && comment.text ? labels.thumbsUp : "",
+      ]
+        .filter((part) => part)
+        .join(", "),
     );
+    word.button.tabIndex = this.#mode === "bubble" ? -1 : 0;
   }
 
   #word(id: string): Word {
     const button = h("button", { type: "button", class: "word", part: "word" });
+    const row = h("li", {}, button);
     const number = h("gw-annotation-mark");
-    const text = h("span", { class: "text" });
+    const text = h("span", { class: "text", part: "word-text" });
+    const state = h("span", { class: "state", part: "word-state" });
     const space = "http://www.w3.org/2000/svg";
     const icon = document.createElementNS(space, "svg");
     const path = document.createElementNS(space, "path");
@@ -298,99 +412,156 @@ export class Words {
     icon.setAttribute("aria-hidden", "true");
     path.setAttribute("d", thumb);
     icon.append(path);
-    button.append(number, icon, text);
+    // The spaces keep the number, words and state apart when they're read as
+    // text, and show nothing
+    button.append(
+      number,
+      " ",
+      h(
+        "span",
+        { class: "body" },
+        h("span", { class: "line" }, icon, text),
+        " ",
+        state,
+      ),
+    );
 
     button.addEventListener("click", () => {
-      this.#open(id);
+      this.#presses.open(id);
     });
-
-    for (const type of ["pointerenter", "focus"]) {
-      button.addEventListener(type, () => {
-        this.#light(id);
-      });
-    }
+    // A bubble takes no focus, which stays with the marks
+    button.addEventListener("mousedown", (event) => {
+      if (this.#mode === "bubble") event.preventDefault();
+    });
+    button.addEventListener("focus", () => {
+      this.#presses.focus(id);
+      this.#presses.light(id);
+    });
+    button.addEventListener("pointerenter", () => {
+      this.#presses.light(id);
+    });
 
     for (const type of ["pointerleave", "blur"]) {
       button.addEventListener(type, () => {
-        this.#light("");
+        this.#presses.light("");
       });
     }
 
-    const word = { button, number, icon, text };
+    const word = { row, button, number, icon, text, state };
 
-    this.#items.set(id, word);
-    this.element.append(button);
+    this.#words.set(id, word);
+    this.element.append(row);
 
     return word;
   }
 
-  #plain() {
-    for (const { button } of this.#items.values()) {
-      button.removeAttribute("style");
-      button.hidden = false;
+  /** Marks the words lit or open in the card. */
+  mark(lit: string, editing: string) {
+    for (const [id, { button }] of this.#words) {
+      button.toggleAttribute("data-lit", id === lit);
+      button.toggleAttribute("data-editing", id === editing);
     }
   }
 
-  // Level with its box, pushed down off the one above, then up off the bottom
-  #column() {
-    const left = this.#painted.x + this.#painted.width + 16;
-
-    const rows = this.#drawn
+  /**
+   * The column from `left`: each level with its box's number, pushed down off
+   * the one above, then up off the picture's `end`, and those with no box
+   * after them. Returns where it ends.
+   */
+  column(drawn: readonly Drawn[], left: number, end: number) {
+    const placed = drawn
       .flatMap((each) => {
-        const item = this.#items.get(each.comment.id)?.button;
+        const word = this.#words.get(each.id);
 
-        if (item === undefined) return [];
+        if (word === undefined) return [];
 
-        item.removeAttribute("style");
-        item.hidden = false;
+        word.row.removeAttribute("style");
+        word.row.hidden = false;
+
+        const badge = word.number.offsetTop + word.number.offsetHeight / 2;
 
         return {
-          item,
-          top: each.at.y - this.#size / 2,
+          id: each.id,
+          row: word.row,
+          top: each.at.y - badge,
           x: each.at.x,
-          height: item.offsetHeight,
+          height: word.row.offsetHeight,
         };
       })
       .toSorted((a, b) => a.top - b.top || a.x - b.x);
 
     let next = 0;
 
-    for (const row of rows) {
-      row.top = Math.max(row.top, next, 0);
-      next = row.top + row.height + 6;
+    for (const each of placed) {
+      each.top = Math.max(each.top, next);
+      next = each.top + each.height + gap;
     }
 
-    let limit = this.#painted.y + this.#painted.height;
+    let limit = end;
 
-    for (const row of rows.toReversed()) {
-      row.top = Math.max(0, Math.min(row.top, limit - row.height));
-      limit = row.top - 6;
+    for (const each of placed.toReversed()) {
+      each.top = Math.max(0, Math.min(each.top, limit - each.height));
+      limit = each.top - gap;
     }
 
     next = 0;
 
-    for (const row of rows) {
-      row.top = Math.max(row.top, next);
-      next = row.top + row.height + 6;
-      row.item.style.left = `${left}px`;
-      row.item.style.top = `${row.top}px`;
+    for (const each of placed) {
+      each.top = Math.max(each.top, next);
+      next = each.top + each.height + gap;
     }
 
-    this.#host.style.minHeight = `${Math.max(0, next - 6)}px`;
+    const on = new Set(drawn.map(({ id }) => id));
+    const off = [...this.#words].filter(([id]) => !on.has(id));
+
+    const rows = [
+      ...placed,
+      ...off
+        .toSorted(([, a], [, b]) => a.number.number - b.number.number)
+        .map(([id, { row }]) => {
+          row.removeAttribute("style");
+
+          const each = { id, row, top: next, height: row.offsetHeight };
+
+          next += each.height + gap;
+
+          return each;
+        }),
+    ];
+
+    for (const { row, top } of rows) {
+      row.style.left = `${left}px`;
+      row.style.top = `${top}px`;
+    }
+
+    this.#order(rows.map(({ id }) => id));
+
+    return Math.max(0, next - gap);
   }
 
-  // Each bubble by its number, off every box and other bubble, or left out
-  // until its number or box is pointed at
-  #labels() {
-    const painted = this.#painted;
-    const half = this.#size / 2;
+  /**
+   * Each bubble by its number, off every box and other bubble. One with no
+   * room, and with `only`, any but that one, is left out.
+   */
+  bubbles(
+    drawn: readonly Drawn[],
+    painted: Rect,
+    size: number,
+    {
+      lit,
+      only,
+      editing,
+    }: { lit: string; only: string | undefined; editing: string },
+    comments: ReadonlyMap<string, Comment>,
+  ) {
+    const half = size / 2;
     const narrow = painted.width < 480;
 
-    const taken: Rect[] = this.#drawn.map(({ at }) => ({
+    const taken: Rect[] = drawn.map(({ at }) => ({
       x: at.x - half,
       y: at.y - half,
-      width: this.#size,
-      height: this.#size,
+      width: size,
+      height: size,
     }));
 
     const inside = (rect: Rect) =>
@@ -399,15 +570,22 @@ export class Words {
       rect.x + rect.width <= painted.x + painted.width &&
       rect.y + rect.height <= painted.y + painted.height;
 
-    for (const { comment, rect, at } of this.#drawn) {
-      const word = this.#items.get(comment.id);
+    for (const { id, rect, at } of drawn) {
+      const word = this.#words.get(id);
 
       if (word === undefined) continue;
 
-      const { button: item, number, text } = word;
+      const { row: item, button, number, text } = word;
+
+      item.removeAttribute("style");
+
+      if (id === editing || (only !== undefined && id !== only)) {
+        item.hidden = true;
+        continue;
+      }
 
       // A thumbs up alone is its icon
-      text.hidden = comment.text === "";
+      text.hidden = comments.get(id)?.text === "";
       item.hidden = false;
 
       // Two lines before one
@@ -437,10 +615,10 @@ export class Words {
 
       // Beside the number on the box's top line, left of it or above it; else
       // under or beside the box, saying its number again
-      const put = (size: Size, joined: boolean, index: number) => {
-        number.style.display = joined ? "none" : "";
-        item.style.maxWidth = `${size[0]}rem`;
-        item.style.setProperty("--lines", String(size[1]));
+      const put = (size_: Size, joined: boolean, index: number) => {
+        number.hidden = joined;
+        item.style.maxWidth = `${size_[0]}rem`;
+        button.style.setProperty("--lines", String(size_[1]));
 
         const width = item.offsetWidth;
         const height = item.offsetHeight;
@@ -462,20 +640,20 @@ export class Words {
                 [rect.x + rect.width + 4, rect.y],
               ])[index] ?? [];
 
-        return { spot: { x, y, width, height }, joined, size };
+        return { spot: { x, y, width, height }, joined, size: size_ };
       };
 
       const free = ({ spot }: { spot: Rect }) =>
         inside(spot) &&
         taken.every((other) => overlap(spot, other) === 0) &&
-        this.#drawn.every((each) => overlap(spot, inner(each.rect)) === 0);
+        drawn.every((each) => overlap(spot, inner(each.rect)) === 0);
 
       const find = () => {
         for (const joined of [true, false]) {
           for (const group of sizes) {
             for (let index = 0; index < (joined ? 5 : 3); index++) {
-              for (const size of group) {
-                const each = put(size, joined, index);
+              for (const size_ of group) {
+                const each = put(size_, joined, index);
 
                 if (free(each)) return each;
               }
@@ -488,21 +666,21 @@ export class Words {
 
       const found = find();
 
-      // One with no room shows only while it's pointed at
+      // One with no room shows only while it's pointed at or selected
       const shown =
         found ??
-        (this.#lit === comment.id ? put(sizes[0][0], true, 0) : undefined);
+        (id === lit || id === only ? put(sizes[0][0], true, 0) : undefined);
 
       if (shown === undefined) {
         item.hidden = true;
         continue;
       }
 
-      const { spot, joined, size } = shown;
+      const { spot, joined, size: fit } = shown;
 
-      number.style.display = joined ? "none" : "";
-      item.style.maxWidth = `${size[0]}rem`;
-      item.style.setProperty("--lines", String(size[1]));
+      number.hidden = joined;
+      item.style.maxWidth = `${fit[0]}rem`;
+      button.style.setProperty("--lines", String(fit[1]));
       item.style.left = `${Math.max(painted.x, Math.min(spot.x, painted.x + painted.width - spot.width))}px`;
       item.style.top = `${Math.max(painted.y, spot.y)}px`;
 
@@ -510,22 +688,14 @@ export class Words {
     }
   }
 
-  #light(id: string) {
-    if (this.#lit === id || this.#host.getAttribute("words") === null) return;
-
-    this.#lit = id;
-
-    if (this.element.dataset["mode"] === "label") this.#labels();
-
-    this.#mark();
-  }
-
-  #mark() {
-    for (const { comment, box } of this.#drawn) {
-      const lit = comment.id === this.#lit;
-
-      box.toggleAttribute("data-lit", lit);
-      this.#items.get(comment.id)?.button.toggleAttribute("data-lit", lit);
+  /** Back to the list's own layout, after a column or bubbles. */
+  plain() {
+    for (const { row, button, number, text } of this.#words.values()) {
+      row.removeAttribute("style");
+      button.removeAttribute("style");
+      row.hidden = false;
+      number.hidden = false;
+      text.hidden = false;
     }
   }
 }
