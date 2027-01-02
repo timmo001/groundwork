@@ -219,6 +219,33 @@ const styles = css`
 const editable = (comment: Comment) =>
   comment.state === "draft" || comment.state === "failed";
 
+// Where a badge can go, in badge widths from its box's corner, towards the
+// box's middle and down: beside the corner first, then each ring further out,
+// nearest first
+function* spotsAround(rings: number) {
+  yield* [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+    [2, 0],
+    [0, 2],
+    [3, 0],
+  ] as const;
+
+  for (let ring = 1; ring <= rings; ring++) {
+    const steps = Array.from({ length: ring * 2 + 1 }, (_, i) => i - ring);
+
+    yield* steps
+      .flatMap((across) => steps.map((down) => [across, down] as const))
+      .filter(
+        ([across, down]) => Math.max(Math.abs(across), Math.abs(down)) === ring,
+      )
+      .toSorted((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  }
+}
+
 const clamp = (value: number, from: number, to: number) =>
   Math.min(to, Math.max(from, value));
 
@@ -825,7 +852,8 @@ export class GwAnnotationPicture extends GwElement {
     this.#here.style.top = `${under + height <= this.clientHeight ? under : Math.max(0, rect.y - gap - height)}px`;
   }
 
-  // A badge sits on its box's corner, or beside it where another is there
+  // A badge sits on its box's corner, or in the nearest free spot where
+  // another is there
   #badge(
     mark: HTMLElement,
     rect: Rect,
@@ -836,16 +864,12 @@ export class GwAnnotationPicture extends GwElement {
     const x = rtl ? rect.x + rect.width : rect.x;
     const into = rtl ? -1 : 1;
 
-    const tries = [
-      [0, 0],
-      [into, 0],
-      [0, 1],
-      [-into, 0],
-      [0, -1],
-      [2 * into, 0],
-      [0, 2],
-      [3 * into, 0],
-    ] as const;
+    // A finger's hit area is wider than the badge
+    const button = mark.shadowRoot?.querySelector("button");
+
+    const reach = button
+      ? Number.parseFloat(getComputedStyle(button, "::after").width) || size
+      : size;
 
     // Its focus ring stays in too
     const edge = size / 2 + 4;
@@ -853,20 +877,43 @@ export class GwAnnotationPicture extends GwElement {
     const inside = (value: number, room: number) =>
       clamp(value, edge, Math.max(edge, room - edge));
 
-    const spots = tries.map(([across, down]) => ({
-      x: inside(x + across * size, this.clientWidth),
-      y: inside(rect.y + down * size, this.clientHeight),
-    }));
-
-    // Its middle stays clear, so its number shows and it can be pressed
-    const free = spots.find((spot) =>
-      taken.every(
-        (other) =>
-          Math.hypot(other.x - spot.x, other.y - spot.y) >= size * 0.75,
-      ),
+    const rings = Math.ceil(
+      Math.max(this.clientWidth, this.clientHeight) / size,
     );
 
-    const at = free ?? spots[0] ?? { x, y: rect.y };
+    let at = { x, y: rect.y };
+    let clearest = -1;
+
+    for (const [across, down] of spotsAround(rings)) {
+      const spot = {
+        x: inside(x + across * into * size, this.clientWidth),
+        y: inside(rect.y + down * size, this.clientHeight),
+      };
+
+      const clear = Math.min(
+        ...taken.map((other) => Math.hypot(other.x - spot.x, other.y - spot.y)),
+      );
+
+      // Where the picture has no free spot, the one with the most room is used
+      if (clear > clearest) {
+        at = spot;
+        clearest = clear;
+      }
+
+      // Its middle stays clear of this one's hit area, so its number shows and
+      // it can be pressed
+      if (
+        clear >= size * 0.75 &&
+        taken.every(
+          (other) =>
+            Math.max(Math.abs(other.x - spot.x), Math.abs(other.y - spot.y)) >
+            reach / 2,
+        )
+      ) {
+        at = spot;
+        break;
+      }
+    }
 
     taken.push(at);
 
