@@ -261,6 +261,8 @@ const restrained = () => window.matchMedia(lessMotion).matches || savingData();
  * @cssprop --gw-video-aspect - The box's shape until the video's size is known. Defaults to `16 / 9`.
  * @cssprop --gw-video-radius - The frame's corners. Defaults to `--gw-radius-panel`.
  * @cssprop --gw-video-border - The frame's border color. Defaults to `--gw-color-border-quiet`.
+ * @cssprop --gw-video-play-edge - The inner ring round the Play button and the spinner. Defaults to `--gw-color-text-secondary`.
+ * @cssprop --gw-video-play-halo - The outer ring round them, which shows where the inner one doesn't. Defaults to `--gw-color-surface-default`.
  * @cssprop --gw-video-background - Behind the video. Defaults to `--gw-color-surface-lower`.
  * @cssprop --gw-video-tools-scale - Scales the Save button to any size, around 1 for medium. `size` sets it.
  */
@@ -361,12 +363,17 @@ export class GwVideo extends GwElement {
         cursor: pointer;
       }
 
+      /* Two rings, one in the text color and one in the surface's, so the edge
+         shows on any picture */
       .cover .icon {
         box-sizing: content-box;
         inline-size: 2rem;
         block-size: 2rem;
         padding: var(--gw-space-3);
-        border: var(--gw-border-width) solid var(--gw-color-border-quiet);
+        border: var(--gw-border-width) solid
+          var(--gw-video-play-edge, var(--gw-color-text-secondary));
+        box-shadow: 0 0 0 2px
+          var(--gw-video-play-halo, var(--gw-color-surface-default));
         border-radius: 50%;
         background: var(--gw-color-surface-default);
       }
@@ -384,7 +391,10 @@ export class GwVideo extends GwElement {
         margin: auto;
         box-sizing: content-box;
         padding: var(--gw-space-3);
-        border: var(--gw-border-width) solid var(--gw-color-border-quiet);
+        border: var(--gw-border-width) solid
+          var(--gw-video-play-edge, var(--gw-color-text-secondary));
+        box-shadow: 0 0 0 2px
+          var(--gw-video-play-halo, var(--gw-color-surface-default));
         border-radius: 50%;
         background: var(--gw-color-surface-default);
         pointer-events: none;
