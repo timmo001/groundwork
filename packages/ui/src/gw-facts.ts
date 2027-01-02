@@ -7,7 +7,7 @@
 import { GwElement, css, h } from "./element.js";
 import type {} from "./gw-mark.js";
 import type {} from "./gw-skeleton.js";
-import { dropMarks, keptMark } from "./kept-mark.js";
+import { dropMarks, keptMark, setMark } from "./kept-mark.js";
 import type { MarkData } from "./mark.js";
 import { animateHeight, fadeIn } from "./motion.js";
 import { base } from "./styles.js";
@@ -152,18 +152,28 @@ export class GwFacts extends GwElement {
         ]).flat(),
       );
     } else {
+      const seen = new Set<string>();
+
+      const markFor = (item: Fact, mark: MarkData) => {
+        const key = `${item.label}\0${item.value}`;
+
+        if (!seen.has(key)) {
+          seen.add(key);
+
+          return keptMark(this.#marks, key, mark, item.value);
+        }
+
+        const element = h("gw-mark", { part: "mark" });
+
+        setMark(element, mark, item.value);
+
+        return element;
+      };
+
       const beside = (item: Fact) =>
         item.mark === undefined
           ? [item.value]
-          : [
-              keptMark(
-                this.#marks,
-                `${item.label}\0${item.value}`,
-                item.mark,
-                item.value,
-              ),
-              h("span", {}, item.value),
-            ];
+          : [markFor(item, item.mark), h("span", {}, item.value)];
 
       this.#list.removeAttribute("aria-busy");
       dropMarks(
