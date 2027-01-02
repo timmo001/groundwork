@@ -573,11 +573,10 @@ const filmPhone = async () => {
   }
 
   try {
-    if (!(await adb("pm list packages")).includes(app)) {
-      await $`mise run demo:android`
-        .cwd(root)
-        .env({ ...process.env, ANDROID_SERIAL: serial });
-    }
+    // Built and installed each time, so the app is the code as it is now.
+    await $`mise run demo:android`
+      .cwd(root)
+      .env({ ...process.env, ANDROID_SERIAL: serial });
 
     await adb("cmd uimode night yes");
     await adb("wm density 520");
