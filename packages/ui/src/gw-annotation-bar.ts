@@ -97,6 +97,8 @@ const styles = css`
     font: inherit;
     text-align: start;
     cursor: pointer;
+    /* No press look of its own, so the browser's tap highlight stays */
+    -webkit-tap-highlight-color: inherit;
   }
 
   .item:focus-visible {

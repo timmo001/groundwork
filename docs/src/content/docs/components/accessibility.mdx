@@ -33,6 +33,18 @@ The keyboard focus ring uses `--gw-color-focus`, `--gw-focus-width` and `--gw-fo
 
 An [overlay](/components/overlays#the-keyboard) moves focus inside when it opens and returns it to the trigger on dismissal. Sheets and popovers focus Close by default so Enter can't confirm by accident. A popover can focus a field marked `autofocus` instead. A [date picker](/components/date-picker) focuses its calendar, and the command menu can focus search.
 
+## Presses
+
+On a touch screen, a component's controls show their own press rather than the browser's tap highlight. To bring the highlight back, set `--gw-tap-highlight-color`:
+
+```css
+:root {
+  --gw-tap-highlight-color: rgb(0 0 0 / 18%);
+}
+```
+
+A few controls with no press look of their own keep the browser's highlight, as do links in text and your own content in a component's slots.
+
 ## Names
 
 Keep the text inside an [icon button](/components/button#icon-only-and-responsive-labels). When `labels="hide"` or `labels="auto"` hides the text, it still supplies the accessible name and tooltip.

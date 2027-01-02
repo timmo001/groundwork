@@ -40,6 +40,13 @@ export const fieldStyles = css`
     display: none;
   }
 
+  /* As base does for the shadow root controls, since these render theirs in
+     the page */
+  :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox, gw-range)
+    :where(button, label, input, textarea) {
+    -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
+  }
+
   :where(gw-input, gw-select, gw-date-picker) .gw-field-heading {
     display: flex;
     gap: var(--gw-space-1);

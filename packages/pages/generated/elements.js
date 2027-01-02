@@ -422,6 +422,14 @@ ${String.raw({raw:e},...t)}
     outline-offset: var(--gw-focus-offset);
   }
 
+  /* A control shows its own press, not the browser's tap highlight. It's
+     inherited, so it sits on the controls, never the host or around a slot,
+     where an app's own links and buttons would lose theirs too. Links aren't
+     here, as one in a line of text has no press look of its own */
+  :where(button, summary, label, input, textarea, select) {
+    -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
+  }
+
   /* What's open in the top layer sits over everything, so it takes presses
      even where it's placed under something that lets them through, such as
      an overlay bar while it's hidden, and shows the pointer even where the
@@ -535,6 +543,8 @@ ${String.raw({raw:e},...t)}
            does */
         white-space: var(--_gw-button-white-space, nowrap);
         cursor: pointer;
+        /* base covers a native button, not the span around a page's own link */
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         background: transparent;
         border: max(var(--gw-border-width), 1px) solid transparent;
         border-radius: var(--gw-radius-pill);
@@ -1184,6 +1194,8 @@ ${String.raw({raw:e},...t)}
 
   button.mark {
     cursor: pointer;
+    /* No press look of its own, so the browser's tap highlight stays */
+    -webkit-tap-highlight-color: inherit;
   }
 
   /* The hit area reaches the theme's least, without growing the look */
@@ -1340,6 +1352,8 @@ ${String.raw({raw:e},...t)}
     font: inherit;
     text-align: start;
     cursor: pointer;
+    /* No press look of its own, so the browser's tap highlight stays */
+    -webkit-tap-highlight-color: inherit;
   }
 
   .item:focus-visible {
@@ -2103,6 +2117,13 @@ ${String.raw({raw:e},...t)}
     gw-range
   )[hidden] {
     display: none;
+  }
+
+  /* As base does for the shadow root controls, since these render theirs in
+     the page */
+  :where(gw-input, gw-select, gw-date-picker, gw-switch, gw-checkbox, gw-range)
+    :where(button, label, input, textarea) {
+    -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
   }
 
   :where(gw-input, gw-select, gw-date-picker) .gw-field-heading {
@@ -4564,6 +4585,7 @@ ${String.raw({raw:e},...t)}
       }
 
       a.card {
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         transition: border-color var(--gw-motion-fast) var(--gw-motion-easing);
       }
 
@@ -4582,6 +4604,7 @@ ${String.raw({raw:e},...t)}
       /* A card following a link in its heading slot */
       .card.linked {
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         transition: border-color var(--gw-motion-fast) var(--gw-motion-easing);
       }
 
@@ -4832,6 +4855,7 @@ ${String.raw({raw:e},...t)}
         min-block-size: 3rem;
         overflow: clip;
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         background: var(--gw-color-surface-raised);
         border: var(--gw-border-width) solid var(--gw-color-border-normal);
         border-radius: var(--gw-radius-panel);
@@ -8349,6 +8373,8 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(i0(n,t,i))ret
         color: var(--gw-color-text-strong);
         text-align: start;
         cursor: pointer;
+        /* No press look of its own, so the browser's tap highlight stays */
+        -webkit-tap-highlight-color: inherit;
         background: none;
         border: 0;
       }
@@ -9799,6 +9825,8 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(i0(n,t,i))ret
         font: inherit;
         color: inherit;
         cursor: zoom-in;
+        /* No press look of its own, so the browser's tap highlight stays */
+        -webkit-tap-highlight-color: inherit;
         background: none;
         border: 0;
         border-radius: var(--gw-radius-panel);
@@ -10000,6 +10028,7 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(i0(n,t,i))ret
         text-align: start;
         text-decoration: none;
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
         background: none;
         border: 0;
         border-radius: var(--gw-radius-control);
@@ -11703,6 +11732,7 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(i0(n,t,i))ret
          first cell, behind what's in it, so text there still selects */
       tbody tr[data-press] {
         cursor: pointer;
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
       }
 
       tbody tr[data-press] > td {
@@ -11977,6 +12007,8 @@ ${i.id}`})}return[...t.values()]}#q(e,t,i){let{meta:n}=e.parsed;if(i0(n,t,i))ret
         font: inherit;
         color: inherit;
         cursor: pointer;
+        /* No press look of its own, so the browser's tap highlight stays */
+        -webkit-tap-highlight-color: inherit;
         background: none;
         border: 0;
         --gw-icon-size: var(--gw-table-sort-icon-size, 0.875rem);
