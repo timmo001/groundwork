@@ -75537,6 +75537,61 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/scrolled.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "scrolledIn",
+          "return": {
+            "type": {
+              "text": "Scrolled[]"
+            }
+          },
+          "parameters": [
+            {
+              "name": "root",
+              "type": {
+                "text": "Element"
+              }
+            }
+          ],
+          "description": "Every element scrolled inside `root`, including `root` itself, walking\nthrough open shadow roots and slots. Skips elements that can't scroll,\nsuch as slots and SVG subtrees."
+        },
+        {
+          "kind": "function",
+          "name": "restoreScrolled",
+          "parameters": [
+            {
+              "name": "saved",
+              "type": {
+                "text": "readonly Scrolled[]"
+              }
+            }
+          ],
+          "description": "Puts each element back where `scrolledIn` found it, jumping straight there\neven when the element sets `scroll-behavior: smooth`."
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "scrolledIn",
+          "declaration": {
+            "name": "scrolledIn",
+            "module": "src/scrolled.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "restoreScrolled",
+          "declaration": {
+            "name": "restoreScrolled",
+            "module": "src/scrolled.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/sheet-drag.ts",
       "declarations": [
         {

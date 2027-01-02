@@ -18,6 +18,7 @@ import { adoptStyles } from "./fields.js";
 import { deepActive } from "./focus-trap.js";
 import { reducedMotion } from "./motion.js";
 import type { CloseWay } from "./scrim.js";
+import { restoreScrolled, scrolledIn } from "./scrolled.js";
 import { type DragMove, dragSpeed, recentMoves } from "./swipe.js";
 
 /**
@@ -536,8 +537,13 @@ export class SheetDrag {
 
   #sizes(): Sizes {
     const { surface, body, header, footer, largest } = this.#parts;
-    const { scrollTop } = body;
+    const scrolled = scrolledIn(body);
     const before = surface.style.height;
+
+    const beforeBody = this.#host.style.getPropertyValue(
+      "--gw-sheet-body-height",
+    );
+
     const settling = surface.hasAttribute("data-sheet-settling");
 
     const top = this.#length("env(safe-area-inset-top, 0px)");
@@ -575,7 +581,14 @@ export class SheetDrag {
       merge;
 
     surface.style.height = before;
-    body.scrollTop = scrollTop;
+
+    if (beforeBody === "") {
+      this.#host.style.removeProperty("--gw-sheet-body-height");
+    } else {
+      this.#host.style.setProperty("--gw-sheet-body-height", beforeBody);
+    }
+
+    restoreScrolled(scrolled);
     surface.getBoundingClientRect();
     surface.toggleAttribute("data-sheet-settling", settling);
 
