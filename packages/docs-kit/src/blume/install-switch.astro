@@ -37,7 +37,7 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
     set:html={`(${startInstall})(document.currentScript.parentElement);`}
   />
   {href && (
-    <p>
+    <p class="gw-install-steps">
       <a href={href}>{linkLabel}</a>
     </p>
   )}
@@ -154,6 +154,23 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
 <style>
   .gw-install-switches {
     display: none;
+  }
+
+  /* A finger gets 44px to press it, and the link looks the size it did */
+  @media (pointer: coarse) {
+    .gw-install-steps a {
+      position: relative;
+    }
+
+    .gw-install-steps a::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      inline-size: max(100%, var(--gw-target-min, 2.75rem));
+      block-size: max(100%, var(--gw-target-min, 2.75rem));
+      translate: -50% -50%;
+    }
   }
 
   /* Print is as without JavaScript: every panel, under its name */
