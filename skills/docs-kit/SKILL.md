@@ -60,10 +60,15 @@ on `main`, follow the installed release.
     `@timmo001/docs-kit/blume/demo-video.astro`, whose content is the
     transcript and whose `loop` is a silent loop; the same page says which to
     use.
-5. Generate brand images with `writeBrandImages` from a site script rather than
+5. For a landing page, a home page where the app's demo works, follow
+   [Landing pages](https://groundwork.timmo.dev/workflow/landing-pages): a
+   `mode: custom` page built from `LandingOpening`, `DemoStage`,
+   `InstallSwitch`, `FeatureGrid` and `Question`, with the demo joining the
+   stage through `joinStage`. The README lists the imports.
+6. Generate brand images with `writeBrandImages` from a site script rather than
    a copied generator. Commit the PNGs it writes. Remind the user that GitHub's
    social preview needs a manual upload.
-6. Deploy the built site from an Alchemy stack in `alchemy.run.ts`, spreading
+7. Deploy the built site from an Alchemy stack in `alchemy.run.ts`, spreading
    `blumeWorker` from `@timmo001/docs-kit/blume/worker` into a
    `Cloudflare.Worker` with the site's name and domain, as the README shows.
    Ask before each deploy. Adopt an existing Worker by piping its resource
@@ -76,12 +81,6 @@ on `main`, follow the installed release.
 When you write a page, credit other people's work and cite what a sentence
 rests on in plain Markdown footnotes, following
 [Sources and footnotes](https://github.com/timmo001/groundwork/blob/main/packages/docs-kit/README.md#sources-and-footnotes).
-
-1. For a landing page, a home page where the app's demo works, follow
-   [Landing pages](https://groundwork.timmo.dev/workflow/landing-pages): a
-   `mode: custom` page built from `LandingOpening`, `DemoStage`,
-   `InstallSwitch`, `FeatureGrid` and `Question`, with the demo joining the
-   stage through `joinStage`. The README lists the imports.
 
 ## Change the package
 
