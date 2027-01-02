@@ -8,6 +8,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Greenhouse demo</title>
+    <!-- By itself it paints its own background; on the home page it has none -->
+    <script>
+      if (parent !== window) document.documentElement.dataset.framed = "";
+    </script>
     <!-- boot -->
     <link rel="stylesheet" href="main.css" />
     <script type="module" src="main.js"></script>
@@ -73,38 +77,52 @@
                 </gw-button>
               </div>
             </div>
-            <div class="card water">
-              <p class="heading">
-                <strong>Water today</strong>
-                <span class="muted" data-count>1/3</span>
-              </p>
+            <gw-card class="card water" heading="Water today" level="3">
+              <span slot="actions" class="muted" data-count>1/3</span>
               <div class="jobs" role="group" aria-label="Water today">
                 <gw-checkbox label="Tomatoes" data-job="0" checked></gw-checkbox>
                 <gw-checkbox label="Beans" data-job="1"></gw-checkbox>
                 <gw-checkbox label="Chillies" data-job="2"></gw-checkbox>
               </div>
-            </div>
-            <div class="card climate">
-              <p class="heading">
-                <strong>Temperature</strong>
-                <span class="muted" data-open>Vent open 12–16</span>
-              </p>
+            </gw-card>
+            <gw-card class="card climate" heading="Temperature" level="3">
+              <span slot="actions" class="muted" data-open>Vent open 12–16</span>
               <div class="chart" role="img" data-chart></div>
               <p class="hours" aria-hidden="true">
                 <span>07:00</span><span>12:00</span><span>18:00</span>
               </p>
-              <div class="vent" data-vent-row>
-                <span class="vent-label">Vent opens above</span>
+              <gw-setting-row
+                class="vent-setting"
+                heading="Vent opens above"
+                data-vent-row
+              >
                 <div class="stepper">
                   <gw-button appearance="filled" data-act="down" label="Cooler">
                     −
                   </gw-button>
-                  <output data-vent>24°</output>
+                  <span class="reading" data-vent>24°</span>
                   <gw-button appearance="filled" data-act="up" label="Warmer">
                     +
                   </gw-button>
                 </div>
-              </div>
+              </gw-setting-row>
+            </gw-card>
+            <!-- Where a narrow view draws the same two actions -->
+            <div class="tools foot">
+              <gw-button appearance="outlined" data-act="theme">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#palette" />
+                </svg>
+                <span data-theme-name>Bridge</span>
+              </gw-button>
+              <gw-button appearance="outlined" data-act="mode" label="Mode">
+                <svg class="icon sun" aria-hidden="true">
+                  <use href="#sun" />
+                </svg>
+                <svg class="icon moon" aria-hidden="true">
+                  <use href="#moon" />
+                </svg>
+              </gw-button>
             </div>
           </div>
         </div>
@@ -120,6 +138,34 @@
             <p class="title">
               <strong>Greenhouse</strong>
             </p>
+            <p class="summary" data-summary>1 of 3 watered</p>
+            <div class="jobs" role="group" aria-label="Water today">
+              <gw-checkbox label="Tomatoes" data-job="0" checked></gw-checkbox>
+              <gw-checkbox label="Beans" data-job="1"></gw-checkbox>
+              <gw-checkbox label="Chillies" data-job="2"></gw-checkbox>
+            </div>
+            <gw-card class="card climate" heading="Temperature" level="3">
+              <span slot="actions" class="muted" data-open>Vent open 12–16</span>
+              <div class="chart" role="img" data-chart></div>
+              <p class="hours" aria-hidden="true">
+                <span>07:00</span><span>12:00</span><span>18:00</span>
+              </p>
+              <gw-setting-row
+                class="vent-setting"
+                heading="Vent above"
+                data-vent-row
+              >
+                <div class="stepper">
+                  <gw-button appearance="filled" data-act="down" label="Cooler">
+                    −
+                  </gw-button>
+                  <span class="reading" data-vent>24°</span>
+                  <gw-button appearance="filled" data-act="up" label="Warmer">
+                    +
+                  </gw-button>
+                </div>
+              </gw-setting-row>
+            </gw-card>
             <div class="tools">
               <gw-button appearance="filled" data-act="theme">
                 <svg class="icon" aria-hidden="true">
@@ -135,34 +181,6 @@
                   <use href="#moon" />
                 </svg>
               </gw-button>
-            </div>
-            <p class="summary" data-summary>1 of 3 watered</p>
-            <div class="jobs" role="group" aria-label="Water today">
-              <gw-checkbox label="Tomatoes" data-job="0" checked></gw-checkbox>
-              <gw-checkbox label="Beans" data-job="1"></gw-checkbox>
-              <gw-checkbox label="Chillies" data-job="2"></gw-checkbox>
-            </div>
-            <div class="card climate">
-              <p class="heading">
-                <strong>Temperature</strong>
-                <span class="muted" data-open>Vent open 12–16</span>
-              </p>
-              <div class="chart" role="img" data-chart></div>
-              <p class="hours" aria-hidden="true">
-                <span>07:00</span><span>12:00</span><span>18:00</span>
-              </p>
-              <div class="vent" data-vent-row>
-                <span class="vent-label">Vent above</span>
-                <div class="stepper">
-                  <gw-button appearance="filled" data-act="down" label="Cooler">
-                    −
-                  </gw-button>
-                  <output data-vent>24°</output>
-                  <gw-button appearance="filled" data-act="up" label="Warmer">
-                    +
-                  </gw-button>
-                </div>
-              </div>
             </div>
           </div>
           <div class="gesture" aria-hidden="true"></div>
@@ -199,7 +217,7 @@
                 <button type="button" data-act="down" aria-label="Cooler">
                   ‹
                 </button>
-                <output data-vent>24°</output>
+                <span class="reading" data-vent>24°</span>
                 <button type="button" data-act="up" aria-label="Warmer">›</button>
               </div>
             </div>
@@ -210,6 +228,7 @@
             <div class="tools help">
               <span class="hint" aria-hidden="true"><kbd>↑↓</kbd> move</span>
               <span class="hint" aria-hidden="true"><kbd>space</kbd> water</span>
+              <span class="hint-vent" aria-hidden="true"><kbd>←→</kbd> vent</span>
               <button type="button" data-act="theme">
                 <kbd>t</kbd> <span data-theme-name>Bridge</span>
                 <span class="key-name">theme</span>
@@ -285,9 +304,25 @@
                 <button type="button" data-act="down" aria-label="Cooler">
                   −
                 </button>
-                <output data-vent>24°</output>
+                <span class="reading" data-vent>24°</span>
                 <button type="button" data-act="up" aria-label="Warmer">+</button>
               </div>
+            </div>
+            <div class="tools foot">
+              <button type="button" data-act="theme">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#palette" />
+                </svg>
+                <span data-theme-name>Bridge</span>
+              </button>
+              <button type="button" data-act="mode" aria-label="Mode">
+                <svg class="icon sun" aria-hidden="true">
+                  <use href="#sun" />
+                </svg>
+                <svg class="icon moon" aria-hidden="true">
+                  <use href="#moon" />
+                </svg>
+              </button>
             </div>
           </div>
         </div>

@@ -7,13 +7,18 @@
  */
 import "@timmo001/groundwork-tokens/themes.css";
 import "./page.css";
-import "@timmo001/groundwork-ui";
+// Each element by itself, so the demo doesn't carry the whole library
+import "@timmo001/groundwork-ui/define/gw-button.ts";
+import "@timmo001/groundwork-ui/define/gw-card.ts";
+import "@timmo001/groundwork-ui/define/gw-checkbox.ts";
+import "@timmo001/groundwork-ui/define/gw-setting-row.ts";
 import { GwCheckbox } from "@timmo001/groundwork-ui/gw-checkbox.ts";
+import { shortcutKey } from "@timmo001/groundwork-ui/keys.ts";
 import { themeChoices } from "@timmo001/groundwork-tokens/choices";
 import { pageTheme } from "@timmo001/groundwork-tokens/page";
 import { joinStage } from "@timmo001/groundwork-tokens/stage";
 
-type Mode = "light" | "dark";
+type Mode = "light" | "dark" | "darker";
 
 interface Greenhouse {
   readonly done: readonly boolean[];
@@ -97,6 +102,13 @@ const themes = [
 /** The demo's colors until the docs' header has a theme picked. */
 const startTheme = "bridge";
 
+/** Every theme the docs' header can hand over, with its name. */
+const choices = themeChoices({ id: "base", name: "Base" });
+
+/** How cool and how warm the vent can be set to open. */
+const coolestVent = 16;
+const warmestVent = 30;
+
 const places = new Map([
   ["website", "the website"],
   ["phone", "the phone"],
@@ -108,7 +120,7 @@ pageTheme({
   // Its own keys, since the docs share the site's storage
   key: "groundwork-home-demo:theme",
   defaultTheme: "base",
-  themes: themeChoices({ id: "base" }),
+  themes: choices,
   followHost: true,
 });
 
@@ -152,17 +164,20 @@ const theme = () => {
 const mode = (): Mode => {
   const set = state.mode ?? root.dataset.gwMode;
 
-  if (set === "light" || set === "dark") return set;
+  if (set === "light" || set === "dark" || set === "darker") return set;
 
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 };
+
+/** The mode a press on the mode button moves to. */
+const otherMode = () => (mode() === "light" ? "dark" : "light");
 
 const render = () => {
   views.dataset.gwTheme = theme();
   views.dataset.gwMode = mode();
 
   const count = state.done.filter(Boolean).length;
-  const name = themes.find(({ id }) => id === theme())?.name ?? theme();
+  const name = choices.find(({ id }) => id === theme())?.name ?? theme();
 
   for (const control of all("[data-job]")) {
     const done = state.done[Number(control.dataset.job)] === true;
@@ -181,6 +196,14 @@ const render = () => {
 
   for (const element of all("[data-vent]")) {
     element.textContent = `${state.vent}°`;
+  }
+
+  // Still focusable at a limit, so the keyboard keeps its place
+  for (const button of all('[data-act="down"], [data-act="up"]')) {
+    const limit = button.dataset.act === "up" ? warmestVent : coolestVent;
+
+    if (state.vent === limit) button.setAttribute("aria-disabled", "true");
+    else button.removeAttribute("aria-disabled");
   }
 
   const open = openHours(state.vent);
@@ -225,7 +248,7 @@ const render = () => {
     }
   }
 
-  const other = mode() === "dark" ? "light" : "dark";
+  const other = otherMode();
 
   for (const button of all('[data-act="mode"]')) {
     const label = `Switch to ${other} mode`;
@@ -317,7 +340,13 @@ const act = (control: HTMLElement) => {
     case "down":
     case "up": {
       const step = control.dataset.act === "up" ? 1 : -1;
-      const vent = Math.min(30, Math.max(16, state.vent + step));
+
+      const vent = Math.min(
+        warmestVent,
+        Math.max(coolestVent, state.vent + step),
+      );
+
+      if (vent === state.vent) return;
 
       change(control, "vent", { vent }, `Vent opens at ${vent}°`);
 
@@ -336,7 +365,7 @@ const act = (control: HTMLElement) => {
     }
 
     case "mode": {
-      const next = mode() === "dark" ? "light" : "dark";
+      const next = otherMode();
 
       change(
         control,
@@ -376,25 +405,34 @@ views.addEventListener("click", (event) => {
 
 // The keys the drawn terminal and panel would take, only while they have focus
 for (const view of all(".term, .panel")) {
-  view.addEventListener("keydown", (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const terminal = view.classList.contains("term");
 
+  view.addEventListener("keydown", (event) => {
+    const key = shortcutKey(event, { within: view });
     const focused = document.activeElement;
 
-    if (!(focused instanceof HTMLElement)) return;
+    if (key === undefined || !(focused instanceof HTMLElement)) return;
 
-    const press = (name: string) => all(`[data-act="${name}"]`, view)[0];
+    // The terminal takes the vent's keys from anywhere, the panel on its row
+    const side =
+      terminal || closest(focused, "[data-vent-row]")
+        ? key === "ArrowLeft"
+          ? "down"
+          : key === "ArrowRight"
+            ? "up"
+            : undefined
+        : undefined;
+
+    const name =
+      side ??
+      (terminal && key === "t"
+        ? "theme"
+        : terminal && key === "m"
+          ? "mode"
+          : undefined);
 
     const pressed =
-      event.key === "ArrowLeft"
-        ? press("down")
-        : event.key === "ArrowRight"
-          ? press("up")
-          : view.classList.contains("term") && event.key === "t"
-            ? press("theme")
-            : view.classList.contains("term") && event.key === "m"
-              ? press("mode")
-              : null;
+      name === undefined ? undefined : all(`[data-act="${name}"]`, view)[0];
 
     if (pressed) {
       event.preventDefault();
@@ -403,16 +441,20 @@ for (const view of all(".term, .panel")) {
       return;
     }
 
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    if (key !== "ArrowUp" && key !== "ArrowDown") return;
 
-    const rows = all("button[data-job]", view);
-    const at = rows.indexOf(focused);
+    // The terminal moves along its rows, the panel through every control
+    const stops = all(terminal ? "button[data-job]" : "button", view).filter(
+      (stop) => stop.getClientRects().length > 0,
+    );
+
+    const at = stops.indexOf(focused);
 
     if (at < 0) return;
 
     event.preventDefault();
-    rows[
-      (at + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length
+    stops[
+      (at + (key === "ArrowDown" ? 1 : -1) + stops.length) % stops.length
     ]?.focus();
   });
 }
@@ -431,8 +473,7 @@ const takePageTheme = () => {
   render();
 };
 
-// The page changing its own theme or mode takes the demo's pick back, also
-// when its header picks the theme it already had
+// The page changing its own theme or mode takes the demo's pick back
 new MutationObserver(takePageTheme).observe(root, {
   attributeFilter: ["data-gw-theme", "data-gw-mode"],
 });
@@ -440,6 +481,10 @@ new MutationObserver(takePageTheme).observe(root, {
 addEventListener("storage", (event) => {
   if (event instanceof StorageEvent && event.key === headerKey) takePageTheme();
 });
+
+// Picking the theme the header already has changes nothing a frame can see,
+// so the home page says so
+addEventListener("gw-home-theme", takePageTheme);
 
 render();
 
