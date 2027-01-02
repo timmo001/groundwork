@@ -927,7 +927,9 @@ export class GwSegmented extends GwElement {
       ({ option }) => option.value === this.value,
     );
 
-    this.#internals.setFormValue(among && this.value !== "" ? this.value : null);
+    this.#internals.setFormValue(
+      among && this.value !== "" ? this.value : null,
+    );
     this.#fit();
     this.#place(true);
 
