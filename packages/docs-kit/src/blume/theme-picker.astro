@@ -431,15 +431,17 @@ const modes = [
     }
 
     /* The menu button keeps its room, and the site's title keeps enough for a
-       short name before the mode switch lists what doesn't fit under More,
-       giving it up before the switch's buttons have less than they need */
+       short name with room over, before the mode switch shows another mode,
+       giving it up before the other controls have less than they need */
     :global(:where([data-blume-header]:has(.gw-theme-picker) > :has(> [data-blume-nav-toggle]))) {
       position: relative;
       z-index: 1;
       flex: 1000 1 0;
+      /* About 16px more than "Groundwork" needs, as fonts differ. Capped by
+         the row's own width, which a scrollbar takes from and vw doesn't */
       min-inline-size: max(
         var(--gw-docs-header-control),
-        min(calc(var(--gw-docs-header-control) + 8.25rem), 100vw - 13.75rem)
+        min(calc(var(--gw-docs-header-control) + 9.25rem), 100% - 11.5rem)
       );
       container: gw-docs-header-title / inline-size;
     }
@@ -580,6 +582,14 @@ const modes = [
     :global(:where(.gw-theme-picker gw-segmented)::part(more-trigger)) {
       inline-size: var(--gw-docs-header-mode);
       min-inline-size: var(--gw-docs-header-mode);
+    }
+  }
+
+  /* A narrow phone takes the room the name needs from the controls, which are
+     then as wide as a mode */
+  @media (width < 25.5rem) {
+    :global(:where([data-blume-header]:has(.gw-theme-picker))) {
+      --gw-docs-header-control: min(2rem, 10vw);
     }
   }
 
