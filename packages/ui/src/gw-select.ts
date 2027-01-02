@@ -385,6 +385,7 @@ export class GwSelect extends LightElement {
     this.#popup.showPopover({ source: this.#trigger });
     this.open = true;
     this.#size();
+    this.#list.options = Array.isArray(this.options) ? this.options : [];
     this.#width = 0;
     this.#fit();
   }
