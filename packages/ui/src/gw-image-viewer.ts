@@ -30,6 +30,7 @@ import {
   type ImageStep,
 } from "./image-view.js";
 import { arrowOwners, keyOverlays, typingTargets } from "./keys.js";
+import { parseDuration } from "./motion.js";
 import { overlayControls } from "./overlay-controls.js";
 import {
   pictureZoomed,
@@ -94,6 +95,29 @@ const pressSlack = 5;
 const toImage = (image: GwImage | string): GwImage =>
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- the public API takes a bare address or a GwImage
   typeof image === "string" ? { src: image } : image;
+
+/** The longest CSS transition on `element`, in milliseconds, or `0` if none runs. */
+const transitionTime = (element: Element) => {
+  const style = getComputedStyle(element);
+
+  if (style.display === "none") return 0;
+
+  const durations = style.transitionDuration.split(",");
+  const delays = style.transitionDelay.split(",");
+  let longest = 0;
+
+  for (const [index, raw] of durations.entries()) {
+    const duration = parseDuration(raw, 0);
+
+    if (duration <= 0) continue;
+
+    const delay = parseDuration(delays[index % delays.length] ?? "0s", 0);
+
+    longest = Math.max(longest, duration + delay);
+  }
+
+  return longest;
+};
 
 /**
  * Pictures on a modal `<dialog>` that covers the window, edge to edge on a
@@ -603,6 +627,8 @@ export class GwImageViewer extends GwElement {
   #spinnerTimer: ReturnType<typeof setTimeout> | undefined;
   #zoom: PictureZoom | undefined;
   #stopControls: (() => void) | undefined;
+  /** Stops waiting for the closing fade to finish, without tearing down. */
+  #cancelTeardown: (() => void) | undefined;
   #resize: ResizeObserver | undefined;
   /** Where a press on the picture began. */
   #press:
@@ -941,7 +967,7 @@ export class GwImageViewer extends GwElement {
   };
 
   readonly #onUncovered = () => {
-    this.#surface.style.marginBlockEnd = "";
+    if (this.#dialog.open) this.#surface.style.marginBlockEnd = "";
   };
 
   #clearLoad() {
@@ -1079,24 +1105,73 @@ export class GwImageViewer extends GwElement {
     }, 1000);
   }
 
-  readonly #onClose = (event: Event) => {
-    // A `close` from an action's own overlay, such as a gw-popover, isn't its own
-    if (event.target !== this.#dialog) return;
-
-    this.open = false;
-    document.removeEventListener("keydown", this.#onKeydown);
-    this.#clearLoad();
+  /** Removes the picture and phone overlay controls once the closing fade has left the screen. */
+  #teardown() {
+    this.#cancelTeardown?.();
+    this.#cancelTeardown = undefined;
     this.#stopControls?.();
     this.#stopControls = undefined;
     this.#picture?.remove();
     this.#picture = undefined;
     this.#handLayers();
-
-    this.#onUncovered();
-    this.#loading = undefined;
+    this.#surface.style.marginBlockEnd = "";
     this.#natural = { width: 0, height: 0 };
     this.#zoom?.whole();
     this.#message.hidden = true;
+  }
+
+  /** Waits for the closing fade to finish before tearing down, so nothing vanishes or jumps mid-fade. */
+  #deferTeardown() {
+    this.#cancelTeardown?.();
+    this.#cancelTeardown = undefined;
+
+    const wait = transitionTime(this.#dialog);
+
+    if (wait <= 0) {
+      this.#teardown();
+
+      return;
+    }
+
+    const dialog = this.#dialog;
+
+    const finish = () => {
+      if (!dialog.open) this.#teardown();
+    };
+
+    const onEnd = (event: TransitionEvent) => {
+      if (event.target !== dialog) return;
+
+      if (
+        event.propertyName === "display" ||
+        getComputedStyle(dialog).display === "none"
+      ) {
+        finish();
+      }
+    };
+
+    const timer = setTimeout(finish, wait + 50);
+
+    dialog.addEventListener("transitionend", onEnd);
+    dialog.addEventListener("transitioncancel", onEnd);
+
+    this.#cancelTeardown = () => {
+      clearTimeout(timer);
+      dialog.removeEventListener("transitionend", onEnd);
+      dialog.removeEventListener("transitioncancel", onEnd);
+    };
+  }
+
+  readonly #onClose = (event: Event) => {
+    // A `close` from an action's own overlay, such as a gw-popover, isn't its
+    // own, and a queued `close` after a quick reopen belongs to the old close
+    if (event.target !== this.#dialog || this.#dialog.open) return;
+
+    this.open = false;
+    document.removeEventListener("keydown", this.#onKeydown);
+    this.#clearLoad();
+    this.#loading = undefined;
+    this.#deferTeardown();
     this.dispatchEvent(new Event("close", { bubbles: true, composed: true }));
   };
 
@@ -1229,9 +1304,14 @@ export class GwImageViewer extends GwElement {
   override disconnectedCallback() {
     super.disconnectedCallback();
     document.removeEventListener("keydown", this.#onKeydown);
+    this.#clearLoad();
+
+    // A closing viewer has no fade left to wait for; an open one that's only
+    // being moved keeps its picture
+    if (this.#cancelTeardown !== undefined) this.#teardown();
+
     this.#stopControls?.();
     this.#stopControls = undefined;
-    this.#clearLoad();
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -1295,6 +1375,10 @@ export class GwImageViewer extends GwElement {
 
     if (this.open && !dialog.open) {
       opened = true;
+
+      // A reopen during the closing fade finishes the last one first
+      if (this.#cancelTeardown !== undefined) this.#teardown();
+
       this.#loading = undefined;
       this.#place();
       dialog.showModal();

@@ -35368,6 +35368,15 @@
             },
             {
               "kind": "field",
+              "name": "#cancelTeardown",
+              "privacy": "private",
+              "type": {
+                "text": "(() => void) | undefined"
+              },
+              "description": "Stops waiting for the closing fade to finish, without tearing down."
+            },
+            {
+              "kind": "field",
               "name": "#resize",
               "privacy": "private",
               "type": {
@@ -35633,6 +35642,18 @@
               "kind": "method",
               "name": "#save",
               "privacy": "private"
+            },
+            {
+              "kind": "method",
+              "name": "#teardown",
+              "privacy": "private",
+              "description": "Removes the picture and phone overlay controls once the closing fade has left the screen."
+            },
+            {
+              "kind": "method",
+              "name": "#deferTeardown",
+              "privacy": "private",
+              "description": "Waits for the closing fade to finish before tearing down, so nothing vanishes or jumps mid-fade."
             },
             {
               "kind": "field",
