@@ -586,10 +586,15 @@ const modes = [
   }
 
   /* A narrow phone takes the room the name needs from the controls, which are
-     then as wide as a mode */
+     then as wide as a mode, the theme's palette round like the rest */
   @media (width < 25.5rem) {
     :global(:where([data-blume-header]:has(.gw-theme-picker))) {
       --gw-docs-header-control: min(2rem, 10vw);
+    }
+
+    :global(:where(.gw-theme-picker .gw-select-trigger)) {
+      block-size: var(--gw-docs-header-control);
+      min-block-size: 0;
     }
   }
 
