@@ -1,33 +1,89 @@
 ---
 /**
- * `<HomeLook />`: the home page's changes to the stage, whose one frame holds
- * four views of the demo. It sits on the page with no box of its own, as tall
- * as the demo draws itself at each width, so nothing moves as it loads.
+ * `<HomeLook />`: the home page's changes to the landing parts. Its stage holds
+ * one frame with four views of the demo, which sits on the page with no box of
+ * its own, as tall as the demo draws itself at each width so nothing moves as
+ * it loads. The opening gets more room, and what follows it starts on the same
+ * left edge.
  */
 ---
 
 <style is:global>
-  /* The demo's own height at each width, measured from it */
+  .gw-landing {
+    margin-block-start: 0.5rem;
+  }
+
+  .gw-landing .gw-landing-head {
+    gap: 1rem 2.5rem;
+    margin-block-end: 1.75rem;
+  }
+
+  /* Narrow enough for the links to sit beside it on a wide screen */
+  .gw-landing .gw-landing-head h1 {
+    flex: 1 1 26rem;
+    max-inline-size: 20em;
+  }
+
+  /* The line about the demo belongs to the demo under it */
+  .gw-landing .gw-stage-status {
+    margin-block-end: 0.5rem;
+    font-size: 1.0625rem;
+  }
+
+  /* The sections under the opening, on its left edge */
+  :has(> .gw-landing) > .gw-landing ~ :not(style, script) {
+    margin-inline: max(0px, (100% - 76rem) / 2) auto;
+  }
+
+  :has(> .gw-landing) > .gw-landing ~ .gw-features {
+    max-inline-size: 76rem;
+  }
+
+  /* The demo's own height at each width, measured from it. A finger's larger
+     rows make it taller than a mouse's */
   .gw-landing [data-gw-stage] {
-    --gw-demo-stage-height: 37rem;
+    --gw-demo-stage-height: 39.75rem;
+  }
+
+  @media (pointer: coarse) {
+    .gw-landing [data-gw-stage] {
+      --gw-demo-stage-height: 48.25rem;
+    }
   }
 
   @media (width < 66rem) {
     .gw-landing [data-gw-stage] {
-      --gw-demo-stage-height: 49rem;
+      --gw-demo-stage-height: 56.25rem;
+    }
+  }
+
+  @media (width < 66rem) and (pointer: coarse) {
+    .gw-landing [data-gw-stage] {
+      --gw-demo-stage-height: 61.25rem;
     }
   }
 
   @media (width < 39rem) {
+    .gw-landing .gw-landing-head {
+      margin-block-end: 1.25rem;
+    }
+
     .gw-landing [data-gw-stage] {
       --gw-demo-stage-height: 41.5rem;
+    }
+  }
+
+  /* The narrowest phones give each action its own line */
+  @media (width < 21rem) {
+    .gw-landing [data-gw-stage] {
+      --gw-demo-stage-height: 47.5rem;
     }
   }
 
   /* Large text on a phone, where the views are one above the other */
   @media (width < 19rem) {
     .gw-landing [data-gw-stage] {
-      --gw-demo-stage-height: 81rem;
+      --gw-demo-stage-height: 88rem;
     }
   }
 
