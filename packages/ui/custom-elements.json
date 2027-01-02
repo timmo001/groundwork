@@ -8885,7 +8885,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "A site or app header pinned to the top of the page, with a brand, nav\nlinks and actions, full width with its content kept to the content width,\nor to the standard width `size` picks, matching `gw-page`'s. It's transparent at first, then gets a blurred surface and a bottom border\nonce the page scrolls, or once the element\n`reveal-after` names scrolls out of view, such as a hero. With\n`reveal-after` the brand stays hidden, taking no room, until then, so a\nlarge logo in the hero hands over to the small one in the bar. The nav\nslides over as it opens.\n\n`overlay` lays it over the top of the page rather than taking room, for a\npage that opens with a hero. Below `menu-below`, 600px wide by default,\nthe nav moves into a menu opened from a button, which closes on Esc, Back\n(where the browser has `CloseWatcher`, or in Groundwork's Android shell), a\nclick outside or a link. A clear scrim covers the page while it's open, so\nthat click only closes it, and nothing beneath reacts. With another overlay\nover it, that one closes first. Raise `menu-below`\nwhen the nav and actions need more room.\nWith no nav links there's no menu button, so a bar of only a brand and\nactions keeps its layout at every width.\n\nActions marked `data-overflow` fold into a menu when the row can't hold\neverything, so it stays one row with nothing clipped: one at a time, only as\nmany as needed. Those with a number, such as `data-overflow=\"1\"`, go first,\nthe lowest first, then those without one; among equals, the last first.\nThe number changes only when they fold: the bar and the menu keep the order\nthey're written in. The brand gives way before any does, so give it a\n`min-inline-size` to keep more of it. They go into `overflowMenu`, a\n`gw-menu-button` of yours, or without one, a More button after the actions.\nIt fits again by itself; call `fit()` when something changes size with\nnothing to show for it.",
+          "description": "A site or app header pinned to the top of the page, with a brand, nav\nlinks and actions, full width with its content kept to the content width,\nor to the standard width `size` picks, matching `gw-page`'s. It's transparent at first, then gets a blurred surface and a bottom border\nonce the page scrolls, or once the element\n`reveal-after` names scrolls out of view, such as a hero. With\n`reveal-after` the brand stays hidden, taking no room, until then, so a\nlarge logo in the hero hands over to the small one in the bar. The nav\nslides over as it opens.\n\n`overlay` lays it over the top of the page rather than taking room, for a\npage that opens with a hero. Below `menu-below`, 600px wide by default,\nthe nav moves into a menu opened from a button, which closes on Esc, Back\n(where the browser has `CloseWatcher`, or in Groundwork's Android shell), a\nclick outside or a link. A clear scrim covers the page while it's open, so\nthat click only closes it, and nothing beneath reacts. With another overlay\nover it, that one closes first. Raise `menu-below`\nwhen the nav and actions need more room.\nWith no nav links there's no menu button, so a bar of only a brand and\nactions keeps its layout at every width.\n\nActions marked `data-overflow` fold into a menu when the row can't hold\neverything, so it stays one row with nothing clipped: one at a time, the\nlast first, only as many as needed. The brand gives way before any does, so\ngive it a `min-inline-size` to keep more of it. They go into `overflowMenu`,\na `gw-menu-button` of yours, or without one, a More button after the\nactions. It fits again by itself; call `fit()` when something changes size\nwith nothing to show for it.",
           "name": "GwAppBar",
           "cssProperties": [
             {
@@ -8957,7 +8957,7 @@
               "name": ""
             },
             {
-              "description": "Icon links and buttons at the end. One marked `data-overflow` may fold into a menu, and a whole number from 1 in it sets when.",
+              "description": "Icon links and buttons at the end. One marked `data-overflow` may fold into a menu.",
               "name": "actions"
             },
             {
@@ -9470,7 +9470,7 @@
                   }
                 }
               ],
-              "description": "Folds the fewest of `showing`, in their fold order, that leave nothing\nclipped, and returns them as written. It starts from as many as are folded\nnow."
+              "description": "Folds the fewest of `showing`, the last first, that leave nothing clipped,\nand returns them. It starts from as many as are folded now."
             },
             {
               "kind": "method",
