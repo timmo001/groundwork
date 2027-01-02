@@ -119,10 +119,10 @@ it, and Esc drops it. Nothing is kept until the comment has something in it.
 
 A kept box gets its handles back when its mark or words are pressed or
 focused. Drag inside it to move it, or a corner to size it, where its mark is
-one of the corners. The arrows move it too, from its words. A sent comment
-stays where it was made and can't be moved. Where two marks would cover each
-other, one sits beside its corner, and the one under the pointer or in focus
-comes to the front.
+one of the corners. The arrows move it too, from its words. A sent comment, or
+one that couldn't be placed, stays where it was made and can't be moved. Where
+two marks would cover each other, one sits beside its corner, and the one under
+the pointer or in focus comes to the front.
 
 A long press and a right click on the picture stay the page's own. Set
 `disabled` to take the comments away.
@@ -146,6 +146,12 @@ step out of the column while the card has them. A thumbs up with nothing typed
 says so beside its thumb. Sending, sent, couldn't send and couldn't place are
 said under the words, and a comment that couldn't be placed comes after the
 others, as it has no box to be level with.
+
+Where there's a column, the card of a comment that has words opens over them in
+it, its top level with theirs, however it was opened. It's wider than the column
+and grows away from the picture, covering it only where the window leaves no
+other room. A new comment still opens beside its mark, as do comments under a
+narrow picture and over a viewer's, and on a phone the card is a sheet.
 
 `--gw-annotation-picture-words-width` sets the column's width, and
 `::part(word)` and `::part(word-text)` style the words.
@@ -221,6 +227,10 @@ await session.start({
 ```
 
 The store needs `effect`, an optional peer dependency. The elements don't.
+
+Where you show each comment's words beside what it marks, `over: (id) => element`
+opens the card of one already written over them, top level with theirs, rather
+than beside its mark.
 
 ### Where a comment points
 

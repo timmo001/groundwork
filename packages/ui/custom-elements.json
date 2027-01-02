@@ -682,7 +682,7 @@
           "name": "annotationSession",
           "parameters": [
             {
-              "name": "{\n  store,\n  card,\n  bar,\n  send,\n  draw,\n  anchor,\n  focus,\n  reveal,\n  discarded,\n}",
+              "name": "{\n  store,\n  card,\n  bar,\n  send,\n  draw,\n  anchor,\n  focus,\n  over,\n  reveal,\n  discarded,\n}",
               "type": {
                 "text": "AnnotationSessionOptions"
               }
@@ -1202,7 +1202,7 @@
         {
           "kind": "variable",
           "name": "wordsStyles",
-          "default": "css` .words { --color: var(--gw-annotation-color, #3f62ae); margin: 0; padding: 0; list-style: none; font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s, 0.875rem); line-height: 1.35; text-align: start; } .words[data-mode=\"beside\"], .words[data-mode=\"bubble\"] { position: absolute; inset: 0; pointer-events: none; z-index: 2; } [data-mode=\"beside\"] li, [data-mode=\"bubble\"] li { position: absolute; top: 0; left: 0; } [data-mode=\"beside\"] li { width: var(--gw-annotation-picture-words-width, 16rem); } [data-mode=\"bubble\"] li { width: max-content; } .words[data-mode=\"under\"] { display: grid; gap: 0.125rem; margin-block-start: var(--gw-space-2, 0.5rem); } .words[hidden], .words li[hidden], .words .word [hidden] { display: none; } .word { position: relative; box-sizing: border-box; display: flex; align-items: flex-start; gap: 0.5rem; width: 100%; min-height: var(--gw-target-min, 2.25rem); margin: 0; padding: 0.5rem 0.625rem; border: 1px solid var(--gw-color-border-quiet, rgb(127 127 127 / 0.35)); border-radius: 0.5rem; background: var(--gw-color-surface-overlay, #fff); box-shadow: var(--gw-shadow-s, 0 1px 2px rgb(16 20 28 / 0.06)); color: var(--gw-color-text-primary, #222); font: inherit; text-align: start; cursor: pointer; pointer-events: auto; scroll-margin-block: var(--gw-space-8) 6rem; } [data-mode=\"under\"] .word { border-color: transparent; background: transparent; box-shadow: none; } [data-mode=\"bubble\"] .word { gap: 0.35rem; min-height: 0; padding: 0.125rem 0.5rem; border-color: var(--color); box-shadow: 0 1px 4px rgb(8 14 34 / 0.25); } /* A finger's hit area reaches the theme's least, without growing a bubble */ [data-mode=\"bubble\"] .word::after { content: \"\"; position: absolute; inset: min(0px, (100% - var(--gw-target-min, 0px)) / 2); } .word:focus-visible { outline: var(--gw-focus-width, 2px) solid var(--gw-color-focus, #000); outline-offset: 2px; } /* No box to be level with */ .word[data-unplaced] { border-style: dashed; border-color: var(--gw-color-border-strong, rgb(127 127 127 / 0.8)); } .word[data-lit] { border-color: var(--color); background: color-mix( in srgb, var(--color) 10%, var(--gw-color-surface-overlay, #fff) ); } /* Its words are in the card meanwhile, and its place is kept */ [data-mode=\"beside\"] .word[data-editing]:not(:focus-visible) { opacity: 0; pointer-events: none; } .word gw-annotation-mark { --gw-annotation-mark-halo: transparent; --gw-annotation-mark-size: 1.5rem; } .body { display: grid; flex: 1; min-width: 0; align-self: center; gap: 0.125rem; } .line { display: flex; gap: 0.35rem; min-width: 0; } .word svg { width: 1.1em; height: 1.1em; flex: none; fill: var(--color); margin-block-start: 0.1em; } .text { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; /* Each comment reads in its own direction */ unicode-bidi: plaintext; } [data-mode=\"beside\"] .text, [data-mode=\"bubble\"] .text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 4); } .word[data-empty] .text { color: var(--gw-color-text-secondary, #555); font-style: italic; } .state { display: block; color: var(--gw-color-text-secondary, #555); font-weight: var(--gw-font-weight-strong, 600); } .state::first-letter { text-transform: uppercase; } [data-mode=\"bubble\"] .state { display: none; } @media (forced-colors: active) { .word { border-color: CanvasText !important; } .word[data-lit] { border-color: Highlight !important; border-width: 2px; } .word svg { fill: currentcolor; } } `"
+          "default": "css` .words { --color: var(--gw-annotation-color, #3f62ae); margin: 0; padding: 0; list-style: none; font-family: var(--gw-font-sans); font-size: var(--gw-font-size-s, 0.875rem); line-height: 1.35; text-align: start; } .words[data-mode=\"beside\"], .words[data-mode=\"bubble\"] { position: absolute; inset: 0; pointer-events: none; z-index: 2; } [data-mode=\"beside\"] li, [data-mode=\"bubble\"] li { position: absolute; top: 0; left: 0; } [data-mode=\"beside\"] li { width: var(--gw-annotation-picture-words-width, 16rem); } [data-mode=\"bubble\"] li { width: max-content; } .words[data-mode=\"under\"] { display: grid; gap: 0.125rem; margin-block-start: var(--gw-space-2, 0.5rem); } .words[hidden], .words li[hidden], .words .word [hidden] { display: none; } .word { position: relative; box-sizing: border-box; display: flex; align-items: flex-start; /* A number's state sign reaches 0.5rem past it */ gap: 0.75rem; width: 100%; min-height: var(--gw-target-min, 2.25rem); margin: 0; padding: 0.5rem 0.625rem; border: 1px solid var(--gw-color-border-quiet, rgb(127 127 127 / 0.35)); border-radius: 0.5rem; background: var(--gw-color-surface-overlay, #fff); box-shadow: var(--gw-shadow-s, 0 1px 2px rgb(16 20 28 / 0.06)); /* A little past the theme's text, which on some themes falls short of 4.5:1 here, most of all when lit */ color: color-mix( in srgb, var(--gw-color-text-primary, #222) 85%, CanvasText ); font: inherit; text-align: start; cursor: pointer; pointer-events: auto; scroll-margin-block: var(--gw-space-8) 6rem; } [data-mode=\"under\"] .word { border-color: transparent; background: transparent; box-shadow: none; } [data-mode=\"bubble\"] .word { gap: 0.35rem; min-height: 0; padding: 0.125rem 0.5rem; border-color: var(--color); box-shadow: 0 1px 4px rgb(8 14 34 / 0.25); } /* A finger's hit area reaches the theme's least, without growing a bubble */ [data-mode=\"bubble\"] .word::after { content: \"\"; position: absolute; inset: min(0px, (100% - var(--gw-target-min, 0px)) / 2); } .word:focus-visible { outline: var(--gw-focus-width, 2px) solid var(--gw-color-focus, #000); outline-offset: 2px; } /* No box to be level with */ .word[data-unplaced] { border-style: dashed; border-color: var(--gw-color-border-strong, rgb(127 127 127 / 0.8)); } .word[data-lit] { border-color: var(--color); background: color-mix( in srgb, var(--color) 10%, var(--gw-color-surface-overlay, #fff) ); } /* Its words are in the card meanwhile, and its place is kept */ [data-mode=\"beside\"] .word[data-editing]:not(:focus-visible) { opacity: 0; pointer-events: none; } .word gw-annotation-mark { --gw-annotation-mark-halo: transparent; --gw-annotation-mark-size: 1.5rem; } /* A bubble is tight, so only a number with a sign takes more room */ [data-mode=\"bubble\"] .word gw-annotation-mark[state]:not([state=\"draft\"]) { margin-inline-end: 0.35rem; } .body { display: grid; flex: 1; min-width: 0; align-self: center; gap: 0.125rem; } .line { display: flex; gap: 0.35rem; min-width: 0; } .word svg { width: 1.1em; height: 1.1em; flex: none; fill: var(--color); margin-block-start: 0.1em; } .text { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; /* Each comment reads in its own direction */ unicode-bidi: plaintext; } [data-mode=\"beside\"] .text, [data-mode=\"bubble\"] .text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 4); } /* The words' own color: a quieter one falls short on some themes */ .word[data-empty] .text { font-style: italic; } .state { display: block; font-weight: var(--gw-font-weight-strong, 600); } .state::first-letter { text-transform: uppercase; } [data-mode=\"bubble\"] .state { display: none; } @media (forced-colors: active) { .word { border-color: CanvasText !important; } .word[data-lit] { border-color: Highlight !important; border-width: 2px; } .word svg { fill: currentcolor; } } `"
         },
         {
           "kind": "class",
@@ -1270,6 +1270,24 @@
                 }
               ],
               "description": "A comment's words, where they're the stop for it rather than its mark."
+            },
+            {
+              "kind": "method",
+              "name": "beside",
+              "return": {
+                "type": {
+                  "text": "HTMLButtonElement | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A comment's words in the column, when it has some."
             },
             {
               "kind": "field",
@@ -5736,7 +5754,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, styles, css` gw-popover { --gw-popover-width: var(--gw-annotation-card-width, 20rem); /* Light, so the mark and what's around it stay readable */ --gw-popover-backdrop: rgb(0 0 0 / 15%); /* Room over the sheet for the mark, at any text size */ --gw-adaptive-sheet-top-gap: calc( var(--gw-annotation-mark-size, 1.5rem) + 1.5rem ); } gw-button { --gw-button-scale: var(--gw-annotation-card-button-scale, 1); } /* Clear of a badge centred on the edge it opens beside, where it isn't a sheet */ @media (min-width: 600px) and (min-height: 500px) { gw-popover[data-beside] { --gw-popover-gap: calc( var(--gw-annotation-mark-size, 1.5rem) / 2 + var(--gw-space-2) ); } gw-popover[data-beside]::part(surface) { margin-inline: var(--gw-popover-gap); } } `, ]",
+              "default": "[ base, styles, css` gw-popover { --gw-popover-width: var(--gw-annotation-card-width, 20rem); /* Light, so the mark and what's around it stay readable */ --gw-popover-backdrop: rgb(0 0 0 / 15%); /* Room over the sheet for the mark, at any text size */ --gw-adaptive-sheet-top-gap: calc( var(--gw-annotation-mark-size, 1.5rem) + 1.5rem ); } gw-button { --gw-button-scale: var(--gw-annotation-card-button-scale, 1); } /* Clear of a badge centred on the edge it opens beside, where it isn't a sheet */ @media (min-width: 600px) and (min-height: 500px) { gw-popover[data-beside] { --gw-popover-gap: calc( var(--gw-annotation-mark-size, 1.5rem) / 2 + var(--gw-space-2) ); } gw-popover[data-beside]::part(surface) { margin-inline: var(--gw-popover-gap); } } /* Over a comment's words, top level with them, growing away from the picture, and back over it only as far as the window's edge makes it */ gw-popover[data-over]::part(surface) { position-anchor: auto; position-area: none; position-try-fallbacks: none; inset: auto; margin: 0; top: max( 8px, min(anchor(top), 100% - 8px - var(--over-height, 0px)) ); inset-inline-start: max( 8px, min( anchor(self-start), 100% - 8px - min(var(--gw-popover-width), 100vw - 16px) ) ); max-height: calc(100dvh - 16px); } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -5916,6 +5934,14 @@
             },
             {
               "kind": "field",
+              "name": "#over",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              }
+            },
+            {
+              "kind": "field",
               "name": "#back",
               "privacy": "private",
               "type": {
@@ -5978,9 +6004,21 @@
                   "type": {
                     "text": "HTMLElement"
                   }
+                },
+                {
+                  "name": "over",
+                  "optional": true,
+                  "type": {
+                    "text": "Element"
+                  }
                 }
               ],
-              "description": "Opens it for `comment`, beside `anchor`, its mark or what's marked, or\nin the middle. Closing it focuses `back`, when that isn't the anchor."
+              "description": "Opens it for `comment`, beside `anchor`, its mark or what's marked, or\nin the middle. With `over`, its words, it opens over them, top level with\nthem, unless it's a sheet or `--gw-annotation-card-position-area` is set.\nClosing it focuses `back`, when that isn't the anchor."
+            },
+            {
+              "kind": "method",
+              "name": "#lean",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -6072,6 +6110,11 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#area",
+              "privacy": "private"
             },
             {
               "kind": "method",
@@ -7175,7 +7218,7 @@
               "name": "--gw-annotation-picture-halo"
             },
             {
-              "description": "A box's corners. Defaults to `0.5rem`.",
+              "description": "The corners of the `<img>` and of a box. Defaults to `0.5rem`.",
               "name": "--gw-annotation-picture-radius"
             },
             {
@@ -7536,6 +7579,15 @@
             },
             {
               "kind": "field",
+              "name": "#source",
+              "privacy": "private",
+              "type": {
+                "text": "string"
+              },
+              "default": "\"\""
+            },
+            {
+              "kind": "field",
               "name": "#here",
               "privacy": "private",
               "readonly": true
@@ -7786,6 +7838,24 @@
             },
             {
               "kind": "method",
+              "name": "wordsOf",
+              "return": {
+                "type": {
+                  "text": "HTMLElement | undefined"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "A comment's words in the column beside the picture, which its card opens\nover, or `undefined` with no column or no words yet."
+            },
+            {
+              "kind": "method",
               "name": "stopOf",
               "return": {
                 "type": {
@@ -7897,6 +7967,37 @@
                   "name": "comment",
                   "type": {
                     "text": "Comment"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#changeable",
+              "privacy": "private",
+              "return": {
+                "type": {
+                  "text": "comment is Comment"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment | undefined"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#comment",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string | undefined"
                   }
                 }
               ]

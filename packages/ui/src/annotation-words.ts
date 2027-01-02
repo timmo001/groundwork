@@ -306,6 +306,13 @@ export class Words {
       : this.#words.get(id)?.button;
   }
 
+  /** A comment's words in the column, when it has some. */
+  beside(id: string): HTMLButtonElement | undefined {
+    const button = this.#mode === "beside" ? this.stop(id) : undefined;
+
+    return button?.hasAttribute("data-empty") ? undefined : button;
+  }
+
   get shown() {
     return !this.element.hidden;
   }

@@ -115,6 +115,8 @@ export const pictureAnnotations = ({
         ?.reveal(comment);
     },
     anchor: (id) => showing(id)?.boxOf(id),
+    over: (id) =>
+      pictures.map((picture) => picture.wordsOf(id)).find((words) => words),
     focus: (id) =>
       pictures.map((picture) => picture.stopOf(id)).find((stop) => stop),
     discarded: () => last?.focus(),

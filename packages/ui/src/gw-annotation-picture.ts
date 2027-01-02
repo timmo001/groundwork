@@ -633,6 +633,14 @@ export class GwAnnotationPicture extends GwElement {
   }
 
   /**
+   * A comment's words in the column beside the picture, which its card opens
+   * over, or `undefined` with no column or no words yet.
+   */
+  wordsOf(id: string): HTMLElement | undefined {
+    return this.#words.beside(id);
+  }
+
+  /**
    * What takes the focus for a comment here: its words, or where those don't
    * show, its mark.
    */

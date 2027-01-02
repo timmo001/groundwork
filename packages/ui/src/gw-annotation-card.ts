@@ -192,6 +192,28 @@ export class GwAnnotationCard extends GwElement {
           margin-inline: var(--gw-popover-gap);
         }
       }
+
+      /* Over a comment's words, top level with them, growing away from the
+         picture, and back over it only as far as the window's edge makes it */
+      gw-popover[data-over]::part(surface) {
+        position-anchor: auto;
+        position-area: none;
+        position-try-fallbacks: none;
+        inset: auto;
+        margin: 0;
+        top: max(
+          8px,
+          min(anchor(top), 100% - 8px - var(--over-height, 0px))
+        );
+        inset-inline-start: max(
+          8px,
+          min(
+            anchor(self-start),
+            100% - 8px - min(var(--gw-popover-width), 100vw - 16px)
+          )
+        );
+        max-height: calc(100dvh - 16px);
+      }
     `,
   ];
 
@@ -262,6 +284,7 @@ export class GwAnnotationCard extends GwElement {
   );
 
   #anchor: Element | undefined;
+  #over: Element | undefined;
 
   #back: HTMLElement | undefined;
 
@@ -302,15 +325,16 @@ export class GwAnnotationCard extends GwElement {
 
   /**
    * Opens it for `comment`, beside `anchor`, its mark or what's marked, or
-   * in the middle. Closing it focuses `back`, when that isn't the anchor.
+   * in the middle. With `over`, its words, it opens over them, top level with
+   * them, unless it's a sheet or `--gw-annotation-card-position-area` is set.
+   * Closing it focuses `back`, when that isn't the anchor.
    */
-  async show(anchor?: Element, back?: HTMLElement) {
+  async show(anchor?: Element, back?: HTMLElement, over?: Element) {
     this.#anchor = anchor;
     this.#back = back;
+    this.#over = this.#area() === "" ? over : undefined;
     await this.updateComplete;
     await this.#field.updateComplete;
-
-    this.#popover.toggleAttribute("data-beside", anchor !== undefined);
 
     if (anchor !== undefined) {
       this.#popover.style.setProperty(
@@ -319,9 +343,30 @@ export class GwAnnotationCard extends GwElement {
       );
     }
 
-    this.#popover.show(anchor);
+    this.#popover.show(this.#over ?? anchor);
+    this.#lean();
     await this.#popover.updateComplete;
     this.#follow();
+  }
+
+  // Over its words, beside its mark, or, as a sheet, neither
+  #lean() {
+    const surface = this.#surface;
+    const over =
+      this.#over !== undefined && surface?.dataset["placement"] === "below";
+
+    this.#popover.toggleAttribute("data-over", over);
+    this.#popover.toggleAttribute(
+      "data-beside",
+      !over && this.#anchor !== undefined,
+    );
+
+    if (over) {
+      this.#popover.style.setProperty(
+        "--over-height",
+        `${surface.offsetHeight}px`,
+      );
+    }
   }
 
   close() {
@@ -447,12 +492,16 @@ export class GwAnnotationCard extends GwElement {
     this.dispatchEvent(event);
   }
 
+  #area() {
+    return getComputedStyle(this)
+      .getPropertyValue("--gw-annotation-card-position-area")
+      .trim();
+  }
+
   // The side with room for it: the end first, then the start, then under or
   // over, and over the middle of what's too big to leave any
   #side(anchor: Element) {
-    const own = getComputedStyle(this)
-      .getPropertyValue("--gw-annotation-card-position-area")
-      .trim();
+    const own = this.#area();
 
     if (own !== "") return own;
 
@@ -509,7 +558,10 @@ export class GwAnnotationCard extends GwElement {
 
     const reveal = () => {
       requestAnimationFrame(() => {
-        if (!signal.aborted) this.#reveal(surface);
+        if (signal.aborted) return;
+
+        this.#lean();
+        this.#reveal(surface);
       });
     };
 

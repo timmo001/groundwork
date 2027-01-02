@@ -36,6 +36,11 @@ export interface AnnotationSessionOptions {
    */
   readonly focus?: (id: string) => HTMLElement | null | undefined;
   /**
+   * A comment's own words, where they show, which the card of one already
+   * written opens over rather than beside `anchor`.
+   */
+  readonly over?: (id: string) => Element | null | undefined;
+  /**
    * Brings a comment's mark into what's shown before its card opens, such as
    * by turning to its picture.
    */
@@ -59,6 +64,7 @@ export const annotationSession = ({
   draw,
   anchor,
   focus,
+  over,
   reveal,
   discarded,
 }: AnnotationSessionOptions) => {
@@ -144,12 +150,18 @@ export const annotationSession = ({
         : (shown().find(({ id }) => id === wanted.id) ?? wanted);
 
     const at = anchor(comment.id) ?? undefined;
+    // A new one opens beside its mark, whatever was typed to start it
+    const words =
+      pending?.comment.id === comment.id
+        ? undefined
+        : (over?.(comment.id) ?? undefined);
 
     card.comment = comment;
     card.unplaced = store.unplaced.has(comment.id);
     card.crop = store.pictures(comment.id)?.crop;
     at?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    await card.show(at, focus?.(comment.id) ?? undefined);
+    words?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    await card.show(at, focus?.(comment.id) ?? undefined, words);
   };
 
   store.addEventListener("change", () => void render(), { signal });
