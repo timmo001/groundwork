@@ -83,10 +83,10 @@ const moreIcon =
  * `scheme`: the modes outside it, Auto among them, show but can't be picked,
  * and `cycle` skips them.
  *
- * In the popover or its sheet, the modes show their names while every one
- * fits on one line, then only their icons, with the names kept for screen
- * readers and tooltips, and whatever even the icons leave no room for is in a
- * More menu.
+ * In the popover, its sheet or `inline`, the modes show their names while
+ * every one fits on one line, then only their icons, with the names kept for
+ * screen readers and tooltips, and whatever even the icons leave no room for
+ * is in a More menu.
  *
  * @element gw-theme-picker
  * @summary The page's mode, theme and import, in place or in a popover.
@@ -200,17 +200,20 @@ export class GwThemePicker extends GwElement {
       }
 
       /* One wrapping row: the controls, then Reset and Import. The host is
-         the flex container, so a page can set its justify-content */
+         the flex container, so a page can set its justify-content. It and
+         the controls shrink to the room there is, which folds the mode */
       :host([layout="inline"]) {
         display: flex;
         flex-wrap: wrap;
         gap: var(--gw-space-4);
         align-items: center;
+        min-inline-size: 0;
       }
 
       :host([layout="inline"]) .controls {
         flex-flow: row wrap;
         align-items: center;
+        min-inline-size: 0;
         margin-block-start: 0;
       }
 
@@ -516,13 +519,14 @@ export class GwThemePicker extends GwElement {
       this.#controls.prepend(this.#theme);
     }
 
-    // In the popover, `#fitWords` picks between words and icons, and More
-    // takes what even the icons leave no room for
+    // In the popover and inline, `#fitWords` picks between words and icons,
+    // and More takes what even the icons leave no room for
     const popover = this.layout === "popover" || (auto && !mode);
+    const fitted = popover || this.layout === "inline";
 
-    this.#mode.overflow = popover;
+    this.#mode.overflow = fitted;
 
-    if (popover) void this.#fitWords();
+    if (fitted) void this.#fitWords();
     else this.#mode.labels = mode ? "hide" : "show";
 
     this.#theme.inlineLabel = theme;
@@ -546,9 +550,9 @@ export class GwThemePicker extends GwElement {
   }
 
   /**
-   * While the popover shows the mode, keeps its words if every option fits on
-   * one line, and only the icons if not. It measures with the words showing,
-   * since a `fit` popover shrinks to the icons.
+   * While the popover or `inline` shows the mode, keeps its words if every
+   * option fits on one line, and only the icons if not. It measures with the
+   * words showing, since a `fit` popover shrinks to the icons.
    */
   async #fitWords() {
     const mode = this.#mode;
@@ -589,7 +593,8 @@ export class GwThemePicker extends GwElement {
     });
   };
 
-  // The mode's height follows the text size, and the controls the popover's width
+  // The mode's height follows the text size, and the controls the popover's
+  // width; the host's is the room `inline` has
   readonly #wordsResize = new ResizeObserver(this.#scheduleWords);
 
   /** Whether nothing's left for the menu: Reset and Import are both left out. */
@@ -677,6 +682,7 @@ export class GwThemePicker extends GwElement {
   override connectedCallback() {
     super.connectedCallback();
     this.#resize.observe(this);
+    this.#wordsResize.observe(this);
     this.#wordsResize.observe(this.#mode);
     this.#wordsResize.observe(this.#controls);
     window.addEventListener("resize", this.#scheduleWords);
