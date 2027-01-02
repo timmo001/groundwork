@@ -2713,6 +2713,20 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds."
+            },
+            {
+              "kind": "method",
               "name": "create",
               "privacy": "protected",
               "parameters": [
@@ -3269,6 +3283,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -4081,6 +4113,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -4670,6 +4720,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -5449,6 +5517,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -6409,6 +6495,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -7038,6 +7142,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -8646,6 +8768,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -9802,6 +9942,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -10379,6 +10537,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -10859,6 +11035,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -11662,6 +11856,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -12571,6 +12783,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -13368,6 +13598,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -13906,6 +14154,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -14492,6 +14758,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -15068,6 +15352,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -16059,6 +16361,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -16929,6 +17249,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -17586,6 +17924,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -18649,6 +19005,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -19415,6 +19789,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -20425,6 +20817,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -21220,6 +21630,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -21694,6 +22122,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -22252,6 +22698,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -23292,6 +23756,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -24117,6 +24599,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -24781,6 +25281,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -25692,6 +26210,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -27044,6 +27580,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -27523,6 +28077,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -28914,6 +29486,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -29624,6 +30214,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -30085,6 +30693,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30729,6 +31355,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -31223,6 +31867,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -31646,6 +32308,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -32764,6 +33444,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -33589,6 +34287,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -34141,6 +34857,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -34766,6 +35500,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -35933,6 +36685,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -36842,6 +37612,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -37558,6 +38346,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -37967,6 +38773,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -38787,6 +39611,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -39385,6 +40227,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -40147,6 +41007,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -41141,6 +42019,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -41944,6 +42840,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -42910,6 +43824,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -43543,6 +44475,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -44091,6 +45041,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -45528,6 +46496,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -46213,6 +47199,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -46990,6 +47994,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -48148,6 +49170,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -48783,6 +49823,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -49351,6 +50409,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -50352,6 +51428,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -50922,6 +52016,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -51474,6 +52586,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -52408,6 +53538,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -53479,6 +54627,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -54283,6 +55449,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -55239,6 +56423,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -56013,6 +57215,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -56437,6 +57657,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "create",
               "privacy": "protected",
               "parameters": [
@@ -56823,6 +58061,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -57225,6 +58481,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "create",
               "privacy": "protected",
               "parameters": [
@@ -57602,6 +58876,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -58511,6 +59803,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -59009,6 +60319,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -59651,6 +60979,25 @@
             },
             {
               "kind": "field",
+              "name": "#sizeGiven",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the app has set `size` since the last update, even to what it was,\nand whether the layout is setting it itself."
+            },
+            {
+              "kind": "field",
+              "name": "#sizing",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
+            },
+            {
+              "kind": "field",
               "name": "#opener",
               "privacy": "private",
               "type": {
@@ -59820,6 +61167,38 @@
                 }
               ],
               "description": "Takes a size someone settled on, or `undefined` for the default, and keeps it."
+            },
+            {
+              "kind": "method",
+              "name": "#show",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "size",
+                  "type": {
+                    "text": "number | undefined"
+                  }
+                }
+              ],
+              "description": "Sets `size` to what's drawn, which isn't the app setting it."
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
             },
             {
               "kind": "method",
@@ -61029,6 +62408,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -61854,6 +63251,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -64572,6 +65987,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -65466,6 +66899,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -66414,6 +67865,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -67165,6 +68634,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -68439,6 +69926,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -69351,6 +70856,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -71543,6 +73066,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "update",
               "privacy": "protected",
               "parameters": [
@@ -71927,6 +73468,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -72518,6 +74077,24 @@
             },
             {
               "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
               "name": "#flush",
               "privacy": "private",
               "inheritedFrom": {
@@ -72934,6 +74511,24 @@
                 }
               ],
               "description": "Asks for an update with the given properties marked as changed.",
+              "inheritedFrom": {
+                "name": "GwElement",
+                "module": "src/element.ts"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "propertySet",
+              "privacy": "protected",
+              "parameters": [
+                {
+                  "name": "_name",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "Runs as a property is set, even to what it already holds.",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"

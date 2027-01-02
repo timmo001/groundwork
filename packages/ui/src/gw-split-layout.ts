@@ -580,6 +580,14 @@ export class GwSplitLayout extends GwElement {
   /** The `size` last matched to `#chosen`, to tell one the app set. */
   #sized: number | undefined;
 
+  /**
+   * Whether the app has set `size` since the last update, even to what it was,
+   * and whether the layout is setting it itself.
+   */
+  #sizeGiven = false;
+
+  #sizing = false;
+
   /** What was last used in the list, to give the focus back to, innermost first. */
   #opener: HTMLElement[] = [];
 
@@ -789,7 +797,7 @@ export class GwSplitLayout extends GwElement {
     if (size === undefined) delete this.#chosen[side];
     else this.#chosen[side] = size;
 
-    this.size = size;
+    this.#show(size);
     this.#sized = size;
 
     if (this.storageKey !== "") {
@@ -813,6 +821,21 @@ export class GwSplitLayout extends GwElement {
         composed: true,
       }),
     );
+  }
+
+  /** Sets `size` to what's drawn, which isn't the app setting it. */
+  #show(size: number | undefined) {
+    this.#sizing = true;
+    this.size = size;
+    this.#sizing = false;
+  }
+
+  protected override propertySet(name: string) {
+    if (name !== "size" || this.#sizing) return;
+
+    this.#sizeGiven = true;
+    // The same value asks for no update of its own
+    this.requestUpdate(name);
   }
 
   /** Puts back what was kept under `storage-key`. */
@@ -1315,15 +1338,25 @@ export class GwSplitLayout extends GwElement {
 
     const side = this.#side;
 
+    // Set along with `stacked`, it's for the way the panes now run, even
+    // where it's what the other way had
+    const given =
+      this.#sizeGiven &&
+      changed.has("stacked") &&
+      this.size !== undefined &&
+      this.size > 0;
+
+    this.#sizeGiven = false;
+
     // One the app set is used but not kept
-    if (this.size !== this.#sized) {
+    if (this.size !== this.#sized || given) {
       if (this.size !== undefined && this.size > 0) {
         this.#chosen[side] = this.size;
       } else delete this.#chosen[side];
     }
 
     this.#sized = this.#chosen[side];
-    this.size = this.#sized;
+    this.#show(this.#sized);
 
     this.#list.setAttribute("aria-label", this.listLabel);
     this.#detail.setAttribute("aria-label", this.detailLabel);
