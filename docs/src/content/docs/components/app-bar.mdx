@@ -22,8 +22,10 @@ description: A header pinned to the top of the page, with a brand, navigation th
 
 A site or app header pinned to the top of the page: a brand in the `brand` slot, nav links in the default slot and icon buttons in `actions`. It runs the full width of the page with its content kept to `--gw-content-width`, or the [standard width](#lining-up-with-the-page) its `size` picks, and stays transparent until the page scrolls. Then it gets a blurred surface and a bottom border, and sets `floating`.
 
+A bar that is the page's own header takes `role="banner"`, once per page, so screen readers find it as one. Leave the role off a bar already inside a page-level `<header>`, which gives that landmark itself.
+
 ```html
-<gw-app-bar>
+<gw-app-bar role="banner">
   <strong slot="brand">Groundwork</strong>
   <gw-button variant="neutral" appearance="plain" href="/components">Components</gw-button>
   <gw-button variant="neutral" appearance="plain" href="/design/themes">Themes</gw-button>
