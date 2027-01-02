@@ -41,7 +41,6 @@ import { dismissOnPress, watchCloseRequests } from "./scrim.js";
 import { base } from "./styles.js";
 import { onSwipe } from "./swipe.js";
 
-/** One picture for `gw-image-viewer`. */
 /** Detail of `gw-image-press`: a press on the picture that didn't move. */
 export interface PicturePress {
   readonly clientX: number;
@@ -49,6 +48,7 @@ export interface PicturePress {
   readonly pointerType: string;
 }
 
+/** One picture for `gw-image-viewer`. */
 export interface GwImage {
   /** Where the picture comes from: a `data:`, `blob:` or `http(s):` address. */
   readonly src: string;
