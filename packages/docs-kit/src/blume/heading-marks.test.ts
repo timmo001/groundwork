@@ -32,4 +32,60 @@ describe("withoutHeadingMarks", () => {
 
     expect(withoutHeadingMarks(markdown)).toBe(markdown);
   });
+
+  test("ignores inline triple-backtick spans and 4-space indented fences", () => {
+    const markdown = [
+      "```inline```",
+      "## After inline [#after-inline]",
+      "```a`b",
+      "## After bad info [#after-bad-info]",
+      "    ```",
+      "## After 4-space [#after-4-space]",
+      "\t```",
+      "## After tab [#after-tab]",
+    ].join("\n");
+
+    expect(withoutHeadingMarks(markdown)).toBe(
+      [
+        "```inline```",
+        "## After inline",
+        "```a`b",
+        "## After bad info",
+        "    ```",
+        "## After 4-space",
+        "\t```",
+        "## After tab",
+      ].join("\n"),
+    );
+  });
+
+  test("respects CommonMark fence indentation and closing fences", () => {
+    const markdown = [
+      "   ```md",
+      "## Inside [#inside]",
+      "    ```",
+      "## Still inside [#still-inside]",
+      "``` extra",
+      "## Also inside [#also-inside]",
+      "~~~",
+      "## Wrong char [#wrong-char]",
+      "   ```   ",
+      "## Outside [#outside]",
+    ].join("\n");
+
+    expect(withoutHeadingMarks(markdown)).toBe(
+      [
+        "   ```md",
+        "## Inside [#inside]",
+        "    ```",
+        "## Still inside [#still-inside]",
+        "``` extra",
+        "## Also inside [#also-inside]",
+        "~~~",
+        "## Wrong char [#wrong-char]",
+        "   ```   ",
+        "## Outside",
+      ].join("\n"),
+    );
+  });
 });

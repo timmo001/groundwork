@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import type { BlumeConfig } from "blume";
 
-const fence = /^[ \t]*(?:>[ \t]*)*(?<ticks>`{3,}|~{3,})(?<rest>.*)$/u;
+const fence = /^ {0,3}(?:>[ \t]*)*(?<ticks>`{3,}|~{3,})(?<rest>.*)$/u;
 
 const heading = /^ {0,3}(?:>[ \t]*)*#{1,6}[ \t]/u;
 
@@ -37,6 +37,10 @@ export const withoutHeadingMarks = (markdown: string): string => {
       }
 
       if (ticks !== undefined) {
+        // CommonMark 4.5: a backtick fence's info string cannot contain backticks,
+        // so single-line inline code spans like ```inline``` are not opening fences
+        if (ticks[0] === "`" && rest?.includes("`")) return line;
+
         open = ticks;
 
         return line;
