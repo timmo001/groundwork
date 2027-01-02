@@ -6,6 +6,8 @@
  */
 import { Schema } from "effect";
 
+import type { KeptSegment } from "./clip-time.ts";
+
 import { videoModes, type VideoMode } from "./video-sweep.ts";
 
 /** Visual style for a performed video page: flat (`technical`) or framed (`release`). */
@@ -410,11 +412,4 @@ export const parseFfprobeJson = (
   } satisfies VideoProbeInfo;
 };
 
-/** One kept interval mapping source video seconds onto cut video seconds. */
-export interface KeptSegment {
-  readonly sourceStart: number;
-  readonly sourceEnd: number;
-  readonly cutStart: number;
-  readonly cutEnd: number;
-  readonly speed: number;
-}
+export type { KeptSegment };

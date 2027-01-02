@@ -5,10 +5,10 @@
  *
  * @module
  */
+import { remapStepTime, remapTime, type KeptSegment } from "./clip-time.ts";
 import type {
   AutoEditorTimeline,
   CaptureRect,
-  KeptSegment,
   MonitorInfo,
   PerformEvent,
   PerformKind,
@@ -20,6 +20,8 @@ import type {
   VideoMode,
   VideoSize,
 } from "./video-sweep.ts";
+
+export { remapStepTime, remapTime };
 
 /** One timed key-cap cue for `<gw-video-keys>`. */
 export interface PerformKeyCue {
@@ -174,47 +176,6 @@ export const parseAutoEditorTimeline = (
   }
 
   return segments.toSorted((a, b) => a.cutStart - b.cutStart);
-};
-
-/**
- * Maps a source timestamp (seconds in `raw.mp4`) onto the cut timeline
- * (seconds in `cut.mp4`), or `undefined` if it fell inside a cut-out pause.
- */
-export const remapTime = (
-  sourceTime: number,
-  segments: readonly KeptSegment[],
-): number | undefined => {
-  if (!Number.isFinite(sourceTime) || sourceTime < 0) return undefined;
-
-  for (const seg of segments) {
-    if (sourceTime >= seg.sourceStart && sourceTime <= seg.sourceEnd) {
-      return seg.cutStart + (sourceTime - seg.sourceStart) / seg.speed;
-    }
-  }
-
-  return undefined;
-};
-
-/**
- * Maps a step boundary timestamp onto the cut timeline: if the performer
- * pressed next during a cut-out pause, snaps to the start of the next kept
- * segment (or the end of the previous one).
- */
-export const remapStepTime = (
-  sourceTime: number,
-  segments: readonly KeptSegment[],
-): number | undefined => {
-  const exact = remapTime(sourceTime, segments);
-
-  if (exact !== undefined) return exact;
-
-  if (segments.length === 0) return undefined;
-
-  for (const seg of segments) {
-    if (sourceTime < seg.sourceStart) return seg.cutStart;
-  }
-
-  return segments.at(-1)?.cutEnd;
 };
 
 /**
