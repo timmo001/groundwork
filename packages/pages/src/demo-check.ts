@@ -170,10 +170,14 @@ const blankAt = async (video: string) => {
       high = Math.max(high, value);
     }
 
-    if (high - low < leastRange) blank.push(from / size / 10);
+    if (high - low < leastRange) blank.push(from / size);
   }
 
-  return blank;
+  // Fading out and back in leaves two blank frames where one part meets the
+  // next, which only one look can land on, so a blank is two looks in a row.
+  return blank.flatMap((look) =>
+    blank.includes(look - 1) || blank.includes(look + 1) ? [look / 10] : [],
+  );
 };
 
 export const checkClip = async (
