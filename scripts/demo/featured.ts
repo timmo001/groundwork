@@ -21,7 +21,10 @@ import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 
 import { chromium } from "../../docs/node_modules/playwright/index.js";
-import { pointerArrow } from "../../packages/pages/src/demo-cards.ts";
+import {
+  pointerArrow,
+  pressRing,
+} from "../../packages/pages/src/demo-cards.ts";
 import {
   asDemo,
   makeHome,
@@ -53,9 +56,14 @@ interface Take {
   readonly height: number;
   /** The ranges of the take to keep. */
   readonly keep?: readonly Segment[];
+  /** A range to fade into from the one before, where the cut would jump. */
+  readonly fadeInto?: number;
   readonly presses: readonly Press[];
   readonly keys?: readonly { readonly t: number; readonly key: string }[];
 }
+
+const executablePath =
+  process.env.CHROMIUM_PATH ?? Bun.which("chromium") ?? undefined;
 
 const encode = [
   "-an",
@@ -73,7 +81,9 @@ const encode = [
   "bt709",
 ];
 const toVideo =
-  "scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p";
+  "scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p," +
+  // Scaling drops the primaries and transfer, so they're said again.
+  "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv";
 
 const save = (name: string, take: Take) =>
   Bun.write(join(out, `${name}.json`), `${JSON.stringify(take, null, 2)}\n`);
@@ -161,8 +171,7 @@ const filmWeb = async (
   await mkdir(frames, { recursive: true });
 
   const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROMIUM_PATH ?? Bun.which("chromium") ?? undefined,
+    executablePath,
     // Drawn on the graphics card, so a busy processor costs fewer frames.
     args: ["--enable-gpu", "--use-angle=gl-egl", "--ignore-gpu-blocklist"],
   });
@@ -751,7 +760,7 @@ const filmPhone = async () => {
       [0.35, 0.45],
       [0.35, 0.45],
       [0.3, 0.45],
-      [0.35, 1.1],
+      [0.35, 1.75],
     ].map(([before, after], index): Segment => [
       Math.max(0, taken[index]! - before!),
       taken[index]! + after!,
@@ -853,10 +862,16 @@ const load = async (
 /** The take as it goes into a part of this length. */
 const fit = <T extends Take>(take: T, seconds: number): T => {
   const length = take.keep?.reduce((sum, [a, b]) => sum + b - a, 0) ?? 0;
+  const spare = take.keep?.findIndex(([, , each]) => each) ?? -1;
 
-  return length <= seconds || !take.keep!.some(([, , spare]) => spare)
+  return length < seconds + 1 / fps || spare < 0
     ? take
-    : { ...take, keep: take.keep!.filter(([, , spare]) => !spare) };
+    : {
+        ...take,
+        keep: take.keep!.filter(([, , each]) => !each),
+        // What's on each side of the part left out doesn't match.
+        fadeInto: spare,
+      };
 };
 
 /** The seconds of a part's own timeline that a time in its take lands on. */
@@ -881,9 +896,23 @@ const place = async (
   file: string,
 ) => {
   const keep = take.keep;
-  const cut = keep
-    ? `select='${keep.map(([a, b]) => `gte(t,${a.toFixed(3)})*lt(t,${b.toFixed(3)})`).join("+")}',setpts=N/${fps}/TB,`
-    : "";
+  const pick = (ranges: readonly Segment[]) =>
+    `select='${ranges.map(([a, b]) => `gte(t,${a.toFixed(3)})*lt(t,${b.toFixed(3)})`).join("+")}',setpts=N/${fps}/TB,fps=${fps}`;
+  let cut = keep ? `${pick(keep)},` : "";
+
+  if (keep && take.fadeInto) {
+    const before = keep.slice(0, take.fadeInto);
+    const [start, end] = before.at(-1)!;
+    const length = before.reduce((sum, [a, b]) => sum + b - a, 0);
+    // The range before runs on for the length of the fade, so no time is lost.
+    const fade = 6 / fps;
+
+    cut =
+      `split[p][q];[p]${pick([...before.slice(0, -1), [start, end + fade]])}[a];` +
+      `[q]${pick(keep.slice(take.fadeInto))}[b];` +
+      `[a][b]xfade=transition=fade:duration=${fade}:offset=${length.toFixed(3)},`;
+  }
+
   const x = Math.round((canvas.width - window.width) / 2);
   const y = Math.round((canvas.height - window.height) / 2);
   const frames = Math.round(seconds * fps);
@@ -912,16 +941,23 @@ const make = async () => {
   await ensure(names);
   await mkdir(dir, { recursive: true });
 
-  const length = Math.floor((parts / names.length) * fps) / fps;
+  // The app, last, has 19 frames over an even share, so it's seen in its new
+  // colors; the others split what's left.
+  const total = Math.round(parts * fps);
+  const last = Math.floor(total / names.length) + 19;
+  /** The frame a part starts on. */
+  const edge = (index: number) =>
+    index === names.length
+      ? total
+      : Math.round((index * (total - last)) / (names.length - 1));
   const steps: { id: string; start: number; end: number }[] = [];
   const clicks: Press[] = [];
   const keys: { t: number; key: string }[] = [];
   const files: string[] = [];
-  let start = 0;
 
   for (const [index, name] of names.entries()) {
-    // The last part takes the frames rounding left over.
-    const seconds = index === names.length - 1 ? parts - start : length;
+    const start = edge(index) / fps;
+    const seconds = (edge(index + 1) - edge(index)) / fps;
     const take = fit(await load(name), seconds);
     const file = join(dir, `${name}.mp4`);
     // A part is shrunk to the stage, never grown.
@@ -951,7 +987,6 @@ const make = async () => {
     keys.push(...on(take.keys ?? []));
     steps.push({ id: demo.steps[index]!.id, start, end: start + seconds });
     files.push(file);
-    start += seconds;
   }
 
   // Joined by re-encoding, as copied streams can lose their times at a seam.
@@ -970,8 +1005,18 @@ const ringed = async (
   file: string,
 ) => {
   const ring = join(out, "ring.png");
+  const browser = await chromium.launch({ executablePath });
 
-  await $`ffmpeg -v error -y -f lavfi -i color=c=black:s=72x72,format=rgba -frames:v 1 -vf ${"geq=r=255:g=255:b=255:a='if(between(hypot(X-35.5,Y-35.5),27,34),230,if(between(hypot(X-35.5,Y-35.5),34,36),150,if(between(hypot(X-35.5,Y-35.5),25,27),150,0)))'"} ${ring}`;
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 72, height: 72 },
+    });
+
+    await page.setContent(`<style>body{margin:0}</style>${pressRing}`);
+    await page.screenshot({ path: ring, omitBackground: true });
+  } finally {
+    await browser.close();
+  }
 
   const overlays = presses
     .map(
@@ -988,8 +1033,9 @@ const ringed = async (
 
 const loops = async () => {
   const fade = 0.4;
-  // Each part overlaps the next by a fade, the last one running into the first.
-  const each = 3.4 + fade;
+  // How long each part is before the next one covers it: the app has 14 frames
+  // more than a third, which come off the terminal's wait at the end.
+  const shown = [102 / fps, 88 / fps, 116 / fps] as const;
   // The website and the terminal are filmed again in upright windows.
   const shapes = [
     {
@@ -1021,8 +1067,11 @@ const loops = async () => {
   for (const loop of shapes) {
     const files: string[] = [];
 
-    for (const [name, window] of loop.parts) {
-      const take = fit(await load(name), each - fade);
+    for (const [index, [name, window]] of loop.parts.entries()) {
+      // Each part overlaps the next by a fade, the last one running into the
+      // first.
+      const each = shown[index]! + fade;
+      const take = fit(await load(name), shown[index]!);
       const plain = join(out, `${loop.name}-${name}.plain.mp4`);
       const file = join(out, `${loop.name}-${name}.mp4`);
       const { x, y, scale } = await place(take, each, loop, window, plain);
@@ -1035,7 +1084,8 @@ const loops = async () => {
             x: x + press.x * scale,
             y: y + press.y * scale,
           }))
-          .filter((press) => press.t < each - fade),
+          // None while one part is still fading into the other.
+          .filter((press) => press.t >= fade && press.t < shown[index]!),
         file,
       );
       await rm(plain);
@@ -1043,16 +1093,16 @@ const loops = async () => {
     }
 
     const [web, terminal, phone] = files as [string, string, string];
-    const step = each - fade;
+    const [first, second, third] = shown;
 
     // The first fade's worth of the web part goes to the end, so the file ends
     // on the frame before the one it starts on.
     await $`ffmpeg -v error -y -i ${web} -i ${terminal} -i ${phone} -i ${web} -filter_complex ${
       `[0:v]trim=start=${fade},setpts=PTS-STARTPTS[a];` +
       `[3:v]trim=end=${fade},setpts=PTS-STARTPTS[z];` +
-      `[a][1:v]xfade=transition=fade:duration=${fade}:offset=${(step - fade).toFixed(3)}[b];` +
-      `[b][2:v]xfade=transition=fade:duration=${fade}:offset=${(2 * step - fade).toFixed(3)}[c];` +
-      `[c][z]xfade=transition=fade:duration=${fade}:offset=${(3 * step - fade).toFixed(3)},${toVideo}`
+      `[a][1:v]xfade=transition=fade:duration=${fade}:offset=${(first - fade).toFixed(3)}[b];` +
+      `[b][2:v]xfade=transition=fade:duration=${fade}:offset=${(first + second - fade).toFixed(3)}[c];` +
+      `[c][z]xfade=transition=fade:duration=${fade}:offset=${(first + second + third - fade).toFixed(3)},${toVideo}`
     } ${encode} -movflags +faststart ${join(out, `${loop.name}.mp4`)}`;
     await Promise.all(files.map((file) => rm(file)));
     console.log(join(out, `${loop.name}.mp4`));
