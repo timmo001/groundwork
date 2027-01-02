@@ -528,9 +528,13 @@ export class GwSheet extends GwElement {
   show() {
     if (this.open) return;
 
-    const active = deepActive();
+    // Shown again before a close's `toggle` came, the focus is still in here,
+    // and where it goes back to stands
+    if (!this.#surface.matches(":focus-within")) {
+      const active = deepActive();
 
-    this.#returnFocus = active instanceof HTMLElement ? active : undefined;
+      this.#returnFocus = active instanceof HTMLElement ? active : undefined;
+    }
 
     // Without `ask-before-close` it's never dirty, so actions stay as they were
     if (this.askBeforeClose) this.#dismissal.reset();
@@ -540,6 +544,9 @@ export class GwSheet extends GwElement {
     this.#place();
     this.#scrim.show();
     this.#surface.showPopover();
+    // Here, not on the `toggle` that comes a task later, so Esc straight after
+    // is the sheet's
+    this.#closeButton.focus();
 
     if (this.#surface.dataset.side === "bottom") this.#sheet.attach();
   }
@@ -658,7 +665,6 @@ export class GwSheet extends GwElement {
 
     if (event.newState === "open") {
       this.#narrow.addEventListener("change", this.#place);
-      this.#closeButton.focus();
 
       return;
     }
