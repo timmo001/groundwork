@@ -12,6 +12,7 @@ import {
   defaultSheetBelowHeight,
 } from "./adaptive.js";
 import { GwElement, css, h } from "./element.js";
+import type {} from "./gw-annotation-card.js";
 import type {} from "./gw-button.js";
 import type {} from "./gw-control-group.js";
 import type {} from "./gw-spinner.js";
@@ -1089,6 +1090,12 @@ export class GwImageViewer extends GwElement {
     this.#picture?.remove();
     this.#picture = undefined;
     this.#handLayers();
+
+    // A comment's card goes with it, and what was typed is kept
+    for (const card of this.querySelectorAll("gw-annotation-card")) {
+      if (card.open) card.close();
+    }
+
     this.#onUncovered();
     this.#loading = undefined;
     this.#natural = { width: 0, height: 0 };
