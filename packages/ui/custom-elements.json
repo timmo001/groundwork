@@ -59707,7 +59707,17 @@
                 "text": "number"
               },
               "default": "0",
-              "description": "The view transitions still running that this one is named for."
+              "description": "The view transitions still running that a change of page started."
+            },
+            {
+              "kind": "field",
+              "name": "#named",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether they're named by the layout, rather than by the app."
             },
             {
               "kind": "field",
@@ -60553,6 +60563,13 @@
               },
               "description": "Set while a narrow layout with `narrow=\"stack\"` shows both. Read-only.",
               "name": "flowing"
+            },
+            {
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Set while a change of page travels, from before the old picture is taken. Read-only.",
+              "name": "traveling"
             }
           ],
           "superclass": {

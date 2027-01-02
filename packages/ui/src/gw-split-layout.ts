@@ -145,6 +145,7 @@ let layouts = 0;
  * @attr {string} reset-label - The handle's Reset size entry. Defaults to `Reset size`.
  * @attr {boolean} paged - Set while one pane shows at a time because the layout is narrow. Read-only.
  * @attr {boolean} flowing - Set while a narrow layout with `narrow="stack"` shows both. Read-only.
+ * @attr {boolean} traveling - Set while a change of page travels, from before the old picture is taken. Read-only.
  *
  * @slot list - The list.
  * @slot detail - The detail of what's picked in it, with the app's own Back button.
@@ -594,8 +595,11 @@ export class GwSplitLayout extends GwElement {
   /** Whether the change coming is from an Esc in the list, which stays put. */
   #stay = false;
 
-  /** The view transitions still running that this one is named for. */
+  /** The view transitions still running that a change of page started. */
   #travelling = 0;
+
+  /** Whether they're named by the layout, rather than by the app. */
+  #named = false;
 
   constructor() {
     super();
@@ -992,18 +996,26 @@ export class GwSplitLayout extends GwElement {
       return;
     }
 
-    const named = this.#travelling > 0 || this.style.viewTransitionName === "";
+    if (this.#travelling === 0) this.#named = this.style.viewTransitionName === "";
 
-    if (named) {
-      this.#travelling += 1;
+    this.#travelling += 1;
+
+    if (this.#named) {
       this.style.viewTransitionName = this.#name;
       this.style.setProperty("view-transition-class", "gw-page");
     }
 
+    // Before the old picture is taken, for the page around to step aside
+    setAttribute(this, "traveling", true);
+
     void withViewTransition(change, {
       types: [page === "detail" ? "gw-forward" : "gw-back"],
     }).finally(() => {
-      if (!named || --this.#travelling > 0) return;
+      if (--this.#travelling > 0) return;
+
+      setAttribute(this, "traveling", false);
+
+      if (!this.#named) return;
 
       this.style.viewTransitionName = "";
       this.style.removeProperty("view-transition-class");

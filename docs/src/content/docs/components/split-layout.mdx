@@ -365,6 +365,14 @@ Crossing `below`, such as turning a phone, keeps the page, the focus and what's 
 
 Changing page on a narrow screen travels, forward to the detail and back to the list, as [moving between sibling pages](/design/foundations/motion) does. Under reduced motion nothing moves, and nothing travels on a wide screen or as the window resizes. `no-transition` turns it off, such as for a virtualized list that can't be resized mid-transition.
 
+A page around the layout with a `view-transition-name` of its own and the `gw-page` class slides along with it. The layout has `traveling` while it travels, from before the old picture is taken, so take the name off for that long:
+
+```css
+main:has(gw-split-layout[traveling]) {
+  view-transition-name: none;
+}
+```
+
 ## Styling
 
 `--gw-split-layout-border-color` colors the line (`--gw-color-border-quiet`). Both panes are flat, with no padding of their own.
