@@ -44,3 +44,24 @@ test("A video block holds its space before its script runs", async ({
   expect(after?.width).toBeCloseTo(before?.width ?? 0, 0);
   expect(after?.height).toBeCloseTo(before?.height ?? 0, 0);
 });
+
+test("A DemoVideo and its noscript fallback start muted", async ({ page }) => {
+  await page.goto("/platforms");
+
+  const block = page.locator("figure.gw-demo-video").first();
+  const player = block.locator("gw-video");
+
+  await expect(player).toHaveAttribute("muted");
+  expect(
+    await player.evaluate(
+      (node) =>
+        "video" in node &&
+        node.video instanceof HTMLVideoElement &&
+        node.video.muted,
+    ),
+  ).toBe(true);
+
+  const fallback = await block.locator("noscript").innerHTML();
+
+  expect(fallback).toMatch(/<video\b[^>]*\bmuted\b/u);
+});
