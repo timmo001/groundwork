@@ -42,7 +42,7 @@ export type StageDemoMessage =
 /** What the page sends a demo. */
 export type StagePageMessage<Change = unknown> =
   | {
-      /** Another frame made this change. */
+      /** Another frame made this change, or the page did, with a quick jump. */
       readonly type: "gw-stage-apply";
       readonly start: number;
       readonly at: number;
@@ -66,9 +66,9 @@ export type StageControl = Element | null | undefined | void;
 
 export interface StageOptions<Change> {
   /**
-   * Makes a change another frame made. Check its shape if a wrong one could
-   * hurt: the page passes it on unread. Returns the control it belongs to, to
-   * ring it briefly.
+   * Makes a change another frame made, or one of the page's quick jumps. Check
+   * its shape if a wrong one could hurt: the page passes it on unread. Returns
+   * the control it belongs to, to ring it briefly.
    */
   readonly apply: (
     change: Change,

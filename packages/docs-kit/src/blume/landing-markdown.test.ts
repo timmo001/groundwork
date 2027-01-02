@@ -16,6 +16,9 @@ const page = `<LandingOpening headline="Play it anywhere.">
   <DemoStage
     hint="Press play."
     invite="phone"
+    jumps={[
+      { label: "A short song", change: { open: 2 }, say: "Playing a short song." },
+    ]}
     frames={[
       { name: "desk", src: "/demo/", title: "On a computer", label: "Desk" },
       { name: "phone", src: "/demo/#/media", title: "On a phone", label: "Phone" },
@@ -85,6 +88,8 @@ describe("the landing page as Markdown", () => {
       `# Play it anywhere.
 
 [On a phone](/demo/#/media)
+
+- A short song: Playing a short song.
 
 [The tour](/tour.mp4)
 

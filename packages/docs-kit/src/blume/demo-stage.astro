@@ -5,7 +5,8 @@
  * line says what to do and then what happened, and under them are Reset and a
  * link to the full demo. A demo takes its side with `joinStage` from
  * `@timmo001/groundwork-tokens/stage`, and the frames follow the docs' theme
- * and mode as `<DemoFrame>` does.
+ * and mode as `<DemoFrame>` does. With `jumps`, buttons above the frames each
+ * make one change in the demo.
  *
  * The `note` slot adds a line under the frames, and `clip` a recorded clip
  * under the stage. Size the frames with `--gw-demo-stage-height`.
@@ -62,6 +63,12 @@ interface Props {
    * tries again. Only for demos that call `joinStage`.
    */
   hideFailed?: boolean;
+  /**
+   * Buttons above the frames that each make one change in the demo. `change`
+   * is the demo's own, plain JSON sent to its `apply` unread, and `say` is the
+   * status line's sentence after a press.
+   */
+  jumps?: { label: string; change: unknown; say: string }[];
 }
 
 const {
@@ -72,6 +79,7 @@ const {
   resetLabel = "Reset",
   storagePrefix = Astro.props["storage-prefix"] ?? "",
   hideFailed = false,
+  jumps = [],
 } = Astro.props;
 
 const lead = frames.find((frame) => frame.name === invite) ?? frames[0];
@@ -140,6 +148,44 @@ const sizingRules = frames
     <button type="button" data-gw-stage-go>Go to the demo</button>
     <button type="button" data-gw-stage-skip>Skip the demo</button>
   </div>
+  {
+    jumps.length > 0 && (
+      <>
+        <div
+          class="gw-stage-quick not-prose"
+          role="group"
+          aria-label="Quick jumps"
+        >
+          {jumps.map((jump) => (
+            <button
+              type="button"
+              data-gw-stage-quick={JSON.stringify(jump.change)}
+              data-gw-stage-say={jump.say}
+            >
+              {jump.label}
+            </button>
+          ))}
+        </div>
+        {/* The frames give up the row's height, which depends on how it wraps,
+            so it's measured before they're drawn */}
+        <script is:inline>
+          {
+            const row = document.currentScript.previousElementSibling;
+
+            const measure = () => {
+              row.parentElement.style.setProperty(
+                "--gw-stage-quick-block",
+                `${row.offsetHeight}px`,
+              );
+            };
+
+            measure();
+            new ResizeObserver(measure).observe(row);
+          }
+        </script>
+      </>
+    )
+  }
   <div
     class="gw-stage-frames not-prose"
     style={`--gw-stage-columns: ${columns}`}
@@ -393,6 +439,10 @@ const sizingRules = frames
         viewOf(lead).focus();
         host.focus();
       },
+      jump: ({ dataset }: HTMLElement) => {
+        host.jump(JSON.parse(dataset.gwStageQuick ?? "null"));
+        status.textContent = dataset.gwStageSay ?? "";
+      },
       open: (link: HTMLAnchorElement) => {
         link.href = fullScreenAddress(
           viewOf(lead),
@@ -470,6 +520,10 @@ const sizingRules = frames
     const skip = pressed(event, "[data-gw-stage-skip]");
 
     if (skip) htmlElements(skip.hit.stage, ".gw-stage-end")[0]?.focus();
+
+    const quick = pressed(event, "[data-gw-stage-quick]");
+
+    if (quick?.control instanceof HTMLElement) quick.hit.jump(quick.control);
   });
 
   onDocsTheme(() => {
@@ -518,6 +572,26 @@ const sizingRules = frames
     margin-block-end: 0.75rem;
   }
 
+  .gw-stage-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-end: 0.75rem;
+  }
+
+  .gw-stage-quick button {
+    max-inline-size: 100%;
+    padding-block: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* What the frames give up of their default heights for the row */
+  .gw-stage-quick ~ .gw-stage-frames {
+    --gw-stage-quick-room: calc(
+      var(--gw-stage-quick-block, 2.75rem) + 0.75rem
+    );
+  }
+
   .gw-stage-frames {
     display: grid;
     grid-template-columns: var(--gw-stage-columns);
@@ -557,7 +631,11 @@ const sizingRules = frames
     direction: ltr;
     block-size: var(
       --gw-demo-stage-height,
-      clamp(30rem, calc(100vh - 15.5rem), 43rem)
+      clamp(
+        30rem - var(--gw-stage-quick-room, 0px),
+        100vh - 15.5rem - var(--gw-stage-quick-room, 0px),
+        43rem
+      )
     );
     border: var(--gw-stage-border) solid var(--blume-border);
     border-radius: 0.9rem;
@@ -640,8 +718,17 @@ const sizingRules = frames
       gap: 0.6rem;
     }
 
+    /* Stacked, only one frame has to give up the row for the stage to stay
+       as tall */
+    figure:not([data-gw-stage-lead]) {
+      --gw-stage-quick-room: 0px;
+    }
+
     .gw-stage-screen {
-      block-size: var(--gw-demo-stage-height, 22rem);
+      block-size: var(
+        --gw-demo-stage-height,
+        calc(22rem - var(--gw-stage-quick-room, 0px))
+      );
     }
 
     /* As close to the app's own width as the page allows: a little wider than
@@ -667,7 +754,11 @@ const sizingRules = frames
       margin-inline: calc((100cqi - var(--gw-stage-screen-width)) / 2);
       block-size: var(
         --gw-demo-stage-height,
-        clamp(20rem, calc(100svh - 30rem), 40rem)
+        clamp(
+          20rem - var(--gw-stage-quick-room, 0px),
+          100svh - 30rem - var(--gw-stage-quick-room, 0px),
+          40rem
+        )
       );
       border-radius: 1rem;
     }
@@ -675,14 +766,23 @@ const sizingRules = frames
     .gw-stage-single .gw-stage-screen {
       block-size: var(
         --gw-demo-stage-height,
-        clamp(20rem, calc(100svh - 16rem), 40rem)
+        clamp(
+          20rem - var(--gw-stage-quick-room, 0px),
+          100svh - 16rem - var(--gw-stage-quick-room, 0px),
+          40rem
+        )
       );
     }
   }
 
   /* A demo that failed leaves no empty box. Reset brings the room back */
   .gw-stage[data-gw-stage-failed]
-    > :is(.gw-stage-status, .gw-stage-jump, .gw-stage-frames) {
+    > :is(
+      .gw-stage-status,
+      .gw-stage-jump,
+      .gw-stage-quick,
+      .gw-stage-frames
+    ) {
     display: none;
   }
 
@@ -694,6 +794,7 @@ const sizingRules = frames
 
   @media print, (scripting: none) {
     .gw-stage-jump,
+    .gw-stage-quick,
     button {
       display: none;
     }
