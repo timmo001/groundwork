@@ -1613,7 +1613,10 @@ export class GwDiff extends GwElement {
   }
 
   protected override create(root: ShadowRoot) {
-    this.#columns.addEventListener("change", () => {
+    // The switch is the diff's own, so its events stay inside
+    this.#columns.addEventListener("pick", (event) => event.stopPropagation());
+    this.#columns.addEventListener("change", (event) => {
+      event.stopPropagation();
       this.#choose(
         "view",
         this.#columns.value === "split" ? "split" : "unified",
