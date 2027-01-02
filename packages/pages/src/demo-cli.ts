@@ -13,13 +13,15 @@ import { demosFolder, outOfDate } from "./demo-outputs.ts";
 export const demoUsage = `Usage:
   groundwork-pages demo <docs/demos/slug.demo.yml> [--base <address>]
   groundwork-pages demo check [folder]
-  groundwork-pages demo new <slug>
+  groundwork-pages demo new <slug> [terminal]
 
-Makes a demo video of a web page from its demo file, writing the clip, captions
-and poster to .out/ beside it and its entry to manifest.json. --base is the
-address the files will be served from; nothing is uploaded. "check" says which
-clips are out of date without recording. It needs Bun, Chromium, ffmpeg, Vulkan
-and Bloodshot. See https://groundwork.timmo.dev/workflow/demo-videos`;
+Makes a demo video of a web page or a terminal from its demo file, writing the
+clip, captions and poster to .out/ beside it and its entry to manifest.json.
+--base is the address the files will be served from; nothing is uploaded.
+"check" says which clips are out of date without recording. "new" starts a web
+demo, or with "terminal" a terminal one. It needs Bun, Chromium, ffmpeg, Vulkan
+and Bloodshot, and a terminal demo also termctrl and the theme's mono font. See
+https://groundwork.timmo.dev/workflow/demo-videos`;
 
 const shown = (path: string) => relative(process.cwd(), path);
 
@@ -78,8 +80,14 @@ export const runDemo = async (
     );
   }
 
-  if (first === "new" && second !== undefined && third === undefined) {
-    console.log(`Wrote ${shown(await newDemo(second))}`);
+  if (
+    first === "new" &&
+    second !== undefined &&
+    (third === undefined || third === "terminal")
+  ) {
+    const path = await newDemo(second, third ?? "web");
+
+    console.log(`Wrote ${shown(path)}`);
 
     return;
   }

@@ -75,7 +75,56 @@ end:
 #   - src
 `;
 
-export const newDemo = async (slug: string) => {
+export const terminalTemplate = (slug: string) => `---
+# A demo video of a terminal. Make it with:
+#   groundwork-pages demo docs/demos/${slug}.demo.yml --base <address>
+# Every field: https://groundwork.timmo.dev/workflow/demo-videos
+
+title: Example tool
+source: terminal
+tagline: One line on what it does
+
+# terminal:
+#   # A Bash script that puts the demo's files where the recording starts. It
+#   # runs first and is never seen.
+#   setup: docs/demos/${slug}-setup.sh
+#   cols: 92
+#   rows: 22
+
+steps:
+  # Each step is a caption and what happens under it, in order.
+  - id: version
+    caption: See what you're running
+    do:
+      # Typed, entered, and waited for until the prompt is back.
+      - run: git --version
+    hold: 1.5
+
+  # - id: pick
+  #   caption: Pick one from the list
+  #   do:
+  #     # For a program that stays open, say what shows when it's ready.
+  #     - run: example pick
+  #       until: Choose a file
+  #     - keys: [ArrowDown, Enter]
+  #     - wait: Done
+
+# Up to three lines on the end card.
+end:
+  - example.com
+
+# Music that suits the tool, never a voice, licensed for publishing.
+# sound: docs/demos/sound.flac
+
+# The step whose end is the poster. Left out, the first.
+# poster: version
+
+# When these change, "demo check" says the clip is out of date.
+# watch:
+#   - src
+`;
+
+export const newDemo = async (slug: string, source: "web" | "terminal") => {
   const path = join(demosFolder(process.cwd()), `${slug}.demo.yml`);
 
   slugOf(path);
@@ -84,7 +133,10 @@ export const newDemo = async (slug: string) => {
     throw new Error(`${path} is already there`);
   }
 
-  await Bun.write(path, demoTemplate(slug));
+  await Bun.write(
+    path,
+    source === "web" ? demoTemplate(slug) : terminalTemplate(slug),
+  );
 
   return path;
 };
