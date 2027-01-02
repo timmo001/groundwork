@@ -51,6 +51,8 @@ The defaults:
 - A Cloudflare Worker build for `https://<site>` (see [Deploy](#deploy)).
 - `llms.txt`, the MCP endpoint at `/mcp`, WebMCP and agent readability on. Ask
   AI and page feedback off.
+- Heading marks such as `[#id]` taken out of each built page's `.md` and
+  `llms-full.txt`. The `.mdx` stays as written, and `blume dev` shows the marks.
 - The repository's `skills/` folder published at
   `/.well-known/agent-skills/`, so `npx skills add https://<site>` installs the
   same skills as `npx skills add owner/repo`. The path is worked out from
