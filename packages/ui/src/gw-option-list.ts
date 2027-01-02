@@ -127,6 +127,14 @@ const groupHeight = 32;
 /** The most options or headings `contentWidth` draws to find the widest. */
 const widestDrawn = 20;
 
+/** How much larger the page's text is than the default 16px, never smaller. */
+const textScale = () =>
+  Math.max(
+    1,
+    Number.parseFloat(getComputedStyle(document.documentElement).fontSize) /
+      16 || 1,
+  );
+
 /** For `gw-select`, whose popup is as wide as its list needs. @internal */
 export const contentWidth = Symbol("contentWidth");
 const overscan = 6;
@@ -313,9 +321,9 @@ let lastList = 0;
  *
  * @cssprop --gw-option-list-height - The list's maximum height. Defaults to `20rem`.
  * @cssprop --gw-option-list-search-height - The search field's height. Defaults to `2.5rem`.
- * @cssprop --gw-option-list-option-height - Each option's height in pixels, as a number. Defaults to `40`.
- * @cssprop --gw-option-list-described-height - An option with a description's height in pixels. Defaults to `52`.
- * @cssprop --gw-option-list-group-height - A group heading's height in pixels. Defaults to `32`.
+ * @cssprop --gw-option-list-option-height - Each option's height in pixels, as a number, at the default 16px text size: larger text grows it in step. Defaults to `40`.
+ * @cssprop --gw-option-list-described-height - An option with a description's height, likewise. Defaults to `52`.
+ * @cssprop --gw-option-list-group-height - A group heading's height, likewise. Defaults to `32`.
  * @cssprop --gw-option-list-lines - How many lines a label or description wraps to with `wrap`. Defaults to `2`.
  * @cssprop --gw-option-list-tree-width - Width of each nesting level's branch connector, and of the fold chevron's column. Defaults to `1.25rem`.
  * @cssprop --gw-option-list-tree-color - Stroke color of nested tree connectors. Defaults to `--gw-color-border-quiet`.
@@ -448,6 +456,13 @@ export class GwOptionList extends GwElement {
         gap: var(--gw-space-3);
         align-items: center;
         padding: 0 ${rowPadding};
+      }
+
+      .probe {
+        position: absolute;
+        width: 1rem;
+        height: 0;
+        visibility: hidden;
       }
 
       .sizer {
@@ -868,6 +883,8 @@ export class GwOptionList extends GwElement {
 
   /** The active option's index in `#filtered`, or -1 with none. */
   #active = 0;
+
+  #textScale = 1;
 
   /** The height each wrapped option drew at, by its row's `data-key`. */
   readonly #measured = new Map<string, number>();
@@ -1463,12 +1480,20 @@ export class GwOptionList extends GwElement {
 
       if (this.focusSearch !== "none") this.#input.focus();
     });
+    const textProbe = h("span", { class: "probe", "aria-hidden": "true" });
+
     root.append(
       search,
       h("slot", { name: "filters" }),
       this.#contextMenu,
       this.#none,
+      textProbe,
     );
+
+    // A rem wide, so it resizes as the text size changes
+    new ResizeObserver(() => {
+      requestAnimationFrame(() => this.#followText());
+    }).observe(textProbe);
   }
 
   protected override update(changed: ReadonlySet<string>) {
@@ -1569,6 +1594,36 @@ export class GwOptionList extends GwElement {
     );
   }
 
+  // Rows are placed by height, so a new text size places them again, keeping
+  // the place, and the active row where it was showing
+  #followText() {
+    const scale = textScale();
+
+    if (this.#builtOptions === undefined || scale === this.#textScale) return;
+
+    const listbox = this.#listbox;
+
+    const position = this.#rows.findIndex(
+      (row) => row.kind === "option" && row.index === this.#active,
+    );
+
+    const at = this.#tops[position] ?? -1;
+
+    const showing =
+      position >= 0 &&
+      at >= listbox.scrollTop &&
+      at < listbox.scrollTop + listbox.clientHeight;
+
+    const top = listbox.scrollTop * (scale / this.#textScale);
+
+    this.#measured.clear();
+    this.#build();
+    listbox.scrollTop = top;
+
+    if (showing) this.#reveal();
+    else this.#render();
+  }
+
   /** Watches the width while rows wrap, since their heights come from it. */
   #watchWidth() {
     this.#resize?.disconnect();
@@ -1629,12 +1684,18 @@ export class GwOptionList extends GwElement {
 
     const style = getComputedStyle(this);
 
+    // The heights are set for the default text size, and grow with the text
+    this.#textScale = textScale();
+
     const height = (name: string, fallback: number) => {
       const value = Number.parseFloat(
         style.getPropertyValue(`--gw-option-list-${name}-height`),
       );
 
-      return Number.isFinite(value) && value > 0 ? value : fallback;
+      return (
+        (Number.isFinite(value) && value > 0 ? value : fallback) *
+        this.#textScale
+      );
     };
 
     this.#heights = {
