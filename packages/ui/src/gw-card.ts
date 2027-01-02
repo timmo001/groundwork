@@ -12,12 +12,13 @@ import { base, createIcon, setIconPath } from "./styles.js";
 
 /**
  * A surface for one group of content, with an optional heading and actions.
- * With `href` the whole card is a link. A link can't hold buttons, so a card
- * with `href` and actions makes its `heading` the link, and a click anywhere
- * else on it that isn't on a control follows that; give such a card a
- * `heading`. While `loading`, lines of skeleton stand in for the content, and
- * for the heading until it's known. The card glides to its new height and the
- * content fades in once it's loaded.
+ * With `href` the whole card is a link: its `heading` carries the focusable
+ * link (or the card's own stretch overlay when there is no heading), and a
+ * click anywhere else on it that isn't on a control follows that. While
+ * `loading`, lines of skeleton stand in for the content, and for the heading
+ * until it's known. The card glides to its new height and the content fades
+ * in once it's loaded. Give a card with `href` and actions a `heading`, or its
+ * actions don't show.
  *
  * For a link the page's HTML has to carry, such as one with a `target` or
  * `rel`, put an `<a>` in the `heading` slot instead of `href`. A click
@@ -99,28 +100,36 @@ export class GwCard extends GwElement {
         overflow: hidden;
       }
 
-      a.card {
-        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
+      /* A card following its own href or a link in its heading slot */
+      .card.linked {
+        position: relative;
+        z-index: 0;
+        cursor: pointer;
         transition: border-color var(--gw-motion-fast) var(--gw-motion-easing);
       }
 
-      a.card:hover,
       .card.linked:hover,
-      a.card:active,
       .card.linked:active {
         border-color: var(--gw-color-border-accent);
       }
 
-      a.card:active,
       .card.linked:active {
         transition-duration: var(--gw-motion-instant);
       }
 
-      /* A card following a link in its heading slot */
-      .card.linked {
-        cursor: pointer;
+      /* Covers the card behind its content without wrapping its slots, so
+         slotted links and buttons keep html's tap highlight */
+      .stretch {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        outline: none;
         -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
-        transition: border-color var(--gw-motion-fast) var(--gw-motion-easing);
+      }
+
+      .stretch[hidden] {
+        display: none;
       }
 
       .card.focused {
@@ -146,9 +155,13 @@ export class GwCard extends GwElement {
       }
 
       /* A heading that carries a whole card's link, which the card draws
-         the hover and focus for */
+         the hover, press and focus for */
       :host(:not([title-link])) .title a {
         outline: none;
+      }
+
+      :host(:not([title-link])) .title a[href] {
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
       }
 
       :host([title-link]) .title a[href]:hover,
@@ -236,8 +249,7 @@ export class GwCard extends GwElement {
 
   readonly #title = h("span");
 
-  // A link with href and title-link, or when actions keep the card itself
-  // from being one; without an href it's plain text
+  // The heading's link when there's an href; without one it's plain text
   readonly #titleAnchor = h("a", {}, this.#title);
 
   readonly #titleSkeleton = h("gw-skeleton-text");
@@ -263,7 +275,7 @@ export class GwCard extends GwElement {
 
   readonly #header: HTMLElement = h(
     "header",
-    { part: "header" },
+    { id: "header", part: "header" },
     this.#icon,
     h("div", { class: "titles" }, this.#heading, this.#description),
     this.#actionsSlot,
@@ -273,7 +285,7 @@ export class GwCard extends GwElement {
 
   readonly #footer: HTMLElement = h(
     "footer",
-    { part: "footer", hidden: "" },
+    { id: "footer", part: "footer", hidden: "" },
     this.#footerSlot,
   );
 
@@ -285,11 +297,16 @@ export class GwCard extends GwElement {
 
   readonly #body: HTMLDivElement = h(
     "div",
-    { class: "body", part: "body" },
+    { id: "body", class: "body", part: "body" },
     this.#bodySlot,
   );
 
-  #card: HTMLElement = h("section", { class: "card", part: "card" });
+  readonly #stretch: HTMLAnchorElement = h("a", {
+    class: "stretch",
+    hidden: "",
+  });
+
+  readonly #card: HTMLElement = h("section", { class: "card", part: "card" });
 
   #wasLoading = false;
 
@@ -327,7 +344,7 @@ export class GwCard extends GwElement {
           (node) =>
             node instanceof HTMLElement &&
             node.matches(
-              "a, button, input, select, textarea, label, dialog, [popover], [tabindex], gw-button",
+              "a[href], button, input, select, textarea, label, dialog, [popover], [tabindex], gw-button",
             ),
         )
       ) {
@@ -364,6 +381,7 @@ export class GwCard extends GwElement {
     this.#footerSlot.addEventListener("slotchange", () => {
       this.#footer.hidden =
         this.#footerSlot.assignedNodes({ flatten: true }).length === 0;
+      this.requestUpdate("heading");
     });
 
     // A card with only a header, such as a link to a section, has no body gap
@@ -388,23 +406,29 @@ export class GwCard extends GwElement {
   }
 
   /**
-   * The link a click anywhere on the card follows: the slotted one, or the
-   * heading's own when actions keep the card itself from being the link.
+   * The link a click anywhere on the card follows: the slotted one, the
+   * heading's own, or the stretch overlay when there is no heading.
    */
   #link(): HTMLAnchorElement | null {
     const slotted = this.#slottedLink();
 
     if (slotted !== null) return slotted;
 
-    return this.#card.tagName !== "A" &&
-      !this.titleLink &&
-      this.#titleAnchor.hasAttribute("href")
-      ? this.#titleAnchor
-      : null;
+    if (this.titleLink) return null;
+
+    if (this.#titleAnchor.hasAttribute("href")) return this.#titleAnchor;
+
+    return this.#stretch.hasAttribute("href") ? this.#stretch : null;
   }
 
   protected override create(root: ShadowRoot) {
-    this.#card.append(this.#header, this.#skeleton, this.#body, this.#footer);
+    this.#card.append(
+      this.#stretch,
+      this.#header,
+      this.#skeleton,
+      this.#body,
+      this.#footer,
+    );
     root.append(this.#card);
   }
 
@@ -419,40 +443,36 @@ export class GwCard extends GwElement {
     const hasActions =
       this.#actionsSlot.assignedElements({ flatten: true }).length > 0;
 
-    // A link can't hold buttons, so with actions the heading is the link and
-    // the card follows it, as it does a slotted one
-    const cardLink =
+    const slotted = this.querySelector(":scope > [slot='heading']") !== null;
+    const slottedLink = this.#slottedLink();
+    const hasTitle = this.heading !== "";
+
+    const titleHref =
       Boolean(this.href) &&
-      !this.titleLink &&
-      !(hasActions && (this.heading !== "" || this.#slottedLink() !== null));
+      slottedLink === null &&
+      (hasTitle || this.titleLink);
 
-    if ((this.#card.tagName === "A") !== cardLink) {
-      const next = cardLink
-        ? h("a", { class: "card", part: "card" })
-        : h("section", { class: "card", part: "card" });
+    const stretchHref =
+      Boolean(this.href) && !this.titleLink && slottedLink === null;
 
-      next.append(...this.#card.childNodes);
-      this.#card.replaceWith(next);
-      this.#card = next;
-    }
+    const stretchFocus = stretchHref && !titleHref;
+    const linked = !this.titleLink && (slottedLink !== null || stretchHref);
 
-    if (this.#card instanceof HTMLAnchorElement) this.#card.href = this.href;
-
+    setAttribute(this.#titleAnchor, "href", titleHref ? this.href : null);
+    setAttribute(this.#stretch, "href", stretchHref ? this.href : null);
     setAttribute(
-      this.#titleAnchor,
-      "href",
-      this.href && !cardLink ? this.href : null,
+      this.#stretch,
+      "tabindex",
+      stretchHref && !stretchFocus ? "-1" : null,
     );
+    setAttribute(this.#stretch, "aria-hidden", stretchFocus ? null : "true");
+    this.#stretch.hidden = !linked;
+    // A card whose own overlay is its only link shows no actions
+    this.#actionsSlot.hidden = stretchFocus;
 
     setAttribute(this.#card, "aria-busy", this.loading ? "true" : null);
 
-    const slotted = this.querySelector(":scope > [slot='heading']") !== null;
-
-    this.#card.classList.toggle(
-      "linked",
-      !cardLink && !this.titleLink && this.#link() !== null,
-    );
-    this.#actionsSlot.hidden = cardLink;
+    this.#card.classList.toggle("linked", linked);
     this.#title.textContent = this.heading;
     this.#heading.setAttribute("aria-level", String(this.level || 2));
     this.#description.textContent = this.description;
@@ -461,19 +481,29 @@ export class GwCard extends GwElement {
     this.#icon.toggleAttribute("hidden", !this.icon);
     this.#titleSkeleton.hidden =
       this.heading !== "" || slotted || !this.loading;
-    // A card that's a link itself shows no actions, since a link can't hold
-    // them, and they don't count towards showing the header
     this.#header.hidden =
       !this.heading &&
       !this.description &&
       !this.icon &&
       !slotted &&
-      !(hasActions && !cardLink) &&
+      !(hasActions && !stretchFocus) &&
       !this.loading;
     this.#heading.hidden = !this.heading && !slotted && !this.loading;
     this.#skeleton.lines = this.lines;
     this.#skeleton.hidden = !this.loading;
     this.#body.hidden = this.loading || this.#empty;
+
+    const labelledBy = stretchFocus
+      ? [
+          !this.#header.hidden && "header",
+          !this.#body.hidden && "body",
+          !this.#footer.hidden && "footer",
+        ]
+          .filter((id): id is string => Boolean(id))
+          .join(" ") || null
+      : null;
+
+    setAttribute(this.#stretch, "aria-labelledby", labelledBy);
 
     if (animate) {
       animateHeight(this, before);
