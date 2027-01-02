@@ -171,11 +171,12 @@ export class GwSegmented extends GwElement {
         align-items: center;
         box-sizing: border-box;
         /* 32px options in a 40px track at medium, matching fields and
-           buttons */
-        height: calc(2rem * var(--gw-scale));
+           buttons. A label that wraps on a narrow screen makes them taller */
+        min-height: calc(2rem * var(--gw-scale));
         padding: 0 calc(var(--gw-space-3) * var(--gw-size));
         font-size: calc(var(--gw-font-size-s) * var(--gw-size));
         color: var(--gw-color-text-primary);
+        text-align: center;
         cursor: pointer;
         background: transparent;
         border-radius: var(--gw-radius-pill);

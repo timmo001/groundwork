@@ -51,6 +51,8 @@ The pill track surrounds the options. The indicator slides to the one you pick. 
 
 `size` scales the track and options together from `xs` to `xl`. The default is `medium`, 40px tall at the default density. Set `--gw-segmented-scale` for a size in between.
 
+Where there isn't room for every label on one line, as on a narrow phone, labels wrap and the options grow together to hold them. [`overflow`](#more-when-its-tight) keeps them on one line instead.
+
 <Demo id="segmented-control-sizes">
   <gw-segmented size="xs" label="View, extra small" value="list" options='[{"value":"list","label":"List"},{"value":"grid","label":"Grid"}]'></gw-segmented>
   <gw-segmented size="small" label="View, small" value="list" options='[{"value":"list","label":"List"},{"value":"grid","label":"Grid"}]'></gw-segmented>
