@@ -1149,11 +1149,17 @@ export class GwTable extends GwElement {
          first cell, behind what's in it, so text there still selects */
       tbody tr[data-press] {
         cursor: pointer;
-        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
       }
 
       tbody tr[data-press] > td {
         height: var(--gw-target-min, auto);
+      }
+
+      /* On each cell without a link, not the row, so a link in a cell keeps
+         the browser's tap highlight while the row's own press fill stands
+         aside for it */
+      tbody tr[data-press] > td:not(:has(a)) {
+        -webkit-tap-highlight-color: var(--gw-tap-highlight-color, transparent);
       }
 
       /* Not while a control inside it is the one pressed */
