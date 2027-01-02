@@ -156,7 +156,7 @@ A command that fails stops the recording, names the step and leaves a picture of
 
 The recording starts in an empty folder with a temporary `HOME`, a `$` prompt and none of your environment. `PATH` is the system's folders and `$HOME/.local/bin`, so a `setup` script links anything else there.
 
-The shell runs as a user called `demo` on a machine called `demo`, so `whoami`, `hostname`, `id` and `ls -l` say that instead of your names. This takes Linux's user namespaces, `unshare` and `hostname`. Without them, as on macOS or a hardened Linux, the command says your real names can show. As `demo`, files that aren't yours belong to `nobody` and `sudo` doesn't work. A link that `setup` made still shows where it points, and `setup` itself runs as you.
+The shell runs as a user called `demo` on a machine called `demo`, so `whoami`, `hostname`, `id` and `ls -l` say that instead of your names. This takes Linux's user namespaces, `unshare` and `hostname`. Without them, as on macOS or a hardened Linux, the command says your real names can show. As `demo`, files that aren't yours belong to `nobody` and `sudo` doesn't work. A link that `setup` made still shows where it points, and `setup` itself runs as you. A command that asks a system service, such as `hostnamectl`, still gets the real name.
 
 The colors are the demo's theme and mode, and the text its mono font. Emoji come out blank. A terminal demo needs, besides what [every demo does](#needs):
 
