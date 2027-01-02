@@ -244,7 +244,10 @@ export const buildProject = (
     const frames = Math.floor(take.duration * rate);
     const x = even((stage.width - take.width) / 2);
     const y = even((band - take.height) / 2);
-    const fade = { fade_in: 8, fade_out: 8 };
+    // With no end card a player rests on the last frame, so the last recording
+    // stays up instead of fading out.
+    const holds = demo.end.length === 0 && take === takes.at(-1);
+    const fade = { fade_in: 8, fade_out: holds ? 0 : 8 };
     const span = { at: start, duration: frames };
 
     const shades = take.background.filter((shade) => shade.at < frames);
@@ -350,7 +353,7 @@ export const buildProject = (
             at: from,
             duration: to - from,
             fade_in: 6,
-            fade_out: 6,
+            fade_out: holds && to === start + frames ? 0 : 6,
           },
           "caption",
         );
