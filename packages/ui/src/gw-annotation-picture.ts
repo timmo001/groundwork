@@ -105,12 +105,14 @@ const styles = css`
     border-radius: var(--gw-annotation-picture-radius, 0.5rem);
   }
 
-  /* A handle's hit area at the picture's edge never scrolls the page */
+  /* A handle's hit area at the picture's edge never scrolls the page. The
+     margin is a plain length, as Chrome drops a calc(), which spacing tokens
+     are */
   .layer {
     position: absolute;
     inset: 0;
     overflow: clip;
-    overflow-clip-margin: var(--gw-space-4);
+    overflow-clip-margin: 1rem;
     pointer-events: none;
     direction: ltr;
   }
@@ -1309,8 +1311,9 @@ export class GwAnnotationPicture extends GwElement {
       ? Number.parseFloat(getComputedStyle(hit, "::after").width) || size
       : size;
 
-    // Its focus ring stays in too
-    const edge = size / 2 + 4;
+    // Its state's sign and focus ring stay in too, without relying on a
+    // clip margin, which not every browser has
+    const edge = size * 0.75 + 1;
 
     // A gap between badges, so no number is ever covered
     const step = size + 4;
