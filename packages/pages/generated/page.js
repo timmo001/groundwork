@@ -3895,6 +3895,12 @@ ${String.raw({raw:e},...t)}
         outline-offset: -1px;
       }
 
+      /* One cell for both, the letters first, so every kind of mark sits on
+         their baseline and an icon never moves what's beside it */
+      .mark > :is(.letters, .icon) {
+        grid-area: 1 / 1;
+      }
+
       /* Drawn from an attribute, so a link or button's text is only its name,
          and left to right in a right-to-left page, as a name's letters run */
       .letters {
@@ -3911,6 +3917,12 @@ ${String.raw({raw:e},...t)}
         /* No alt text, so screen readers pass over them. The line above is for
            browsers without it */
         content: attr(data-letters) / "";
+      }
+
+      /* A zero-width space keeps the baseline with no letters to draw */
+      .letters[data-letters=""]::before {
+        content: "\\200B";
+        content: "\\200B" / "";
       }
 
       .icon {

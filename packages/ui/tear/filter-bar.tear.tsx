@@ -50,6 +50,8 @@ interface Snap {
   readonly named: number;
   /** Whether the "on" button, if it's there, has the mark it first had. */
   readonly markKept: boolean;
+  /** How much taller each choice's box is than the button in it. */
+  readonly heights: readonly number[];
 }
 
 interface State {
@@ -83,7 +85,7 @@ const page = browser<void, Act, string>({
 
             if (each !== value) return known ? [known] : [];
 
-            const mark = value === "on" ? {} : undefined;
+            const mark = value === "on" ? { icon: "M4 4H20V20H4Z" } : undefined;
 
             return count === null ? [] : [{ value, label: value, count, mark }];
           });
@@ -170,6 +172,12 @@ const page = browser<void, Act, string>({
         clearShown:
           root?.querySelector("gw-button.clear:not([hidden])") != null,
         spill: document.documentElement.scrollWidth - window.innerWidth,
+        heights: [...(root?.querySelectorAll("gw-button.choice") ?? [])].map(
+          (button) =>
+            button.getBoundingClientRect().height -
+            (button.shadowRoot?.querySelector("button")?.getBoundingClientRect()
+              .height ?? 0),
+        ),
       });
     }, named);
   },
@@ -292,6 +300,11 @@ export default test<Step, State, { ui: typeof page }>({
       `clear ${snap.clearShown ? "shows" : "is hidden"} with ${snap.on.join(", ") || "nothing"} on`,
     );
     assert(snap.spill <= 0, "no-sideways-page", `${snap.spill}px over`);
+    assert(
+      snap.heights.every((extra) => extra === 0),
+      "icon-mark-keeps-height",
+      `the choices' boxes are ${snap.heights.join(", ")}px taller than their buttons`,
+    );
     assert(snap.markKept, "mark-kept", "the choice's mark went or was redrawn");
     assert(
       snap.named === 1,
@@ -313,7 +326,12 @@ export async function mount(root: HTMLElement) {
       id: "state",
       label: "State",
       choices: [
-        { value: "on", label: "Running now", count: 12, mark: {} },
+        {
+          value: "on",
+          label: "Running now",
+          count: 12,
+          mark: { icon: "M4 4H20V20H4Z" },
+        },
         { value: "off", label: "Switched off", count: 3 },
         { value: "parked", label: "Parked", count: 0 },
       ],
