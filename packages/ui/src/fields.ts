@@ -820,6 +820,14 @@ export const fieldStyles = css`
     background: var(--gw-color-on-accent);
   }
 
+  /* A translation is physical, so right to left the thumb goes the other way */
+  :where(gw-switch) input:dir(rtl):checked::after {
+    translate: calc(
+        var(--gw-switch-height, 1.5rem) - var(--gw-switch-width, 2.5rem)
+      )
+      0;
+  }
+
   :where(gw-switch) input:disabled {
     opacity: 0.5;
   }
