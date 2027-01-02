@@ -59,6 +59,7 @@ table.rows = hosts;
 | `shrink` | [Gives way](#columns-that-give-way) first when the table is wider than its frame; `true`, or a number to weigh its share |
 | `foldInto` | Another column's id, which this one [folds under](#columns-that-fold-on-a-phone) on a phone |
 | `groupLabel` | Names a group from its value, when the rows are grouped by this column |
+| `groupMark` | Gives a group's heading a [mark](#grouping) |
 | `groupExtra` | Adds something beside a [group's name](#grouping), such as a chip |
 | `rowName` | Its value names each row for its [menu](#row-menus), instead of the first column's |
 
@@ -95,6 +96,12 @@ The search field is a [`gw-input`](/components/input), the `search` part, so it 
 ## Grouping
 
 `group` names the column whose values it groups the rows by. Each group gets a heading with its name and a chip counting its rows, which folds it away when pressed. That column doesn't show, since the headings name its values, and its `groupLabel` turns a value into a name, such as day `0` into Today.
+
+`groupMark` on the grouped column draws a [`gw-mark`](/components/mark) before a group's name, such as a project's logo, an icon or its letters, named by the group's name unless it gives its own `name`:
+
+```ts
+{ id: "project", header: "Project", groupMark: (project) => ({ logo: logos[String(project)] }) }
+```
 
 Grouped by day, with older pages loading as it scrolls. Each day's heading stays pinned under the header while its runs scroll past:
 
@@ -165,7 +172,7 @@ table.filters = [
 Each set in `filters` has an `id` and a `label`, and may have:
 
 - `as`: `buttons` (the default), any number on, or `segmented` or `select`, one at a time.
-- `choices`: the `value` and `label` of each, in order. By default each value the rows match, sorted. One with an empty value is the choice of nothing, placed where you put it.
+- `choices`: the `value` and `label` of each, and an optional `mark`, a [`gw-mark`](/components/mark) before the label, in order. By default each value the rows match, sorted. One with an empty value is the choice of nothing, placed where you put it.
 - `match`: what a row matches, one value or several. By default the value of the column with the set's `id`, or the row's property of that name, so a set works for a column that's grouped, folded away or not drawn at all.
 - `allLabel`: the words for no choice in a select or a segmented control.
 

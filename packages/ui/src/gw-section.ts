@@ -6,6 +6,9 @@
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-chip.js";
+import type {} from "./gw-mark.js";
+import { setMark } from "./kept-mark.js";
+import type { MarkData } from "./mark.js";
 import { getStorage } from "./storage.js";
 import { base, createIcon, targetArea } from "./styles.js";
 
@@ -30,6 +33,7 @@ const chevronIcon =
  * @summary A section of a page under a heading that folds it away.
  *
  * @attr {string} heading - The heading.
+ * @attr {MarkData} mark - A `gw-mark` before the heading, as JSON, such as a project's. Its name is the heading unless it gives one.
  * @attr {string} count - What the chip after the heading says, such as how many items the section has. No chip without it.
  * @attr {number} level - The heading level. Defaults to 2.
  * @attr {boolean} collapsed - Folds the content away; how it starts when it has a `storage-key`.
@@ -41,6 +45,7 @@ const chevronIcon =
  * @csspart header - The heading's row.
  * @csspart toggle - The button that folds and opens it.
  * @csspart icon - The chevron.
+ * @csspart mark - The `gw-mark` before the heading.
  * @csspart heading - The heading's text.
  * @csspart count - The chip after the heading, a `gw-chip`.
  * @csspart actions - The actions' wrapper.
@@ -55,6 +60,7 @@ const chevronIcon =
 export class GwSection extends GwElement {
   static override properties = {
     heading: {},
+    mark: { type: "json" },
     count: {},
     level: { type: "number" },
     collapsed: { type: "boolean", reflect: true },
@@ -160,12 +166,15 @@ export class GwSection extends GwElement {
   ];
 
   declare heading: string;
+  declare mark: MarkData | undefined;
   declare count: string;
   declare level: number;
   declare collapsed: boolean;
   declare storageKey: string;
 
   readonly #heading = h("span", { part: "heading" });
+
+  readonly #mark = h("gw-mark", { part: "mark" });
 
   readonly #count = h("gw-chip", { part: "count", hidden: true });
 
@@ -201,6 +210,7 @@ export class GwSection extends GwElement {
   constructor() {
     super();
     this.heading = "";
+    this.mark = undefined;
     this.count = "";
     this.level = 2;
     this.collapsed = false;
@@ -240,6 +250,13 @@ export class GwSection extends GwElement {
 
     setAttribute(this.#title, "aria-level", this.level);
     this.#heading.textContent = this.heading;
+
+    if (this.mark) {
+      setMark(this.#mark, this.mark, this.heading);
+
+      if (!this.#mark.isConnected) this.#heading.before(this.#mark);
+    } else this.#mark.remove();
+
     this.#count.textContent = this.count;
     this.#count.hidden = this.count === "";
     setAttribute(this.#toggle, "aria-expanded", String(!this.collapsed));

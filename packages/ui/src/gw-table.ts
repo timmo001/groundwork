@@ -45,10 +45,13 @@ import type {
   GwFilterBar,
 } from "./gw-filter-bar.js";
 import type {} from "./gw-input.js";
+import type {} from "./gw-mark.js";
 import type { ResizeMenuItem } from "./gw-resize-handle.js";
 import type {} from "./gw-skeleton.js";
+import { keptMark } from "./kept-mark.js";
 import { isText, keep, keptAt, listsOf, sizesOf, textsOf } from "./kept.js";
 import { deepFocus, arrowOwners, typingTargets } from "./keys.js";
+import type { MarkData } from "./mark.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout } from "./motion.js";
 import { on } from "./on.js";
@@ -119,6 +122,12 @@ export interface TableColumn<T = TableRow> {
   /** A group's name from its value, when `group` names this column. Defaults to the value. */
   readonly groupLabel?: (value: TableValue) => string;
   /**
+   * A `gw-mark` before a group's name on its heading, when `group` names
+   * this column, such as a project's. Its name is the group's unless it gives
+   * one.
+   */
+  readonly groupMark?: (value: TableValue) => MarkData | undefined;
+  /**
    * Something beside a group's name on its heading, such as a chip, when
    * `group` names this column. It gets the group's rows left after the search,
    * folded or not, and is asked again as they change, with what it returned
@@ -161,6 +170,8 @@ export interface TableFilter<T = TableRow> {
   readonly choices?: readonly {
     readonly value: string;
     readonly label: string;
+    /** A `gw-mark` before the label, as a `gw-filter-bar` choice's. */
+    readonly mark?: MarkData;
   }[];
   /**
    * The choices a row matches. By default the value of the column with this
@@ -664,6 +675,7 @@ const atPlace = (
  * @csspart group-toggle - The button that folds a group.
  * @csspart group-chevron - The chevron that turns as a group folds.
  * @csspart group-label - A group's name.
+ * @csspart mark - The `gw-mark` before a group's name, from the grouped column's `groupMark`.
  * @csspart group-extra - What the grouped column's `groupExtra` gave, after the name. `--gw-table-group-extra-scale` sizes a chip in it.
  * @csspart group-count - The chip counting a group's rows, a `gw-chip`.
  * @csspart none - What it says with no rows, or none matching the search.
@@ -2166,6 +2178,9 @@ export class GwTable extends GwElement {
    */
   /** The rows as drawn, by kind and key, only as many as are drawn. */
   #drawnRows = new Map<string, Drawn>();
+
+  // Kept apart from the rows, which are drawn again as they scroll into view
+  readonly #groupMarks = new Map<string, HTMLElement>();
 
   /** Goes up as the data changes, so each drawn row is brought up to date once. */
   #revision = 0;
@@ -3956,11 +3971,35 @@ export class GwTable extends GwElement {
       entry.label.textContent = group.label;
     }
 
+    this.#updateMark(entry, group.label);
+
     if (entry.count.textContent !== String(group.count)) {
       entry.count.textContent = String(group.count);
     }
 
     this.#updateExtra(entry, group.rows);
+  }
+
+  /** The grouped column's `groupMark`, before the group's name. */
+  #updateMark(entry: DrawnGroup, label: string) {
+    const mark = this.columns
+      .find((column) => column.id === this.group)
+      ?.groupMark?.(entry.value);
+
+    if (mark === undefined) {
+      entry.toggle.querySelector(":scope > gw-mark")?.remove();
+
+      return;
+    }
+
+    const element = keptMark(
+      this.#groupMarks,
+      String(entry.value),
+      mark,
+      label,
+    );
+
+    if (entry.label.previousSibling !== element) entry.label.before(element);
   }
 
   /** The grouped column's `groupExtra`, after the group's name. */

@@ -138,14 +138,13 @@ export const barSets = (
     ...(filter.allLabel !== undefined && { allLabel: filter.allLabel }),
     choices:
       found === undefined
-        ? choices.map(({ value, label }) => ({ value, label }))
-        : choices.map(({ value, label }) => ({
-            value,
-            label,
+        ? choices.map((choice) => ({ ...choice }))
+        : choices.map((choice) => ({
+            ...choice,
             count:
-              value === ""
+              choice.value === ""
                 ? (totals[index] ?? 0)
-                : (counts[index]?.get(value) ?? 0),
+                : (counts[index]?.get(choice.value) ?? 0),
           })),
   }));
 };

@@ -29,6 +29,9 @@ Use a section to fold part of a page away, a divider to separate groups of contr
   <gw-section heading="Older sensors" count="12" collapsed>
     <p>Folded away to start with.</p>
   </gw-section>
+  <gw-section heading="Harbor Notes" mark='{"color":"teal"}' count="2" collapsed>
+    <p>Two sensors in this project.</p>
+  </gw-section>
 </Demo>
 
 A section of a page under a heading that folds it away. It sits flat on the page's own surface, the same as the groups in a [list](/components/list) or [table](/components/table): a chevron, the `heading`, and a chip saying what `count` gives, such as how many items it holds. Pressing the heading folds the content away and pressing it again opens it. Controls in the `actions` slot sit at the end of the heading's row and don't fold it.
@@ -48,6 +51,16 @@ A section of a page under a heading that folds it away. It sits flat on the page
 ```
 
 Use a [section title](/components/page-header-and-section-title#section-title) for a heading that doesn't fold, and an [expansion panel](/components/expansion-panel) for a raised panel of its own.
+
+### A mark
+
+`mark` draws a [`gw-mark`](/components/mark) between the chevron and the heading, such as a project's logo, an icon or its letters, as JSON or as a property. It's named by the heading unless it gives its own `name`.
+
+```html
+<gw-section heading="Harbor Notes" mark='{"color":"teal"}' count="2">
+  <p>Two sensors in this project.</p>
+</gw-section>
+```
 
 ### Keeping it folded
 
@@ -140,7 +153,7 @@ A phone, a tablet and a desktop use their screen's aspect ratio (`--gw-frame-asp
 
 | Element | Parts | Properties |
 | --- | --- | --- |
-| `gw-section` | `header`, `toggle`, `icon`, `heading`, `count`, `actions`, `content` | `--gw-section-gap` between the heading and the content (`--gw-space-2`), `--gw-section-count-scale` for the chip (`0.8`) |
+| `gw-section` | `header`, `toggle`, `icon`, `mark`, `heading`, `count`, `actions`, `content` | `--gw-section-gap` between the heading and the content (`--gw-space-2`), `--gw-section-count-scale` for the chip (`0.8`) |
 | `gw-divider` | `line` | `--gw-divider-color` sets the color, `--gw-divider-length` a vertical line's height (`1.25rem`) |
 | `gw-frame` | `frame`, `bar`, `screen` | `--gw-frame-width`, `--gw-frame-aspect`, `--gw-frame-radius` for the corners and `--gw-frame-bezel` for the thickness around a screen |
 

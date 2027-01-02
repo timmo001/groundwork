@@ -64,6 +64,19 @@ Each set has an `id`, a `label` that names it for a screen reader, its `choices`
 
 A choice has a `value`, a `label` and an optional `count`, how many it would show. At `0` it's greyed and can't be pressed, unless it's on. A segmented control and a select start with the choice of nothing, worded by the set's `allLabel` (`All`). Give a choice an empty `value` to place it yourself, with its own count.
 
+A choice's `mark` draws a [`gw-mark`](/components/mark) before its label, such as a project's logo, an icon or its letters, on its button, its segment or its option, and in a select once it's chosen. It's named by the label unless it gives its own `name`.
+
+<Demo id="filter-bar-marks" layout="stack">
+  <gw-filter-bar sets='[{"id":"project","label":"Project","choices":[{"value":"kite","label":"Kite","mark":{}},{"value":"harbor","label":"Harbor Notes","mark":{"color":"teal"}}]}]'></gw-filter-bar>
+</Demo>
+
+```html
+<gw-filter-bar sets='[{"id":"project","label":"Project","choices":[
+  {"value":"kite","label":"Kite","mark":{}},
+  {"value":"harbor","label":"Harbor Notes","mark":{"color":"teal"}}
+]}]'></gw-filter-bar>
+```
+
 <Demo id="filter-bar-kinds" layout="stack">
   <gw-card flush>
     <gw-filter-bar data-sample="work" sets='[{"id":"repository","label":"Repository","as":"select","allLabel":"Any repository","choices":[{"value":"frontend","label":"frontend"},{"value":"bridge","label":"bridge"},{"value":"site","label":"site"}]},{"id":"label","label":"Label","as":"select","allLabel":"Any label","choices":[{"value":"design","label":"Design"},{"value":"tests","label":"Tests"},{"value":"dashboards","label":"Dashboards"}]},{"id":"scope","label":"Scope","as":"segmented","choices":[{"value":"work","label":"Work"},{"value":"personal","label":"Personal"},{"value":"","label":"All"}]},{"id":"kind","label":"Kind","choices":[{"value":"pr","label":"PRs"},{"value":"issue","label":"Issues"},{"value":"notification","label":"Notifications"}]}]'>

@@ -5,6 +5,7 @@
  */
 import "./gw-button.js";
 import "./gw-input.js";
+import "./gw-mark.js";
 import "./gw-popover.js";
 import "./gw-segmented.js";
 import "./gw-select.js";

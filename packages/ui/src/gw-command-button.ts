@@ -9,6 +9,9 @@ import { noKeyboardQuery } from "./adaptive.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type {} from "./gw-button.js";
 import { GwCommandMenu } from "./gw-command-menu.js";
+import type {} from "./gw-mark.js";
+import { setMark } from "./kept-mark.js";
+import type { MarkData } from "./mark.js";
 import { base, createIcon } from "./styles.js";
 
 // MDI's chevron-down
@@ -22,7 +25,7 @@ const apple = () =>
   );
 
 /**
- * The button that opens a command menu: the current page's icon and name,
+ * The button that opens a command menu: the current page's icon or mark and name,
  * any chips slotted after it, such as a count that needs you, and the
  * menu's shortcut, such as ⌘ K, on screens with a keyboard, then a chevron
  * that says it opens something. Once an app has
@@ -36,6 +39,7 @@ const apple = () =>
  * @attr {string} menu - The id of the `gw-command-menu` it opens, in the same document or shadow root.
  * @attr {string} label - What it shows, such as the current page's name. Defaults to `Go to…`.
  * @attr {string} icon - SVG path data for an icon before the label, such as the current page's.
+ * @attr {MarkData} mark - A `gw-mark` in the icon's place, as JSON, such as the current project's. Its name is the label unless it gives one.
  * @attr {string} key-label - The shortcut it shows, for a keyboard in another language. Defaults to the menu's shortcut, as `⌘ K` on Apple devices and `Ctrl K` elsewhere.
  * @attr {"accent"|"filled"|"outlined"|"plain"} appearance - The inner button's appearance. Defaults to `outlined`.
  * @attr {"xs"|"small"|"medium"|"large"|"xl"} size - The inner button's size. Defaults to `medium`.
@@ -45,6 +49,7 @@ const apple = () =>
  * @slot - Chips after the label, such as how many things need you.
  *
  * @csspart button - The inner `gw-button`.
+ * @csspart mark - The `gw-mark` in the icon's place.
  * @csspart content - The row inside it, holding the label, chips, shortcut and chevron, centered.
  * @csspart label - The label.
  * @csspart key - The shortcut.
@@ -58,6 +63,7 @@ export class GwCommandButton extends GwElement {
     menu: {},
     label: {},
     icon: {},
+    mark: { type: "json" },
     keyLabel: { attribute: "key-label" },
     appearance: {},
     size: {},
@@ -88,6 +94,12 @@ export class GwCommandButton extends GwElement {
 
       gw-button::part(text) {
         min-width: 0;
+      }
+
+      /* Over the size the button gives its icon */
+      gw-mark {
+        width: var(--gw-mark-size, 1.25rem);
+        height: var(--gw-mark-size, 1.25rem);
       }
 
       /* The gap keeps chips, the shortcut and the chevron apart from the
@@ -145,6 +157,7 @@ export class GwCommandButton extends GwElement {
   declare menu: string;
   declare label: string;
   declare icon: string;
+  declare mark: MarkData | undefined;
   declare keyLabel: string;
   declare appearance: "accent" | "filled" | "outlined" | "plain";
   declare size: "xs" | "small" | "medium" | "large" | "xl";
@@ -158,6 +171,9 @@ export class GwCommandButton extends GwElement {
   readonly #key = h("kbd", { part: "key", "aria-hidden": "true" });
 
   readonly #chevron = createIcon(chevronIcon, { part: "chevron" });
+
+  // Kept from one label to the next, so its logo doesn't flash
+  readonly #mark = h("gw-mark", { part: "mark", slot: "icon" });
 
   // One row, centered, as the button's text is inline and would sit the
   // chevron and the key on the label's baseline
@@ -179,6 +195,7 @@ export class GwCommandButton extends GwElement {
     this.menu = "";
     this.label = "Go to…";
     this.icon = "";
+    this.mark = undefined;
     this.keyLabel = "";
     this.appearance = "outlined";
     this.size = "medium";
@@ -229,6 +246,13 @@ export class GwCommandButton extends GwElement {
     this.#key.hidden = shortcut === "";
     this.#chevron.toggleAttribute("hidden", this.noChevron);
     setAttribute(this.#button, "icon", this.icon || null);
+
+    if (this.mark) {
+      setMark(this.#mark, this.mark, this.label);
+
+      if (!this.#mark.isConnected) this.#button.prepend(this.#mark);
+    } else this.#mark.remove();
+
     setAttribute(this.#button, "appearance", this.appearance);
     setAttribute(this.#button, "size", this.size);
   }

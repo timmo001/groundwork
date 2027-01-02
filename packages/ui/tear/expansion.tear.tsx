@@ -33,6 +33,10 @@ interface Snap {
   readonly stored: string | null;
   /** `summary`, the action's or the button's id, or the focused tag. */
   readonly focus: string;
+  /** Whether the summary draws the `mark`. */
+  readonly marked: boolean;
+  /** The summary's name in the accessibility tree. */
+  readonly name: string;
 }
 
 /** The key the panel keeps whether it's open under. */
@@ -64,6 +68,7 @@ const page = browser<void, Act, string>({
         // The same content moves over, as a page drawing it again would
         expansion.append(...(old?.childNodes ?? []));
         expansion.setAttribute("heading", "Backups");
+        expansion.setAttribute("mark", "{}");
         expansion.toggleAttribute("open", open);
         expansion.setAttribute("storage-key", "tear-expansion");
         old?.replaceWith(expansion);
@@ -87,6 +92,7 @@ const page = browser<void, Act, string>({
         shown: document.querySelector("#body")?.checkVisibility() ?? false,
         stored: localStorage.getItem("tear-expansion"),
         focus: active?.id || active?.localName || "",
+        marked: expansion?.shadowRoot?.querySelector("summary gw-mark") != null,
       };
     });
 
@@ -110,7 +116,9 @@ const page = browser<void, Act, string>({
       (property) => property.name === "expanded",
     )?.value.value;
 
-    return JSON.stringify({ ...snap, expanded: String(expanded) });
+    const name = String(nodes[0]?.name?.value ?? "");
+
+    return JSON.stringify({ ...snap, expanded: String(expanded), name });
   },
 });
 
@@ -170,6 +178,13 @@ export default test<Step, State, { ui: typeof page }>({
     if (snap === undefined) return;
 
     const state = snap.open ? "open" : "shut";
+
+    assert(snap.marked, "mark-drawn", `no mark while ${state}`);
+    assert(
+      snap.name.split("Backups").length === 2,
+      "name-said-once",
+      `the summary is named ${snap.name}`,
+    );
 
     assert(snap.attr === snap.open, "open-reflects", `attribute for ${state}`);
     assert(
@@ -243,6 +258,7 @@ export async function mount(root: HTMLElement) {
   const expansion = document.createElement("gw-expansion");
 
   expansion.setAttribute("heading", "Backups");
+  expansion.setAttribute("mark", "{}");
   expansion.setAttribute("storage-key", storageKey);
 
   const action = document.createElement("button");

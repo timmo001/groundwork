@@ -113,9 +113,24 @@ The trigger is a neutral fill with a border by default (`filled`). `outlined`, `
 ]'></gw-menu-button>
 ```
 
-Set `items` to `[{ "value", "label", "description", "icon", "disabled", "checked", "checkbox", "separator", "group", "danger" }]`, as JSON or as a property. They render inside the component, so a page's own button styles can't reach them. `danger` draws an item that removes or ends something, such as Delete, in the danger color; put it last, after a `separator`.
+Set `items` to `[{ "value", "label", "description", "icon", "mark", "disabled", "checked", "checkbox", "separator", "group", "danger" }]`, as JSON or as a property. They render inside the component, so a page's own button styles can't reach them. `danger` draws an item that removes or ends something, such as Delete, in the danger color; put it last, after a `separator`.
 
 The same menu opens from a row by right-click or a long press as a [context menu](/components/context-menu).
+
+## Marks
+
+An item's `mark` draws a [`gw-mark`](/components/mark) before its label, in place of `icon`: a project's logo, an icon or its letters, named by the label unless it gives its own `name`. With a mark on any item, the rest keep its width, so labels line up.
+
+<Demo id="menu-button-marks">
+  <gw-menu-button label="Move to project" items='[{"value":"kite","label":"Kite","mark":{}},{"value":"harbor","label":"Harbor Notes","mark":{"color":"teal"}},{"value":"none","label":"No project"}]'></gw-menu-button>
+</Demo>
+
+```html
+<gw-menu-button label="Move to project" items='[
+  {"value":"kite","label":"Kite","mark":{}},
+  {"value":"harbor","label":"Harbor Notes","mark":{"color":"teal"}}
+]'></gw-menu-button>
+```
 
 ## Right-click, long press and the menu key
 
@@ -280,7 +295,7 @@ Set `loading` while a chosen action runs: a spinning ring takes the icon's place
 
 ## Styling
 
-The trigger is the `trigger` part, with `trigger-icon`, `trigger-label`, `chevron` and the loading `ring` inside it. In the menu, each item is the `item` part, with `item-icon`, `item-label`, `item-description`, the `tick` on a choice and the `checkbox` on a checkbox item, and `empty` is the line shown with no items.
+The trigger is the `trigger` part, with `trigger-icon`, `trigger-label`, `chevron` and the loading `ring` inside it. In the menu, each item is the `item` part, with `item-icon` or `mark`, `item-label`, `item-description`, the `tick` on a choice and the `checkbox` on a checkbox item, and `empty` is the line shown with no items.
 
 | Part | What it is |
 | --- | --- |

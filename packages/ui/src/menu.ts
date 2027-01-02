@@ -17,7 +17,10 @@ import {
   watchSheetRule,
 } from "./adaptive.js";
 import { css, h } from "./element.js";
+import type {} from "./gw-mark.js";
+import { keptMark } from "./kept-mark.js";
 import { listIndex } from "./keys.js";
+import type { MarkData } from "./mark.js";
 import { Scrim } from "./scrim.js";
 import {
   closeHeld,
@@ -34,6 +37,11 @@ export interface MenuItem {
   readonly description?: string;
   /** SVG path data for an icon before the label. */
   readonly icon?: string;
+  /**
+   * A `gw-mark` in the icon's place, such as a project's. Its name is the
+   * label unless it gives one.
+   */
+  readonly mark?: MarkData;
   readonly disabled?: boolean;
   /**
    * Whether the item is the one picked, for a menu of choices such as a sort
@@ -269,6 +277,24 @@ export const menuStyles = (element: string) => css`
 
   .item.danger:not(:disabled) {
     color: var(--gw-color-danger);
+  }
+
+  /* In a menu with marks, an icon takes a mark's width and an item with
+     neither keeps it empty, so labels line up */
+  .lead-space {
+    display: none;
+    flex: none;
+    width: var(--gw-mark-size, 1.25rem);
+  }
+
+  [part="menu"]:has(.item > gw-mark) .lead-space {
+    display: block;
+  }
+
+  [part="menu"]:has(.item > gw-mark) [part="item-icon"] {
+    margin-inline: calc(
+      (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2
+    );
   }
 
   /* Holds the tick's place on every choice, so the labels line up */
@@ -520,6 +546,8 @@ export class Menu {
 
   // Stops watching the screen for a switch between sheet and popup
   #unwatch: (() => void) | undefined;
+
+  readonly #marks = new Map<string, HTMLElement>();
 
   // The popover's name says the same, so this is only for the eye
   readonly #heading = h("p", {
@@ -855,7 +883,11 @@ export class Menu {
       },
       checkbox ? this.#box(item.checked === true) : null,
       choice ? this.#tick() : null,
-      item.icon ? createIcon(item.icon, { part: "item-icon" }) : null,
+      item.mark !== undefined
+        ? keptMark(this.#marks, `${kind}:${item.value}`, item.mark, item.label)
+        : item.icon
+          ? createIcon(item.icon, { part: "item-icon" })
+          : h("span", { class: "lead-space", "aria-hidden": "true" }),
       h(
         "span",
         { class: "text" },

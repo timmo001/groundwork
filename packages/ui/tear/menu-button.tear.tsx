@@ -39,6 +39,10 @@ interface Snap {
   readonly selects: readonly string[];
   /** Clicks on the button under the spot a click outside lands on. */
   readonly behind: number;
+  /** How many items are named Duplicate, its mark and all. */
+  readonly named: number;
+  /** Whether each item has a `gw-mark`. */
+  readonly marks: readonly boolean[];
 }
 
 /** What the step before saw, for the checks on what a step did. */
@@ -52,7 +56,8 @@ interface State {
 /** Six items, the first, third and last disabled, so moves skip them at both ends. */
 export const items: MenuItem[] = [
   { value: "rename", label: "Rename", disabled: true },
-  { value: "duplicate", label: "Duplicate" },
+  // Its mark says nothing, so the item is still named Duplicate alone
+  { value: "duplicate", label: "Duplicate", mark: {} },
   { value: "move", label: "Move", disabled: true },
   { value: "share", label: "Share" },
   { value: "archive", label: "Archive", separator: true },
@@ -178,8 +183,13 @@ const ui = browser<void, Act, string>({
     }
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
-  observe: (page) =>
-    page.evaluate(() => {
+  observe: async (page) => {
+    // Only a shown menu has items for assistive technology
+    const marked = await page
+      .getByRole("menuitem", { name: "Duplicate", exact: true })
+      .count();
+
+    return page.evaluate((named) => {
       const element = document.querySelector("gw-menu-button");
       const root = element?.shadowRoot;
       const trigger = root?.querySelector("[part=trigger]");
@@ -203,8 +213,13 @@ const ui = browser<void, Act, string>({
         focus,
         selects: JSON.parse(document.body.dataset.selects ?? "[]"),
         behind: Number(document.body.dataset.behind ?? "0"),
+        named,
+        marks: buttons.map(
+          (button) => button.querySelector("gw-mark") !== null,
+        ),
       });
-    }),
+    }, marked);
+  },
 });
 
 /** The page's snapshot, from the JSON `observe` writes. */
@@ -418,6 +433,18 @@ export default test<Step, State, { ui: typeof ui }>({
 
     if (snap.shown) {
       const { act, before } = w.state;
+
+      assert(
+        snap.marks.join() ===
+          items.map((item) => item.mark !== undefined).join(),
+        "marks-drawn",
+        `items with a mark: ${snap.marks.join()}`,
+      );
+      assert(
+        snap.named === 1,
+        "name-said-once",
+        `${snap.named} items are named Duplicate`,
+      );
 
       // A click on a disabled item leaves the focus on the menu itself, where
       // its keys still work: the next arrow has to land on an item

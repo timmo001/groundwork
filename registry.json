@@ -201,7 +201,7 @@
       "kind": "element",
       "description": "Menu, the popover of items and actions, moved through with the keys, that gw-menu-button and gw-context-menu open, and the ⋮ icon for a row's menu",
       "files": ["packages/ui/src/menu.ts"],
-      "needs": ["ui-base", "ui-keys", "ui-scrim", "ui-sheet-drag"]
+      "needs": ["ui-base", "ui-keys", "ui-scrim", "ui-sheet-drag", "gw-mark"]
     },
     {
       "name": "ui-sheet-drag",
@@ -449,7 +449,7 @@
       "kind": "element",
       "description": "The button that opens a command menu, showing the current page and the menu's shortcut",
       "files": ["packages/ui/src/gw-command-button.ts"],
-      "needs": ["ui-base", "gw-button", "gw-command-menu"]
+      "needs": ["ui-base", "gw-button", "gw-command-menu", "gw-mark"]
     },
     {
       "name": "gw-context-menu",
@@ -498,7 +498,7 @@
       "kind": "element",
       "description": "A heading that glides its content open and shut, on native details, drawing costly content when it first opens and keeping whether it's open",
       "files": ["packages/ui/src/gw-expansion.ts"],
-      "needs": ["ui-base", "ui-storage", "gw-skeleton"]
+      "needs": ["ui-base", "ui-storage", "gw-skeleton", "gw-mark"]
     },
     {
       "name": "gw-facts",
@@ -561,7 +561,11 @@
       "name": "gw-mark",
       "kind": "element",
       "description": "A small square beside a name, with its logo, an icon in its color or two letters on a tile of theirs",
-      "files": ["packages/ui/src/gw-mark.ts", "packages/ui/src/mark.ts"],
+      "files": [
+        "packages/ui/src/gw-mark.ts",
+        "packages/ui/src/mark.ts",
+        "packages/ui/src/kept-mark.ts"
+      ],
       "needs": ["ui-base"]
     },
     {
@@ -631,7 +635,7 @@
       "kind": "element",
       "description": "A section of a page under a heading that folds it away, with a count chip",
       "files": ["packages/ui/src/gw-section.ts"],
-      "needs": ["ui-base", "ui-storage", "gw-chip"]
+      "needs": ["ui-base", "ui-storage", "gw-chip", "gw-mark"]
     },
     {
       "name": "gw-side-layout",
@@ -652,7 +656,7 @@
       "kind": "element",
       "description": "One of a few options, as native radio buttons, with the ones that don't fit in a More menu",
       "files": ["packages/ui/src/gw-segmented.ts"],
-      "needs": ["ui-base", "gw-menu-button"]
+      "needs": ["ui-base", "gw-menu-button", "gw-mark"]
     },
     {
       "name": "gw-select",

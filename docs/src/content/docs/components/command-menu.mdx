@@ -117,6 +117,7 @@ on(commands, "menu-select", ({ detail: { value, item } }) => {
 
 <Demo id="command-button">
   <gw-command-button menu="jump" label="Overview" key-label="⌘ K" icon="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"><gw-chip size="xs" tone="danger">3</gw-chip></gw-command-button>
+  <gw-command-button menu="jump" label="Harbor Notes" key-label="⌘ K" mark='{"color":"teal"}'></gw-command-button>
   <gw-command-menu id="jump" shortcut="none" label="Go to" placeholder="Search pages" value="overview" options='[{"value":"overview","label":"Overview","group":"Pages","keywords":["home","summary"]},{"value":"inbox","label":"Inbox","description":"3 need you","group":"Pages","keywords":["review queue","waiting on me"]},{"value":"settings","label":"Settings","group":"Pages","keywords":["preferences","appearance","theme"]}]'></gw-command-menu>
 </Demo>
 
@@ -139,6 +140,7 @@ It shows the menu's shortcut, `⌘ K` on Apple devices and `Ctrl K` elsewhere by
 | --- | --- |
 | `menu` | The id of the `gw-command-menu` it opens, in the same document or shadow root. The `target` property takes the menu itself |
 | `label`, `icon` | What it shows, such as the current page's name and icon. `label` defaults to "Go to…" |
+| `mark` | A [`gw-mark`](/components/mark) in the icon's place, as JSON or as a property, such as the current project's. It's named by the label unless it gives its own `name` |
 | `key-label` | The shortcut it shows. Defaults to the menu's own |
 | `appearance`, `size` | The inner [button's](/components/button), `outlined` and `medium` by default |
 | `no-chevron` | Leaves out the chevron at its end, which says it opens something |
@@ -149,7 +151,7 @@ It shows the menu's shortcut, `⌘ K` on Apple devices and `Ctrl K` elsewhere by
 
 The row is the `chips` part, in the list's `filters` slot, the `gw-row` inside it the `chips-row` part, and each chip the `chip` part. `--gw-command-menu-chip-scale` sizes the chips and their scroll buttons, as `--gw-button-scale` does (`0.8`), and `--gw-command-menu-chips-gap` spaces them (`--gw-space-2`).
 
-The jump button is a `gw-button`, the `button` part, sized with `--gw-command-button-scale`, with its contents in one centered row, the `content` part, and the label, shortcut and chevron as the `label`, `key` and `chevron` parts. `--gw-command-button-gap` sets the space between them.
+The jump button is a `gw-button`, the `button` part, sized with `--gw-command-button-scale`, with its contents in one centered row, the `content` part, and the label, shortcut and chevron as the `label`, `key` and `chevron` parts. A `mark` is the `mark` part, sized with `--gw-mark-size`. `--gw-command-button-gap` sets the space between them.
 
 ## Accessibility and other languages
 

@@ -17101,7 +17101,7 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The button that opens a command menu: the current page's icon and name,\nany chips slotted after it, such as a count that needs you, and the\nmenu's shortcut, such as ⌘ K, on screens with a keyboard, then a chevron\nthat says it opens something. Once an app has\nmore pages than its app bar holds, this button and the menu can take the\nplace of the nav links. Point `menu` at the menu's id in the same\ndocument or shadow root, or set the `target` property.",
+          "description": "The button that opens a command menu: the current page's icon or mark and name,\nany chips slotted after it, such as a count that needs you, and the\nmenu's shortcut, such as ⌘ K, on screens with a keyboard, then a chevron\nthat says it opens something. Once an app has\nmore pages than its app bar holds, this button and the menu can take the\nplace of the nav links. Point `menu` at the menu's id in the same\ndocument or shadow root, or set the `target` property.",
           "name": "GwCommandButton",
           "cssProperties": [
             {
@@ -17117,6 +17117,10 @@
             {
               "description": "The inner `gw-button`.",
               "name": "button"
+            },
+            {
+              "description": "The `gw-mark` in the icon's place.",
+              "name": "mark"
             },
             {
               "description": "The row inside it, holding the label, chips, shortcut and chevron, centered.",
@@ -17149,7 +17153,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ menu: {}, label: {}, icon: {}, keyLabel: { attribute: \"key-label\" }, appearance: {}, size: {}, noChevron: { type: \"boolean\", attribute: \"no-chevron\" }, target: { attribute: false }, }",
+              "default": "{ menu: {}, label: {}, icon: {}, mark: { type: \"json\" }, keyLabel: { attribute: \"key-label\" }, appearance: {}, size: {}, noChevron: { type: \"boolean\", attribute: \"no-chevron\" }, target: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -17162,7 +17166,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } /* It shrinks with its host, the label giving way first, so it fits a phone's app bar */ gw-button { min-width: 0; max-width: 100%; --gw-button-scale: var(--gw-command-button-scale, 1); } gw-button::part(button) { box-sizing: border-box; max-width: 100%; } gw-button::part(text) { min-width: 0; } /* The gap keeps chips, the shortcut and the chevron apart from the label, whatever margins a chip brings */ .content { display: inline-flex; gap: var(--gw-command-button-gap, var(--gw-space-2)); align-items: center; min-width: 0; max-width: 100%; vertical-align: middle; } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-secondary); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } ::slotted(*) { flex: none; } .chevron { flex: none; width: 1.1em; height: 1.1em; color: var(--gw-color-text-secondary); } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
+              "default": "[ base, css` :host { display: inline-flex; min-width: 0; } /* It shrinks with its host, the label giving way first, so it fits a phone's app bar */ gw-button { min-width: 0; max-width: 100%; --gw-button-scale: var(--gw-command-button-scale, 1); } gw-button::part(button) { box-sizing: border-box; max-width: 100%; } gw-button::part(text) { min-width: 0; } /* Over the size the button gives its icon */ gw-mark { width: var(--gw-mark-size, 1.25rem); height: var(--gw-mark-size, 1.25rem); } /* The gap keeps chips, the shortcut and the chevron apart from the label, whatever margins a chip brings */ .content { display: inline-flex; gap: var(--gw-command-button-gap, var(--gw-space-2)); align-items: center; min-width: 0; max-width: 100%; vertical-align: middle; } .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } kbd { padding: var(--gw-space-0-5) calc(var(--gw-space-1) * 1.5); font: inherit; font-size: var(--gw-font-size-xs); line-height: 1; color: var(--gw-color-text-secondary); border: 1px solid var(--gw-color-border-normal); border-radius: var(--gw-radius-control); } ::slotted(*) { flex: none; } .chevron { flex: none; width: 1.1em; height: 1.1em; color: var(--gw-color-text-secondary); } kbd[hidden], .chevron[hidden] { display: none; } /* A phone has no shortcut to show */ @media ${noKeyboardQuery} { kbd { display: none; } } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -17191,6 +17195,14 @@
                 "text": "string"
               },
               "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "mark",
+              "type": {
+                "text": "MarkData | undefined"
+              },
+              "default": "undefined"
             },
             {
               "kind": "field",
@@ -17249,6 +17261,12 @@
             {
               "kind": "field",
               "name": "#chevron",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#mark",
               "privacy": "private",
               "readonly": true
             },
@@ -17615,6 +17633,13 @@
               },
               "description": "SVG path data for an icon before the label, such as the current page's.",
               "name": "icon"
+            },
+            {
+              "type": {
+                "text": "MarkData"
+              },
+              "description": "A `gw-mark` in the icon's place, as JSON, such as the current project's. Its name is the label unless it gives one.",
+              "name": "mark"
             },
             {
               "type": {
@@ -19598,6 +19623,10 @@
             {
               "description": "An item's icon.",
               "name": "item-icon"
+            },
+            {
+              "description": "An item's `gw-mark`.",
+              "name": "mark"
             },
             {
               "description": "An item's label.",
@@ -30158,6 +30187,10 @@
               "name": "summary"
             },
             {
+              "description": "The `gw-mark` before the heading.",
+              "name": "mark"
+            },
+            {
               "description": "The heading.",
               "name": "heading"
             },
@@ -30204,7 +30237,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ heading: {}, description: {}, open: { type: \"boolean\", reflect: true }, storageKey: { attribute: \"storage-key\" }, draw: { attribute: false }, }",
+              "default": "{ heading: {}, mark: { type: \"json\" }, description: {}, open: { type: \"boolean\", reflect: true }, storageKey: { attribute: \"storage-key\" }, draw: { attribute: false }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30217,7 +30250,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { position: relative; display: block; interpolate-size: allow-keywords; } details { background: var( --gw-expansion-background, var(--gw-color-surface-raised) ); border: var(--gw-border-width) solid var(--gw-expansion-border-color, var(--gw-color-border-normal)); border-radius: var(--gw-expansion-radius, var(--gw-radius-panel)); } details::details-content { block-size: 0; overflow: clip; transition: block-size var(--gw-motion-normal) var(--gw-motion-easing), content-visibility var(--gw-motion-normal) allow-discrete; } details[open]::details-content { block-size: auto; } summary { display: flex; gap: var(--gw-space-3); align-items: center; min-height: var(--gw-expansion-summary-height, 3rem); padding: var(--gw-space-2) var(--gw-space-4); cursor: pointer; list-style: none; border-radius: calc( var(--gw-expansion-radius, var(--gw-radius-panel)) - var( --gw-border-width ) ); user-select: none; transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), border-radius var(--gw-motion-normal) var(--gw-motion-easing); } summary::-webkit-details-marker { display: none; } details[open] summary { border-end-start-radius: 0; border-end-end-radius: 0; } summary:hover { background: var(--gw-color-fill-neutral-hovered); } summary:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } summary:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } .text { display: flex; flex: 1; flex-direction: column; gap: var(--gw-space-0-5); } .heading { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } /* The chevron sits in a round neutral button, so the heading reads as something to press */ .toggle { display: grid; flex: none; place-items: center; width: var(--gw-expansion-toggle-size, 2rem); height: var(--gw-expansion-toggle-size, 2rem); background: var(--gw-color-fill-neutral-resting); border-radius: 50%; transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } summary:hover .toggle { background: var(--gw-color-fill-neutral-pressed); } summary:active .toggle { background: var(--gw-color-fill-neutral-selected); transition-duration: var(--gw-motion-instant); } /* The actions sit over a gap the summary keeps for them, so they show in its row without being controls inside its button */ .actions { position: absolute; inset-block-start: var(--gw-border-width); inset-inline-end: calc( var(--gw-border-width) + var(--gw-space-4) + var(--gw-expansion-toggle-size, 2rem) + var(--gw-space-3) ); display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .actions-space { flex: none; } .actions[hidden], .actions-space[hidden] { display: none; } .chevron { width: 0.45rem; height: 0.45rem; border-inline-end: 1.5px solid var(--gw-color-text-primary); border-block-end: 1.5px solid var(--gw-color-text-primary); rotate: 45deg; translate: 0 -0.125rem; transition: rotate var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing); } details[open] .chevron { rotate: 225deg; translate: 0 0.125rem; } .content { padding: var(--gw-space-3) var(--gw-space-4) var(--gw-space-4); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); font-size: var(--gw-font-size-s); } gw-skeleton-lines[hidden] { display: none; } `, ]",
+              "default": "[ base, css` :host { position: relative; display: block; interpolate-size: allow-keywords; } details { background: var( --gw-expansion-background, var(--gw-color-surface-raised) ); border: var(--gw-border-width) solid var(--gw-expansion-border-color, var(--gw-color-border-normal)); border-radius: var(--gw-expansion-radius, var(--gw-radius-panel)); } details::details-content { block-size: 0; overflow: clip; transition: block-size var(--gw-motion-normal) var(--gw-motion-easing), content-visibility var(--gw-motion-normal) allow-discrete; } details[open]::details-content { block-size: auto; } summary { display: flex; gap: var(--gw-space-3); align-items: center; min-height: var(--gw-expansion-summary-height, 3rem); padding: var(--gw-space-2) var(--gw-space-4); cursor: pointer; list-style: none; border-radius: calc( var(--gw-expansion-radius, var(--gw-radius-panel)) - var( --gw-border-width ) ); user-select: none; transition: background-color var(--gw-motion-fast) var(--gw-motion-easing), border-radius var(--gw-motion-normal) var(--gw-motion-easing); } summary::-webkit-details-marker { display: none; } details[open] summary { border-end-start-radius: 0; border-end-end-radius: 0; } summary:hover { background: var(--gw-color-fill-neutral-hovered); } summary:active { background: var(--gw-color-fill-neutral-pressed); transition-duration: var(--gw-motion-instant); } summary:focus-visible { outline: var(--gw-focus-width) solid var(--gw-color-focus); outline-offset: var(--gw-focus-offset); } slot[name=\"icon\"][hidden] { display: none; } .text { display: flex; flex: 1; flex-direction: column; gap: var(--gw-space-0-5); } .heading { font-size: var(--gw-font-size-s); font-weight: var(--gw-font-weight-strong); color: var(--gw-color-text-strong); } .description { font-size: var(--gw-font-size-xs); color: var(--gw-color-text-secondary); } /* The chevron sits in a round neutral button, so the heading reads as something to press */ .toggle { display: grid; flex: none; place-items: center; width: var(--gw-expansion-toggle-size, 2rem); height: var(--gw-expansion-toggle-size, 2rem); background: var(--gw-color-fill-neutral-resting); border-radius: 50%; transition: background-color var(--gw-motion-fast) var(--gw-motion-easing); } summary:hover .toggle { background: var(--gw-color-fill-neutral-pressed); } summary:active .toggle { background: var(--gw-color-fill-neutral-selected); transition-duration: var(--gw-motion-instant); } /* The actions sit over a gap the summary keeps for them, so they show in its row without being controls inside its button */ .actions { position: absolute; inset-block-start: var(--gw-border-width); inset-inline-end: calc( var(--gw-border-width) + var(--gw-space-4) + var(--gw-expansion-toggle-size, 2rem) + var(--gw-space-3) ); display: flex; flex-wrap: wrap; gap: var(--gw-space-2); align-items: center; } .actions-space { flex: none; } .actions[hidden], .actions-space[hidden] { display: none; } .chevron { width: 0.45rem; height: 0.45rem; border-inline-end: 1.5px solid var(--gw-color-text-primary); border-block-end: 1.5px solid var(--gw-color-text-primary); rotate: 45deg; translate: 0 -0.125rem; transition: rotate var(--gw-motion-normal) var(--gw-motion-easing), translate var(--gw-motion-normal) var(--gw-motion-easing); } details[open] .chevron { rotate: 225deg; translate: 0 0.125rem; } .content { padding: var(--gw-space-3) var(--gw-space-4) var(--gw-space-4); border-block-start: var(--gw-border-width) solid var(--gw-color-border-quiet); font-size: var(--gw-font-size-s); } gw-skeleton-lines[hidden] { display: none; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -30230,6 +30263,14 @@
                 "text": "string"
               },
               "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "mark",
+              "type": {
+                "text": "MarkData | undefined"
+              },
+              "default": "undefined"
             },
             {
               "kind": "field",
@@ -30273,6 +30314,18 @@
             {
               "kind": "field",
               "name": "#heading",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#mark",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#iconSlot",
               "privacy": "private",
               "readonly": true
             },
@@ -30711,6 +30764,13 @@
               },
               "description": "The heading in the summary row.",
               "name": "heading"
+            },
+            {
+              "type": {
+                "text": "MarkData"
+              },
+              "description": "A `gw-mark` before the heading, in place of the `icon` slot, as JSON, such as a project's. Its name is the heading unless it gives one.",
+              "name": "mark"
             },
             {
               "type": {
@@ -31786,6 +31846,10 @@
               "name": "choice-count"
             },
             {
+              "description": "A choice button's `gw-mark`.",
+              "name": "mark"
+            },
+            {
               "description": "Each segmented control, a `gw-segmented`.",
               "name": "segmented"
             },
@@ -31829,7 +31893,7 @@
                 "text": "readonly CSSStyleSheet[]"
               },
               "static": true,
-              "default": "[ base, css` :host { display: block; min-width: 0; } .bar { display: flex; gap: var(--gw-filter-bar-gap, var(--gw-space-2)) var(--gw-space-3, 0.75rem); align-items: center; padding: var( --gw-filter-bar-padding, var(--gw-space-2) var(--gw-space-3) ); border-block-end: var(--gw-border-width) solid var(--gw-filter-bar-border-color, var(--gw-color-border-normal)); } /* Focus lands here when the control that had it goes; inside the edge, so a clipping frame keeps the ring */ .bar:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .find { display: flex; gap: var(--gw-filter-bar-gap, var(--gw-space-2)); align-items: center; min-width: 0; } .selects { display: contents; } gw-input, gw-select { --gw-field-scale: var(--gw-filter-bar-field-scale, 0.8); min-width: 0; } gw-segmented { --gw-segmented-scale: var(--gw-filter-bar-segmented-scale, 0.8); } gw-segmented::part(option-label) { font-variant-numeric: tabular-nums; } gw-button { --gw-button-scale: var(--gw-filter-bar-button-scale, 0.8); } .bar gw-select { inline-size: var(--gw-filter-bar-select-width, 11rem); } .panel { display: flex; flex-direction: column; gap: var(--gw-space-3); } /* In the popover there's room for fields at a form's size */ .panel gw-select { --gw-field-scale: var(--gw-filter-bar-field-scale, 1); } .sets { --_gap: var(--gw-filter-bar-set-gap, var(--gw-space-5, 1.5rem)); display: flex; gap: max( var(--gw-filter-bar-gap, var(--gw-space-2)), var(--gw-target-min, 0px) - 2rem ) var(--_gap); /* A divider at the start of a line falls outside and is clipped, with room left for a focus ring */ overflow-x: clip; padding-inline: var(--gw-space-1); margin-inline: calc(-1 * var(--gw-space-1)); } .set { position: relative; min-width: 0; } .set::before { content: \"\"; position: absolute; inset-block: 0; inset-inline-start: calc(-0.5 * var(--_gap)); border-inline-start: var(--gw-border-width) solid var(--gw-filter-bar-border-color, var(--gw-color-border-normal)); } gw-row { gap: max( var(--gw-filter-bar-choice-gap, var(--gw-space-1)), var(--gw-target-min, 0px) - 2rem ) var(--gw-filter-bar-choice-gap, var(--gw-space-1)); } .choice-count { display: inline-block; font-variant-numeric: tabular-nums; text-align: start; } .choice[pressed]::part(button) { color: var(--gw-filter-bar-on-color, var(--gw-color-accent)); background: var( --gw-filter-bar-on-background, var(--gw-color-fill-accent-quiet) ); border-color: var( --gw-filter-bar-on-border-color, var(--gw-color-accent) ); } .choice[pressed]::part(button):hover { background: var( --gw-filter-bar-on-background, color-mix( in srgb, var(--gw-color-accent) 10%, var(--gw-color-fill-accent-quiet) ) ); } /* At 0 while it holds the focus: greyed as a disabled button, but still focusable */ .choice[aria-disabled=\"true\"]::part(button) { color: var(--gw-color-text-disabled); cursor: default; background: var(--gw-color-fill-neutral-disabled); border-color: transparent; } @media (forced-colors: active) { .choice[pressed]::part(button) { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight; } .choice[aria-disabled=\"true\"]::part(button) { color: GrayText; border-color: GrayText; } } /* The count keeps room for its widest form, so filtering never changes what fits and moves a button */ .count { display: grid; align-items: center; justify-items: end; margin-inline-start: auto; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); white-space: nowrap; } .count > span { display: flex; grid-area: 1 / 1; gap: var(--gw-filter-bar-gap, var(--gw-space-2)); align-items: center; } .ghost { visibility: hidden; } .icon { vertical-align: middle; --gw-icon-size: 1.1em; } /* One line */ .bar[data-layout=\"line\"] { flex-wrap: nowrap; } .bar[data-layout=\"line\"] :is(.find, .sets, .count, .set, gw-row) { flex: none; flex-wrap: nowrap; } .bar[data-layout=\"line\"] gw-input { flex: none; inline-size: var(--gw-filter-bar-search-width, 13rem); } .bar[data-layout=\"line\"] gw-select { flex: none; } /* Search, selects and count, then the sets */ .bar[data-layout=\"stacked\"] { flex-wrap: wrap; } .bar[data-layout=\"stacked\"] .find { flex: 1 1 20rem; flex-wrap: wrap; } .bar[data-layout=\"stacked\"] gw-input { flex: 1 1 8rem; } .bar[data-layout=\"stacked\"] gw-select { flex: 1 1 7rem; max-inline-size: var(--gw-filter-bar-select-width, 11rem); min-inline-size: 7rem; } .bar[data-layout=\"stacked\"] .sets { flex: 0 0 calc(100% + 2 * var(--gw-space-1)); flex-wrap: wrap; } /* Narrow: each set a line of its own, the count beside the last */ .bar[data-layout=\"narrow\"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; /* On a touch screen, room for a hit area above a set's scrolling track, which reaches up past its buttons */ gap: max( var(--gw-filter-bar-gap, var(--gw-space-2)), var(--gw-target-min, 0px) - 2rem ) 0; padding: var(--gw-filter-bar-padding, var(--gw-space-2)); } .bar[data-layout=\"narrow\"] .find { grid-column: 1 / -1; flex-wrap: wrap; } .bar[data-layout=\"narrow\"] gw-input { flex: 1 1 6rem; } .bar[data-layout=\"narrow\"] gw-select { flex: 1 1 6rem; max-inline-size: var(--gw-filter-bar-select-width, 11rem); } .bar[data-layout=\"narrow\"] .sets { display: contents; } .bar[data-layout=\"narrow\"] .set { grid-column: 1 / -1; } .bar[data-layout=\"narrow\"] .set.last { grid-column: 1; } .bar[data-layout=\"narrow\"] .set::before { display: none; } .bar[data-layout=\"narrow\"] .count { grid-column: 2; justify-self: end; padding-inline-start: var(--gw-space-1); } /* The count only ends the last set's line here, so it takes no more room than it needs */ .bar[data-layout=\"narrow\"] .ghost { display: none; } .bar[data-layout=\"narrow\"] .clear::part(button) { padding-inline: var(--gw-space-1); } .bar[data-layout=\"narrow\"] .now { gap: 0; } /* The bare number's own space, as the button's padding is */ .bar[data-layout=\"narrow\"] .now span[aria-hidden] { padding-inline: var(--gw-space-2); } .live, .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .ruler { block-size: 0; } `, ]",
+              "default": "[ base, css` :host { display: block; min-width: 0; } .bar { display: flex; gap: var(--gw-filter-bar-gap, var(--gw-space-2)) var(--gw-space-3, 0.75rem); align-items: center; padding: var( --gw-filter-bar-padding, var(--gw-space-2) var(--gw-space-3) ); border-block-end: var(--gw-border-width) solid var(--gw-filter-bar-border-color, var(--gw-color-border-normal)); } /* Focus lands here when the control that had it goes; inside the edge, so a clipping frame keeps the ring */ .bar:focus-visible { outline-offset: calc(-1 * var(--gw-focus-width)); } .find { display: flex; gap: var(--gw-filter-bar-gap, var(--gw-space-2)); align-items: center; min-width: 0; } .selects { display: contents; } gw-input, gw-select { --gw-field-scale: var(--gw-filter-bar-field-scale, 0.8); min-width: 0; } gw-segmented { --gw-segmented-scale: var(--gw-filter-bar-segmented-scale, 0.8); } gw-segmented::part(option-label) { font-variant-numeric: tabular-nums; } /* Over the size a button gives its icon */ gw-mark { width: var(--gw-mark-size, 1.25rem); height: var(--gw-mark-size, 1.25rem); } gw-button { --gw-button-scale: var(--gw-filter-bar-button-scale, 0.8); } .bar gw-select { inline-size: var(--gw-filter-bar-select-width, 11rem); } .panel { display: flex; flex-direction: column; gap: var(--gw-space-3); } /* In the popover there's room for fields at a form's size */ .panel gw-select { --gw-field-scale: var(--gw-filter-bar-field-scale, 1); } .sets { --_gap: var(--gw-filter-bar-set-gap, var(--gw-space-5, 1.5rem)); display: flex; gap: max( var(--gw-filter-bar-gap, var(--gw-space-2)), var(--gw-target-min, 0px) - 2rem ) var(--_gap); /* A divider at the start of a line falls outside and is clipped, with room left for a focus ring */ overflow-x: clip; padding-inline: var(--gw-space-1); margin-inline: calc(-1 * var(--gw-space-1)); } .set { position: relative; min-width: 0; } .set::before { content: \"\"; position: absolute; inset-block: 0; inset-inline-start: calc(-0.5 * var(--_gap)); border-inline-start: var(--gw-border-width) solid var(--gw-filter-bar-border-color, var(--gw-color-border-normal)); } gw-row { gap: max( var(--gw-filter-bar-choice-gap, var(--gw-space-1)), var(--gw-target-min, 0px) - 2rem ) var(--gw-filter-bar-choice-gap, var(--gw-space-1)); } .choice-count { display: inline-block; font-variant-numeric: tabular-nums; text-align: start; } .choice[pressed]::part(button) { color: var(--gw-filter-bar-on-color, var(--gw-color-accent)); background: var( --gw-filter-bar-on-background, var(--gw-color-fill-accent-quiet) ); border-color: var( --gw-filter-bar-on-border-color, var(--gw-color-accent) ); } .choice[pressed]::part(button):hover { background: var( --gw-filter-bar-on-background, color-mix( in srgb, var(--gw-color-accent) 10%, var(--gw-color-fill-accent-quiet) ) ); } /* At 0 while it holds the focus: greyed as a disabled button, but still focusable */ .choice[aria-disabled=\"true\"]::part(button) { color: var(--gw-color-text-disabled); cursor: default; background: var(--gw-color-fill-neutral-disabled); border-color: transparent; } @media (forced-colors: active) { .choice[pressed]::part(button) { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight; } .choice[aria-disabled=\"true\"]::part(button) { color: GrayText; border-color: GrayText; } } /* The count keeps room for its widest form, so filtering never changes what fits and moves a button */ .count { display: grid; align-items: center; justify-items: end; margin-inline-start: auto; font-size: var(--gw-font-size-s); font-variant-numeric: tabular-nums; color: var(--gw-color-text-secondary); white-space: nowrap; } .count > span { display: flex; grid-area: 1 / 1; gap: var(--gw-filter-bar-gap, var(--gw-space-2)); align-items: center; } .ghost { visibility: hidden; } .icon { vertical-align: middle; --gw-icon-size: 1.1em; } /* One line */ .bar[data-layout=\"line\"] { flex-wrap: nowrap; } .bar[data-layout=\"line\"] :is(.find, .sets, .count, .set, gw-row) { flex: none; flex-wrap: nowrap; } .bar[data-layout=\"line\"] gw-input { flex: none; inline-size: var(--gw-filter-bar-search-width, 13rem); } .bar[data-layout=\"line\"] gw-select { flex: none; } /* Search, selects and count, then the sets */ .bar[data-layout=\"stacked\"] { flex-wrap: wrap; } .bar[data-layout=\"stacked\"] .find { flex: 1 1 20rem; flex-wrap: wrap; } .bar[data-layout=\"stacked\"] gw-input { flex: 1 1 8rem; } .bar[data-layout=\"stacked\"] gw-select { flex: 1 1 7rem; max-inline-size: var(--gw-filter-bar-select-width, 11rem); min-inline-size: 7rem; } .bar[data-layout=\"stacked\"] .sets { flex: 0 0 calc(100% + 2 * var(--gw-space-1)); flex-wrap: wrap; } /* Narrow: each set a line of its own, the count beside the last */ .bar[data-layout=\"narrow\"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; /* On a touch screen, room for a hit area above a set's scrolling track, which reaches up past its buttons */ gap: max( var(--gw-filter-bar-gap, var(--gw-space-2)), var(--gw-target-min, 0px) - 2rem ) 0; padding: var(--gw-filter-bar-padding, var(--gw-space-2)); } .bar[data-layout=\"narrow\"] .find { grid-column: 1 / -1; flex-wrap: wrap; } .bar[data-layout=\"narrow\"] gw-input { flex: 1 1 6rem; } .bar[data-layout=\"narrow\"] gw-select { flex: 1 1 6rem; max-inline-size: var(--gw-filter-bar-select-width, 11rem); } .bar[data-layout=\"narrow\"] .sets { display: contents; } .bar[data-layout=\"narrow\"] .set { grid-column: 1 / -1; } .bar[data-layout=\"narrow\"] .set.last { grid-column: 1; } .bar[data-layout=\"narrow\"] .set::before { display: none; } .bar[data-layout=\"narrow\"] .count { grid-column: 2; justify-self: end; padding-inline-start: var(--gw-space-1); } /* The count only ends the last set's line here, so it takes no more room than it needs */ .bar[data-layout=\"narrow\"] .ghost { display: none; } .bar[data-layout=\"narrow\"] .clear::part(button) { padding-inline: var(--gw-space-1); } .bar[data-layout=\"narrow\"] .now { gap: 0; } /* The bare number's own space, as the button's padding is */ .bar[data-layout=\"narrow\"] .now span[aria-hidden] { padding-inline: var(--gw-space-2); } .live, .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .ruler { block-size: 0; } `, ]",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -32305,6 +32369,32 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#mark",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "view",
+                  "type": {
+                    "text": "SetView"
+                  }
+                },
+                {
+                  "name": "button",
+                  "type": {
+                    "text": "GwButton"
+                  }
+                },
+                {
+                  "name": "{ value, label, mark }",
+                  "type": {
+                    "text": "FilterBarChoice"
+                  }
+                }
+              ],
+              "description": "Puts a choice's mark in its button's icon's place, or takes it out."
             },
             {
               "kind": "method",
@@ -40299,6 +40389,10 @@
             {
               "description": "An item's icon.",
               "name": "item-icon"
+            },
+            {
+              "description": "An item's `gw-mark`.",
+              "name": "mark"
             },
             {
               "description": "An item's label.",
@@ -50912,6 +51006,10 @@
               "name": "icon"
             },
             {
+              "description": "The `gw-mark` before the heading.",
+              "name": "mark"
+            },
+            {
               "description": "The heading's text.",
               "name": "heading"
             },
@@ -50946,7 +51044,7 @@
                 "text": "Properties"
               },
               "static": true,
-              "default": "{ heading: {}, count: {}, level: { type: \"number\" }, collapsed: { type: \"boolean\", reflect: true }, storageKey: { attribute: \"storage-key\" }, }",
+              "default": "{ heading: {}, mark: { type: \"json\" }, count: {}, level: { type: \"number\" }, collapsed: { type: \"boolean\", reflect: true }, storageKey: { attribute: \"storage-key\" }, }",
               "inheritedFrom": {
                 "name": "GwElement",
                 "module": "src/element.ts"
@@ -50972,6 +51070,14 @@
                 "text": "string"
               },
               "default": "\"\""
+            },
+            {
+              "kind": "field",
+              "name": "mark",
+              "type": {
+                "text": "MarkData | undefined"
+              },
+              "default": "undefined"
             },
             {
               "kind": "field",
@@ -51008,6 +51114,12 @@
             {
               "kind": "field",
               "name": "#heading",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#mark",
               "privacy": "private",
               "readonly": true
             },
@@ -51407,6 +51519,13 @@
             },
             {
               "type": {
+                "text": "MarkData"
+              },
+              "description": "A `gw-mark` before the heading, as JSON, such as a project's. Its name is the heading unless it gives one.",
+              "name": "mark"
+            },
+            {
+              "type": {
                 "text": "string"
               },
               "description": "What the chip after the heading says, such as how many items the section has. No chip without it.",
@@ -51488,6 +51607,10 @@
             {
               "description": "An option's icon.",
               "name": "option-icon"
+            },
+            {
+              "description": "An option's `gw-mark`.",
+              "name": "mark"
             },
             {
               "description": "An option's text.",
@@ -51767,6 +51890,13 @@
                 "text": "number"
               },
               "default": "0"
+            },
+            {
+              "kind": "field",
+              "name": "#marks",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, HTMLElement>()"
             },
             {
               "kind": "field",
@@ -61926,6 +62056,10 @@
               "name": "group-label"
             },
             {
+              "description": "The `gw-mark` before a group's name, from the grouped column's `groupMark`.",
+              "name": "mark"
+            },
+            {
               "description": "What the grouped column's `groupExtra` gave, after the name. `--gw-table-group-extra-scale` sizes a chip in it.",
               "name": "group-extra"
             },
@@ -63014,6 +63148,13 @@
             },
             {
               "kind": "field",
+              "name": "#groupMarks",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, HTMLElement>()"
+            },
+            {
+              "kind": "field",
               "name": "#revision",
               "privacy": "private",
               "type": {
@@ -63870,6 +64011,26 @@
                   }
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "#updateMark",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "entry",
+                  "type": {
+                    "text": "DrawnGroup"
+                  }
+                },
+                {
+                  "name": "label",
+                  "type": {
+                    "text": "string"
+                  }
+                }
+              ],
+              "description": "The grouped column's `groupMark`, before the group's name."
             },
             {
               "kind": "method",
@@ -70517,6 +70678,85 @@
     },
     {
       "kind": "javascript-module",
+      "path": "src/kept-mark.ts",
+      "declarations": [
+        {
+          "kind": "function",
+          "name": "setMark",
+          "parameters": [
+            {
+              "name": "element",
+              "type": {
+                "text": "Element"
+              }
+            },
+            {
+              "name": "mark",
+              "type": {
+                "text": "MarkData"
+              }
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "description": "Gives a `gw-mark` its data, writing only what changed."
+        },
+        {
+          "kind": "function",
+          "name": "keptMark",
+          "parameters": [
+            {
+              "name": "kept",
+              "type": {
+                "text": "Map<string, HTMLElement>"
+              }
+            },
+            {
+              "name": "key",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "mark",
+              "type": {
+                "text": "MarkData"
+              }
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "setMark",
+          "declaration": {
+            "name": "setMark",
+            "module": "src/kept-mark.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "keptMark",
+          "declaration": {
+            "name": "keptMark",
+            "module": "src/kept-mark.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "src/kept.ts",
       "declarations": [
         {
@@ -73066,6 +73306,13 @@
               "type": {
                 "text": "(() => void) | undefined"
               }
+            },
+            {
+              "kind": "field",
+              "name": "#marks",
+              "privacy": "private",
+              "readonly": true,
+              "default": "new Map<string, HTMLElement>()"
             },
             {
               "kind": "field",

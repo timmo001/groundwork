@@ -12,6 +12,9 @@ import {
 import { Below } from "./below.js";
 import { GwElement, css, h, setAttribute } from "./element.js";
 import type { MenuItem } from "./gw-menu-button.js";
+import type {} from "./gw-mark.js";
+import { keptMark } from "./kept-mark.js";
+import type { MarkData } from "./mark.js";
 import { base, controlSizes, createIcon } from "./styles.js";
 
 // MDI's dots-horizontal, for the More at the end of the row
@@ -23,6 +26,11 @@ export interface Segment {
   readonly label: string;
   /** SVG path data for an icon beside, or instead of, the label. */
   readonly icon?: string;
+  /**
+   * A `gw-mark` in the icon's place, such as a project's. Its name is the
+   * label unless it gives one.
+   */
+  readonly mark?: MarkData;
   /** A longer description, shown as the option's tooltip. */
   readonly hint?: string;
   /** Shows the option but stops it being picked. Say why in its `hint`. */
@@ -83,6 +91,7 @@ export interface Segment {
  * @csspart track - The pill track around the options.
  * @csspart option - Each option.
  * @csspart option-icon - An option's icon.
+ * @csspart mark - An option's `gw-mark`.
  * @csspart option-label - An option's text.
  * @csspart indicator - The pill that slides to the chosen option.
  * @csspart more - The More button at the end of the track, a `gw-menu-button`.
@@ -443,6 +452,8 @@ export class GwSegmented extends GwElement {
 
   #frame = 0;
 
+  readonly #marks = new Map<string, HTMLElement>();
+
   readonly #narrow = new Below(() => this.requestUpdate("labels"));
 
   #segments: {
@@ -738,6 +749,7 @@ export class GwSegmented extends GwElement {
       value: option.value,
       label: option.label,
       icon: option.icon ?? "",
+      ...(option.mark && { mark: option.mark }),
       checked: option.value === this.value,
       disabled: option.disabled === true,
     }));
@@ -825,9 +837,16 @@ export class GwSegmented extends GwElement {
 
         const label = h(
           "label",
-          { class: option.icon ? "has-icon" : null, part: "option" },
+          {
+            class: option.icon || option.mark ? "has-icon" : null,
+            part: "option",
+          },
           input,
-          option.icon ? createIcon(option.icon, { part: "option-icon" }) : null,
+          option.mark
+            ? keptMark(this.#marks, option.value, option.mark, option.label)
+            : option.icon
+              ? createIcon(option.icon, { part: "option-icon" })
+              : null,
           h("span", { class: "text", part: "option-label" }, option.label),
         );
 
@@ -858,7 +877,9 @@ export class GwSegmented extends GwElement {
         label,
         "title",
         option.hint ??
-          (option.icon && this.labels !== "show" ? option.label : null),
+          ((option.icon || option.mark) && this.labels !== "show"
+            ? option.label
+            : null),
       );
     }
 

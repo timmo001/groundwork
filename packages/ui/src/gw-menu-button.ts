@@ -102,6 +102,7 @@ export type { MenuItem } from "./menu.js";
  * @csspart empty - What the menu says with no items.
  * @csspart item - Each item and action.
  * @csspart item-icon - An item's icon.
+ * @csspart mark - An item's `gw-mark`.
  * @csspart item-label - An item's label.
  * @csspart item-description - An item's line under its label.
  * @csspart tick - The tick that marks the picked choice.

@@ -5,7 +5,10 @@
  * @module
  */
 import { GwElement, css, h } from "./element.js";
+import type {} from "./gw-mark.js";
 import type {} from "./gw-skeleton.js";
+import { setMark } from "./kept-mark.js";
+import type { MarkData } from "./mark.js";
 import { getStorage } from "./storage.js";
 import { base } from "./styles.js";
 
@@ -28,6 +31,7 @@ import { base } from "./styles.js";
  * @summary A heading that opens and closes the content under it.
  *
  * @attr {string} heading - The heading in the summary row.
+ * @attr {MarkData} mark - A `gw-mark` before the heading, in place of the `icon` slot, as JSON, such as a project's. Its name is the heading unless it gives one.
  * @attr {string} description - A line under the heading.
  * @attr {boolean} open - Whether the content shows; how it starts when it has a `storage-key`.
  * @attr {string} storage-key - Keeps whether it's open in `localStorage` under this key.
@@ -40,6 +44,7 @@ import { base } from "./styles.js";
  *
  * @csspart details - The native `<details>`.
  * @csspart summary - The summary row.
+ * @csspart mark - The `gw-mark` before the heading.
  * @csspart heading - The heading.
  * @csspart description - The line under the heading.
  * @csspart actions - The actions' wrapper.
@@ -58,6 +63,7 @@ import { base } from "./styles.js";
 export class GwExpansion extends GwElement {
   static override properties = {
     heading: {},
+    mark: { type: "json" },
     description: {},
     open: { type: "boolean", reflect: true },
     storageKey: { attribute: "storage-key" },
@@ -135,6 +141,10 @@ export class GwExpansion extends GwElement {
       summary:focus-visible {
         outline: var(--gw-focus-width) solid var(--gw-color-focus);
         outline-offset: var(--gw-focus-offset);
+      }
+
+      slot[name="icon"][hidden] {
+        display: none;
       }
 
       .text {
@@ -233,6 +243,7 @@ export class GwExpansion extends GwElement {
   ];
 
   declare heading: string;
+  declare mark: MarkData | undefined;
   declare description: string;
   declare open: boolean;
   declare storageKey: string;
@@ -241,6 +252,10 @@ export class GwExpansion extends GwElement {
   readonly #placeholder = h("gw-skeleton-lines", { lines: 3, hidden: true });
 
   readonly #heading = h("span", { class: "heading", part: "heading" });
+
+  readonly #mark = h("gw-mark", { part: "mark" });
+
+  readonly #iconSlot = h("slot", { name: "icon" });
 
   readonly #description = h("span", {
     class: "description",
@@ -264,7 +279,7 @@ export class GwExpansion extends GwElement {
   readonly #summary: HTMLElement = h(
     "summary",
     { part: "summary" },
-    h("slot", { name: "icon" }),
+    this.#iconSlot,
     h("span", { class: "text" }, this.#heading, this.#description),
     this.#actionsSpace,
     h(
@@ -303,6 +318,7 @@ export class GwExpansion extends GwElement {
   constructor() {
     super();
     this.heading = "";
+    this.mark = undefined;
     this.description = "";
     this.open = false;
     this.storageKey = "";
@@ -394,6 +410,14 @@ export class GwExpansion extends GwElement {
 
     this.#details.open = this.open;
     this.#heading.textContent = this.heading;
+    this.#iconSlot.hidden = this.mark !== undefined;
+
+    if (this.mark) {
+      setMark(this.#mark, this.mark, this.heading);
+
+      if (!this.#mark.isConnected) this.#iconSlot.before(this.#mark);
+    } else this.#mark.remove();
+
     this.#description.textContent = this.description;
     this.#description.hidden = !this.description;
     this.#drawWhenOpen(changed.has("open"));

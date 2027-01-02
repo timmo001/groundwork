@@ -23,6 +23,10 @@ type Act =
   | { readonly op: "search"; readonly query: "" | "alpha" | "beta" };
 
 interface Snap {
+  /** Whether each group's heading has the mark it first had, named for it. */
+  readonly marks: readonly boolean[];
+  /** How many buttons' names start with a group's. */
+  readonly named: number;
   /** The switch with the focus: its row, and which element it is. */
   readonly focused: { readonly row: string; readonly made: string } | null;
   /**
@@ -80,8 +84,13 @@ const page = browser<void, Act, string>({
     }, action);
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
-  observe: (tab) =>
-    tab.evaluate(() => {
+  observe: async (tab) => {
+    // Headings named by the group alone at their start, so the mark is silent
+    const named = await tab
+      .getByRole("button", { name: /^(?:red|green|blue)\b/u })
+      .count();
+
+    return tab.evaluate((named) => {
       const table = document.querySelector("gw-table");
       const root = table?.shadowRoot;
 
@@ -106,7 +115,28 @@ const page = browser<void, Act, string>({
 
       const [one = 0, three = 0, limited = 0, whole = 0] = widths;
 
+      const marks = [...root.querySelectorAll("tr.group")].map((tr) => {
+        const team = tr.querySelector("[part=group-label]")?.textContent ?? "";
+        const mark = tr.querySelector("[part=mark]");
+
+        // Its first one, to see that later draws of the heading keep it
+        if (
+          mark instanceof HTMLElement &&
+          table.dataset[`mark${team}`] === undefined
+        ) {
+          table.dataset[`mark${team}`] = "";
+          mark.dataset["first"] = team;
+        }
+
+        return (
+          mark?.getAttribute("name") === team &&
+          mark.getAttribute("data-first") === team
+        );
+      });
+
       return JSON.stringify({
+        named,
+        marks,
         shares: {
           over: (grid?.offsetWidth ?? 0) - (weighed?.clientWidth ?? 0),
           one: whole - one,
@@ -139,7 +169,8 @@ const page = browser<void, Act, string>({
           ];
         }),
       });
-    }),
+    }, named);
+  },
 });
 
 /** The page's snapshot, or `undefined` before the page has one. */
@@ -182,6 +213,16 @@ export default test<Step, State, { ui: typeof page }>({
 
     if (!snap) return;
 
+    assert(
+      snap.marks.every(Boolean),
+      "mark-kept",
+      "a group's heading lacks its mark, or drew it again",
+    );
+    assert(
+      snap.named === snap.marks.length,
+      "name-said-once",
+      `${snap.named} of ${snap.marks.length} headings are named by their group`,
+    );
     assert(
       snap.misplaced === 0,
       "switch-folds",
@@ -263,6 +304,7 @@ export async function mount(root: HTMLElement) {
     {
       id: "team",
       header: "Team",
+      groupMark: () => ({}),
       groupExtra: (rows) => {
         const failing = rows.filter((row) => row["failing"] === true).length;
 

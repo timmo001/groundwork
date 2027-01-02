@@ -5,12 +5,15 @@
  * @module
  */
 import { GwElement, css, h, setAttribute } from "./element.js";
+import { keptMark } from "./kept-mark.js";
 import type { GwButton } from "./gw-button.js";
 import type {} from "./gw-input.js";
+import type {} from "./gw-mark.js";
 import type {} from "./gw-popover.js";
 import type {} from "./gw-segmented.js";
 import type {} from "./gw-select.js";
 import type {} from "./layout.js";
+import type { MarkData } from "./mark.js";
 import { base, createIcon } from "./styles.js";
 
 /** One choice of a set. */
@@ -18,6 +21,11 @@ export interface FilterBarChoice {
   /** An empty value is the choice of nothing, placed where it is. */
   readonly value: string;
   readonly label: string;
+  /**
+   * A `gw-mark` before the label, such as a project's. Its name is the label
+   * unless it gives one.
+   */
+  readonly mark?: MarkData;
   /** How many it would show. Left out, no count is drawn. */
   readonly count?: number;
 }
@@ -45,6 +53,8 @@ interface SetView {
   readonly segmented?: HTMLElementTagNameMap["gw-segmented"];
   readonly select?: HTMLElementTagNameMap["gw-select"];
   readonly buttons: Map<string, GwButton>;
+  /** Each choice button's mark, by value, kept so its logo doesn't flash. */
+  readonly marks: Map<string, HTMLElement>;
   /** The most digits each choice's count has had, which it keeps room for. */
   readonly digits: Map<string, number>;
 }
@@ -134,6 +144,7 @@ const arrange = (parent: Element, nodes: readonly Element[]) => {
  * @csspart choice-on - A choice button that's on.
  * @csspart choice-button - A choice's own button.
  * @csspart choice-count - A choice button's count.
+ * @csspart mark - A choice button's `gw-mark`.
  * @csspart segmented - Each segmented control, a `gw-segmented`.
  * @csspart count-row - The count with Clear filters.
  * @csspart count - The count.
@@ -222,6 +233,12 @@ export class GwFilterBar extends GwElement {
 
       gw-segmented::part(option-label) {
         font-variant-numeric: tabular-nums;
+      }
+
+      /* Over the size a button gives its icon */
+      gw-mark {
+        width: var(--gw-mark-size, 1.25rem);
+        height: var(--gw-mark-size, 1.25rem);
       }
 
       gw-button {
@@ -800,7 +817,12 @@ export class GwFilterBar extends GwElement {
 
     if (known) return known;
 
-    const empty = { key, buttons: new Map(), digits: new Map() };
+    const empty = {
+      key,
+      buttons: new Map(),
+      marks: new Map(),
+      digits: new Map(),
+    };
 
     if (kind === "select") {
       const select = h("gw-select", { part: "select" });
@@ -900,6 +922,7 @@ export class GwFilterBar extends GwElement {
           count.style.minInlineSize = `${room}ch`;
         }
 
+        this.#mark(view, button, choice);
         button.dataset.value = choice.value;
         button.pressed = pressed;
         button.disabled = empty && !held;
@@ -913,8 +936,28 @@ export class GwFilterBar extends GwElement {
     for (const [value, button] of view.buttons) {
       if (!set.choices.some((choice) => choice.value === value)) {
         view.buttons.delete(value);
+        view.marks.delete(value);
         this.#resize.unobserve(button);
       }
+    }
+  }
+
+  /** Puts a choice's mark in its button's icon's place, or takes it out. */
+  #mark(
+    view: SetView,
+    button: GwButton,
+    { value, label, mark }: FilterBarChoice,
+  ) {
+    if (!mark) {
+      view.marks.get(value)?.remove();
+      view.marks.delete(value);
+    } else {
+      const element = keptMark(view.marks, value, mark, label);
+
+      element.slot = "icon";
+
+      // Last, as the label and count are the button's first two children
+      if (element.parentElement !== button) button.append(element);
     }
   }
 
@@ -940,6 +983,10 @@ export class GwFilterBar extends GwElement {
         return {
           value: choice.value,
           label,
+          // Named apart from the label, which may hold the count
+          ...(choice.mark && {
+            mark: { ...choice.mark, name: choice.mark.name ?? choice.label },
+          }),
           disabled:
             choice.count === 0 && choice.value !== value && choice.value !== "",
         };

@@ -46,6 +46,10 @@ interface Snap {
   readonly clearShown: boolean;
   /** How far the page scrolls sideways. */
   readonly spill: number;
+  /** How many radios are named Work 79, its mark and all. */
+  readonly named: number;
+  /** Whether the "on" button, if it's there, has the mark it first had. */
+  readonly markKept: boolean;
 }
 
 interface State {
@@ -79,7 +83,9 @@ const page = browser<void, Act, string>({
 
             if (each !== value) return known ? [known] : [];
 
-            return count === null ? [] : [{ value, label: value, count }];
+            const mark = value === "on" ? {} : undefined;
+
+            return count === null ? [] : [{ value, label: value, count, mark }];
           });
 
           bar.sets = [{ ...state, choices: kept }, ...rest];
@@ -120,12 +126,30 @@ const page = browser<void, Act, string>({
     }
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
-  observe: (tab) =>
-    tab.evaluate(() => {
+  observe: async (tab) => {
+    const named = await tab
+      .getByRole("radio", {
+        name: "Work 79",
+        exact: true,
+        includeHidden: true,
+      })
+      .count();
+
+    return tab.evaluate((named) => {
       const bar = document.querySelector("gw-filter-bar");
       const root = bar?.shadowRoot;
+      const marked = root?.querySelector('gw-button[data-value="on"]');
+      const mark = marked?.querySelector("gw-mark");
+
+      // Its first one, to see that later draws of the button keep it
+      if (marked && mark && !marked.hasAttribute("data-marked")) {
+        marked.setAttribute("data-marked", "");
+        mark.setAttribute("data-first", "");
+      }
 
       return JSON.stringify({
+        named,
+        markKept: marked == null || mark?.getAttribute("data-first") === "",
         on: bar?.values.state ?? [],
         changes: Number(bar?.dataset.changes ?? 0),
         buttons: [...(root?.querySelectorAll("gw-button.choice") ?? [])].map(
@@ -147,7 +171,8 @@ const page = browser<void, Act, string>({
           root?.querySelector("gw-button.clear:not([hidden])") != null,
         spill: document.documentElement.scrollWidth - window.innerWidth,
       });
-    }),
+    }, named);
+  },
 });
 
 /** The page's snapshot, from the JSON `observe` writes. */
@@ -267,6 +292,12 @@ export default test<Step, State, { ui: typeof page }>({
       `clear ${snap.clearShown ? "shows" : "is hidden"} with ${snap.on.join(", ") || "nothing"} on`,
     );
     assert(snap.spill <= 0, "no-sideways-page", `${snap.spill}px over`);
+    assert(snap.markKept, "mark-kept", "the choice's mark went or was redrawn");
+    assert(
+      snap.named === 1,
+      "name-said-once",
+      `${snap.named} radios are named Work 79`,
+    );
   },
 });
 
@@ -282,7 +313,7 @@ export async function mount(root: HTMLElement) {
       id: "state",
       label: "State",
       choices: [
-        { value: "on", label: "Running now", count: 12 },
+        { value: "on", label: "Running now", count: 12, mark: {} },
         { value: "off", label: "Switched off", count: 3 },
         { value: "parked", label: "Parked", count: 0 },
       ],
@@ -294,7 +325,8 @@ export async function mount(root: HTMLElement) {
       label: "Scope",
       as: "segmented",
       choices: [
-        { value: "work", label: "Work", count: 79 },
+        // Its mark says nothing, so the radio is named by its words
+        { value: "work", label: "Work", count: 79, mark: {} },
         { value: "personal", label: "Personal", count: 61 },
       ],
     },

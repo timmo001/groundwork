@@ -51,6 +51,9 @@ Slot an icon in `icon`, and buttons in `actions` to keep them in the summary row
     <gw-button slot="actions" size="xs" appearance="outlined" data-loads>Back up now</gw-button>
     <p>The last backup finished at 03:12.</p>
   </gw-expansion>
+  <gw-expansion heading="Harbor Notes" mark='{"color":"teal"}' description="A project, with its mark">
+    <p>Synced a minute ago.</p>
+  </gw-expansion>
 </Demo>
 
 ```html
@@ -58,6 +61,14 @@ Slot an icon in `icon`, and buttons in `actions` to keep them in the summary row
   <svg slot="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M…"></path></svg>
   <gw-button slot="actions" size="xs" appearance="outlined">Back up now</gw-button>
   <p>The last backup finished at 03:12.</p>
+</gw-expansion>
+```
+
+For a project's logo or letters, give `mark` instead: it draws a [`gw-mark`](/components/mark) in the `icon` slot's place, as JSON or as a property, named by the heading unless it gives its own `name`.
+
+```html
+<gw-expansion heading="Harbor Notes" mark='{"color":"teal"}'>
+  <p>Synced a minute ago.</p>
 </gw-expansion>
 ```
 
