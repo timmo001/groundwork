@@ -281,19 +281,24 @@ export const menuStyles = (element: string) => css`
     color: var(--gw-color-danger);
   }
 
-  /* In a menu with marks, an icon takes a mark's width and an item with
-     neither keeps it empty, so labels line up */
+  /* Beside items with a mark, in its group or in a menu without groups, an icon
+     takes a mark's width and an item with neither keeps it empty, so labels
+     line up */
   .lead-space {
     display: none;
     flex: none;
     width: var(--gw-mark-size, 1.25rem);
   }
 
-  [part="menu"]:has(.item > gw-mark) .lead-space {
+  :is(.group, .items, .actions):has(> .item > gw-mark) > .item > .lead-space,
+  [part="menu"]:not(:has(.group)):has(.item > gw-mark) .lead-space {
     display: block;
   }
 
-  [part="menu"]:has(.item > gw-mark) [part="item-icon"] {
+  :is(.group, .items, .actions):has(> .item > gw-mark)
+    > .item
+    > [part="item-icon"],
+  [part="menu"]:not(:has(.group)):has(.item > gw-mark) [part="item-icon"] {
     margin-inline: calc(
       (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2
     );
