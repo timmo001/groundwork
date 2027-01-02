@@ -134,13 +134,13 @@ Each frame takes:
 | `src` | The page to frame, with the view to start on, such as `/embeds/demo/#/media` |
 | `title` | Names the frame for screen readers |
 | `label` and `note` | The name above the frame, and a short note beside it |
-| `width` | The width in pixels the app is drawn at. With less room it's drawn whole and scaled down, and below 75% it's only for watching. Under 600 the frame is a narrow one, like a phone. Without it the app fills the frame |
+| `width` | The width in pixels the app is drawn at. With less room it's drawn whole and scaled down, and below 75% it's only for watching, except in the `invite` frame, which can always be pressed. Under 600 the frame is a narrow one, like a phone, and one up to 360 wide stays above 75% on a 320 wide screen. Without it the app fills the frame |
 | `scaleBelow` | Scales only below this much room, for an app that can draw narrower than `width` first |
 | `scaledHeight` | The height in pixels the app is drawn at once scaled |
 
 The `note` slot adds a line under the frames and `clip` takes a recorded clip under the stage. `--gw-demo-stage-height` sets the frames' height.
 
-Two frames sit side by side with room for them and stack without it, with a frame that's only for watching on top. The second frame loads once the first says it's ready, or after five seconds, so the first press isn't held up.
+Two frames sit side by side with room for them and stack without it, with a wide frame that's only for watching on top. The second frame loads once the first says it's ready, or after five seconds, so the first press isn't held up.
 
 ## What a demo does
 
