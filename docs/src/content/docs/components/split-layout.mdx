@@ -320,7 +320,7 @@ if (view.has("size")) layout.size = Number(view.get("size"));
 
 ## Focus and scroll
 
-Going to the detail moves the focus into it: to its `autofocus` element, such as the Back button, else the detail itself. Coming back restores the list's scroll and the focus to what opened the detail. A new detail starts at its top. A pane out of sight stays as it was, and neither Tab nor a screen reader reaches it.
+Going to the detail moves the focus into it: to its `autofocus` element, such as the Back button, else the detail itself. Coming back restores the list's scroll, and under `list-alone` that of anything scrolled inside it, such as rows under a fixed bar, and the focus to what opened the detail. A new detail starts at its top. A pane out of sight stays as it was, and neither Tab nor a screen reader reaches it.
 
 To place them yourself, cancel `before-focus`, which carries the `page` being gone to:
 

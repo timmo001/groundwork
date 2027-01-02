@@ -37,6 +37,35 @@ interface Chosen {
   height?: number;
 }
 
+/** An element that was scrolled, and where to. */
+interface Scrolled {
+  readonly element: Element;
+  readonly top: number;
+  readonly left: number;
+}
+
+/** Each element at or in `roots` that's scrolled, through open shadow roots. */
+const scrolledIn = (roots: readonly Element[]) => {
+  const found: Scrolled[] = [];
+  const pending = [...roots];
+
+  for (
+    let element = pending.pop();
+    element !== undefined;
+    element = pending.pop()
+  ) {
+    const { scrollTop: top, scrollLeft: left } = element;
+
+    if (top !== 0 || left !== 0) found.push({ element, top, left });
+
+    for (const child of element.children) pending.push(child);
+
+    for (const child of element.shadowRoot?.children ?? []) pending.push(child);
+  }
+
+  return found;
+};
+
 const columnsIcon =
   "M3,4H11V20H3V4M5,6V18H9V6H5M13,4H21V20H13V4M15,6V18H19V6H15Z";
 
@@ -541,8 +570,8 @@ export class GwSplitLayout extends GwElement {
   /** What was last used in the list, to give the focus back to, innermost first. */
   #opener: HTMLElement[] = [];
 
-  /** Where the list and its pane were scrolled as the detail was gone to. */
-  #scrolled: { readonly top: number; readonly left: number } | undefined;
+  /** Where the list's pane and what's in it were scrolled as the detail was gone to. */
+  #scrolled: readonly Scrolled[] = [];
 
   /** Whether `back()` asked for the change coming, so the focus follows. */
   #asked = false;
@@ -825,9 +854,17 @@ export class GwSplitLayout extends GwElement {
   };
 
   #noteScroll() {
-    const { scrollTop: top, scrollLeft: left } = this.#list;
+    const list = this.#list;
+    const { scrollTop: top, scrollLeft: left } = list;
 
-    this.#scrolled = { top, left };
+    // Only a list beside its detail under `list-alone` is put back, so only
+    // then is it worth looking through
+    const inner =
+      this.listAlone && !this.paged && !this.flowing
+        ? scrolledIn(this.#listSlot.assignedElements({ flatten: true }))
+        : [];
+
+    this.#scrolled = [{ element: list, top, left }, ...inner];
   }
 
   /** Focuses a pane itself, which stays focusable while it holds the focus. */
@@ -1028,20 +1065,22 @@ export class GwSplitLayout extends GwElement {
         active?.scrollIntoView({ block: "nearest", inline: "nearest" });
       }
 
-      this.#scrolled = undefined;
+      this.#scrolled = [];
       this.#opener = [];
 
       return;
     }
 
     // Hidden behind the detail, it kept its own scroll. Beside it under
-    // `list-alone`, it was narrowed, which can move it
-    if (!one && this.#scrolled !== undefined) {
-      list.scrollTop = this.#scrolled.top;
-      list.scrollLeft = this.#scrolled.left;
+    // `list-alone`, it was narrowed, which can move it and what's in it
+    if (!one) {
+      for (const { element, top, left } of this.#scrolled) {
+        element.scrollTop = top;
+        element.scrollLeft = left;
+      }
     }
 
-    this.#scrolled = undefined;
+    this.#scrolled = [];
 
     // A change nobody here asked for, such as an item removed elsewhere,
     // leaves the focus alone outside the panes
