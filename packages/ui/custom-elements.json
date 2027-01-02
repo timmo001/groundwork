@@ -5489,6 +5489,21 @@
               "name": "close"
             },
             {
+              "kind": "field",
+              "name": "#viewer",
+              "privacy": "private",
+              "type": {
+                "text": "Element | undefined"
+              },
+              "description": "The image viewer it's in, if any."
+            },
+            {
+              "kind": "field",
+              "name": "#onViewerClose",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
               "kind": "method",
               "name": "create",
               "privacy": "protected",

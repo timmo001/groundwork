@@ -328,6 +328,15 @@ export class GwAnnotationCard extends GwElement {
     this.#popover.close();
   }
 
+  /** The image viewer it's in, if any. */
+  #viewer: Element | undefined;
+
+  // It goes with the viewer, and what was typed is kept. A `close` from
+  // something else in there isn't the viewer's
+  readonly #onViewerClose = (event: Event) => {
+    if (event.target === this.#viewer && this.open) this.close();
+  };
+
   protected override create(root: ShadowRoot | HTMLElement) {
     root.append(this.#popover);
 
@@ -575,12 +584,16 @@ export class GwAnnotationCard extends GwElement {
 
   override connectedCallback() {
     super.connectedCallback();
+    this.#viewer = this.closest("gw-image-viewer") ?? undefined;
+    this.#viewer?.addEventListener("close", this.#onViewerClose);
 
     // Its URL went when it left the page
     if (this.crop !== undefined) this.requestUpdate("crop");
   }
 
   override disconnectedCallback() {
+    this.#viewer?.removeEventListener("close", this.#onViewerClose);
+    this.#viewer = undefined;
     this.#uncover();
 
     if (this.#cropUrl !== "") URL.revokeObjectURL(this.#cropUrl);
