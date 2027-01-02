@@ -148,7 +148,9 @@ With `narrow="stack"`, a narrow screen shows both panes, the list then the detai
 
 ## A list on its own
 
-With `list-alone`, a wide screen gives the list the whole frame until `page` is `detail`, and then opens the detail beside it, or below it when `stacked`. Esc in the detail, or `back()`, closes it again. A close button in the detail suits this better than a Back chevron.
+With `list-alone`, a wide screen gives the list the whole frame until `page` is `detail`, and then opens the detail beside it, or below it when `stacked`. Esc in the detail or the list, or `back()`, closes it again. A close button in the detail suits this better than a Back chevron.
+
+Esc in the list is left to anything there that wants it: an open menu, popover or dialog, a search field with text in it, which clears, or a handler of the app's that calls `preventDefault()`. The focus and scroll stay where they are in the list.
 
 <Demo id="split-layout-alone" layout="stack">
   <div style="block-size: 20rem; border: 1px solid var(--gw-color-border-quiet)">
