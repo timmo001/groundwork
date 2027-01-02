@@ -267,6 +267,9 @@ export class GwAnnotationCard extends GwElement {
 
   #cropUrl = "";
 
+  // The blob `#cropUrl` was made from, so it's made once
+  #cropOf: Blob | undefined;
+
   #covering: AbortController | undefined;
 
   // The room added under the page so a mark near its end can be scrolled up
@@ -395,13 +398,19 @@ export class GwAnnotationCard extends GwElement {
 
     this.#note.textContent = note;
     this.#note.hidden = note === "";
+    this.#showCrop();
+  }
 
-    if (this.#cropUrl !== "") URL.revokeObjectURL(this.#cropUrl);
+  #showCrop() {
+    const crop = this.unplaced ? this.crop : undefined;
 
-    this.#cropUrl =
-      this.unplaced && this.crop !== undefined
-        ? URL.createObjectURL(this.crop)
-        : "";
+    if (crop !== this.#cropOf) {
+      if (this.#cropUrl !== "") URL.revokeObjectURL(this.#cropUrl);
+
+      this.#cropOf = crop;
+      this.#cropUrl = crop === undefined ? "" : URL.createObjectURL(crop);
+    }
+
     this.#crop.hidden = this.#cropUrl === "";
     this.#crop.alt = this.cropLabel;
     setAttribute(this.#crop, "src", this.#cropUrl || null);
@@ -564,8 +573,20 @@ export class GwAnnotationCard extends GwElement {
     }
   }
 
+  override connectedCallback() {
+    super.connectedCallback();
+
+    // Its URL went when it left the page
+    if (this.crop !== undefined) this.requestUpdate("crop");
+  }
+
   override disconnectedCallback() {
     this.#uncover();
+
+    if (this.#cropUrl !== "") URL.revokeObjectURL(this.#cropUrl);
+
+    this.#cropUrl = "";
+    this.#cropOf = undefined;
   }
 }
 
