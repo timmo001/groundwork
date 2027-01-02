@@ -232,10 +232,12 @@ export class GwSegmented extends GwElement {
         isolation: isolate;
       }
 
+      /* Placed from offsetLeft, which counts from the left in either
+         direction */
       .indicator {
         position: absolute;
         inset-block-start: 0;
-        inset-inline-start: 0;
+        left: 0;
         z-index: -1;
         background: var(--gw-color-fill-accent-resting);
         border-radius: var(--gw-radius-pill);

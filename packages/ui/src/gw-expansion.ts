@@ -212,11 +212,13 @@ export class GwExpansion extends GwElement {
         display: none;
       }
 
+      /* Drawn with the right and bottom edges rather than logical ones, as it
+         points down and up in either direction */
       .chevron {
         width: 0.45rem;
         height: 0.45rem;
-        border-inline-end: 1.5px solid var(--gw-color-text-primary);
-        border-block-end: 1.5px solid var(--gw-color-text-primary);
+        border-right: 1.5px solid var(--gw-color-text-primary);
+        border-bottom: 1.5px solid var(--gw-color-text-primary);
         rotate: 45deg;
         translate: 0 -0.125rem;
         transition:
