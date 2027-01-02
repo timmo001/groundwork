@@ -77,7 +77,7 @@ For a clip made with [demo videos](/workflow/demo-videos#show), write its name i
 <DemoVideo demo="example" />
 ```
 
-The player is a [`gw-video`](/components/video) without Save. It starts muted, with the browser's mute control ready if the visitor wants sound. `width` and `height` hold its space before any script runs. It fills the page's column, no taller than `--gw-demo-video-max-height` (`min(70svh, 40rem)`), and a tall recording is never enlarged, so a phone keeps room to scroll past it. With `loop` it's [a silent loop that plays itself](/components/video#a-loop-that-plays-itself), which stays still for someone who asks for less motion. It follows the docs' theme, and without JavaScript it's a plain muted video with controls and captions. Agents reading the page's Markdown get the title as a link to the video, the caption and the transcript.
+The player is a [`gw-video`](/components/video) without Save. It draws [its own controls](/components/video#controls) over the video, and starts muted, with Mute there if the visitor wants sound. `width` and `height` hold its space before any script runs. It fills the page's column, no taller than `--gw-demo-video-max-height` (`min(70svh, 40rem)`), and a tall recording is never enlarged, so a phone keeps room to scroll past it. With `loop` it's [a silent loop that plays itself](/components/video#a-loop-that-plays-itself), which stays still for someone who asks for less motion. It follows the docs' theme, and without JavaScript it's a plain muted video with controls and captions. Agents reading the page's Markdown get the title as a link to the video, the caption and the transcript.
 
 | Prop | Default | What it does |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ The player is a [`gw-video`](/components/video) without Save. It starts muted, w
 | `transcriptLabel` | `Transcript` | What opens the transcript |
 | `captionsLabel`, `captionsLang` | `English`, `en` | The captions' name and language |
 
-`play-label`, `pause-label`, `loading-label`, `retry-label` and `failed-label` go to the player, for a site in another language.
+The player's `*-label` attributes, such as `play-label` and `mute-label`, go to it, for a site in another language. Give a recording with no sound `no-audio`, which hides the volume.
 
 ## Build the demo [#build-it]
 

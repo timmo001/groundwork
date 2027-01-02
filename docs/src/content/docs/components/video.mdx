@@ -18,7 +18,7 @@ description: A video in a frame that's fetched when it's played or plays itself 
   </gw-video>
 </Demo>
 
-A video with the browser's own controls, playing where it sits (`playsinline`). At the default `preload="none"` it shows a play button over its `poster` and fetches no video until that's pressed, so a long list of them costs nothing. Every video starts muted so pressing play never blasts sound unasked; the browser's mute control is ready to turn sound on, and once unmuted it stays unmuted. Set `unmuted` in HTML (or `player.muted = false` in JavaScript) when an app wants sound from the start. Playing one pauses the others unless it has `allow-concurrent`, and it pauses when the page is hidden, unless it's in picture in picture.
+A video with controls drawn over it, playing where it sits (`playsinline`). At the default `preload="none"` it shows a play button over its `poster` and fetches no video until that's pressed, so a long list of them costs nothing. Every video starts muted so pressing play never blasts sound unasked; Mute in the controls turns sound on, and once unmuted it stays unmuted. Set `unmuted` in HTML (or `player.muted = false` in JavaScript) when an app wants sound from the start. Playing one pauses the others unless it has `allow-concurrent`, and it pauses when the page is hidden, unless it's in picture in picture.
 
 `width` and `height` reserve its exact box, so nothing moves as it loads. A small video isn't enlarged, and none grows past `--gw-video-max-height` (`24rem`). `<track>` children give it captions, subtitles and chapters.
 
@@ -33,6 +33,31 @@ A video with the browser's own controls, playing where it sits (`playsinline`). 
   <track kind="captions" srclang="en" label="English" src="/videos/sample-clip.vtt">
 </gw-video>
 ```
+
+## Controls
+
+The controls are drawn over the video, on a dark shade so they read over any picture: a scrub bar, Play or Replay, the volume, the time, Captions when there are `<track>`s, and Full screen. The browser's own controls never show, so its download menu doesn't either. Full screen takes the whole player, controls and captions included, except on iPhone, which only has a full screen of its own for the video.
+
+- While it plays, they leave 3 seconds after the last movement, and as the pointer leaves. Paused or ended, they stay.
+- With a mouse, a click on the video plays or pauses and a double click fills the screen.
+- On a touch screen, a tap on the video shows or hides them. It doesn't pause.
+- Captions rise above the controls while those show. A `default` track starts on.
+- A narrow player shows the elapsed time only, then drops the time and the captions button, which full screen brings back.
+
+With the focus in the player:
+
+| Key | Does |
+| --- | --- |
+| <kbd>Space</kbd> or <kbd>K</kbd> | Play or pause |
+| <kbd>←</kbd> <kbd>→</kbd> | Back or forward 5 seconds, 30 with <kbd>Shift</kbd> |
+| <kbd>J</kbd> <kbd>L</kbd> | Back or forward 10 seconds |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Volume up or down |
+| <kbd>M</kbd> | Mute or unmute |
+| <kbd>C</kbd> | Captions on or off |
+| <kbd>F</kbd> | Full screen |
+| <kbd>Home</kbd> or <kbd>0</kbd>, <kbd>End</kbd> | Start, end |
+
+Add `no-audio` to a video with no sound, which hides the volume, and `no-controls` to hide the controls altogether.
 
 ## Without a poster
 
@@ -54,9 +79,9 @@ To start a video with sound on instead of muted, add `unmuted` (ignored when `au
 
 ## A loop that plays itself
 
-`autoplay` is for a short, silent recording, and `loop` keeps it going. It starts when at least half of it is on screen and stops when it isn't. It's always muted and plays in place, whatever else is set, so a page never makes a sound by itself; the person can unmute it in the browser's controls. Scrolling away and back starts it muted again.
+`autoplay` is for a short, silent recording, and `loop` keeps it going. It starts when at least half of it is on screen and stops when it isn't. It's always muted and plays in place, whatever else is set, so a page never makes a sound by itself; the person can unmute it in the controls. Scrolling away and back starts it muted again.
 
-A Pause button sits under the video, off the browser's own controls, so it can be stopped with a finger or the keyboard, and once the person pauses it, it stays paused. It shares the bar with the name and Save, and its room is there before the loop starts. With less motion or data saver on, or when the browser won't autoplay, nothing is fetched or moves: it shows its poster and the play button, and follows a change of either setting. It doesn't pause other videos, and another video playing leaves it running while it's silent.
+Its controls stay hidden until someone moves over it, taps it or tabs to it, so nothing covers the loop. Once the person pauses it, it stays paused. With less motion or data saver on, or when the browser won't autoplay, nothing is fetched or moves: it shows its poster and the play button, and follows a change of either setting. It doesn't pause other videos, and another video playing leaves it running while it's silent.
 
 <Demo id="video-loop" layout="stack">
   <gw-video src="/videos/sample-clip.mp4" poster="/videos/sample-clip-poster.jpg" label="Test pattern" width="640" height="360" autoplay loop no-save>
@@ -79,7 +104,7 @@ A Pause button sits under the video, off the browser's own controls, so it can b
 </gw-video>
 ```
 
-`pause-label` and `play-label` name the button, `::part(pause)` restyles it and `::part(pause-bar)` its place in the bar.
+`pause-label` and `play-label` name the play button, and `::part(play)` restyles it.
 
 ## Captions from another address
 
@@ -107,7 +132,7 @@ player.resolveSrc = async ({ src, reason, signal }) => {
 };
 ```
 
-When an address expires, during play or on a seek, it asks for a new one and carries on from the same time, with the speed, volume, mute, captions and playing state it had, holding the last frame meanwhile. A pause or seek made while it waits wins. After two new addresses in a row fail, or on a corrupt file, it shows the failure, leaving full screen first if the video itself was full screen. Changing `src` goes back to the play button. The volume and mute stay, as they do on a plain `<video>`.
+When an address expires, during play or on a seek, it asks for a new one and carries on from the same time, with the speed, volume, mute, captions and playing state it had, holding the last frame meanwhile. A pause or seek made while it waits wins. After two new addresses in a row fail, or on a corrupt file, it shows the failure, leaving full screen first if the player was full screen. Changing `src` goes back to the play button. The volume and mute stay, as they do on a plain `<video>`.
 
 It only asks when the browser reports an error, so a slow connection is waited for, however long it takes. WebKit on Linux, which desktop apps there use, can lose a connection or be turned down mid-play without reporting anything: the video plays what it has and waits, as a plain `<video>` does. Seeking past what's loaded makes it report, and a new address is asked for.
 
@@ -165,7 +190,7 @@ The `actions` slot takes buttons before Save. `player.video` is the `<video>` in
 
 ## Size and look
 
-`size` sets the Save button's size, from `xs` to `xl`, and `--gw-video-tools-scale` any size between. `--gw-video-radius`, `--gw-video-border`, `--gw-video-background` and `--gw-video-max-height` change the frame, and `::part(cover)` and `::part(play-icon)` the play button. `no-save` hides Save, and the browser's own download comes back in its controls where it has one. The `*-label` attributes are for an app in another language.
+`size` sets the Save button's size, from `xs` to `xl`, and `--gw-video-tools-scale` any size between. `--gw-video-radius`, `--gw-video-border`, `--gw-video-background` and `--gw-video-max-height` change the frame, and `::part(cover)` and `::part(play-icon)` the play button. `no-save` hides Save, and the video's right-click menu, which would offer a download. `::part(controls)`, `::part(scrub-played)` and `::part(captions)` reach the controls and captions. The `*-label` attributes are for an app in another language.
 
 ```css
 gw-video {

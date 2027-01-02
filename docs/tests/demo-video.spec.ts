@@ -1,48 +1,261 @@
 /**
- * The video block on the App demos page: it takes its space before the player's
- * script runs, so nothing below it moves.
+ * The video block takes its space before the player's script runs, so nothing
+ * below it moves, and the player's own controls work over the video.
  *
  * @module
  */
-import { expect, test } from "@playwright/test";
+import type { GwVideo } from "@timmo001/groundwork-ui";
+import { expect, test, type Page } from "@playwright/test";
+import { clip } from "../../packages/ui/tear/video-clip.js";
 
-test("A video block holds its space before its script runs", async ({
+for (const path of ["/workflow/app-demos", "/platforms"]) {
+  test(`A video block holds its space before its script runs on ${path}`, async ({
+    page,
+  }) => {
+    let release = () => {};
+
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await page.route("**/*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    // Stylesheets load, and the module scripts wait
+    await page.goto(path, { waitUntil: "commit" });
+
+    const block = page.locator("figure.gw-demo-video").first();
+    const player = block.locator("gw-video");
+
+    await expect(block).toBeAttached();
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('link[rel="stylesheet"]')].every(
+        (link) => link instanceof HTMLLinkElement && link.sheet !== null,
+      ),
+    );
+    expect(await player.evaluate((node) => node.matches(":defined"))).toBe(
+      false,
+    );
+
+    const before = await block.boundingBox();
+
+    release();
+    await expect(player.locator("[part=cover]")).toBeAttached();
+
+    const after = await block.boundingBox();
+
+    expect(after?.width).toBeCloseTo(before?.width ?? 0, 0);
+    expect(after?.height).toBeCloseTo(before?.height ?? 0, 0);
+  });
+}
+
+/**
+ * A player of the test's own on the video page, with a clip every build of
+ * Chromium can decode, one caption track and any extra attributes.
+ */
+const ownPlayer = async (page: Page, attributes: readonly string[] = []) => {
+  await page.goto("/components/video");
+  await page.evaluate(
+    async ([data, extra]) => {
+      await customElements.whenDefined("gw-video");
+
+      const player = document.createElement("gw-video");
+      const track = document.createElement("track");
+
+      track.kind = "captions";
+      track.label = "English";
+      track.src = `data:text/vtt,${encodeURIComponent(
+        "WEBVTT\n\n00:00.000 --> 00:10.000\nSpoken words\n",
+      )}`;
+      player.id = "own";
+      player.style.maxInlineSize = "40rem";
+
+      for (const attribute of extra) player.setAttribute(attribute, "");
+
+      player.src = data;
+      player.append(track);
+      document.querySelector("main")?.prepend(player);
+    },
+    [clip, attributes] as const,
+  );
+
+  const player = page.locator("#own");
+  const part = (name: string) => player.locator(`[part~=${name}]`);
+  const video = <T>(read: (video: HTMLVideoElement) => T) =>
+    player.evaluate(
+      (node, source) => {
+        // SAFETY: this page's own player
+        const { video } = node as GwVideo;
+
+        // SAFETY: a function of the test's, sent as its source
+        return (new Function(`return (${source})`)() as typeof read)(video);
+      },
+      read.toString(),
+    ) as Promise<T>;
+
+  return { player, part, video };
+};
+
+test("gw-video draws its own controls, which play, mute, seek and caption", async ({
   page,
 }) => {
-  let release = () => {};
+  const { player, part, video } = await ownPlayer(page);
 
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  await expect(part("controls")).toBeHidden();
+  await part("cover").click();
+  await expect.poll(() => video((v) => v.currentTime)).toBeGreaterThan(0);
 
-  await page.route("**/*.js", async (route) => {
-    await held;
-    await route.continue();
-  });
+  expect(await video((v) => v.controls)).toBe(false);
+  expect(await video((v) => v.getAttribute("controlslist"))).toBeNull();
+  await expect(part("controls")).toBeVisible();
 
-  // Stylesheets load, and the module scripts wait
-  await page.goto("/workflow/app-demos", { waitUntil: "commit" });
+  await part("play").click();
+  await expect(part("play")).toHaveText("Play video");
+  expect(await video((v) => v.paused)).toBe(true);
 
-  const block = page.locator("figure.gw-demo-video");
-  const player = block.locator("gw-video");
+  // A press handed the focus back to the player, so the keys work at once
+  await page.keyboard.press("k");
+  await expect(part("play")).toHaveText("Pause video");
+  await page.keyboard.press("Space");
+  await expect(part("play")).toHaveText("Play video");
 
-  await expect(block).toBeAttached();
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('link[rel="stylesheet"]')].every(
-      (link) => link instanceof HTMLLinkElement && link.sheet !== null,
-    ),
+  expect(await video((v) => v.muted)).toBe(true);
+  await part("volume").click();
+  expect(await video((v) => v.muted)).toBe(false);
+  await page.keyboard.press("m");
+  expect(await video((v) => v.muted)).toBe(true);
+
+  await part("scrub").focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => video((v) => v.currentTime)).toBeGreaterThan(5.5);
+  await page.keyboard.press("Home");
+  await expect.poll(() => video((v) => v.currentTime)).toBe(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(part("time")).toHaveText("0:05 / 0:06");
+
+  const bar = await part("scrub").boundingBox();
+
+  await page.mouse.click(
+    (bar?.x ?? 0) + (bar?.width ?? 0) / 2,
+    (bar?.y ?? 0) + (bar?.height ?? 0) / 2,
   );
-  expect(await player.evaluate((node) => node.matches(":defined"))).toBe(false);
+  await expect.poll(() => video((v) => v.currentTime)).toBeCloseTo(3, 0);
 
-  const before = await block.boundingBox();
+  const lift = () =>
+    part("stage").evaluate((stage) =>
+      Number.parseFloat(
+        stage.style.getPropertyValue("--gw-overlay-controls-height"),
+      ),
+    );
 
-  release();
-  await expect(player.locator("[part=cover]")).toBeAttached();
+  await expect(part("captions")).toHaveText("");
+  await part("captions-button").click();
+  await expect(part("captions")).toHaveText("Spoken words");
+  expect(await video((v) => v.textTracks[0]?.mode)).toBe("hidden");
+  expect(await lift()).toBeGreaterThan(30);
 
-  const after = await block.boundingBox();
+  await part("play").click();
+  await expect(part("play")).toHaveText("Replay video", { timeout: 10_000 });
+  await part("play").click();
+  await expect(part("play")).toHaveText("Pause video");
 
-  expect(after?.width).toBeCloseTo(before?.width ?? 0, 0);
-  expect(after?.height).toBeCloseTo(before?.height ?? 0, 0);
+  await part("fullscreen").click();
+  await expect
+    .poll(() =>
+      player.evaluate(
+        (node) =>
+          node.shadowRoot?.fullscreenElement ===
+          node.shadowRoot?.querySelector("[part=stage]"),
+      ),
+    )
+    .toBe(true);
+  await page.keyboard.press("f");
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement))
+    .toBeNull();
+});
+
+test("gw-video's controls leave while it plays, and come back", async ({
+  page,
+}) => {
+  const { part, video } = await ownPlayer(page, ["loop"]);
+
+  await part("cover").click();
+  await expect(part("controls")).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(part("controls")).toBeHidden({ timeout: 6000 });
+  await expect(part("captions")).toBeAttached();
+
+  await part("video").first().hover();
+  await expect(part("controls")).toBeVisible();
+
+  // A click on the picture pauses, and paused they stay
+  await part("video").first().click();
+  await expect.poll(() => video((v) => v.paused)).toBe(true);
+  await page.mouse.move(0, 0);
+  await expect(part("controls")).toBeVisible();
+});
+
+test("gw-video's loop starts with its controls away", async ({ page }) => {
+  const { part, video } = await ownPlayer(page, ["autoplay", "loop"]);
+
+  await expect.poll(() => video((v) => v.currentTime)).toBeGreaterThan(0);
+  await expect(part("controls")).toBeHidden();
+
+  await part("video").first().hover();
+  await part("play").click();
+  await page.mouse.move(0, 0);
+  await expect(part("play")).toHaveText("Play video");
+  await expect(part("controls")).toBeVisible();
+});
+
+test.describe("with a finger", () => {
+  test.use({ hasTouch: true });
+
+  test("a tap shows and hides gw-video's controls without pausing", async ({
+    page,
+  }) => {
+    const { part, video } = await ownPlayer(page, ["loop"]);
+    const tap = async () => {
+      const box = await part("stage").boundingBox();
+
+      await page.touchscreen.tap(
+        (box?.x ?? 0) + (box?.width ?? 0) / 2,
+        (box?.y ?? 0) + (box?.height ?? 0) / 3,
+      );
+    };
+
+    await part("cover").tap();
+    await expect(part("controls")).toBeVisible();
+    await tap();
+    await expect(part("controls")).toBeHidden();
+    await tap();
+    await expect(part("controls")).toBeVisible();
+    expect(await video((v) => v.paused)).toBe(false);
+  });
+});
+
+test("gw-video offers no download with no-save, and no controls with no-controls", async ({
+  page,
+}) => {
+  const { player, part, video } = await ownPlayer(page, ["no-save", "loop"]);
+
+  await part("cover").click();
+  await expect(part("controls")).toBeVisible();
+  await expect(part("save")).toBeHidden();
+  expect(await video((v) => v.controls)).toBe(false);
+  await expect(player.locator("[download]")).toHaveCount(0);
+  expect(
+    await video((v) =>
+      v.dispatchEvent(new MouseEvent("contextmenu", { cancelable: true })),
+    ),
+  ).toBe(false);
+
+  await player.evaluate((node) => node.setAttribute("no-controls", ""));
+  await expect(part("controls")).toBeHidden();
+  await expect(part("controls-handle")).toBeHidden();
 });
 
 test("A DemoVideo and its noscript fallback start muted", async ({ page }) => {
