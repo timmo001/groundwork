@@ -102,6 +102,15 @@ The menu closes on Esc, Back, a click outside or picking a link. Back needs `Clo
 
 On a narrow screen, or with larger text, a bar keeps one row with nothing clipped. Mark the actions that may move into a menu with `data-overflow`. They fold one at a time, the last first, only as many as needed, so their order in the page is their order of importance. A bar with nothing marked stays as it is.
 
+Where that isn't so, such as a Sign out that sits last and should stay longest, put a whole number from 1 in `data-overflow`. The numbered actions fold first, 1 before 2, and those without a number after them. Equal numbers, like no numbers, fold the last first, and any other value counts as no number. The number changes only when an action folds: the bar, the menu and the Tab key keep the order they're written in.
+
+```html
+<gw-button slot="actions" data-overflow="2">Runs</gw-button>
+<gw-button slot="actions" data-overflow="1">Help</gw-button>
+<!-- Without a number, so it folds after both -->
+<gw-button slot="actions" data-overflow>Sign out</gw-button>
+```
+
 Drag the corner of the demo to narrow it.
 
 <Demo id="app-bar-fold" layout="stack">
