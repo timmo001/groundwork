@@ -713,6 +713,14 @@
           "members": [
             {
               "kind": "field",
+              "name": "#open",
+              "privacy": "private",
+              "static": true,
+              "readonly": true,
+              "default": "new Map<string, Set<CommentStore>>()"
+            },
+            {
+              "kind": "field",
               "name": "state",
               "type": {
                 "text": "\"loading\" | \"ready\" | \"unavailable\""
@@ -777,6 +785,15 @@
               "privacy": "private",
               "type": {
                 "text": "BroadcastChannel | undefined"
+              },
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "#peers",
+              "privacy": "private",
+              "type": {
+                "text": "Set<CommentStore>"
               },
               "readonly": true
             },
@@ -892,6 +909,32 @@
             },
             {
               "kind": "method",
+              "name": "update",
+              "parameters": [
+                {
+                  "name": "id",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "change",
+                  "type": {
+                    "text": "(comment: Comment) => Comment | undefined"
+                  }
+                },
+                {
+                  "name": "pictures",
+                  "optional": true,
+                  "type": {
+                    "text": "CommentPictures"
+                  }
+                }
+              ],
+              "description": "Keeps a change to a comment, made to it as it stands once everything saved\nbefore is written, so an older copy never lands over a newer one. One that\nisn't kept is left alone, as is one `change` answers `undefined` for."
+            },
+            {
+              "kind": "method",
               "name": "remove",
               "parameters": [
                 {
@@ -963,18 +1006,44 @@
             },
             {
               "kind": "method",
+              "name": "#keep",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "comment",
+                  "type": {
+                    "text": "Comment"
+                  }
+                },
+                {
+                  "name": "pictures",
+                  "optional": true,
+                  "type": {
+                    "text": "CommentPictures"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "#load",
               "privacy": "private"
             },
             {
+              "kind": "field",
+              "name": "#lost",
+              "privacy": "private",
+              "readonly": true
+            },
+            {
               "kind": "method",
-              "name": "#number",
+              "name": "#add",
               "privacy": "private",
               "parameters": [
                 {
-                  "name": "wanted",
+                  "name": "record",
                   "type": {
-                    "text": "number"
+                    "text": "Kept"
                   }
                 }
               ]
@@ -998,9 +1067,9 @@
               "privacy": "private",
               "parameters": [
                 {
-                  "name": "kept",
+                  "name": "records",
                   "type": {
-                    "text": "Kept"
+                    "text": "readonly Kept[]"
                   }
                 }
               ]
@@ -1014,6 +1083,38 @@
                   "name": "id",
                   "type": {
                     "text": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#commit",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "ids",
+                  "type": {
+                    "text": "readonly string[]"
+                  }
+                },
+                {
+                  "name": "write",
+                  "type": {
+                    "text": "(comments: IDBObjectStore) => void"
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "#tell",
+              "privacy": "private",
+              "parameters": [
+                {
+                  "name": "ids",
+                  "type": {
+                    "text": "readonly string[]"
                   }
                 }
               ]
@@ -1041,6 +1142,10 @@
             "name": "EventTarget",
             "module": "src/annotation-store.ts"
           }
+        },
+        {
+          "kind": "variable",
+          "name": "batch"
         }
       ],
       "exports": [

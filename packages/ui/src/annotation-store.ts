@@ -120,6 +120,10 @@ const hasContent = (comment: Comment) =>
  * anything else here moves on.
  */
 export class CommentStore extends EventTarget {
+  // The stores on this page by database and subject, which pass changes to
+  // each other once storage can't keep them in step
+  static readonly #open = new Map<string, Set<CommentStore>>();
+
   /** `unavailable` when the browser refuses storage. */
   state: "loading" | "ready" | "unavailable" = "loading";
 
@@ -139,6 +143,8 @@ export class CommentStore extends EventTarget {
 
   readonly #channel: BroadcastChannel | undefined;
 
+  readonly #peers: Set<CommentStore>;
+
   #db: IDBDatabase | undefined;
 
   // One write after another, so a later one never lands first
@@ -148,6 +154,12 @@ export class CommentStore extends EventTarget {
     super();
     this.subject = subject;
     this.#database = database;
+
+    const key = JSON.stringify([database, subject]);
+
+    this.#peers = CommentStore.#open.get(key) ?? new Set();
+    this.#peers.add(this);
+    CommentStore.#open.set(key, this.#peers);
 
     this.#channel =
       typeof BroadcastChannel === "undefined"
@@ -161,7 +173,10 @@ export class CommentStore extends EventTarget {
     this.#writing = open(database).then(
       async (db) => {
         this.#db = db;
-        await this.#load();
+
+        // Another store here without storage holds more than it has
+        if ([...this.#peers].some((store) => store.#lost)) this.#refused();
+        else await this.#load();
       },
       () => {
         this.#refused();
@@ -230,42 +245,26 @@ export class CommentStore extends EventTarget {
    * each keystroke.
    */
   save(comment: Comment, pictures?: CommentPictures) {
+    return this.#queue(() => this.#keep(comment, pictures));
+  }
+
+  /**
+   * Keeps a change to a comment, made to it as it stands once everything saved
+   * before is written, so an older copy never lands over a newer one. One that
+   * isn't kept is left alone, as is one `change` answers `undefined` for.
+   */
+  update(
+    id: string,
+    change: (comment: Comment) => Comment | undefined,
+    pictures?: CommentPictures,
+  ) {
     return this.#queue(async () => {
-      const kept = this.#kept.get(comment.id);
-      const state = kept?.comment.state ?? "draft";
+      await this.#load();
 
-      if (state === "sending" || state === "sent") return;
+      const kept = this.#kept.get(id);
+      const next = kept === undefined ? undefined : change(kept.comment);
 
-      if (!hasContent(comment)) {
-        if (kept !== undefined) await this.#delete(comment.id);
-
-        return;
-      }
-
-      // A changed comment is a new thing to send, so it leaves its batch and a
-      // server doesn't drop it as a repeat
-      const { batch: _, ...fresh } = comment;
-
-      const next: Comment = {
-        ...fresh,
-        // A number is taken for good when it's first kept
-        number: kept?.comment.number ?? (await this.#number(comment.number)),
-        updated: Date.now(),
-        state: "draft",
-      };
-
-      const unchanged =
-        kept?.comment.text === comment.text &&
-        kept.comment.thumbsUp === comment.thumbsUp &&
-        JSON.stringify(kept.comment.target) === JSON.stringify(comment.target);
-
-      const batch = unchanged ? kept.comment.batch : undefined;
-
-      await this.#put({
-        subject: this.subject,
-        comment: batch === undefined ? next : { ...next, batch },
-        pictures: pictures ?? kept?.pictures,
-      });
+      if (next !== undefined) await this.#keep(next, pictures);
     });
   }
 
@@ -312,7 +311,10 @@ export class CommentStore extends EventTarget {
   /** Stops following other tabs and closes the database. */
   close() {
     this.#channel?.close();
-    void this.#writing.then(() => this.#db?.close());
+    void this.#writing.then(() => {
+      this.#db?.close();
+      this.#peers.delete(this);
+    });
   }
 
   // A send a closed page never finished reads as failed, once no tab holds
@@ -331,14 +333,18 @@ export class CommentStore extends EventTarget {
         await this.#queue(async () => {
           await this.#load();
 
-          for (const kept of this.#kept.values()) {
-            if (kept.comment.state !== "sending") continue;
-
-            await this.#put({
-              ...kept,
-              comment: { ...kept.comment, state: "failed" },
-            });
-          }
+          await this.#put(
+            ...[...this.#kept.values()].flatMap((kept) =>
+              kept.comment.state === "sending"
+                ? [
+                    {
+                      ...kept,
+                      comment: { ...kept.comment, state: "failed" as const },
+                    },
+                  ]
+                : [],
+            ),
+          );
         });
       },
     );
@@ -358,20 +364,20 @@ export class CommentStore extends EventTarget {
     const [last] = batches;
     const id = batches.size === 1 && last !== undefined ? last : newId();
 
+    // The whole batch moves on in one write, so it's said once, as one
     const mark = (state: Comment["state"]) =>
-      this.#queue(async () => {
-        for (const { comment } of unsent) {
-          const kept = this.#kept.get(comment.id);
+      this.#queue(() =>
+        this.#put(
+          ...unsent.flatMap(({ comment }) => {
+            const kept = this.#kept.get(comment.id);
 
-          // One removed while it was on its way stays removed
-          if (kept === undefined) continue;
-
-          await this.#put({
-            ...kept,
-            comment: { ...kept.comment, state, batch: id },
-          });
-        }
-      });
+            // One removed while it was on its way stays removed
+            return kept === undefined
+              ? []
+              : [{ ...kept, comment: { ...kept.comment, state, batch: id } }];
+          }),
+        ),
+      );
 
     await mark("sending");
 
@@ -422,9 +428,49 @@ export class CommentStore extends EventTarget {
     return this.#writing;
   }
 
+  async #keep(comment: Comment, pictures?: CommentPictures) {
+    const kept = this.#kept.get(comment.id);
+    const state = kept?.comment.state ?? "draft";
+
+    if (state === "sending" || state === "sent") return;
+
+    if (!hasContent(comment)) {
+      if (kept !== undefined) await this.#delete(comment.id);
+
+      return;
+    }
+
+    // A changed comment is a new thing to send, so it leaves its batch and a
+    // server doesn't drop it as a repeat
+    const { batch: _, ...fresh } = comment;
+
+    const next: Comment = {
+      ...fresh,
+      // A number is taken for good when it's first kept
+      number: kept?.comment.number ?? comment.number,
+      updated: Date.now(),
+      state: "draft",
+    };
+
+    const unchanged =
+      kept?.comment.text === comment.text &&
+      kept.comment.thumbsUp === comment.thumbsUp &&
+      JSON.stringify(kept.comment.target) === JSON.stringify(comment.target);
+
+    const batch = unchanged ? kept.comment.batch : undefined;
+
+    const record = {
+      subject: this.subject,
+      comment: batch === undefined ? next : { ...next, batch },
+      pictures: pictures ?? kept?.pictures,
+    };
+
+    await (kept === undefined ? this.#add(record) : this.#put(record));
+  }
+
   async #load() {
     // After a refused write, what's in memory is newer than what's stored
-    if (this.#db === undefined || this.state === "unavailable") return;
+    if (this.#db === undefined || this.#lost) return;
 
     const stored: Kept[] = await request(
       this.#db
@@ -435,6 +481,9 @@ export class CommentStore extends EventTarget {
     );
 
     const records = await Promise.all(stored.map(copied));
+
+    // Refused while it was reading
+    if (this.#lost) return;
 
     this.#kept.clear();
 
@@ -451,13 +500,71 @@ export class CommentStore extends EventTarget {
     this.#changed();
   }
 
-  // The next free number, counting what other tabs have stored
-  async #number(wanted: number) {
-    await this.#load();
+  get #lost() {
+    return this.state === "unavailable";
+  }
 
-    return this.comments.some(({ number }) => number === wanted)
-      ? this.nextNumber
-      : wanted;
+  // A new comment takes the next free number in the transaction that writes
+  // it, so no other tab can take the same one in between
+  async #add(record: Kept) {
+    const { id } = record.comment;
+    let numbered = false;
+
+    const number = (taken: readonly Comment[]) => {
+      const numbers = taken.map((comment) => comment.number);
+
+      const next = numbers.includes(record.comment.number)
+        ? {
+            ...record,
+            comment: { ...record.comment, number: Math.max(...numbers) + 1 },
+          }
+        : record;
+
+      numbered = true;
+      this.#kept.set(id, next);
+
+      return next;
+    };
+
+    if (this.#db === undefined || this.#lost) {
+      const next = number(this.comments);
+
+      await this.#commit([id], (comments) => {
+        comments.put(next);
+      });
+
+      return;
+    }
+
+    try {
+      const transaction = this.#db.transaction("comments", "readwrite");
+      const comments = transaction.objectStore("comments");
+
+      const stored: IDBRequest<Kept[]> = comments
+        .index("subject")
+        .getAll(this.subject);
+
+      stored.onsuccess = () => {
+        try {
+          comments.put(number(stored.result.map(({ comment }) => comment)));
+          transaction.commit?.();
+          this.#changed();
+        } catch {
+          transaction.abort();
+        }
+      };
+
+      await finished(transaction);
+      this.#channel?.postMessage(this.subject);
+    } catch {
+      this.#refused();
+
+      if (!numbered) number(this.comments);
+
+      this.#changed();
+    }
+
+    if (this.#lost) this.#tell([id]);
   }
 
   async #write(change: (comments: IDBObjectStore) => void) {
@@ -479,24 +586,68 @@ export class CommentStore extends EventTarget {
     }
   }
 
-  async #put(kept: Kept) {
-    this.#kept.set(kept.comment.id, kept);
-    this.#changed();
-    await this.#write((comments) => {
-      comments.put(kept);
-    });
+  async #put(...records: readonly Kept[]) {
+    for (const kept of records) this.#kept.set(kept.comment.id, kept);
+
+    await this.#commit(
+      records.map(({ comment }) => comment.id),
+      (comments) => {
+        for (const kept of records) comments.put(kept);
+      },
+    );
   }
 
   async #delete(id: string) {
     this.#kept.delete(id);
-    this.#changed();
-    await this.#write((comments) => {
+    await this.#commit([id], (comments) => {
       comments.delete(id);
     });
   }
 
+  // Says what's now in memory, then writes it
+  async #commit(
+    ids: readonly string[],
+    write: (comments: IDBObjectStore) => void,
+  ) {
+    const told = this.#lost;
+
+    if (told) this.#tell(ids);
+
+    this.#changed();
+    await this.#write(write);
+
+    if (!told && this.#lost) this.#tell(ids);
+  }
+
+  // Passes changes to the other stores here, which storage no longer does
+  #tell(ids: readonly string[]) {
+    for (const store of this.#peers) {
+      if (store === this) continue;
+
+      for (const id of ids) {
+        const kept = this.#kept.get(id);
+
+        if (kept === undefined) store.#kept.delete(id);
+        else store.#kept.set(id, kept);
+      }
+
+      store.state = "unavailable";
+      store.#changed();
+    }
+  }
+
   #refused() {
     this.state = "unavailable";
+
+    // A store made since storage was refused has missed what the others hold
+    for (const store of this.#peers) {
+      if (store === this || !store.#lost) continue;
+
+      for (const [id, kept] of store.#kept) {
+        if (!this.#kept.has(id)) this.#kept.set(id, kept);
+      }
+    }
+
     this.#changed();
   }
 
