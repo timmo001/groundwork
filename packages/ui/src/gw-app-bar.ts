@@ -177,6 +177,17 @@ const sizeOf = (element: Element) => {
   return `${Math.round(width)}x${Math.round(height)}`;
 };
 
+/** An action's number in `data-overflow`, or after every number without one. */
+const foldPlace = (control: Element) => {
+  const place = Number(control.getAttribute("data-overflow"));
+
+  return Number.isInteger(place) && place > 0 ? place : Number.MAX_SAFE_INTEGER;
+};
+
+/** The first to fold first: by number from 1, then the rest, the last first. */
+const foldOrder = (controls: readonly Element[]) =>
+  [...controls].reverse().sort((a, b) => foldPlace(a) - foldPlace(b));
+
 /** The least width each of `elements` is styled with, which a media query may change. */
 const leastWidths = (elements: ReadonlySet<Element>) =>
   [...elements].map((element) => getComputedStyle(element).minWidth).join(" ");
@@ -203,12 +214,15 @@ const leastWidths = (elements: ReadonlySet<Element>) =>
  * actions keeps its layout at every width.
  *
  * Actions marked `data-overflow` fold into a menu when the row can't hold
- * everything, so it stays one row with nothing clipped: one at a time, the
- * last first, only as many as needed. The brand gives way before any does, so
- * give it a `min-inline-size` to keep more of it. They go into `overflowMenu`,
- * a `gw-menu-button` of yours, or without one, a More button after the
- * actions. It fits again by itself; call `fit()` when something changes size
- * with nothing to show for it.
+ * everything, so it stays one row with nothing clipped: one at a time, only as
+ * many as needed. Those with a number, such as `data-overflow="1"`, go first,
+ * the lowest first, then those without one; among equals, the last first.
+ * The number changes only when they fold: the bar and the menu keep the order
+ * they're written in. The brand gives way before any does, so give it a
+ * `min-inline-size` to keep more of it. They go into `overflowMenu`, a
+ * `gw-menu-button` of yours, or without one, a More button after the actions.
+ * It fits again by itself; call `fit()` when something changes size with
+ * nothing to show for it.
  *
  * @element gw-app-bar
  * @summary A header pinned to the top, floating once the page scrolls.
@@ -226,7 +240,7 @@ const leastWidths = (elements: ReadonlySet<Element>) =>
  *
  * @slot brand - A logo or name linking home.
  * @slot - The nav links.
- * @slot actions - Icon links and buttons at the end. One marked `data-overflow` may fold into a menu.
+ * @slot actions - Icon links and buttons at the end. One marked `data-overflow` may fold into a menu, and a whole number from 1 in it sets when.
  * @slot end - What stays last and never folds, after the More button.
  *
  * @csspart bar - The bar.
@@ -968,16 +982,24 @@ export class GwAppBar extends GwElement {
   }
 
   /**
-   * Folds the fewest of `showing`, the last first, that leave nothing clipped,
-   * and returns them. It starts from as many as are folded now.
+   * Folds the fewest of `showing`, in their fold order, that leave nothing
+   * clipped, and returns them as written. It starts from as many as are folded
+   * now.
    */
   #leastFolded(
     showing: readonly Element[],
     menu: GwMenuButton | undefined,
     seen: Set<Element>,
   ) {
-    const last = (count: number) => showing.slice(showing.length - count);
-    const fold = (count: number) => this.#fold(last(count), menu);
+    const order = foldOrder(showing);
+
+    const first = (count: number) => {
+      const folding = new Set(order.slice(0, count));
+
+      return showing.filter((control) => folding.has(control));
+    };
+
+    const fold = (count: number) => this.#fold(first(count), menu);
     let count = Math.min(this.#folded.length, showing.length);
 
     if (showing.length === 0) {
@@ -1014,7 +1036,7 @@ export class GwAppBar extends GwElement {
     if (menu === undefined && (crowded || count > 1)) {
       const width = (element: Element) => element.getBoundingClientRect().width;
 
-      const freed = last(crowded ? count : count - 1).reduce(
+      const freed = first(crowded ? count : count - 1).reduce(
         (sum, one) => sum + width(one),
         0,
       );
@@ -1030,7 +1052,7 @@ export class GwAppBar extends GwElement {
     // Nothing left to fold, so the brand gives way further after all
     if (crowded) this.#brand.style.minWidth = "";
 
-    return last(count);
+    return first(count);
   }
 
   /**
