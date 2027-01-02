@@ -7,7 +7,8 @@
  * form carries what's picked and can be, pressing a picture opens it and picks
  * nothing, pressing a disabled choice does nothing, the foot of a label picks
  * and shows no picture, and the focus stays on the same part of the same
- * choice, or goes to the nearest one that can be picked.
+ * choice, or goes to the nearest one that can be picked. Arrow keys cross the
+ * line between two groups with one answer, and a name's parts stay text.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -31,6 +32,13 @@ type Act =
     }
   /** The form around them is reset. */
   | { readonly op: "reset" }
+  /** An arrow key on a single answer's radio, across the line. */
+  | {
+      readonly op: "arrow";
+      readonly group: Exclude<Group, "many">;
+      readonly index: number;
+      readonly key: "ArrowDown" | "ArrowUp";
+    }
   /** New options, without the focused choice with `drop`, then as they were. */
   | {
       readonly op: "options";
@@ -50,6 +58,10 @@ interface Snap {
   readonly shown: number;
   /** Where the focus was once the last new options were in. */
   readonly focus: string;
+  /** How many radios and checkboxes go by the first choice's whole name. */
+  readonly named: number;
+  /** How many elements the parts of that name turned into, other than code. */
+  readonly parsed: number;
 }
 
 interface State {
@@ -67,6 +79,16 @@ const items: ChoiceItem[] = [
 
 const groups = ["one", "many", "folded"] as const;
 
+// The first choice's name, which holds what would be markup if it were parsed
+const firstLabel = [
+  "Reach <b>",
+  { code: "`~/repos`" },
+  "</b> in ",
+  { code: "<b>sam</b>" },
+] as const;
+
+const firstName = "Reach <b>`~/repos`</b> in <b>sam</b>";
+
 const initial: Snap["value"] = {
   one: ["lemon"],
   many: ["plain"],
@@ -80,10 +102,22 @@ const same = (a: readonly string[], b: readonly string[]) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 const page = browser<void, Act, string>({
-  viewport: { width: 400, height: 1300 },
+  viewport: { width: 400, height: 1600 },
   act: async (tab, action) => {
     if (action.op === "reset") {
       await tab.evaluate(() => document.querySelector("form")?.reset());
+
+      return;
+    }
+
+    if (action.op === "arrow") {
+      await tab.evaluate(({ group, index }) => {
+        document
+          .querySelector(`gw-choice-group#${group}`)
+          ?.shadowRoot?.querySelectorAll("input")
+          [index]?.focus();
+      }, action);
+      await tab.keyboard.press(action.key);
 
       return;
     }
@@ -151,8 +185,13 @@ const page = browser<void, Act, string>({
 
     if (at !== null) await tab.mouse.click(at.x, at.y);
   },
-  observe: (tab) =>
-    tab.evaluate(() => {
+  observe: async (tab) => {
+    const named = await tab
+      .getByRole("radio", { name: firstName, exact: true })
+      .or(tab.getByRole("checkbox", { name: firstName, exact: true }))
+      .count();
+
+    return tab.evaluate((named) => {
       const form = document.querySelector("form");
       const data = form === null ? new FormData() : new FormData(form);
 
@@ -173,6 +212,7 @@ const page = browser<void, Act, string>({
           ),
           value,
           sent: data.getAll(id).map(String),
+          parsed: group?.shadowRoot?.querySelectorAll("b").length ?? 0,
         };
       };
 
@@ -193,8 +233,11 @@ const page = browser<void, Act, string>({
           form?.querySelector("#folded")?.shadowRoot?.querySelectorAll("[open]")
             .length ?? 0,
         focus: form?.dataset.focus ?? "",
+        named,
+        parsed: one.parsed + many.parsed + folded.parsed,
       });
-    }),
+    }, named);
+  },
 });
 
 /** The page's snapshot, from the JSON `observe` writes. */
@@ -248,6 +291,14 @@ export default test<Step, State, { ui: typeof page }>({
       ]),
     ),
     step({ op: "reset" }, 5),
+    // The two that can be picked, one each side of the line
+    ...(["one", "folded"] as const).flatMap((group) =>
+      [0, 1].flatMap((index) =>
+        (["ArrowDown", "ArrowUp"] as const).map((key) =>
+          step({ op: "arrow", group, index, key }, 5),
+        ),
+      ),
+    ),
   ],
   act(w, { ui }) {
     w.state.before =
@@ -266,6 +317,18 @@ export default test<Step, State, { ui: typeof page }>({
         groups.every((group) => same(snap.value[group], initial[group])),
         "reset-restores",
         `${JSON.stringify(snap.value)} after the form was reset`,
+      );
+
+      return;
+    }
+
+    if (last.op === "arrow") {
+      const other = items[1 - last.index]?.value;
+
+      assert(
+        same(snap.value[last.group], [String(other)]),
+        "arrow-crosses",
+        `${snap.value[last.group].join()} after ${last.key}, not ${other}`,
       );
 
       return;
@@ -328,6 +391,13 @@ export default test<Step, State, { ui: typeof page }>({
 
     if (snap === undefined) return;
 
+    assert(
+      snap.named === groups.length,
+      "named-by-its-words",
+      `${snap.named} controls go by ${firstName}`,
+    );
+    assert(snap.parsed === 0, "parts-are-text", `${snap.parsed} <b> elements`);
+
     for (const group of groups) {
       const values = snap.value[group];
 
@@ -362,13 +432,15 @@ export async function mount(root: HTMLElement) {
   };
 
   const options = [
-    { value: "lemon", label: "Lemon", picture },
-    { value: "carrot", label: "Carrot", picture },
+    { value: "lemon", label: firstLabel, picture },
+    // A line and a heading between the first and the rest
+    { value: "carrot", label: "Carrot", group: "Further", picture },
     {
       value: "plain",
       label: "Plain",
       disabled: true,
       reason: "Sold out",
+      group: "Further",
       picture,
     },
   ];
