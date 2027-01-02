@@ -46,6 +46,11 @@ export interface OptionItem {
   /** Options with the same group are listed together under its name. */
   readonly group?: string;
   /**
+   * A `gw-mark` before the heading of this option's `group`. One option of the
+   * group giving it is enough. Its name is the group's unless it gives one.
+   */
+  readonly groupMark?: MarkData;
+  /**
    * Words that also match a search, but aren't shown: what the option is
    * for, in the words someone would search with. A ranked search counts
    * them below the label and description.
@@ -482,6 +487,15 @@ export class GwOptionList extends GwElement {
         font-size: var(--gw-font-size-xs);
         font-weight: var(--gw-font-weight-strong);
         color: var(--gw-color-text-secondary);
+      }
+
+      /* A heading beside a mark sits level with it */
+      .group > .heading {
+        min-width: 0;
+        overflow: hidden;
+        line-height: var(--gw-mark-size, 1.25rem);
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .option {
@@ -923,6 +937,8 @@ export class GwOptionList extends GwElement {
   #parents: ReadonlyMap<string, string> = new Map();
 
   #frame = 0;
+
+  #groupMarks: ReadonlyMap<string, MarkData> = new Map();
 
   #besideMarks: ReadonlySet<string> = new Set();
 
@@ -1713,6 +1729,16 @@ export class GwOptionList extends GwElement {
     this.#folding = this.foldable && this.#hasTree;
     // From every option, so labels don't move sideways as someone types
     this.#besideMarks = valuesBesideMarks(all);
+    this.#groupMarks = new Map(
+      // The first of each group to give one wins
+      flattenOptions(all)
+        .toReversed()
+        .flatMap(({ group, groupMark }) =>
+          group === undefined || groupMark === undefined
+            ? []
+            : [[group, groupMark] as const],
+        ),
+    );
     this.#builtFolded = this.#foldedKey();
     setAttribute(this.#listbox, "role", this.#folding ? "tree" : "listbox");
 
@@ -2139,6 +2165,8 @@ export class GwOptionList extends GwElement {
   // of a chosen one, and room for a mark without taking the kept one
   #rowElement(row: Row, top: number, measuring = false) {
     if (row.kind === "group") {
+      const mark = this.#groupMarks.get(row.label);
+
       const element = h(
         "div",
         {
@@ -2147,7 +2175,15 @@ export class GwOptionList extends GwElement {
           role: "presentation",
           "data-key": `group:${row.label}`,
         },
-        row.label,
+        ...(mark === undefined
+          ? [row.label]
+          : [
+              measuring
+                ? h("span", { class: "lead-space" })
+                : // A value can't hold a null byte, so this keys no option
+                  this.#markFor(`\0${row.label}`, mark, row.label),
+              h("span", { class: "heading" }, row.label),
+            ]),
       );
 
       element.style.top = `${top}px`;

@@ -106,6 +106,12 @@ An option's `mark` draws a [`gw-mark`](/components/mark) before its label, in pl
 ]'></gw-option-list>
 ```
 
+A group's heading takes a mark too: give `groupMark` to any option in the group, with the same fields as `mark`. Its name is the group's unless it gives one, the first option to give one wins, and a search that hides that option keeps the heading's mark.
+
+```json
+{"value":"tide","label":"Tide tables","group":"Harbor Notes","groupMark":{}}
+```
+
 ## Rows that lead further and wrap
 
 An option with `next` opens another step, so its row ends in a chevron. The list still only fires `pick`: show the step yourself, such as with a popover's or sheet's [second step](/components/popover#a-second-step). The chevron is hidden from screen readers, so let the label say what the row leads to.

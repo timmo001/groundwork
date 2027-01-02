@@ -89,6 +89,7 @@ export const options: OptionItem[] = [
             ? `${room} ${spot}, with a long name that wraps onto a second line`
             : `${room} ${spot}`,
         group: room,
+        ...(index === 1 && { groupMark: {} }),
         ...(at === 1 && { description: `Looks at the ${room.toLowerCase()}` }),
         ...(at === 3 && index === 2 && { disabled: true }),
       })),
