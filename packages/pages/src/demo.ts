@@ -5,7 +5,7 @@
  *
  * @module
  */
-import { copyFile, mkdir, mkdtemp, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,6 +46,7 @@ import { recordFootage } from "./demo-recording.ts";
 import {
   afterStop,
   hold,
+  interrupted,
   must,
   run,
   stopAll,
@@ -178,7 +179,16 @@ export interface MadeDemo {
   readonly timings: Readonly<Record<string, number>>;
 }
 
-const build = async (options: MakeDemoOptions): Promise<MadeDemo> => {
+/** A run's own folder, and where it's kept if the run fails. */
+interface Folders {
+  readonly parts: string;
+  readonly kept: string;
+}
+
+const build = async (
+  options: MakeDemoOptions,
+  opened: (folders: Folders) => void,
+): Promise<MadeDemo> => {
   const file = resolve(options.file);
   const slug = slugOf(file);
   const text = await Bun.file(file).text();
@@ -206,7 +216,7 @@ const build = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   // A folder of this run's own, so two at once leave each other's files alone.
   const parts = await mkdtemp(join(runs, `${slug}-`));
 
-  afterStop(() => rm(parts, { recursive: true, force: true }));
+  opened({ parts, kept: join(out, "failed", slug) });
 
   const bloodshot = await findBloodshot();
 
@@ -517,8 +527,48 @@ const build = async (options: MakeDemoOptions): Promise<MadeDemo> => {
 export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
   stopOnSignals();
 
+  let folders: Folders | undefined;
+  let failed = false;
+
+  /** The run's folder goes, or is moved to be looked into. */
+  const tidy = async ({ parts, kept }: Folders) => {
+    const remove = () => rm(kept, { recursive: true, force: true });
+
+    if (!failed) return await rm(parts, { recursive: true, force: true });
+
+    await mkdir(dirname(kept), { recursive: true });
+    await remove();
+    // Another run of this demo may have failed just now; the last one wins.
+    await rename(parts, kept).catch(async () => {
+      await remove();
+      await rename(parts, kept);
+    });
+  };
+
   try {
-    return await build(options);
+    const made = await build(options, (opened) => {
+      folders = opened;
+      afterStop(() => tidy(opened));
+    });
+
+    if (folders !== undefined) {
+      await rm(folders.kept, { recursive: true, force: true });
+    }
+
+    return made;
+  } catch (error) {
+    // Ctrl+C keeps nothing, and neither does a run that never got a folder.
+    if (folders === undefined || interrupted()) throw error;
+
+    failed = true;
+
+    const said = error instanceof Error ? error.message : String(error);
+    const { parts, kept } = folders;
+
+    throw new Error(
+      `${said.replaceAll(parts, kept)}\nThe run's files are kept in ${relative(process.cwd(), kept)}`,
+      { cause: error },
+    );
   } finally {
     // After Ctrl+C this waits on the same stop, so the exit comes first.
     await stopAll();
