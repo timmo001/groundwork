@@ -10,6 +10,7 @@ import { filesystem, githubReleases } from "blume/sources";
 import type { GithubReleasesOptions } from "blume/sources";
 
 import { readDemo } from "./demo.ts";
+import { headingMarks } from "./heading-marks.ts";
 import { landingMarkdown } from "./landing-markdown.ts";
 
 /**
@@ -158,6 +159,7 @@ export const docsConfig = ({
   feedback: false,
   lastModified: "git",
   ...config,
+  integrations: [headingMarks(), ...(config.integrations ?? [])],
   github: {
     branch: "main",
     dir: "docs",
