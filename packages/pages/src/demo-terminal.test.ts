@@ -4,9 +4,44 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { shellCommand } from "./demo-terminal.ts";
+import { asDemo, shellCommand } from "./demo-terminal.ts";
+
+// Asked of the machine itself, so a broken asDemo fails rather than skips.
+const canHide =
+  Bun.which("hostname") !== null &&
+  Bun.which("unshare") !== null &&
+  Bun.spawnSync([
+    "unshare",
+    "--user",
+    "--map-root-user",
+    "--uts",
+    "--mount",
+    "true",
+  ]).exitCode === 0;
 
 describe("the recorded shell", () => {
+  test.skipIf(!canHide)("is demo's, on a machine called demo", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "gw-demo-test-"));
+
+    try {
+      const wrap = await asDemo(dir);
+
+      const command = [
+        "sh",
+        "-c",
+        'whoami; uname -n; id -gn; stat -c "%U %G" "$0"; cat /etc/hostname 2>/dev/null || echo demo; exit 3',
+        dir,
+      ];
+
+      const ran = Bun.spawnSync(wrap?.(command) ?? command);
+
+      expect(ran.stdout.toString()).toBe("demo\ndemo\ndemo\ndemo demo\ndemo\n");
+      expect(ran.exitCode).toBe(3);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   test("gets nothing from the environment it was started in", async () => {
     const dir = await mkdtemp(join(tmpdir(), "gw-demo-test-"));
 

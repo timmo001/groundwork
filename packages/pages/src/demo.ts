@@ -27,6 +27,7 @@ import {
   type Report,
 } from "./demo-check.ts";
 import { parseDemo, type Demo } from "./demo-file.ts";
+import { terminalFont } from "./demo-font.ts";
 import type { DemoEntry } from "./demo-manifest.ts";
 import {
   address,
@@ -43,7 +44,7 @@ import { buildProject, stage } from "./demo-project.ts";
 import { recordDemo, type Recording, type Take } from "./demo-record.ts";
 import { hold, must, run, stopOnSignals } from "./demo-run.ts";
 import { checkSound, prepareSound } from "./demo-sound.ts";
-import { checkFont, findTermctrl, recordTerminal } from "./demo-terminal.ts";
+import { findTermctrl, recordTerminal } from "./demo-terminal.ts";
 import { launchVideoBrowser } from "./video-browser.ts";
 
 const cardSpecs = (demo: Demo, takes: readonly Take[]): CardSpec[] => {
@@ -251,7 +252,7 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
 
       const font = drawer.theme.fonts[1] ?? "";
 
-      await checkFont(font);
+      const env = await terminalFont(font, parts);
 
       takes = [
         await recordTerminal(demo, {
@@ -261,6 +262,7 @@ export const makeDemo = async (options: MakeDemoOptions): Promise<MadeDemo> => {
           termctrl,
           colors: drawer.theme.terminal,
           font,
+          env,
         }),
       ];
     } else {

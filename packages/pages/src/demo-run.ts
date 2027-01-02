@@ -61,7 +61,7 @@ export const run = (
   options: {
     readonly cwd?: string;
     readonly echo?: boolean;
-    readonly env?: Readonly<Record<string, string>>;
+    readonly env?: Readonly<NodeJS.ProcessEnv>;
     /** Seconds before it's stopped. */
     readonly limit?: number;
   } = {},
@@ -112,8 +112,12 @@ export const run = (
   });
 
 /** Runs a program that has to succeed, saying what it was for when it doesn't. */
-export const must = async (what: string, command: readonly string[]) => {
-  const ran = await run(command);
+export const must = async (
+  what: string,
+  command: readonly string[],
+  options: Parameters<typeof run>[1] = {},
+) => {
+  const ran = await run(command, options);
 
   if (ran.code !== 0) {
     const said = `${ran.stderr}\n${ran.stdout.toString()}`.trim();

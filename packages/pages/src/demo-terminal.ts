@@ -62,29 +62,6 @@ export const findTermctrl = async () => {
   return path;
 };
 
-/**
- * termctrl draws with the fonts fontconfig knows, and leaves out or swaps text
- * in one it doesn't.
- */
-export const checkFont = async (family: string) => {
-  if (Bun.which("fc-list") === null) {
-    throw new Error("A terminal demo needs fontconfig's fc-list");
-  }
-
-  const found = (await run(["fc-list", family, "file"])).stdout.toString();
-
-  if (/\.(ttf|otf|ttc):/i.test(found)) return;
-
-  const from =
-    family === "Geist Mono"
-      ? " from https://github.com/vercel/geist-font/releases"
-      : "";
-
-  throw new Error(
-    `The terminal is drawn in ${family}, the theme's mono font, which isn't installed. Put its .ttf or .otf files${from} in ~/.local/share/fonts, then run fc-cache.`,
-  );
-};
-
 /** The largest even-sized cells that fit the room a clip gets. */
 const cellsFor = (cols: number, rows: number) => {
   for (let width = 30; width > 0; width--) {
@@ -140,6 +117,55 @@ export const shellCommand = (dir: string, done: string) => [
   "--norc",
 ];
 
+/**
+ * Run as root of a user namespace with a host name and mounts of its own:
+ * names the machine and the user `demo`, then carries on as an ordinary user.
+ */
+const naming = `set -e
+hostname demo
+mount --bind "$0/passwd" /etc/passwd
+mount --bind "$0/group" /etc/group
+if [ -e /etc/hostname ]; then mount --bind "$0/hostname" /etc/hostname; fi
+exec unshare --user --map-user=1000 --map-group=1000 -- "$@"`;
+
+/**
+ * Turns a command into one run as user `demo` on host `demo`, or undefined
+ * where the machine can't: it takes Linux's user namespaces, unshare and
+ * hostname. The names are kept in `dir`.
+ */
+export const asDemo = async (dir: string) => {
+  if (Bun.which("unshare") === null) return undefined;
+
+  await Bun.write(
+    join(dir, "passwd"),
+    `demo:x:1000:1000:Demo:${shellEnv(dir).HOME}:/bin/bash\nnobody:x:65534:65534:Nobody:/:/usr/bin/nologin\n`,
+  );
+  await Bun.write(join(dir, "group"), "demo:x:1000:\nnobody:x:65534:\n");
+  await Bun.write(join(dir, "hostname"), "demo\n");
+
+  const wrapped = (command: readonly string[]) => [
+    "unshare",
+    "--user",
+    "--map-root-user",
+    "--uts",
+    "--mount",
+    "--",
+    "sh",
+    "-c",
+    naming,
+    dir,
+    ...command,
+  ];
+
+  const tried = await run(wrapped(["sh", "-c", "id -un; id -gn; uname -n"]), {
+    limit: 10,
+  });
+
+  return tried.code === 0 && tried.stdout.toString() === "demo\ndemo\ndemo\n"
+    ? wrapped
+    : undefined;
+};
+
 /** Hides the setting up from the shell, then gives it the theme's colors. */
 const dress = (colors: TerminalColors) => {
   const osc = [
@@ -184,17 +210,24 @@ export const recordTerminal = async (
     readonly termctrl: string;
     readonly colors: TerminalColors;
     readonly font: string;
+    /** termctrl's environment, where it finds the font. */
+    readonly env: NodeJS.ProcessEnv;
   },
 ): Promise<Take> => {
   const { cols, rows, setup } = demo.terminal;
   const cell = cellsFor(cols, rows);
-  const { termctrl } = options;
+  const { termctrl, env } = options;
   const dir = await mkdtemp(join(tmpdir(), "gw-demo-"));
-  const releaseDir = hold(() => rm(dir, { recursive: true, force: true }));
   const work = join(dir, "work");
   const done = join(dir, "done");
   const recording = join(dir, "demo.termctrl");
   const name = `gw-demo-${process.pid}-${Date.now().toString(36)}`;
+
+  // Ctrl+C stops the recording before its folder goes.
+  const release = hold(async () => {
+    await run([termctrl, "stop", name]);
+    await rm(dir, { recursive: true, force: true });
+  });
 
   const drawing = [
     "--cell-width",
@@ -204,10 +237,11 @@ export const recordTerminal = async (
   ];
 
   let started = false;
-  let releaseSession = () => {};
 
   const control = async (...args: string[]) =>
-    (await must(`termctrl ${args[0]}`, [termctrl, ...args])).stdout.toString();
+    (
+      await must(`termctrl ${args[0]}`, [termctrl, ...args], { env })
+    ).stdout.toString();
 
   const screen = () => control("show", name);
 
@@ -304,12 +338,12 @@ export const recordTerminal = async (
         throw new Error(`terminal: setup: there's no file at ${setup}`);
       }
 
-      const env = shellEnv(dir);
+      const plain = shellEnv(dir);
 
       // Never filmed, so it may also use the person's own programs.
       const ran = await run(["bash", script], {
         cwd: work,
-        env: { ...env, PATH: `${env.PATH}:${process.env["PATH"] ?? ""}` },
+        env: { ...plain, PATH: `${plain.PATH}:${process.env["PATH"] ?? ""}` },
         limit: limit / 1000,
       });
 
@@ -318,6 +352,15 @@ export const recordTerminal = async (
           `terminal: setup: ${setup} failed:\n${`${ran.stderr}\n${ran.stdout.toString()}`.trim().slice(-2_000)}`,
         );
       }
+    }
+
+    const wrap = await asDemo(dir);
+    const shell = shellCommand(dir, done);
+
+    if (wrap === undefined) {
+      console.log(
+        "terminal: your real user and host names can show in the recording: hiding them takes Linux user namespaces, unshare and hostname",
+      );
     }
 
     await control(
@@ -335,10 +378,9 @@ export const recordTerminal = async (
       "--record",
       recording,
       "--",
-      ...shellCommand(dir, done),
+      ...(wrap?.(shell) ?? shell),
     );
     started = true;
-    releaseSession = hold(() => run([termctrl, "stop", name]).then(() => {}));
 
     const prompted = async (count: number) =>
       (await statuses()).length >= count;
@@ -470,7 +512,6 @@ export const recordTerminal = async (
 
     await control("stop", name);
     started = false;
-    releaseSession();
 
     // A line for each marker: its time in milliseconds, then its name.
     const times = new Map(
@@ -569,18 +610,21 @@ export const recordTerminal = async (
   } catch (error) {
     if (!started) throw error;
 
-    const pictured = await run([
-      termctrl,
-      "save",
-      name,
-      "--format",
-      "png",
-      ...drawing,
-      "--font-family",
-      options.font,
-      "--out",
-      options.failure,
-    ]);
+    const pictured = await run(
+      [
+        termctrl,
+        "save",
+        name,
+        "--format",
+        "png",
+        ...drawing,
+        "--font-family",
+        options.font,
+        "--out",
+        options.failure,
+      ],
+      { env },
+    );
 
     const said = error instanceof Error ? error.message : String(error);
 
@@ -591,8 +635,7 @@ export const recordTerminal = async (
   } finally {
     if (started) await run([termctrl, "stop", name]);
 
-    releaseSession();
     await rm(dir, { recursive: true, force: true });
-    releaseDir();
+    release();
   }
 };
