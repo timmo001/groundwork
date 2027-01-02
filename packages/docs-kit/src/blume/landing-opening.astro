@@ -58,7 +58,90 @@ const longestWord = Math.max(
       </div>
     )
   }
+  {
+    Astro.slots.has("actions") && (
+      <script is:inline data-astro-rerun>
+        (() => {
+          const head =
+            document.currentScript?.parentElement?.querySelector(
+              ".gw-landing-head",
+            );
+
+          if (!(head instanceof HTMLElement)) return;
+
+          const title = head.querySelector("h1");
+          const actions = head.querySelector(".gw-landing-actions");
+
+          if (
+            !(title instanceof HTMLElement) ||
+            !(actions instanceof HTMLElement)
+          ) {
+            return;
+          }
+
+          const wrapped =
+            actions.offsetParent !== null &&
+            actions.getBoundingClientRect().top >=
+              title.getBoundingClientRect().bottom - 1;
+
+          head.toggleAttribute("data-gw-landing-wrapped", wrapped);
+          head.setAttribute("data-gw-landing-measured", "");
+        })();
+      </script>
+    )
+  }
 </div>
+
+<script>
+  const measure = (head: HTMLElement) => {
+    const title = head.querySelector("h1");
+    const actions = head.querySelector(".gw-landing-actions");
+
+    if (!(title instanceof HTMLElement) || !(actions instanceof HTMLElement)) {
+      return;
+    }
+
+    const wrapped =
+      actions.offsetParent !== null &&
+      actions.getBoundingClientRect().top >=
+        title.getBoundingClientRect().bottom - 1;
+
+    head.toggleAttribute("data-gw-landing-wrapped", wrapped);
+    head.setAttribute("data-gw-landing-measured", "");
+  };
+
+  const observed = new WeakSet<HTMLElement>();
+
+  const observer = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target instanceof HTMLElement) measure(entry.target);
+    }
+  });
+
+  const setup = () => {
+    for (const head of document.querySelectorAll(".gw-landing-head")) {
+      if (
+        !(head instanceof HTMLElement) ||
+        !head.querySelector(".gw-landing-actions")
+      ) {
+        continue;
+      }
+
+      measure(head);
+
+      if (!observed.has(head)) {
+        observed.add(head);
+        observer.observe(head);
+      }
+    }
+  };
+
+  setup();
+
+  void document.fonts.ready.then(setup);
+
+  document.addEventListener("astro:after-swap", setup);
+</script>
 
 <style>
   .gw-landing {
@@ -66,7 +149,7 @@ const longestWord = Math.max(
     margin: -0.5rem auto 0;
   }
 
-  .gw-landing-head {
+  :global(:where(.gw-landing-head)) {
     container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
@@ -76,21 +159,26 @@ const longestWord = Math.max(
     margin-block-end: 0.25rem;
   }
 
-  /* A long headline puts the actions under it, where they need as much room
-     over the stage as over themselves */
-  .gw-landing-head:has(.gw-landing-actions) {
+  /* A long headline or narrow clip layout puts the actions under it, where
+     they need as much room over the stage as over themselves. :where keeps
+     this at no weight, so a site's own rule on .gw-landing-head wins */
+  :global(:where(.gw-landing-head[data-gw-landing-wrapped])) {
     margin-block-end: var(--gw-landing-actions-space, 1rem);
   }
 
   h1 {
     margin: 0;
     /* The second size is what the longest word takes a line at, a bold
-       letter being about 0.62em wide */
+       letter being about 0.62em wide. Floor at min(1rem, 16px) so 200% text
+       on a 320px screen still lets a long word stay whole */
     font-size: var(
       --gw-landing-headline-size,
       min(
         clamp(1.6rem, 3.2vw, 2.75rem),
-        max(1rem, 100cqi / (var(--gw-landing-longest-word, 1) * 0.62))
+        max(
+          min(1rem, 16px),
+          100cqi / (var(--gw-landing-longest-word, 1) * 0.62)
+        )
       )
     );
     font-weight: 700;
@@ -137,10 +225,6 @@ const longestWord = Math.max(
 
   /* A phone shows the stage sooner with them under it */
   @media (max-width: 52rem) {
-    .gw-landing-head:has(.gw-landing-actions) {
-      margin-block-end: 0.25rem;
-    }
-
     .gw-landing-head .gw-landing-actions {
       display: none;
     }
@@ -151,8 +235,14 @@ const longestWord = Math.max(
 
     /* A clip makes the stage too tall to have them under it, where they'd be
        screens away, so there they stay under the headline */
-    .gw-landing:has(:global(.gw-stage-clip))
-      .gw-landing-head:has(.gw-landing-actions) {
+    :global(
+      :where(
+        .gw-landing:has(.gw-stage-clip)
+          .gw-landing-head:has(.gw-landing-actions):not(
+            [data-gw-landing-measured]
+          )
+      )
+    ) {
       margin-block-end: var(--gw-landing-actions-space, 1rem);
     }
 
