@@ -65,7 +65,8 @@ let layouts = 0;
  * it has one, and coming back restores the list's scroll and the focus to
  * what opened it. Esc in the detail goes back, as `back()` does for the app's
  * own Back button, and `ask-before-back` asks first when the detail holds
- * edits. Addresses and history stay the app's.
+ * edits. With `list-alone` on a wide screen, Esc in the list goes back too.
+ * Addresses and history stay the app's.
  *
  * @element gw-split-layout
  * @summary A list beside its detail, resizable, as two pages on a phone.
@@ -130,7 +131,7 @@ let layouts = 0;
  * @cssprop --gw-split-layout-detail-min-height - The stacked detail's least height, where `detail-min-height` isn't set. Defaults to `10rem`.
  * @cssprop --gw-discard-scale - Scales the discard view's buttons. Defaults to `0.8`, small.
  *
- * @fires {CustomEvent<{ discarded: boolean }>} back - On Esc in the detail, or `back()`, once any question is answered and before `page` becomes `list`. Cancel it with `preventDefault()` to do that yourself, such as with `history.back()`. It doesn't bubble.
+ * @fires {CustomEvent<{ discarded: boolean }>} back - On Esc in the detail, or in the list beside it with `list-alone`, or `back()`, once any question is answered and before `page` becomes `list`. Cancel it with `preventDefault()` to do that yourself, such as with `history.back()`. It doesn't bubble.
  * @fires {CustomEvent<{ page: "list" | "detail" }>} before-focus - Before it moves the focus and scroll for a change of `page`. Cancel it with `preventDefault()` to place them yourself. It doesn't bubble.
  * @fires {CustomEvent<{ page: "list" | "detail", paged: boolean }>} toggle - When `page` or `paged` changes.
  * @fires {CustomEvent<{ size: number, stacked: boolean, reset: boolean }>} resize - When someone settles the list's width, or its height with `stacked`, in pixels, or resets it to its default.
@@ -546,6 +547,12 @@ export class GwSplitLayout extends GwElement {
   /** Whether `back()` asked for the change coming, so the focus follows. */
   #asked = false;
 
+  /** Whether `back()` ran during the Esc being handled, by the app's own. */
+  #backed = false;
+
+  /** Whether the change coming is from an Esc in the list, which stays put. */
+  #stay = false;
+
   /** The view transitions still running that this one is named for. */
   #travelling = 0;
 
@@ -608,6 +615,8 @@ export class GwSplitLayout extends GwElement {
    * button. With `ask-before-back` and edits in the detail, it asks first.
    */
   back() {
+    this.#backed = true;
+
     if (this.askBeforeBack || this.#dismissal.asking) this.#dismissal.request();
     else this.#leave();
   }
@@ -982,8 +991,10 @@ export class GwSplitLayout extends GwElement {
     this.#announce(view);
 
     const asked = this.#asked;
+    const stay = this.#stay && inList;
 
     this.#asked = false;
+    this.#stay = false;
 
     if (!going) {
       // What had the focus is out of sight, such as after crossing `below`
@@ -1010,6 +1021,19 @@ export class GwSplitLayout extends GwElement {
       return;
     }
 
+    // The person is already in the list, so it stays where they have it,
+    // with what they're on still in view as it widens
+    if (stay) {
+      if (active !== list) {
+        active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+
+      this.#scrolled = undefined;
+      this.#opener = [];
+
+      return;
+    }
+
     // Hidden behind the detail, it kept its own scroll. Beside it under
     // `list-alone`, it was narrowed, which can move it
     if (!one && this.#scrolled !== undefined) {
@@ -1029,12 +1053,17 @@ export class GwSplitLayout extends GwElement {
 
   readonly #onKey = (event: KeyboardEvent) => {
     const { asking } = this.#dismissal;
+    const view = this.#view;
+    const open = this.page === "detail" && view?.paged === true;
+    // Only `list-alone` on a wide screen has the list in reach of the detail
+    const fromList = event.currentTarget === this.#list;
 
     if (
       event.key !== "Escape" ||
       event.isComposing ||
-      !(asking || (this.page === "detail" && this.#view?.paged === true)) ||
-      escapeTaken(event, this.#detail)
+      !(fromList ? open && !view.one && !this.#backed : asking || open) ||
+      // From the list, one open in either pane takes it
+      escapeTaken(event, fromList ? this.#layout : this.#detail)
     ) {
       return;
     }
@@ -1061,6 +1090,7 @@ export class GwSplitLayout extends GwElement {
       return;
     }
 
+    this.#stay = fromList;
     this.back();
   };
 
@@ -1085,6 +1115,15 @@ export class GwSplitLayout extends GwElement {
     this.#list.addEventListener("focusin", this.#noteOpener);
     this.#list.addEventListener("click", this.#noteOpener, { capture: true });
     this.#detail.addEventListener("keydown", this.#onKey);
+    // Before the app's own handlers in the list, which may call `back()`
+    this.#list.addEventListener(
+      "keydown",
+      () => {
+        this.#backed = false;
+      },
+      { capture: true },
+    );
+    this.#list.addEventListener("keydown", this.#onKey);
     this.#switch.addEventListener("click", () => this.#flip());
     this.#detailSlot.addEventListener("slotchange", () => {
       if (this.askBeforeBack) this.#dismissal.mark(this.dirty);
