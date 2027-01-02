@@ -61,7 +61,9 @@ const expected: Readonly<Record<Op, (snap: Snap) => boolean>> = {
     !s.failed,
   sound: (s) =>
     s.asked === "load,expired" &&
-    s.muted === "true,true,false,false,false,true,false,true,false" &&
+    s.muted ===
+      "true,true,false,false,false,false,true,true,true,true," +
+        "true,false,true,false,true,true,true,true" &&
     !s.paused &&
     !s.failed,
   dead: (s) => s.asked === "load,expired,expired" && s.failed,
@@ -295,34 +297,74 @@ const page = browser<void, Act, string>({
         await back;
         samples.push(video.muted);
 
+        // Unrelated updates keep it too; saying muted again takes it back
+        player.label = "Kept";
+        player.loop = true;
+        await player.updateComplete;
+        samples.push(video.muted);
+
+        for (const mute of [
+          () => {
+            player.muted = true;
+          },
+          () => {
+            player.unmuted = false;
+          },
+          () => {
+            player.setAttribute("muted", "");
+          },
+          // The same value written again
+          () => {
+            player.setAttribute("muted", "");
+          },
+        ]) {
+          video.muted = false;
+          mute();
+          await player.updateComplete;
+          samples.push(video.muted);
+        }
+
         // Declarative and programmatic mute options on fresh players
         const probe = document.createElement("div");
 
         probe.innerHTML =
-          "<gw-video muted></gw-video><gw-video unmuted></gw-video><gw-video unmuted autoplay></gw-video>";
+          "<gw-video muted></gw-video><gw-video unmuted></gw-video><gw-video unmuted autoplay></gw-video>" +
+          "<gw-video muted></gw-video><gw-video muted unmuted></gw-video><gw-video unmuted muted></gw-video><gw-video unmuted></gw-video>";
         document.body.append(probe);
 
-        const [withMuted, withUnmuted, withAutoplay] = [
-          ...probe.querySelectorAll("gw-video"),
-        ];
+        const [
+          withMuted,
+          withUnmuted,
+          withAutoplay,
+          mutedRemoved,
+          mutedFirst,
+          unmutedFirst,
+          unmutedRemoved,
+        ] = [...probe.querySelectorAll("gw-video")];
+
+        mutedRemoved?.removeAttribute("muted");
+        unmutedRemoved?.removeAttribute("unmuted");
 
         const jsPlayer = document.createElement("gw-video");
 
         jsPlayer.muted = false;
         probe.append(jsPlayer);
 
-        await Promise.all([
-          withMuted?.updateComplete,
-          withUnmuted?.updateComplete,
-          withAutoplay?.updateComplete,
-          jsPlayer.updateComplete,
-        ]);
+        await Promise.all(
+          [...probe.querySelectorAll("gw-video")].map(
+            (each) => each.updateComplete,
+          ),
+        );
 
         samples.push(
           withMuted?.video.muted ?? false,
           withUnmuted?.video.muted ?? true,
           withAutoplay?.video.muted ?? false,
           jsPlayer.video.muted,
+          mutedRemoved?.video.muted ?? false,
+          mutedFirst?.video.muted ?? false,
+          unmutedFirst?.video.muted ?? false,
+          unmutedRemoved?.video.muted ?? false,
         );
         probe.remove();
 

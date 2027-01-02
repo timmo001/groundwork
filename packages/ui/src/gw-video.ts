@@ -546,7 +546,6 @@ export class GwVideo extends GwElement {
   declare height: number | undefined;
   declare preload: "none" | "metadata" | "auto";
   declare loop: boolean;
-  declare muted: boolean;
   declare autoplay: boolean;
   declare crossOrigin: "" | "anonymous" | "use-credentials" | undefined;
   declare noSave: boolean;
@@ -656,6 +655,9 @@ export class GwVideo extends GwElement {
 
   #clip = new Clip();
 
+  /** What it starts with; the person's own choice lives on the `<video>`. */
+  #muted = true;
+
   /** The Pause button, there only with `autoplay`. */
   #toggle: HTMLElementTagNameMap["gw-button"] | undefined;
 
@@ -712,6 +714,21 @@ export class GwVideo extends GwElement {
     return this.#video;
   }
 
+  /** Starts without sound. On by default. */
+  get muted() {
+    return this.#muted;
+  }
+
+  set muted(value: boolean) {
+    // Said again, it still mutes what the person has turned on since
+    if (value) this.#video.muted = true;
+
+    if (value === this.#muted) return;
+
+    this.#muted = value;
+    this.requestUpdate("muted");
+  }
+
   /** Starts with sound on. Ignored with `autoplay`. */
   get unmuted() {
     return !this.muted;
@@ -726,8 +743,12 @@ export class GwVideo extends GwElement {
     previous: string | null,
     value: string | null,
   ) {
-    if (attribute === "unmuted") {
-      if (previous !== value) this.muted = value === null;
+    if (attribute === "muted" || attribute === "unmuted") {
+      // `muted` written again mutes again, as the property does
+      if (previous !== value || (attribute === "muted" && value !== null)) {
+        this.muted =
+          this.hasAttribute("muted") || !this.hasAttribute("unmuted");
+      }
 
       return;
     }

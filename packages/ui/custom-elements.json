@@ -67437,14 +67437,6 @@
             },
             {
               "kind": "field",
-              "name": "muted",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "true"
-            },
-            {
-              "kind": "field",
               "name": "autoplay",
               "type": {
                 "text": "boolean"
@@ -67661,6 +67653,16 @@
             },
             {
               "kind": "field",
+              "name": "#muted",
+              "privacy": "private",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true",
+              "description": "What it starts with; the person's own choice lives on the `<video>`."
+            },
+            {
+              "kind": "field",
               "name": "#toggle",
               "privacy": "private",
               "type": {
@@ -67743,6 +67745,15 @@
               "name": "video",
               "description": "The `<video>` inside, to read what it's doing.",
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "muted",
+              "description": "Starts without sound. On by default.",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "true"
             },
             {
               "kind": "field",
