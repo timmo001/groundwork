@@ -31,12 +31,71 @@ interface Change {
 
 const jobs = ["Tomatoes", "Beans", "Chillies"];
 
+/** Today's made-up readings, on the hour from 07:00. */
+const temperatures = [15, 16, 18, 21, 23, 25, 27, 28, 27, 24, 22, 19];
+const firstHour = 7;
+
+/** The chart's floor and ceiling. */
+const coldest = 12;
+const warmest = 30;
+
+/** Where `degrees` sits on the chart, from 0 to 1. */
+const height = (degrees: number) => (degrees - coldest) / (warmest - coldest);
+
+const openHours = (vent: number) => {
+  const hours = temperatures.flatMap((degrees, at) =>
+    degrees > vent ? [firstHour + at] : [],
+  );
+
+  const from = hours[0];
+  const to = hours.at(-1);
+
+  return from === undefined || to === undefined
+    ? "Vent stays shut"
+    : `Vent open ${from}–${to + 1}`;
+};
+
+/** The chart in text: five rows of blocks, three characters an hour. */
+const blocks = (vent: number) => {
+  const rows = 5;
+  const lines: Node[] = [];
+
+  for (let row = rows - 1; row >= 0; row -= 1) {
+    for (const degrees of temperatures) {
+      const eighths = Math.round(height(degrees) * rows * 8) - row * 8;
+      const block = " ▁▂▃▄▅▆▇█".charAt(Math.max(0, Math.min(8, eighths)));
+      const cell = document.createElement(degrees > vent ? "b" : "span");
+
+      cell.textContent = `${block}${block} `;
+      lines.push(cell);
+    }
+
+    lines.push(document.createTextNode("\n"));
+  }
+
+  // Every third hour, under its column
+  lines.push(
+    document.createTextNode(
+      temperatures
+        .flatMap((_, at) =>
+          at % 3 === 0 ? [String(firstHour + at).padEnd(9, " ")] : [],
+        )
+        .join(""),
+    ),
+  );
+
+  return lines;
+};
+
 const themes = [
-  { id: "base", name: "Base" },
   { id: "bridge", name: "Bridge" },
   { id: "snag", name: "Snag" },
   { id: "survey", name: "Survey" },
+  { id: "base", name: "Base" },
 ];
+
+/** The demo's colors until the docs' header has a theme picked. */
+const startTheme = "bridge";
 
 const places = new Map([
   ["website", "the website"],
@@ -77,7 +136,18 @@ let state: Greenhouse = {
   mode: undefined,
 };
 
-const theme = () => state.theme ?? root.dataset.gwTheme ?? "base";
+// The docs' header saves a pick under this, which the frame can read
+const headerKey = "gw-docs-theme";
+
+const theme = () => {
+  if (state.theme) return state.theme;
+
+  const page = root.dataset.gwTheme ?? "base";
+
+  return page === "base" && localStorage.getItem(headerKey) === null
+    ? startTheme
+    : page;
+};
 
 const mode = (): Mode => {
   const set = state.mode ?? root.dataset.gwMode;
@@ -111,6 +181,31 @@ const render = () => {
 
   for (const element of all("[data-vent]")) {
     element.textContent = `${state.vent}°`;
+  }
+
+  const open = openHours(state.vent);
+  const spoken = `Today's temperature, ${Math.min(...temperatures)}° to ${Math.max(...temperatures)}°. ${open.replace("–", " to ")}.`;
+
+  for (const element of all("[data-open]")) element.textContent = open;
+
+  for (const chart of all("[data-chart]")) {
+    chart.setAttribute("aria-label", spoken);
+    chart.style.setProperty("--limit", `${height(state.vent) * 100}%`);
+
+    temperatures.forEach((degrees, at) => {
+      const bar =
+        chart.children[at] ?? chart.appendChild(document.createElement("i"));
+
+      if (!(bar instanceof HTMLElement)) return;
+
+      bar.style.setProperty("--h", `${height(degrees) * 100}%`);
+      bar.toggleAttribute("data-over", degrees > state.vent);
+    });
+  }
+
+  for (const plot of all("[data-blocks]")) {
+    plot.setAttribute("aria-label", spoken);
+    plot.replaceChildren(...blocks(state.vent));
   }
 
   for (const element of all("[data-theme-name]")) element.textContent = name;
@@ -158,11 +253,9 @@ const matching = (key: string) => {
   return `[data-act="${key}"]`;
 };
 
-// Shows where a change landed in the views it wasn't made in
-const mark = (key: string, from: Element | undefined) => {
+// Shows where a change landed, the same in all four views
+const mark = (key: string) => {
   for (const element of all(matching(key))) {
-    if (element.closest(".view") === from) continue;
-
     clearTimeout(marked.get(element));
     element.dataset.changed = "";
     marked.set(
@@ -179,7 +272,7 @@ const stage = joinStage<Change>({
 
     state = next;
     render();
-    mark(key, undefined);
+    mark(key);
   },
   first: async () => {
     const box = views.querySelector("gw-checkbox[data-job='1']");
@@ -202,7 +295,7 @@ const change = (
 
   state = { ...state, ...next };
   render();
-  mark(key, view);
+  mark(key);
   stage?.changed({ next: state, key }, sentence);
 
   if (!stage && said) said.textContent = sentence;
@@ -324,11 +417,29 @@ for (const view of all(".term, .panel")) {
   });
 }
 
-// The page changing its own theme or mode takes the demo's pick back
-new MutationObserver(() => {
+// The terminal's selected row follows the keyboard and the last press
+for (const row of all(".term button[data-job]")) {
+  row.addEventListener("focus", () => {
+    for (const other of all(".term button[data-job]")) {
+      other.toggleAttribute("data-cursor", other === row);
+    }
+  });
+}
+
+const takePageTheme = () => {
   state = { ...state, theme: undefined, mode: undefined };
   render();
-}).observe(root, { attributeFilter: ["data-gw-theme", "data-gw-mode"] });
+};
+
+// The page changing its own theme or mode takes the demo's pick back, also
+// when its header picks the theme it already had
+new MutationObserver(takePageTheme).observe(root, {
+  attributeFilter: ["data-gw-theme", "data-gw-mode"],
+});
+
+addEventListener("storage", (event) => {
+  if (event instanceof StorageEvent && event.key === headerKey) takePageTheme();
+});
 
 render();
 
