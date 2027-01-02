@@ -144,6 +144,18 @@ const { theme = "base", layout = "row", id } = Astro.props;
     min-block-size: 8rem;
   }
 
+  /* So does the library that draws a diff's lines */
+  #demo-diff :global(gw-diff) {
+    display: block;
+    min-block-size: 35.5rem;
+  }
+
+  @media (width < 30rem) {
+    #demo-diff :global(gw-diff) {
+      min-block-size: 47.25rem;
+    }
+  }
+
   #demo-pairing :global(gw-pairing) {
     min-block-size: 25.5rem;
     justify-content: center;
