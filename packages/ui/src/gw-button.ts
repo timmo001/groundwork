@@ -937,6 +937,7 @@ export class GwButton extends GwElement {
       attributeFilter: [
         "aria-current",
         "aria-disabled",
+        "aria-expanded",
         "aria-haspopup",
         "aria-keyshortcuts",
         "title",
@@ -1062,7 +1063,11 @@ export class GwButton extends GwElement {
     // The native control takes the focus, so it's what announces these; a
     // slotted link carries its own
     if (!(control instanceof HTMLSpanElement)) {
-      for (const name of ["aria-haspopup", "aria-keyshortcuts"]) {
+      for (const name of [
+        "aria-expanded",
+        "aria-haspopup",
+        "aria-keyshortcuts",
+      ]) {
         setAttribute(control, name, this.getAttribute(name));
       }
     }
