@@ -84,7 +84,7 @@ const xml = (text: string) =>
 
 /** A fontconfig setup with `folder`'s fonts as well as the system's. */
 const fontsAlso = (folder: string) => {
-  const own = process.env["FONTCONFIG_FILE"];
+  const own = process.env["FONTCONFIG_FILE"] || undefined;
 
   const systems =
     own === undefined

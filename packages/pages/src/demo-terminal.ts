@@ -145,6 +145,7 @@ hostname demo
 mount --bind "$0/passwd" /etc/passwd
 mount --bind "$0/group" /etc/group
 if [ -e /etc/hostname ]; then mount --bind "$0/hostname" /etc/hostname; fi
+if [ -e /etc/hosts ]; then mount --bind "$0/hosts" /etc/hosts; fi
 exec unshare --user --map-user=1000 --map-group=1000 -- "$@"`;
 
 /**
@@ -161,6 +162,10 @@ export const asDemo = async (dir: string) => {
   );
   await Bun.write(join(dir, "group"), "demo:x:1000:\nnobody:x:65534:\n");
   await Bun.write(join(dir, "hostname"), "demo\n");
+  await Bun.write(
+    join(dir, "hosts"),
+    "127.0.0.1 localhost\n::1 localhost\n127.0.1.1 demo\n",
+  );
 
   const wrapped = (command: readonly string[]) => [
     "unshare",
@@ -377,7 +382,7 @@ export const recordTerminal = async (
     const shell = shellCommand(dir, done);
 
     if (wrap === undefined) {
-      console.log(
+      console.warn(
         "terminal: your real user and host names can show in the recording: hiding them takes Linux user namespaces, unshare and hostname",
       );
     }

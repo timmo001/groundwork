@@ -29,13 +29,15 @@ describe("the recorded shell", () => {
       const command = [
         "sh",
         "-c",
-        'whoami; uname -n; id -gn; stat -c "%U %G" "$0"; cat /etc/hostname 2>/dev/null || echo demo; exit 3',
+        'whoami; uname -n; id -gn; stat -c "%U %G" "$0"; cat /etc/hostname 2>/dev/null || echo demo; awk \'$1 == "127.0.1.1" { print $2 }\' /etc/hosts 2>/dev/null || echo demo; getent ahostsv4 localhost | awk \'NR == 1 { print $1 }\'; exit 3',
         dir,
       ];
 
       const ran = Bun.spawnSync(wrap?.(command) ?? command);
 
-      expect(ran.stdout.toString()).toBe("demo\ndemo\ndemo\ndemo demo\ndemo\n");
+      expect(ran.stdout.toString()).toBe(
+        "demo\ndemo\ndemo\ndemo demo\ndemo\ndemo\n127.0.0.1\n",
+      );
       expect(ran.exitCode).toBe(3);
 
       // As a setup script would: a .gitconfig with no author, then one of its
