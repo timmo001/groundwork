@@ -835,8 +835,20 @@ export class GwSegmented extends GwElement {
   protected override update(changed: ReadonlySet<string>) {
     this.#legend.textContent = this.label;
 
+    // New options mean new radios, so the one with the focus is noted first
+    let focused: { value: string; visible: boolean } | undefined;
+
     if (changed.has("options")) {
       const options = Array.isArray(this.options) ? this.options : [];
+      const active = this.shadowRoot?.activeElement;
+      const had = this.#segments.find(({ input }) => input === active);
+
+      if (had) {
+        focused = {
+          value: had.option.value,
+          visible: had.input.matches(":focus-visible"),
+        };
+      }
 
       for (const { label } of this.#segments) label.remove();
 
@@ -918,6 +930,30 @@ export class GwSegmented extends GwElement {
     this.#internals.setFormValue(among && this.value !== "" ? this.value : null);
     this.#fit();
     this.#place(true);
+
+    if (focused) this.#refocus(focused);
+  }
+
+  /**
+   * Puts the focus back on the option that had it, or on the chosen one if
+   * it's gone, with its ring only if it showed one.
+   */
+  #refocus({ value, visible }: { value: string; visible: boolean }) {
+    const usable = this.#segments.filter(
+      ({ label, input }) => !label.hidden && !input.disabled,
+    );
+
+    const target =
+      usable.find(({ option }) => option.value === value) ??
+      usable.find(({ input }) => input.checked) ??
+      usable[0];
+
+    const options: FocusOptions & { focusVisible: boolean } = {
+      preventScroll: true,
+      focusVisible: visible,
+    };
+
+    target?.input.focus(options);
   }
 }
 
