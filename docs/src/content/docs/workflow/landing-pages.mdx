@@ -119,6 +119,38 @@ Agents reading the page's Markdown get the headline, a link to the demo, each co
 
 The `actions` slot takes the page's main links, with the first filled in the theme's accent. They sit beside the headline on wide screens. Below 52rem they move under the stage, so the stage shows sooner. The slot is drawn in both places and one is hidden, so don't give a link there an `id`: the page would have it twice.
 
+## The install switch
+
+The switch is as tall as the chosen panel, so what follows sits right under it and moves when another panel is chosen. The switches themselves stay put. A platform with one variant has no variant switch. It starts on your own system when a platform's name says which that is (`Linux`, `Windows`, `macOS`, `Android` or `iOS`), chosen before the page is drawn:
+
+<InstallSwitch>
+  <InstallOption platform="Linux" variant="Arch">
+
+```sh
+yay -S my-app
+```
+
+  </InstallOption>
+  <InstallOption platform="Linux" variant="mise">
+
+```sh
+mise use -g my-app
+```
+
+  </InstallOption>
+  <InstallOption platform="Windows">
+
+Install it with winget:
+
+```sh
+winget install my-app
+```
+
+Then open it from the Start menu. It asks once to be let through the firewall, so that your phone can reach it.
+
+  </InstallOption>
+</InstallSwitch>
+
 ## The stage
 
 | Prop | Default | What it does |

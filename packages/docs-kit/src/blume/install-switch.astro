@@ -1,12 +1,16 @@
 ---
 /**
  * `<InstallSwitch>`: install commands with a switch for the platform and one
- * for the variant, each `<InstallOption>` inside it a panel. The panels share
- * one place, so switching never moves the page, and it starts on the
- * visitor's own system when a platform's name says which that is. Without
- * JavaScript every panel shows, under its name.
+ * for the variant, each `<InstallOption>` inside it a panel. It's as tall as
+ * the chosen panel, so what follows sits right under it and moves when another
+ * is chosen. A platform with one variant has no variant switch. It starts on
+ * the visitor's own system when a platform's name says which that is, chosen
+ * before the page is drawn. Without JavaScript every panel shows, under its
+ * name.
  */
 import "@timmo001/groundwork-tokens/themes.css";
+
+import { startInstall } from "./install-start.ts";
 
 interface Props {
   /** The page with the full install steps. */
@@ -28,6 +32,10 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
   <div class="gw-install-panels">
     <slot />
   </div>
+  <script
+    is:inline
+    set:html={`(${startInstall})(document.currentScript.parentElement);`}
+  />
   {href && (
     <p>
       <a href={href}>{linkLabel}</a>
@@ -40,29 +48,7 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
   import { GwSegmented } from "@timmo001/groundwork-ui/gw-segmented.ts";
 
   import { docsTheme, onDocsTheme } from "./docs-theme.ts";
-
-  /** The visitor's system, by the name a platform would have. */
-  const system = () => {
-    const agent = navigator.userAgent;
-
-    if (/Android/.test(agent)) return "android";
-
-    // An iPad says it's a Mac, but a Mac has no touch screen
-    if (
-      /iPhone|iPad|iPod/.test(agent) ||
-      (/Mac/.test(agent) && navigator.maxTouchPoints > 1)
-    ) {
-      return "ios";
-    }
-
-    if (/Windows/.test(agent)) return "windows";
-
-    if (/Mac/.test(agent)) return "macos";
-
-    if (/Linux|X11/.test(agent)) return "linux";
-
-    return undefined;
-  };
+  import { startInstall } from "./install-start.ts";
 
   const installs = () =>
     [...document.querySelectorAll("div[data-gw-install]")].filter(
@@ -113,8 +99,8 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
       platforms.value = platform;
       show(variants, names);
       variants.value = variant;
-      // One variant is nothing to pick, and its room is kept
-      variants.style.visibility = names.length > 1 ? "" : "hidden";
+      // One variant is nothing to pick
+      install.toggleAttribute("data-gw-install-single", names.length < 2);
     };
 
     const all = [
@@ -130,9 +116,8 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
       choose(platforms.value);
     });
 
-    const own = system();
-
-    choose(all.find((name) => name.toLowerCase() === own) ?? all[0] ?? "");
+    // A page the router swapped in may get here before its inline script
+    choose(startInstall(install));
   };
 
   // Groundwork's controls take their colors from these
@@ -186,30 +171,20 @@ const { href, linkLabel = "Full install steps" } = Astro.props;
       will-change: transform;
     }
 
-    .gw-install:has(:global([data-variant])) .gw-install-switches {
-      grid-template-rows: 3rem 3rem;
-    }
-
     .gw-install:not(:has(:global([data-variant])))
-      [data-gw-install-variant] {
+      [data-gw-install-variant],
+    .gw-install[data-gw-install-single] [data-gw-install-variant] {
       display: none;
     }
 
-    /* One place for every panel, as tall as the tallest */
-    .gw-install-panels {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-    }
-
     .gw-install-panels > :global([data-gw-install-option]) {
-      grid-area: 1 / 1;
-      visibility: hidden;
+      display: none;
     }
 
     .gw-install-panels > :global([data-chosen]),
     .gw-install-panels:not(:has(:global([data-chosen])))
       > :global([data-gw-install-option]:first-child) {
-      visibility: visible;
+      display: flow-root;
     }
 
     /* The switches say which panel this is */

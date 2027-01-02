@@ -40,6 +40,54 @@ declare global {
 // every time
 test.describe.configure({ retries: 2 });
 
+// A panel is chosen as the page is read, so a system other than the first
+// panel's moves nothing under it when the switches' script arrives late
+test.describe("the install switch on Windows", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+  });
+
+  test("starts on Windows before its script runs", async ({ page }) => {
+    let release = () => {};
+
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await page.route("**/*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/workflow/landing-pages", { waitUntil: "commit" });
+
+    const install = page.locator("[data-gw-install]");
+    const chosen = install.locator("[data-chosen]");
+    const next = page.locator("h2", { hasText: "The stage" });
+
+    await expect(chosen).toHaveAttribute("data-platform", "Windows");
+    await expect(chosen).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    // From the switch to what follows it, wherever the page is scrolled to
+    const gap = async () => {
+      const from = await install.boundingBox();
+      const to = await next.boundingBox();
+
+      return (to?.y ?? 0) - (from?.y ?? 0);
+    };
+
+    const before = await gap();
+
+    release();
+    await expect(
+      install.getByRole("radio", { name: "Windows" }),
+    ).toBeChecked();
+
+    expect(await gap()).toBeCloseTo(before, 0);
+  });
+});
+
 for (const route of routes) {
   test(`${route} loads without layout shift`, async ({ page }) => {
     // A first visit caches the fonts, so the measured visit counts the
