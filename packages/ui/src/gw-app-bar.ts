@@ -367,9 +367,9 @@ export class GwAppBar extends GwElement {
         align-items: center;
         min-width: 0;
         overflow: clip;
-        overflow-clip-margin: calc(
-          var(--gw-focus-width) + var(--gw-focus-offset)
-        );
+        /* Room for a focus ring. A plain length, as Chrome drops a calc(),
+           which the focus width and offset would need adding up */
+        overflow-clip-margin: 0.5rem;
       }
 
       :host([reveal-after]:not([floating])) .brand {
