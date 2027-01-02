@@ -18,7 +18,7 @@ description: A video in a frame that's fetched when it's played or plays itself 
   </gw-video>
 </Demo>
 
-A video with the browser's own controls, playing where it sits (`playsinline`). At the default `preload="none"` it shows a play button over its `poster` and fetches no video until that's pressed, so a long list of them costs nothing. Playing one pauses the others unless it has `allow-concurrent`, and it pauses when the page is hidden, unless it's in picture in picture.
+A video with the browser's own controls, playing where it sits (`playsinline`). At the default `preload="none"` it shows a play button over its `poster` and fetches no video until that's pressed, so a long list of them costs nothing. Every video starts muted so pressing play never blasts sound unasked; the browser's mute control is ready to turn sound on, and once unmuted it stays unmuted. Set `unmuted` in HTML (or `player.muted = false` in JavaScript) when an app wants sound from the start. Playing one pauses the others unless it has `allow-concurrent`, and it pauses when the page is hidden, unless it's in picture in picture.
 
 `width` and `height` reserve its exact box, so nothing moves as it loads. A small video isn't enlarged, and none grows past `--gw-video-max-height` (`24rem`). `<track>` children give it captions, subtitles and chapters.
 
@@ -44,6 +44,12 @@ With nothing to show first, the play button sits on a plain box. Without `width`
 
 ```html
 <gw-video src="/videos/sample-clip.mp4" label="Test pattern"></gw-video>
+```
+
+To start a video with sound on instead of muted, add `unmuted` (ignored when `autoplay` is set):
+
+```html
+<gw-video src="/videos/sample-clip.mp4" label="Test pattern" unmuted></gw-video>
 ```
 
 ## A loop that plays itself
