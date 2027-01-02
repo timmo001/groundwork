@@ -208,6 +208,7 @@ export class GwThemePicker extends GwElement {
         gap: var(--gw-space-4);
         align-items: center;
         min-inline-size: 0;
+        max-inline-size: 100%;
       }
 
       :host([layout="inline"]) .controls {
@@ -683,6 +684,15 @@ export class GwThemePicker extends GwElement {
     super.connectedCallback();
     this.#resize.observe(this);
     this.#wordsResize.observe(this);
+
+    // `inline` shrink-wrapped to its icons doesn't resize as its row widens
+    const root = this.getRootNode();
+
+    const container =
+      this.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+
+    if (container !== null) this.#wordsResize.observe(container);
+
     this.#wordsResize.observe(this.#mode);
     this.#wordsResize.observe(this.#controls);
     window.addEventListener("resize", this.#scheduleWords);
