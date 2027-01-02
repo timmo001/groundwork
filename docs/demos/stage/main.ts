@@ -72,9 +72,14 @@ const inner = async (host: typeof power) => {
 };
 
 const stage = joinStage<Lamp>({
-  apply: (next) => {
-    // It came from another frame, so its shape is checked
-    if (!Number.isFinite(next?.level) || !Number.isFinite(next.since)) return;
+  apply: (given, { at }) => {
+    // It came from outside, so its shape is checked
+    if (!Number.isFinite(given?.level)) return;
+
+    // A quick jump on the page can't know when it'll be pressed
+    const next = Number.isFinite(given.since)
+      ? given
+      : { ...given, since: at };
 
     const changed =
       next.on !== lamp.on

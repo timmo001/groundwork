@@ -50,12 +50,26 @@ const leadFrame = ({ frames, invite }: Props) => {
   return named.find((frame) => frame.name === invite) ?? named[0];
 };
 
+/** A stage's quick jumps, as a list of what each does. */
+const jumpList = ({ jumps }: Props) =>
+  Array.isArray(jumps)
+    ? jumps
+        .map((jump) => Object(jump))
+        .filter(({ label, say }) => isString(label) && isString(say))
+        .map(({ label, say }) => `- ${label}: ${say}`)
+        .join("\n")
+    : "";
+
 export const landingMarkdown = {
   DemoStage: (context) => {
     const frame = leadFrame(context.props);
 
     return isString(frame?.src) && isString(frame?.title)
-      ? join([`[${frame.title}](${frame.src})`, ...slotBlocks(context, "clip")])
+      ? join([
+          `[${frame.title}](${frame.src})`,
+          jumpList(context.props),
+          ...slotBlocks(context, "clip"),
+        ])
       : null;
   },
   Feature: ({ children, props: { title, href, link } }) =>

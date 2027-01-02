@@ -132,6 +132,27 @@ describe("stageHost", () => {
     expect(heard(phone)).toEqual(["mine again", "theirs again"]);
   });
 
+  test("sends the page's own change to every ready frame and late ones", () => {
+    const { host, phone, computer, hear } = stage();
+
+    host.jump("early", start + 1);
+    hear(phone, ready);
+
+    // No invitation once something has changed
+    expect(heard(phone)).toEqual(["early again"]);
+
+    host.jump("now", start + 2);
+    expect(heard(phone)).toEqual(["early again", "now"]);
+    expect(heard(computer)).toEqual([]);
+
+    hear(computer, ready);
+    expect(heard(computer)).toEqual(["early again", "now again"]);
+
+    host.jump("both", start + 3);
+    expect(heard(phone).at(-1)).toBe("both");
+    expect(heard(computer).at(-1)).toBe("both");
+  });
+
   test("keeps a focus asked for early until the lead is ready", () => {
     const { host, phone, hear } = stage();
 

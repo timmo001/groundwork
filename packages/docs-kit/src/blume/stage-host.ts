@@ -32,12 +32,16 @@ export interface StageEvent {
   readonly origin: string;
 }
 
-type Change = Extract<StageDemoMessage, { type: "gw-stage-change" }>;
+/** A change of this run, made in a frame or by the page itself. */
+type Made = Pick<
+  Extract<StageDemoMessage, { type: "gw-stage-change" }>,
+  "at" | "change"
+>;
 
 export const stageHost = <Frame>(options: StageHostOptions<Frame>) => {
   const { start, lead, send } = options;
   const ready = new Set<Frame>();
-  const log: Change[] = [];
+  const log: Made[] = [];
   let focusWanted = false;
 
   const focus = () => {
@@ -70,7 +74,8 @@ export const stageHost = <Frame>(options: StageHostOptions<Frame>) => {
     if (focusWanted) focus();
   };
 
-  const share = (from: Frame, made: Change) => {
+  // Without `from`, the change is the page's and every ready frame hears it
+  const share = (made: Made, from?: Frame) => {
     const { at, change } = made;
 
     log.push(made);
@@ -107,9 +112,13 @@ export const stageHost = <Frame>(options: StageHostOptions<Frame>) => {
         case "gw-stage-change":
           if (!Number.isFinite(data.at)) return;
 
-          share(from, data);
+          share(data, from);
           options.onChange(String(data.say));
       }
+    },
+    /** Makes a change of the page's own, as a quick jump does. */
+    jump: (change: Made["change"], at = Date.now()) => {
+      share({ at, change });
     },
     /** A frame is going away, to load again: send it nothing until ready. */
     dropped: (frame: Frame) => {
