@@ -334,10 +334,10 @@ export const buildProject = (
         const down = at(press.t);
         const after = mark.keys[count + 1];
 
-        const up =
-          after === undefined
-            ? Math.min(until, down + seconds(1.2))
-            : at(after.t);
+        const up = Math.min(
+          after === undefined ? until : at(after.t),
+          down + seconds(1.2),
+        );
 
         if (up <= down) return;
 

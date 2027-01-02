@@ -455,7 +455,13 @@ const timed = (
   caption: string | undefined,
   hold: number | undefined,
   before: { readonly caption?: string } | undefined,
+  where: string,
 ) => {
+  // YAML's block styles end with a break, which is still one line.
+  if (caption !== undefined && /[\r\n]/.test(caption.trim())) {
+    throw new Error(`${where}: caption: keep it to one line`);
+  }
+
   const said = caption ?? before?.caption;
   const held = { hold: hold ?? 1 };
 
@@ -503,7 +509,7 @@ const parseTerminal = (raw: Schema.Json): TerminalDemo => {
     once(steps, rest.id, where);
     steps.push({
       ...rest,
-      ...timed(caption, hold, steps.at(-1)),
+      ...timed(caption, hold, steps.at(-1), where),
       do: list.map((action, at) =>
         parseTerminalAction(action, `${where}, do ${at + 1}`),
       ),
@@ -549,7 +555,7 @@ const parseWeb = (raw: Schema.Json): WebDemo => {
     once(steps, rest.id, where);
     steps.push({
       ...rest,
-      ...timed(caption, hold, before),
+      ...timed(caption, hold, before, where),
       view: shown,
       do: list.map((action, at) =>
         parseAction(action, `${where}, do ${at + 1}`),
