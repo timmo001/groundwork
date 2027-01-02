@@ -93,7 +93,7 @@ For a list that opens beside a field while typing, with its keys, placement and 
 
 ## Marks
 
-An option's `mark` draws a [`gw-mark`](/components/mark) before its label, in place of `icon`. With a mark on any option, the rest keep its width, so labels line up. A mark keeps its element while its row stays drawn, so scrolling never flashes its logo.
+An option's `mark` draws a [`gw-mark`](/components/mark) before its label, in place of `icon`. With a mark on any option, the options beside it keep its width, so labels line up. At the top level those are the options in the same group, and below it those under the same parent, counted over every option, so a search moves no label sideways. A mark keeps its element while its row stays drawn, so scrolling never flashes its logo.
 
 <Demo id="option-list-marks" layout="stack">
   <gw-option-list label="Project" search placeholder="Find a project" style="max-width: 24rem" data-sample="choices" value="kite" options='[{"value":"kite","label":"Kite","mark":{}},{"value":"harbor","label":"Harbor Notes","mark":{}},{"value":"weather","label":"Weather Station","mark":{"icon":"M19 18H6A5 5 0 0 1 6 8A7 7 0 0 1 19 9A4.5 4.5 0 0 1 19 18Z"}},{"value":"none","label":"No project"}]'></gw-option-list>

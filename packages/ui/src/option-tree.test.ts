@@ -9,6 +9,7 @@ import {
   findOption,
   flattenOptions,
   hasOptionChildren,
+  valuesBesideMarks,
 } from "./option-tree.js";
 
 const tree: readonly OptionItem[] = [
@@ -101,6 +102,37 @@ describe("option-tree", () => {
       { value: "coord", depth: 0, guides: [], end: true },
       { value: "w1", depth: 1, guides: [], end: true },
       { value: "w1-a", depth: 2, guides: [false], end: true },
+    ]);
+  });
+
+  test("keeps a mark's space only beside an option with one, by group at the top and by parent below", () => {
+    const values = valuesBesideMarks([
+      { value: "pages", label: "Pages", group: "Pages" },
+      {
+        value: "marked",
+        label: "Marked",
+        group: "Projects",
+        mark: {},
+        children: [
+          { value: "child", label: "Child" },
+          {
+            value: "parent",
+            label: "Parent",
+            children: [
+              { value: "grandchild", label: "Grandchild", mark: {} },
+              { value: "its-sibling", label: "Its sibling" },
+            ],
+          },
+        ],
+      },
+      { value: "sibling", label: "Sibling", group: "Projects" },
+    ]);
+
+    expect([...values].sort()).toEqual([
+      "grandchild",
+      "its-sibling",
+      "marked",
+      "sibling",
     ]);
   });
 

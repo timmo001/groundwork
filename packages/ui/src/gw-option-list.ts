@@ -12,13 +12,15 @@ import type {} from "./gw-context-menu.js";
 import type { GwMark } from "./gw-mark.js";
 import type {} from "./gw-spinner.js";
 import { listIndex } from "./keys.js";
-import { markAttributes, type MarkData } from "./mark.js";
+import { setMark } from "./kept-mark.js";
+import type { MarkData } from "./mark.js";
 import { menuMoreIcon, type MenuItem } from "./menu.js";
 import { measureLayout, motionDuration, reducedMotion } from "./motion.js";
 import {
   buildOptionTree,
   flattenOptions,
   hasOptionChildren,
+  valuesBesideMarks,
 } from "./option-tree.js";
 import { type Marks, rankOptions } from "./rank.js";
 import {
@@ -587,17 +589,16 @@ export class GwOptionList extends GwElement {
         color: var(--gw-color-text-primary);
       }
 
-      /* In a list with marks, an option's icon or swatch takes a mark's width
-         and an option with neither keeps it empty, so labels line up */
-      [data-marks] .option > [part="option-icon"] {
+      /* Beside options with a mark, an icon or swatch takes a mark's width and
+         an option with neither keeps it empty, so labels line up */
+      .option[data-marks] > [part="option-icon"] {
         margin-inline: calc(
           (var(--gw-mark-size, 1.25rem) - var(--gw-icon-size)) / 2
         );
       }
 
       /* A swatch beside a mark or an icon has its room already */
-      [data-marks]
-        .option
+      .option[data-marks]
         > .swatch:not(:is(gw-mark, [part="option-icon"]) + .swatch) {
         margin-inline: calc((var(--gw-mark-size, 1.25rem) - 0.625rem) / 2);
       }
@@ -889,7 +890,7 @@ export class GwOptionList extends GwElement {
 
   #frame = 0;
 
-  #hasMarks = false;
+  #besideMarks: ReadonlySet<string> = new Set();
 
   // The rows' marks, by value: those drawn last, and those being drawn
   #drawnMarks = new Map<string, GwMark>();
@@ -1632,10 +1633,8 @@ export class GwOptionList extends GwElement {
         (option) => (option.menu?.length ?? 0) > 0,
       );
     this.#folding = this.foldable && this.#hasTree;
-    this.#hasMarks = (this.#hasTree ? flattenOptions(options) : options).some(
-      (option) => option.mark !== undefined,
-    );
-    this.#listbox.toggleAttribute("data-marks", this.#hasMarks);
+    // From every option, so labels don't move sideways as someone types
+    this.#besideMarks = valuesBesideMarks(all);
     this.#builtFolded = this.#foldedKey();
     setAttribute(this.#listbox, "role", this.#folding ? "tree" : "listbox");
 
@@ -2098,6 +2097,7 @@ export class GwOptionList extends GwElement {
         "aria-setsize": this.#filtered.length,
         "aria-posinset": index + 1,
         "data-active": index === this.#active,
+        "data-marks": this.#besideMarks.has(option.value),
       },
       tree,
       fold,
@@ -2105,7 +2105,7 @@ export class GwOptionList extends GwElement {
         ? this.#markFor(option.value, option.mark, option.label)
         : option.icon !== undefined
           ? createIcon(option.icon, { part: "option-icon" })
-          : this.#hasMarks && option.swatch === undefined
+          : this.#besideMarks.has(option.value) && option.swatch === undefined
             ? h("span", { class: "lead-space", "aria-hidden": "true" })
             : null,
       option.swatch === undefined ? null : this.#swatch(option.swatch),
@@ -2162,12 +2162,7 @@ export class GwOptionList extends GwElement {
       ? h("gw-mark")
       : (this.#drawnMarks.get(value) ?? h("gw-mark"));
 
-    for (const [name, attribute] of Object.entries(
-      markAttributes(mark, label),
-    )) {
-      setAttribute(element, name, attribute);
-    }
-
+    setMark(element, mark, label);
     element.setAttribute("part", "mark");
     this.#drawing.set(value, element);
 

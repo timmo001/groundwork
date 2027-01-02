@@ -72,6 +72,35 @@ export const flattenOptions = (
   return flat;
 };
 
+/**
+ * The values of the options that sit beside one with a mark, so their labels
+ * line up: at the top level those in the same group, and below it those under
+ * the same parent.
+ */
+export const valuesBesideMarks = (
+  options: readonly OptionItem[],
+): ReadonlySet<string> => {
+  const values = new Set<string>();
+
+  const walk = (items: readonly OptionItem[], top: boolean) => {
+    const groupOf = (item: OptionItem) => (top ? item.group : undefined);
+
+    const marked = new Set(
+      items.flatMap((item) => (item.mark === undefined ? [] : [groupOf(item)])),
+    );
+
+    for (const item of items) {
+      if (marked.has(groupOf(item))) values.add(item.value);
+
+      if (item.children !== undefined) walk(item.children, false);
+    }
+  };
+
+  walk(options, true);
+
+  return values;
+};
+
 /** Finds an option by `value` anywhere in a flat or nested option list. */
 export const findOption = (
   options: readonly OptionItem[],
