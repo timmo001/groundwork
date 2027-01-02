@@ -1,10 +1,11 @@
 /**
  * A tear model test for `gw-sheet` in Chromium: opening it from a button,
  * pressing a `gw-expansion` inside it, opening a `gw-dialog` inside it, then
- * Tab, Shift+Tab, the arrow keys, Space and Esc. While it's open the focus
- * never leaves it, since the page behind isn't inert; only Esc closes it,
- * never the expansion's own `toggle`; Esc closes the dialog inside it on its
- * own; and when it closes the focus goes back to the button that opened it.
+ * Tab, Shift+Tab, the arrow keys, Space and Esc, and Esc in the same task as
+ * `show()`. While it's open the focus never leaves it, since the page behind
+ * isn't inert; only Esc closes it, never the expansion's own `toggle`; Esc
+ * closes the dialog inside it on its own; Esc straight after `show()` closes
+ * it; and when it closes the focus goes back to where it was.
  * `mise run test:browser` runs it.
  *
  * @module
@@ -16,6 +17,7 @@ type Act =
   | { readonly op: "open" }
   | { readonly op: "expand" }
   | { readonly op: "ask" }
+  | { readonly op: "open-escape" }
   | { readonly op: "key"; readonly key: string };
 
 interface Snap {
@@ -40,7 +42,29 @@ const page = browser<void, Act, string>({
     if (action.op === "open") await tab.click("#opener");
     else if (action.op === "expand") await tab.click("gw-expansion summary");
     else if (action.op === "ask") await tab.click("#ask");
-    else await tab.keyboard.press(action.key);
+    else if (action.op === "key") await tab.keyboard.press(action.key);
+    // No key press from the test arrives before the sheet's `toggle`, so the
+    // page opens it and sends Esc to what has the focus in the same task
+    else {
+      await tab.evaluate(() => {
+        document.querySelector("gw-sheet")?.show();
+
+        let active: Element | null = document.activeElement;
+
+        while (active?.shadowRoot?.activeElement) {
+          active = active.shadowRoot.activeElement;
+        }
+
+        active?.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+          }),
+        );
+      });
+    }
   },
   // As JSON, since a browser host's snapshot reaches the test untyped
   observe: (tab) =>
@@ -107,7 +131,7 @@ export default test<Step, State, { ui: typeof page }>({
     return [
       ...(snap?.open === true
         ? [step({ op: "expand" }, 3), step({ op: "ask" }, 2)]
-        : [step({ op: "open" }, 3)]),
+        : [step({ op: "open" }, 3), step({ op: "open-escape" }, 2)]),
       ...["Tab", "Shift+Tab"].map((key) => step({ op: "key", key }, 4)),
       ...["ArrowDown", "ArrowUp", "Space", "Escape"].map((key) =>
         step({ op: "key", key }),
@@ -125,6 +149,18 @@ export default test<Step, State, { ui: typeof page }>({
 
     if (snap === undefined) return;
 
+    if (last?.op === "open-escape") {
+      assert(
+        !snap.open,
+        "escape-straight-after-opening",
+        `Esc in the same task as show() left it open, with ${snap.focus} focused`,
+      );
+      assert(
+        prev === null || snap.focus === prev.focus,
+        "focus-returns",
+        `focus went from ${prev?.focus} to ${snap.focus}`,
+      );
+    }
     if (prev?.asking === true) {
       assert(
         snap.open && !snap.asking,
