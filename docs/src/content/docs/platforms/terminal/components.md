@@ -68,7 +68,7 @@ new MenuList(renderer, {
 
 ## Grid
 
-`MenuGrid` groups `Tile` cards under a `SectionHeading` for each section. Tiles wrap to fit the terminal. Arrow keys move to the nearest tile in that direction, even across sections. Clicking a tile highlights it and calls `onActivate` with its ID.
+`MenuGrid` groups `Tile` cards under a `SectionHeading` for each section. Tiles wrap to fit the terminal. Arrow keys move to the nearest tile in that direction, even across sections. Clicking a tile highlights it and calls `onActivate` with its ID. The grid colors its scroll box's scrollbar from the theme, and an app that wants its own colors sets them after making the grid.
 
 ![The grid on Slate, light, with pending and up to date sections](/screenshots/terminal/grid-slate-light.png)
 
