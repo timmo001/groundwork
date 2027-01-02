@@ -15,7 +15,7 @@ steps:
   - id: desktop
     caption: A desktop panel follows the desktop's theme
   - id: phone
-    caption: And pick it in an Android app
+    caption: Pick Catppuccin Latte in an Android app
 end:
   - groundwork.timmo.dev
 watch:
