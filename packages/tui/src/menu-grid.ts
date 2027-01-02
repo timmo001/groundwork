@@ -7,6 +7,7 @@
  */
 import type { CliRenderer, KeyEvent, ScrollBoxRenderable } from "@opentui/core";
 import { SectionHeading } from "./section-heading.ts";
+import { scrollbarIn } from "./scrollbar.ts";
 import type { Theme } from "./theme.ts";
 import { Tile } from "./tile.ts";
 
@@ -28,7 +29,8 @@ export interface MenuGridSection {
 export interface MenuGridOptions {
   /**
    * The view's scroll box, which should wrap its content in rows
-   * (`contentOptions: { flexDirection: "row", flexWrap: "wrap" }`)
+   * (`contentOptions: { flexDirection: "row", flexWrap: "wrap" }`). The grid
+   * colors its scrollbar from the theme; set your own after making the grid.
    */
   readonly scroll: ScrollBoxRenderable;
   /** 28 columns by default */
@@ -76,6 +78,7 @@ export class MenuGrid {
     this.renderer = renderer;
     this.theme = theme;
     this.scroll = options.scroll;
+    this.scroll.verticalScrollbarOptions = scrollbarIn(theme);
     this.tileWidth = options.tileWidth ?? 28;
     this.onActivate = options.onActivate;
 

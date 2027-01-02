@@ -15,6 +15,7 @@ import {
 } from "@opentui/core";
 import type { CliRenderer, KeyEvent } from "@opentui/core";
 import Fuse from "fuse.js";
+import { scrollbarIn } from "./scrollbar.ts";
 import type { Theme } from "./theme.ts";
 
 /** What a menu row shows; apps extend it with their own action fields. */
@@ -130,6 +131,7 @@ export class MenuList<
       scrollX: false,
       viewportCulling: true,
       backgroundColor: options.theme.bgElevated,
+      verticalScrollbarOptions: scrollbarIn(options.theme),
       focusable: true,
     });
 
