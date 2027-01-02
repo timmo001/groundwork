@@ -97,7 +97,7 @@ The search field is a [`gw-input`](/components/input), the `search` part, so it 
 
 `group` names the column whose values it groups the rows by. Each group gets a heading with its name and a chip counting its rows, which folds it away when pressed. That column doesn't show, since the headings name its values, and its `groupLabel` turns a value into a name, such as day `0` into Today.
 
-`groupMark` on the grouped column draws a [`gw-mark`](/components/mark) before a group's name, such as a project's logo, an icon or its letters, named by the group's name unless it gives its own `name`:
+`groupMark` on the grouped column draws a [`gw-mark`](/components/mark) before a group's name, such as a project's logo, an icon or its letters. It's given the group's value, as `groupLabel` is, and the mark is named by the group's name unless it gives its own `name`:
 
 ```ts
 { id: "project", header: "Project", groupMark: (project) => ({ logo: logos[String(project)] }) }

@@ -122,9 +122,9 @@ export interface TableColumn<T = TableRow> {
   /** A group's name from its value, when `group` names this column. Defaults to the value. */
   readonly groupLabel?: (value: TableValue) => string;
   /**
-   * A `gw-mark` before a group's name on its heading, when `group` names
-   * this column, such as a project's. Its name is the group's unless it gives
-   * one.
+   * A `gw-mark` before a group's name on its heading, from its value, when
+   * `group` names this column, such as a project's. Its name is the group's
+   * unless it gives one.
    */
   readonly groupMark?: (value: TableValue) => MarkData | undefined;
   /**
@@ -415,6 +415,8 @@ type Shown =
       readonly kind: "group";
       readonly key: string;
       readonly value: string;
+      /** The value as the column gives it, which names and marks the group. */
+      readonly raw: TableValue;
       readonly label: string;
       readonly count: number;
       readonly expanded: boolean;
@@ -3041,6 +3043,7 @@ export class GwTable extends GwElement {
         kind: "group",
         key: row.id,
         value: name,
+        raw: value,
         label: grouping?.groupLabel?.(value) ?? name,
         count: row.subRows.length,
         expanded,
@@ -3979,7 +3982,7 @@ export class GwTable extends GwElement {
       entry.label.textContent = group.label;
     }
 
-    this.#updateMark(entry, group.label);
+    this.#updateMark(entry, group);
 
     if (entry.count.textContent !== String(group.count)) {
       entry.count.textContent = String(group.count);
@@ -3989,10 +3992,13 @@ export class GwTable extends GwElement {
   }
 
   /** The grouped column's `groupMark`, before the group's name. */
-  #updateMark(entry: DrawnGroup, label: string) {
+  #updateMark(
+    entry: DrawnGroup,
+    group: Extract<Shown, { readonly kind: "group" }>,
+  ) {
     const mark = this.columns
       .find((column) => column.id === this.group)
-      ?.groupMark?.(entry.value);
+      ?.groupMark?.(group.raw);
 
     if (mark === undefined) {
       entry.toggle.querySelector(":scope > gw-mark")?.remove();
@@ -4002,9 +4008,9 @@ export class GwTable extends GwElement {
 
     const element = keptMark(
       this.#groupMarks,
-      String(entry.value),
+      group.value,
       mark,
-      label,
+      group.label,
     );
 
     if (entry.label.previousSibling !== element) entry.label.before(element);
