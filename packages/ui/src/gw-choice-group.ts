@@ -74,6 +74,10 @@ const plainText = (text: ChoiceText) =>
     .map((part) => (part instanceof Object ? part.code : part))
     .join("");
 
+/** Whether there's anything to draw, as parts can all be empty. */
+const hasWords = (text: ChoiceText | undefined): text is ChoiceText =>
+  text !== undefined && plainText(text) !== "";
+
 /** The words as they're drawn, a path's direction kept from those around it. */
 const drawnText = (text: ChoiceText) =>
   textParts(text).map((part) =>
@@ -981,7 +985,7 @@ export class GwChoiceGroup extends GwElement {
       "aria-labelledby": `name-${index}`,
     });
 
-    const reason = item.reason?.length
+    const reason = hasWords(item.reason)
       ? h(
           "span",
           {
@@ -1024,7 +1028,7 @@ export class GwChoiceGroup extends GwElement {
               )
             : null,
         ),
-        item.description?.length
+        hasWords(item.description)
           ? h(
               "span",
               {
@@ -1160,7 +1164,7 @@ export class GwChoiceGroup extends GwElement {
   #describe({ item, index, input, reason, detail }: Drawn) {
     const ids = [
       item.recommended ? `recommended-${index}` : "",
-      item.description?.length ? `description-${index}` : "",
+      hasWords(item.description) ? `description-${index}` : "",
       reason === null || reason.hidden ? "" : reason.id,
       detail.hidden ? "" : detail.id,
     ].filter(Boolean);
@@ -1259,16 +1263,18 @@ export class GwChoiceGroup extends GwElement {
    * the group's heading and a line before each run but the first.
    */
   #layOut() {
-    const grouped = this.#drawn.some(({ item }) => item.group !== undefined);
+    // An empty name is no group
+    const groupOf = ({ item }: Drawn) => item.group || undefined;
+    const grouped = this.#drawn.some((drawn) => groupOf(drawn) !== undefined);
     const runs: { group: string | undefined; drawn: Drawn[] }[] = [];
 
     for (const drawn of this.#drawn) {
       const run = runs.at(-1);
 
-      if (run !== undefined && run.group === drawn.item.group) {
+      if (run !== undefined && run.group === groupOf(drawn)) {
         run.drawn.push(drawn);
       } else {
-        runs.push({ group: drawn.item.group, drawn: [drawn] });
+        runs.push({ group: groupOf(drawn), drawn: [drawn] });
       }
     }
 
